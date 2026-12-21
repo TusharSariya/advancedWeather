@@ -43,3 +43,5 @@ Map dataset identity and object path to product/version and content identity, na
 #24 should verify native quality fields, local sensor coverage and actual chunk layout. #25 should separate cadence regimes and retain receipt evidence. Full rights, billing and client compatibility remain adoption gates.
 
 The [service contract](cloud-storage/README.md) adds native layouts, OpenAPI, bound examples and opt-in client recipes. The original research and cadence fixture remain the evidence baseline.
+
+The [availability review](availability.md) recommends historical-only archive evaluation, keeping hourly observations as context, and a receipt-qualified cache fallback. The [route dispositions](dispositions.csv) and [offline availability checks](availability_check.py) separate these purposes from future forecasts.

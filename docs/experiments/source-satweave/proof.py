@@ -50,3 +50,4 @@ with tempfile.TemporaryDirectory() as tmp:
 spec = json.loads((native_dir / 'openapi.json').read_text())
 assert spec['paths']['/storage/v1/b/{bucket}/o/{object}']['get']['operationId'] == 'getObject'
 print('PASS native reader and malformed unit rejection')
+runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check']()

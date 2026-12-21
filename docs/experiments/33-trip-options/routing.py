@@ -39,26 +39,27 @@ def evaluate(option, scenario, cutoff, return_by):
     decision, deadline = instant(cutoff), instant(return_by)
     if deadline <= decision:
         raise ValueError('return must follow decision')
+    available = instant(scenario['receipt_utc']) <= decision and instant(scenario['release_utc']) <= decision
+    if instant(scenario['release_utc']) > instant(scenario['receipt_utc']):
+        raise ValueError('receipt precedes release')
     site = option['site']
     depart = decision + minutes(option['depart_after'])
     ready = depart
     for phase in ('outbound', 'waiting', 'parking', 'walking', 'setup', 'cooldown'):
         ready += minutes(option[phase])
-    ready += minutes(scenario['drive_delay'] if option['outbound'] else 0)
+    if available:
+        ready += minutes(scenario['drive_delay'] if option['outbound'] else 0)
     latest = deadline - minutes(option['packing']) - minutes(option['return_drive']) - minutes(option['return_walk'])
     reason, success, usable = 'goal_failed', False, []
-    access = scenario['access'][site]
+    access = scenario['access'][site] if available else 'unknown'
     if access not in ('open', 'closed', 'unknown', 'stale'):
         raise ValueError('invalid access')
-    available = instant(scenario['receipt_utc']) <= decision and instant(scenario['release_utc']) <= decision
-    if instant(scenario['release_utc']) > instant(scenario['receipt_utc']):
-        raise ValueError('receipt precedes release')
-    if access == 'closed':
+    if not available:
+        reason, success = 'scenario_unavailable', None
+    elif access == 'closed':
         reason = 'ineligible'
     elif access != 'open':
         reason, success = 'confirmation_required', None
-    elif not available:
-        reason, success = 'forecast_unavailable', None
     elif scenario['visible'][site] is None:
         reason, success = 'visibility_unknown', None
     else:
@@ -77,6 +78,8 @@ def evaluate(option, scenario, cutoff, return_by):
 
 
 def replay(fixture):
+    if len({o['id'] for o in fixture['options']}) != len(fixture['options']):
+        raise ValueError('duplicate option')
     scenarios = fixture['scenarios']
     if len({s['id'] for s in scenarios}) != len(scenarios):
         raise ValueError('duplicate scenario')

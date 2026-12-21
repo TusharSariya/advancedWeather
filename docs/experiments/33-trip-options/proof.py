@@ -25,6 +25,24 @@ late['receipt_utc']='2027-01-10T00:10:00Z'
 a = run(scenario=late)
 late['visible']['away']=[]
 assert run(scenario=late)==a
+late['drive_delay']=90
+late['access']['away']='closed'
+assert run(scenario=late)==a
+late['access']['away']='unknown'
+late['drive_delay']=None
+assert run(scenario=late)==a
+assert a['reason']=='scenario_unavailable' and a['success'] is None
+# At the switch the newly received scenario can influence the new decision.
+late['drive_delay']=90
+late['access']['away']='closed'
+assert fallback(o,late,'2027-01-10T00:15:00Z',f['return_by'],a)['updated']['reason']=='ineligible'
+duplicate=copy.deepcopy(f)
+duplicate['options'][2]['id']='now'
+try:
+    replay(duplicate)
+    raise AssertionError('duplicate option accepted')
+except ValueError as exc:
+    assert str(exc)=='duplicate option'
 backup = fallback(o,s,'2027-01-10T01:40:00Z',f['return_by'],run())
 assert backup['updated']['usable_minutes']==0 and backup['original']==run()
 assert r['summary']['now']['total_weight']==4 and r['summary']['now']['unknown_weight']==1

@@ -32,3 +32,17 @@ for status in ('unavailable', 'over_quota'):
     assert fallback(status, [a, b], f['cutoff']) == [a]
     assert fallback(status, [unknown, b], f['cutoff']) == []
 print('PASS context, forecast exclusion, cutoff, equality, unknown and fallback')
+import runpy
+native = runpy.run_path(str(Path(__file__).parent / 'cds/recipes.py'))
+samples = json.loads((Path(__file__).parent / 'cds/examples.json').read_text())
+success = next(x['value'] for x in samples if x['id']=='results-success')
+assert native['asset_metadata'](success)[1] == 128
+try:
+    native['asset_metadata']({'asset': {'value': {'href':'https://example.invalid/x','file:size':-1,'type':'application/octet-stream'}}})
+except ValueError:
+    pass
+else:
+    raise AssertionError('negative size accepted')
+assert native['retrieve']({}, 'synthetic.grib')['request'] == {}
+assert {x['operationId'] for x in samples} == {'submit','monitor','results'}
+print('PASS native results reader and offline SDK plan')

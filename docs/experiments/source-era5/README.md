@@ -48,3 +48,12 @@ The CDS listings expose a CC-BY licence and registered access. Verify exact term
 Provider ECMWF/C3S, product ID and release map to provenance. Valid hour maps to UTC valid instant. Requested/selected position, grid and units remain explicit. First receipt is adapter-generated evidence. Publication and revision order can be unknown, never inferred from valid time or file modification alone. ERA5T/final status is an edition flag. A deterministic analysis does not become a forecast ensemble member. #16 needs an explicit reanalysis/context role and handling of editions lacking numeric revision order. Retain licence, attribution, payload identity and original time scale with each permitted snapshot.
 
 Run `python3 -B docs/experiments/source-era5/proof.py`. Expected and observed are PASS for historical 0.4, forecast exclusion, late version, missing receipt and outage/quota fallback. [Fixture](fixture.json) is invented and does not establish actual future coverage. [Routes](routes.csv) records supported documentation and unresolved adoption. Hand off to #23/#35 with live ingestion, SDK integration, field parity, prices and retained historical availability still unverified.
+
+## Native interface coverage
+
+| Route | Contract | Gap |
+|---|---|---|
+| CDS gridded | [Processing API](cds/README.md), submission, monitor and results | Actual constraints and payload untested |
+| CDS point series | Same service with distinct selection | Point selection vocabulary unverified |
+| NCAR mirror | CF NetCDF candidate | Stable object path and variable schema unverified |
+| Legacy and Explorer | Deprecated archive or inspection | No new API asserted |

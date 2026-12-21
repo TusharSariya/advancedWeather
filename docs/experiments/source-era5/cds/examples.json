@@ -1,0 +1,125 @@
+[
+  {
+    "id": "selection",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "inputs": {
+        "product_type": [
+          "reanalysis"
+        ],
+        "variable": [
+          "total_cloud_cover"
+        ],
+        "year": [
+          "2024"
+        ],
+        "month": [
+          "01"
+        ],
+        "day": [
+          "09"
+        ],
+        "time": [
+          "02:00"
+        ],
+        "data_format": "grib",
+        "area": [
+          47.6,
+          -53.6,
+          47.4,
+          -52.7
+        ]
+      }
+    }
+  },
+  {
+    "id": "submit-success",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "status": "accepted",
+      "links": [
+        {
+          "rel": "monitor",
+          "href": "https://cds.climate.copernicus.eu/api/retrieve/v1/jobs/synthetic-job"
+        }
+      ]
+    }
+  },
+  {
+    "id": "submit-error",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic rejection",
+      "detail": "Selection unavailable"
+    }
+  },
+  {
+    "id": "monitor-success",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "status": "successful",
+      "links": [
+        {
+          "rel": "results",
+          "href": "https://cds.climate.copernicus.eu/api/retrieve/v1/jobs/synthetic-job/results"
+        }
+      ]
+    }
+  },
+  {
+    "id": "monitor-error",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic rejection",
+      "detail": "Selection unavailable"
+    }
+  },
+  {
+    "id": "results-success",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "asset": {
+        "value": {
+          "href": "https://example.invalid/synthetic.grib",
+          "file:size": 128,
+          "type": "application/octet-stream"
+        }
+      }
+    }
+  },
+  {
+    "id": "results-error",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic rejection",
+      "detail": "Selection unavailable"
+    }
+  }
+]

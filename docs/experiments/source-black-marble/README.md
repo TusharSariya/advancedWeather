@@ -38,3 +38,27 @@ The Collection 2 guide tables 8–10 identify `DNB_BRDF-Corrected_NTL` and `Gap_
 ## Availability recommendation
 
 Use Black Marble for historical lighting context only. The [availability review](availability.md) separates daily observation cadence from delivery and future coverage. [Route dispositions](dispositions.csv) retain LAADS, use discovery as a fallback and defer subsets. The extended offline proof checks paired-site receipt cutoffs and recommendation integrity.
+
+## Review completion, 2026-12-21
+
+The failure proof now changes primary route status independently of pixel validity. A valid primary returns both sites only when available. Unavailable and over-quota routes use an eligible retained original or abstain. Late receipt, absent receipt, failed QA, wrong product, fill, excessive age and a missing site each prevent cache use. The three-day source age survives fallback. These are synthetic outcomes with no live quota test.
+
+| Client / route | Maintainer, language and dated evidence | Licence, authentication and costs | Coverage and recommendation |
+|---|---|---|---|
+| earthaccess for Earthdata discovery and downloads | earthaccess-dev, Python, [repository](https://github.com/earthaccess-dev/earthaccess) and maintained documentation checked 2026-12-21 | MIT; anonymous discovery and Earthdata login for protected downloads; service and local resource costs remain route-specific | Prefer documented search/download methods after collection support is verified. A client alone does not establish LAADS endpoint parity. |
+| h5py for local original granules | h5py developers, Python/Cython, [repository](https://github.com/h5py/h5py) and [3.16.0 documentation](https://docs.h5py.org/en/stable/) checked 2026-12-21 | BSD-3-Clause; local file permissions, no network login or service quota for local reads; local CPU/storage costs unknown | Decode a previously permitted HDF5 file, preserving raw arrays and attributes before masking/scaling. The library does not retrieve a granule or verify Black Marble science semantics. |
+| LAADS documented transport | NASA LAADS [quick start](https://ladsweb.modaps.eosdis.nasa.gov/tools-and-services/api-v2/quick-start-guide/), previously checked this audit | Bearer credentials required for protected files; transport client software and NASA payload rights are separate | Provider guide documents wget/curl. No dedicated Black Marble SDK established. Prefer earthaccess only where its provider coverage is confirmed. |
+| Generated discovery client or subset client | The scoped [CMR contract](cmr/README.md) and earthaccess documentation are the inspected candidates | Generated client licence and service authentication depend on generator and selected service; unverified | No generated package with demonstrated Black Marble subset QA/age preservation was identified in these sources. Abstain on subset substitution. |
+
+This bounded search examined the LAADS guide, earthaccess repository/search/download documentation and h5py repository/documentation. It identified retrieval and local decoding candidates but no verified dedicated Black Marble or subset SDK. It does not establish that none exists. No package was installed. A future local reader should use `h5py.File(path, 'r')`, inspect group names and dataset attributes, retain original bytes, grid, QA and age, and reject missing required datasets. File errors or incompatible attributes require abstention. Exact native paths and runtime fidelity remain pending permitted payload inspection.
+
+For comparable dry budgets let N be granule count for both sites, G their total compressed bytes, D discovery response bytes, q discovery pages, U returned subset bytes, j job/poll/result requests and C retained cache bytes. All represent one daily lookup without retries. Provider internal reads remain unknown. Compressed HDF5 bytes read during local extraction depend on chunking and selected datasets.
+
+| Route | One lookup requests / returned bytes | Thirty daily lookups | Seven-day retained bytes | Compute and client reads |
+|---|---|---|---|---|
+| LAADS originals with known file identifiers | N / G, plus discovery if needed | 30N / 30G, plus discovery | 7G plus provenance | Download G, then selected HDF5 chunks; decompression CPU unknown |
+| Earthdata search then originals | q+N / D+G | 30(q+N) / 30(D+G) | 7(D+G) plus provenance | Search parsing plus original-file extraction; SDK pagination overhead unknown |
+| Subset service candidate | j / U plus discovery, unverified | 30j / 30U plus discovery | 7U plus metadata if retention permitted | Provider read/compute can exceed returned U; QA and age preservation unverified |
+| Retained synthetic fixture and proof | 0 network / 0 network bytes | 0 network requests | C local bytes, shared fixed fixture | Read C locally; network authentication, quota and overage inapplicable |
+
+No numerical price is inferred. As of 2026-12-21, provider price, quota scope/reset, eligibility, billing-account requirement for subsets, storage/egress tariffs, currency and overage triggers remain unverified. Local storage cost is retained byte-months times the user's storage rate, local compute is CPU-hours times its rate, and transfer is returned bytes times the applicable network rate. Rates and actual sizes are unknown. Trial allowances are not assumed. Cached fixtures cite this synthetic specification and have no external transfer. Documentation and software licences do not grant payload redistribution rights.

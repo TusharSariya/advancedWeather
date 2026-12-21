@@ -1,0 +1,21 @@
+// Use an already installed playwright-core, with no network installation.
+const {chromium}=require(process.env.PLAYWRIGHT_CORE || 'playwright-core');
+const assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const page=await browser.newPage({viewport:{width:375,height:812}});
+await page.goto('file://'+__dirname+'/index.html');
+assert.deepEqual(await page.locator('.number').allTextContents(),['20 usable minutes','20 usable minutes','5 usable minutes']);
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').textContent(),'Skip to comparison');
+await page.keyboard.press('Tab');assert.equal(await page.locator(':focus').getAttribute('id'),'access');
+await page.keyboard.press('Space');await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.keyboard.press('Tab');
+await page.selectOption('#access','unknown');
+assert.match(await page.locator('.card').nth(1).innerText(),/Confirmation required/);
+await page.selectOption('#access','closed');assert.match(await page.locator('.card').nth(1).innerText(),/Ineligible/);
+await page.selectOption('#access','open');await page.selectOption('#deadline','early');
+assert.deepEqual(await page.locator('.number').allTextContents(),['20 usable minutes','0 usable minutes','0 usable minutes']);
+await page.locator('#aurora summary').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#aurora').getAttribute('open'),'');assert.match(await page.locator('#aurora').innerText(),/70 minutes/);
+await page.setViewportSize({width:320,height:812});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+await page.setViewportSize({width:1280,height:900});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+const fs=require('node:fs');const path=require('node:path');const trace=path.join(__dirname,'../jupiter-trip-replay/expected.json');if(fs.existsSync(trace)){const t=JSON.parse(fs.readFileSync(trace));assert.deepEqual(t.options.map(o=>o.usable_minutes),[20,20,5]);assert.equal(t.cases.early_return.usable_minutes,0);assert.equal(t.cases.drive_delay.usable_minutes,5);console.log('PASS replay trace parity');}
+await browser.close();console.log('PASS 320/375/1280px, keyboard, 20/20/5, access, deadline and aurora');})();

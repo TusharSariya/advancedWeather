@@ -71,3 +71,7 @@ Run `python3 -B docs/experiments/source-cams/proof.py`. Expected and actual are 
 The [ADS service folder](ads/README.md) contains a scoped execution contract, named request/success/error examples and an opt-in cdsapi recipe. Web selection and advanced-client jobs use the same service. Charts remain visual-only. Local GRIB/NetCDF output retains its format-specific decoder and verification gaps. No synthetic HTTP service is assigned to the chart or local fixture.
 
 Run the shared OpenAPI validator as documented in the service README. The schema deliberately exposes unverified product selection and HTTP-status details for review before integration.
+
+## Availability extension
+
+Keep cdsapi for candidate column aerosol forecasts, with retained-file fallback. See the [dated availability review](availability.md) and [route dispositions](dispositions.csv) for archive limits, delivery clocks, pruning and the two-site replay proof.

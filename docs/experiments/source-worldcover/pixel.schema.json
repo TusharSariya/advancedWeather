@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic local WorldCover pixel sidecar, not a wire response",
+  "type": "object",
+  "required": [
+    "synthetic",
+    "edition",
+    "epoch",
+    "crs",
+    "band",
+    "class_code",
+    "nodata",
+    "first_received",
+    "provider_published",
+    "site",
+    "quality"
+  ],
+  "properties": {
+    "synthetic": {
+      "const": true
+    },
+    "edition": {
+      "enum": [
+        "v100",
+        "v200"
+      ]
+    },
+    "epoch": {
+      "type": "integer"
+    },
+    "crs": {
+      "const": "EPSG:4326"
+    },
+    "band": {
+      "const": "Map"
+    },
+    "class_code": {
+      "enum": [
+        0,
+        10,
+        20,
+        30,
+        40,
+        50,
+        60,
+        70,
+        80,
+        90,
+        95,
+        100
+      ]
+    },
+    "nodata": {
+      "const": 0
+    },
+    "first_received": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "provider_published": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "site": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "quality": {
+      "type": [
+        "object",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

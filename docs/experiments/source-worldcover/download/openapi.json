@@ -1,0 +1,55 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "WorldCover public Map object retrieval",
+    "version": "2026-12-21",
+    "description": "Scoped documented v200 Map prefix. Object filename must come from provider catalogue. Binary content represented by synthetic string placeholders in examples. HTTP error payloads and MIME are unverified."
+  },
+  "servers": [
+    {
+      "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com"
+    }
+  ],
+  "paths": {
+    "/v200/2021/map/{filename}": {
+      "get": {
+        "operationId": "getMap",
+        "description": "Anonymous full object retrieval. No body, query or pagination. Range requests deliberately outside this scoped contract. Preserve native GeoTIFF tags and mask. Retry transient errors with bounded backoff, stop on access denial or absent object. Exact quotas and error bodies unverified.",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[^/]+\\.tif$"
+            },
+            "description": "Provider-discovered filename. Do not construct from a site coordinate without tile index."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GeoTIFF bytes. application/octet-stream is a permissive local media assumption requiring live confirmation.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "examples": {
+                  "synthetic-tiff-placeholder": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC_BINARY_PLACEHOLDER_NOT_A_TIFF"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified provider error status/body. Stop and retain unknown, never parse an error as a raster."
+          }
+        }
+      }
+    }
+  }
+}

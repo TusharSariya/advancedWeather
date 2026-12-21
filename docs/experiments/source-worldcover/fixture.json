@@ -1,0 +1,16 @@
+{
+  "synthetic": true,
+  "edition": "v200",
+  "epoch": 2021,
+  "crs": "EPSG:4326",
+  "band": "Map",
+  "class_code": 10,
+  "nodata": 0,
+  "first_received": "2027-01-09T23:00:00Z",
+  "provider_published": null,
+  "site": [
+    -52.71,
+    47.56
+  ],
+  "quality": null
+}

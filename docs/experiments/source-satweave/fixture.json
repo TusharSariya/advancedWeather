@@ -1,0 +1,1 @@
+{"synthetic":true,"cutoff":"2027-01-10T00:00:00Z","times":["2027-01-09T23:00:00Z","2027-01-09T23:30:00Z"],"band":"mosaic_11200_nm","records":[{"id":"a","time":"2027-01-09T23:00:00Z","band":"mosaic_11200_nm","value":250,"received":"2027-01-09T23:50:00Z"},{"id":"b","time":"2027-01-09T23:30:00Z","band":"mosaic_11200_nm","value":251,"received":"2027-01-09T23:55:00Z"}]}

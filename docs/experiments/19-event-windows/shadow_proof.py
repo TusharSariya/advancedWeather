@@ -32,6 +32,15 @@ def ring_at(record, utc):
             unique.append(point)
     if len({tuple(p) for p in unique}) < 3:
         raise ValueError('degenerate_ring')
+    # Local longitude/latitude ring only. Translate before the shoelace sum
+    # to avoid cancellation from a large coordinate origin.
+    x0, y0 = unique[0]
+    twice_area = math.fsum(
+        (a[0]-x0)*(b[1]-y0) - (b[0]-x0)*(a[1]-y0)
+        for a, b in zip(unique, unique[1:])
+    )
+    if twice_area == 0:
+        raise ValueError('degenerate_ring')
     return unique[:-1]
 
 def reject(record, utc, reason):
@@ -70,7 +79,17 @@ def main():
     changed = copy.deepcopy(record)
     changed['feature_collection']['features'][0]['geometry']['coordinates'][0][1]=[float('nan'),48]
     reject(changed,utc,'invalid_coordinate')
-    print('PASS: duplicate vertices, unavailable time, mismatched time, wrong geometry, unclosed ring, invalid coordinate')
+    for vertices in [
+        [[0,0],[1,1],[2,2],[0,0]],
+        [[0,0],[0,0],[0,0],[0,0]],
+    ]:
+        changed = copy.deepcopy(record)
+        changed['feature_collection']['features'][0]['geometry']['coordinates']=[vertices]
+        reject(changed,utc,'degenerate_ring')
+    reversed_ring = copy.deepcopy(record)
+    reversed_ring['feature_collection']['features'][0]['geometry']['coordinates'][0].reverse()
+    assert inside((-55.065,48.4183333333),ring_at(reversed_ring,utc))
+    print('PASS: zero-area rejection, either winding, duplicate vertices, unavailable time, mismatched time, wrong geometry, unclosed ring, invalid coordinate')
 
 if __name__ == '__main__':
     main()

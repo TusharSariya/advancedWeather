@@ -1,0 +1,84 @@
+[
+  {
+    "id": "mag-success",
+    "operationId": "read_mag",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "time_tag": "2027-01-09T23:59:00Z",
+        "source": "SYNTHETIC",
+        "active": true,
+        "bz_gsm": -5
+      }
+    ]
+  },
+  {
+    "id": "mag-missing-measurement",
+    "operationId": "read_mag",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "time_tag": "2027-01-09T23:59:00Z",
+        "source": "SYNTHETIC",
+        "active": true,
+        "bz_gsm": null
+      }
+    ]
+  },
+  {
+    "id": "mag-opaque-error",
+    "operationId": "read_mag",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic service unavailable"
+  },
+  {
+    "id": "wind-success",
+    "operationId": "read_wind",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "time_tag": "2027-01-09T23:59:00Z",
+        "source": "SYNTHETIC",
+        "active": true,
+        "proton_speed": 400
+      }
+    ]
+  },
+  {
+    "id": "wind-missing-measurement",
+    "operationId": "read_wind",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "time_tag": "2027-01-09T23:59:00Z",
+        "source": "SYNTHETIC",
+        "active": true,
+        "proton_speed": null
+      }
+    ]
+  },
+  {
+    "id": "wind-opaque-error",
+    "operationId": "read_wind",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic service unavailable"
+  }
+]

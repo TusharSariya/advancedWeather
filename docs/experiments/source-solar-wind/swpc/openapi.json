@@ -1,0 +1,187 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SWPC RTSW selected native fields",
+    "version": "2026-12-21",
+    "description": "Research subset derived from client source. Required fields are local acceptance requirements. Provider optionality and transport errors unverified."
+  },
+  "servers": [
+    {
+      "url": "https://services.swpc.noaa.gov"
+    }
+  ],
+  "paths": {
+    "/json/rtsw/rtsw_mag_1m.json": {
+      "get": {
+        "operationId": "read_mag",
+        "security": [],
+        "description": "No query or body. Rolling one-minute observations. No pagination verified. Accept application/json.",
+        "responses": {
+          "200": {
+            "description": "Native records, selected-field acceptance subset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "time_tag",
+                      "source",
+                      "active",
+                      "bz_gsm"
+                    ],
+                    "properties": {
+                      "time_tag": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "bz_gsm": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "mag-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "time_tag": "2027-01-09T23:59:00Z",
+                        "source": "SYNTHETIC",
+                        "active": true,
+                        "bz_gsm": -5
+                      }
+                    ]
+                  },
+                  "mag-missing-measurement": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "time_tag": "2027-01-09T23:59:00Z",
+                        "source": "SYNTHETIC",
+                        "active": true,
+                        "bz_gsm": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error body, opaque text retained",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "mag-opaque-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic service unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/json/rtsw/rtsw_wind_1m.json": {
+      "get": {
+        "operationId": "read_wind",
+        "security": [],
+        "description": "No query or body. Rolling one-minute observations. No pagination verified. Accept application/json.",
+        "responses": {
+          "200": {
+            "description": "Native records, selected-field acceptance subset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "time_tag",
+                      "source",
+                      "active",
+                      "proton_speed"
+                    ],
+                    "properties": {
+                      "time_tag": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "proton_speed": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "wind-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "time_tag": "2027-01-09T23:59:00Z",
+                        "source": "SYNTHETIC",
+                        "active": true,
+                        "proton_speed": 400
+                      }
+                    ]
+                  },
+                  "wind-missing-measurement": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "time_tag": "2027-01-09T23:59:00Z",
+                        "source": "SYNTHETIC",
+                        "active": true,
+                        "proton_speed": null
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error body, opaque text retained",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "wind-opaque-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic service unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -59,3 +59,12 @@ Map provider to NOAA, product/version to exact ABI level and processing version,
 These are observations with no forecast member. #16's forecast selection rules need an observation/context extension for #24. Missing quality, scan time or platform prevents use. Receipt manifests enable operational replay; newly acquired archives alone cannot establish historical availability. Original scale, units, flags, rights and retention must survive client conversion.
 
 Run `python3 -B docs/experiments/source-goes/proof.py`. [Fixture](fixture.json) is invented. The proof checks mirrors, band separation, missing receipt, late correction, RGB rejection and unavailable/over-quota fallback. Expected output is PASS. #24 must verify actual product fields, footprint, quality and client behavior before using this comparison. No observed sky accuracy or minute-level nowcast is claimed.
+
+## Native contracts
+
+| Service | Contract and examples |
+|---|---|
+| Public S3 | [GET listing and object, SDK recipe and native array sidecar](s3/README.md) |
+| NCEI, STAR and unverified mirrors | [Portal coverage and API gaps](portals/README.md) |
+
+The S3 example manifest and OpenAPI validate offline. XML parsing, pagination and disabled-network guards are checked by the root proof. The NODD registry now supplies explicit use and attribution terms for its distributed data, documented in the S3 notes. Portal-specific terms remain a gap.

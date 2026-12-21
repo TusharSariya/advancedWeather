@@ -35,3 +35,28 @@ for status in ('unavailable','over_quota'):
     assert fallback(status,[a,late],cut,'radiance')==[a]
     assert fallback(status,[mirror],cut,'optical_depth')==[]
 print('PASS mirror, band, cutoff, equality, unknown, quality, RGB and fallback')
+import runpy
+root=Path(__file__).parent
+sdk=runpy.run_path(str(root/'s3/recipes.py'))
+examples=json.loads((root/'s3/examples.json').read_text())
+page=next(e['value'] for e in examples if e['id']=='page')
+assert sdk['read_listing'](page)==(['synthetic.nc'],None)
+for malformed in ('<bad>', '<Error/>', page.replace('false','true')):
+    try:
+        sdk['read_listing'](malformed)
+    except Exception:
+        pass
+    else:
+        raise AssertionError('bad listing accepted')
+try:
+    sdk['retrieve']('synthetic.nc')
+except RuntimeError:
+    pass
+else:
+    raise AssertionError('network guard')
+requests=json.loads((root/'s3/requests.json').read_text())
+side=requests['requests'][1]['native_sidecar']
+assert len(side['Rad'])==side['dimensions']['y']
+assert all(len(row)==side['dimensions']['x'] for row in side['Rad'])
+assert side['Rad'][0][1] is None and side['DQF'][0][1]==1
+print('PASS XML, pagination, disabled network and native sidecar')

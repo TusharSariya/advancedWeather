@@ -1,0 +1,52 @@
+{
+  "synthetic": true,
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/",
+      "query": {
+        "list-type": "2",
+        "prefix": "ABI-L1b-RadF/2027/009/23/",
+        "max-keys": 1
+      },
+      "headers": {},
+      "response_example": "page"
+    },
+    {
+      "method": "GET",
+      "path": "/synthetic.nc",
+      "headers": {},
+      "expected_status": 200,
+      "native_sidecar": {
+        "format": "NetCDF4",
+        "dimensions": {
+          "y": 2,
+          "x": 2
+        },
+        "Rad": [
+          [
+            1.25,
+            null
+          ],
+          [
+            1.5,
+            2
+          ]
+        ],
+        "DQF": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "band_id": 13,
+        "units": "retain native radiance units",
+        "synthetic": true
+      }
+    }
+  ]
+}

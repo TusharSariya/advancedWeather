@@ -1,0 +1,184 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GOES public S3 selected operations",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://noaa-goes19.s3.amazonaws.com"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "listObjects",
+        "parameters": [
+          {
+            "name": "list-type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2"
+              ]
+            }
+          },
+          {
+            "name": "prefix",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "max-keys",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "continuation-token",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "XML page",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "page": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>noaa-goes19</Name><IsTruncated>false</IsTruncated><Contents><Key>synthetic.nc</Key><Size>1024</Size><LastModified>2027-01-09T23:59:00Z</LastModified><ETag>\"synthetic\"</ETag></Contents></ListBucketResult>"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "S3 XML error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "listObjectsAccessDenied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<Error><Code>AccessDenied</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "S3 XML error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "listObjectsSlowDown": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<Error><Code>SlowDown</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/{key}": {
+      "get": {
+        "operationId": "getObject",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native NetCDF object",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "S3 XML error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "getObjectNoSuchKey": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<Error><Code>NoSuchKey</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "S3 XML error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "getObjectAccessDenied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<Error><Code>AccessDenied</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "S3 XML error",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "getObjectSlowDown": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<Error><Code>SlowDown</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

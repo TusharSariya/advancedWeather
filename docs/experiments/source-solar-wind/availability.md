@@ -1,0 +1,38 @@
+# Solar wind availability review
+
+Keep current JSON as an upstream observation candidate for #28. Prune legacy windows from new ingestion work and retain the display for historical context. These recommendations cover all four unchanged [route keys](routes.csv) in [dispositions.csv](dispositions.csv). Checked 2026-12-21 using public documentation only. No payload, live client, archive completeness or forecast skill was tested.
+
+## Forward coverage and delivery
+
+| Route | Useful future information and timing | Recommendation and limit |
+|---|---|---|
+| Current JSON | Magnetic and plasma measurements, not forecasts. The `1m` products represent minute observations with no model initialization cycle or forecast valid steps. Current files cover 24 hours. Public-file refresh interval and actual delivery lag are unverified. | Keep for timely upstream context after schema and receipt validation. Bz in GSM and speed must share measurement time and spacecraft. Density and temperature remain separate plasma quantities, not visibility forecasts. |
+| Legacy windows | Historical observation windows such as mag-5-minute, mag-2-hour and mag-1-day, not forecast horizons. Replacement JSON changes representation. | Deferred for new ingestion pending exact retirement and compatibility evidence. Prefer current documented files. |
+| Product display | Observation history plus optional Geospace propagation and WSA-Enlil plasma overlays. Overlay run times, forecast horizons, steps, receipt history and archive vintages are not established here. | Historical only for human observation context. Do not extract an as-issued forecast from an unlabeled overlay or averaged plot. |
+| Local fixture | Fixed synthetic 23:59 observation, no refresh or future coverage. | Keep for offline contract tests only. No provider access or measurement evidence. |
+
+The [NOAA product documentation](https://www.spaceweather.gov/products/solar-wind), publication date unstated, describes 24-hour JSON, source selection and historical display. Its page clock is not a publication timestamp. The [June 30, 2026 change notice](https://swpc-drupal.woc.noaa.gov/news/solar-wind-data-and-display-changes) reports that SOLAR-1 replaced DSCOVR ingestion and became primary, with ACE backup pending continuous IMAP coverage. Preserve spacecraft identity through this transition. An active flag is a forecaster selection, not proof of good quality.
+
+NOAA's [April 26, 2018 explanation](https://www.spaceweather.gov/news/real-time-solar-wind-and-noaas-dscovr-satellite) gives typical DSCOVR upstream lead of 15–60 minutes and describes erroneous low-density plasma and switching outages. This is physical warning time, not delivery latency or a guaranteed SOLAR-1 forecast horizon. It cannot justify a two-hour optical aurora prediction. No published current endpoint delivery SLA or issuance schedule was established.
+
+The [SCN26-21 notice](https://www.weather.gov/media/notification/pdf_2026/scn26-21_Data_Format_Changes_Impacting_SWPC_Products.pdf) was indexed as issued March 2, 2026, with format changes around March 31 and deprecated-product removal around April 30. Full PDF retrieval failed again. Search excerpts and the later provider change notice support migration investigation, not an assertion that every old endpoint currently fails.
+
+## Historical coverage and backfill
+
+The product documentation advertises observation display history since January 1998, with source starts of February 16, 1998 for ACE, July 27, 2016 for DSCOVR and 2026 for SOLAR-1 and IMAP. Exact latest populated timestamps and gaps were not checked. Select spacecraft and date range in the display and use Download Text for magnetic/plasma ASCII export. Zoom changes averaging, so record resolution and selection. This supplies past observations, not historical forecast vintages or exact original delivery. Quality flags are currently listed as missing from the display.
+
+For machine backfill, the [NCEI magnetic archive directory](https://www.ngdc.noaa.gov/stp/space-weather/swpc-products/temp/usaf/mag/) is a dated-file candidate, with indexed `rtsw-mag-1m_YYYYMMDD.json` entries through 2026-12-21. No files were downloaded. Earliest file, full retention policy, plasma counterpart, revisions and daily completeness remain unverified. Directory modification times cannot substitute for first receipt. Do not promise paired backfill until the plasma route and identity preservation are established. Current JSON only supplies a rolling window and cannot recover older overwritten versions by itself.
+
+[NASA OMNI documentation](https://omniweb.gsfc.nasa.gov/html/HROdocum.html), publication date unstated, documents one- and five-minute bow-shock-shifted research observations. The inspected availability table lists IMF/plasma from 1981 and recent coverage through November 20, 2026 for one input processing stream versus October 28 for another. Those are documented boundaries, not a verified gap-free archive. Shifted target-arrival times, cross-normalization and revisions make OMNI inappropriate as a substitute for original SWPC receipt history. It is context for future historical research, not an added delivery route in this pilot.
+
+## Receipt evidence and synthetic decision
+
+For the St. John's and Whitbourne decision at 2027-01-10 00:00 UTC, target 02:00 UTC, both sites share the same upstream measurement. This is not two independent local observations. Midnight corresponds to January 9 at 20:30 in America/St_Johns.
+
+The [fixture](fixture.json) supplies a synthetic 23:59 GSM Bz of −5 nT and 400 km/s speed received at 23:59:30. [proof.py](proof.py) accepts the pair at midnight under an illustrative five-minute age limit. The extension selects that pair unchanged when a correction to the same measurement arrives at 00:10. Missing receipt, changed spacecraft, GSE, missing plasma and stale speed fail. At 02:00 the original pair is stale. No propagation or optical outcome is computed. These are reproducible fixture results, not coverage on the future example night.
+
+Going forward retain endpoint and schema version, raw response identity, HTTP status, source spacecraft, active selection and quality, measurement UTC, frame, units, issue/publication when actually supplied, first complete receipt for each file and revisions. Keep missing issue or receipt unknown. Model run and ensemble member are inapplicable to these observations. Associate both site decisions with the same retained upstream record and preserve the cutoff. A scheduled refresh, file modification time or later archive retrieval cannot establish timely receipt.
+
+The [SDK comparison and costs](README.md#sdk-comparison) and [native contracts](swpc/README.md) remain candidate interfaces. Standard-library JSON reads retained synthetic records only. swpc-kit retrieval and provider-field fidelity remain untested. Anonymous public documentation establishes neither quotas nor retention/redistribution entitlement. No paid tier, registration requirement or fee schedule was verified. Local compute and storage costs still apply, with existing request and byte formulas unchanged.
+
+Hand off to #28 and #50 with one Keep observation candidate, one Deferred legacy route, one Historical only display and one Keep synthetic test. Reconsider legacy access only with a current provider contract and a demonstrated gap in current JSON. Reconsider display forecasting only with identified overlay issuance, horizon, field identity and receipt evidence. Validate current spacecraft schemas, plasma archive and allowed capture before any collection. A two-hour departure prediction still needs separately validated forecasting and local visibility evidence.

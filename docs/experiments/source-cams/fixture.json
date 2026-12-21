@@ -1,0 +1,1 @@
+{"cutoff":"2027-01-10T00:00:00Z","record":{"id":"A","run":"2027-01-09T12:00:00Z","lead_hours":14,"valid":"2027-01-10T02:00:00Z","received":"2027-01-09T23:50:00Z","published":null,"revision":1,"variable":"total_aerosol_optical_depth","wavelength_nm":550,"units":"1","value":0.12,"complete":true}}

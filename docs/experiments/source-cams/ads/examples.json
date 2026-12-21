@@ -1,0 +1,130 @@
+[
+  {
+    "id": "submit-selection",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "inputs": {
+        "variable": [
+          "total_aerosol_optical_depth_550nm"
+        ],
+        "date": [
+          "2027-01-09"
+        ],
+        "time": [
+          "12:00"
+        ],
+        "leadtime_hour": [
+          "14"
+        ],
+        "type": [
+          "forecast"
+        ],
+        "data_format": "grib"
+      }
+    }
+  },
+  {
+    "id": "accepted",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "accepted",
+      "links": [
+        {
+          "rel": "monitor",
+          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job"
+        }
+      ]
+    }
+  },
+  {
+    "id": "error",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic rejected selection",
+      "detail": "A required selection is unavailable"
+    }
+  },
+  {
+    "id": "running",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "running"
+    }
+  },
+  {
+    "id": "completed",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "successful",
+      "links": [
+        {
+          "rel": "results",
+          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job/results"
+        }
+      ]
+    }
+  },
+  {
+    "id": "failed",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "failed"
+    }
+  },
+  {
+    "id": "file-result",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "asset": {
+        "value": {
+          "href": "https://example.invalid/opaque-file.grib",
+          "file:size": 240,
+          "type": "application/octet-stream"
+        }
+      }
+    }
+  },
+  {
+    "id": "result-error",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic processing failure",
+      "detail": "Selection rejected"
+    }
+  }
+]

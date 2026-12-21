@@ -25,3 +25,10 @@ for status in ("unavailable","over_quota"):
     assert fallback(status,[b],f["cutoff"]) is None
 assert a["published"] is None
 print("PASS value, wavelength, units, lead, cutoff, unknown and fallback")
+import runpy
+recipe=runpy.run_path(str(Path(__file__).parent/'ads/recipes.py'))
+assert recipe['retrieve']('unused')["variable"]==["total_aerosol_optical_depth_550nm"]
+samples=json.loads((Path(__file__).parent/'ads/examples.json').read_text())
+assert samples[1]['value']['links'][0]['rel']=='monitor'
+assert samples[2]['value']['title']
+print("PASS offline SDK recipe and named native examples")

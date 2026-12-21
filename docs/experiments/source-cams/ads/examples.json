@@ -1,0 +1,59 @@
+[
+  {
+    "id": "submit-selection",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "inputs": {
+        "variable": [
+          "total_aerosol_optical_depth_550nm"
+        ],
+        "date": [
+          "2027-01-09"
+        ],
+        "time": [
+          "12:00"
+        ],
+        "leadtime_hour": [
+          "14"
+        ],
+        "type": [
+          "forecast"
+        ],
+        "data_format": "grib"
+      }
+    }
+  },
+  {
+    "id": "accepted",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "201",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "accepted",
+      "links": [
+        {
+          "rel": "monitor",
+          "href": "https://example.invalid/synthetic-job"
+        }
+      ]
+    }
+  },
+  {
+    "id": "error",
+    "operationId": "submit",
+    "method": "post",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic rejected selection",
+      "detail": "A required selection is unavailable"
+    }
+  }
+]

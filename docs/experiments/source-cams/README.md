@@ -65,3 +65,9 @@ Provider is CAMS/ECMWF. Product identifier, model cycle, variable and grid map t
 The synthetic fixture uses a 12 UTC run with 14-hour lead, valid at Jan 10 02:00 UTC. It makes no claim that this run actually arrived by midnight. Two invented revisions exercise receipt timing. Unknown receipt, unknown wavelength, wrong units and surface particulate matter cause abstention. #27 needs spectral and semantic validation before interpreting optical depth as observing quality.
 
 Run `python3 -B docs/experiments/source-cams/proof.py`. Expected and actual are PASS for value preservation, semantic rejection, cutoff/equality, missing receipt and outage/quota fallback. [Fixture](fixture.json) and [route matrix](routes.csv) are synthetic and documentation-based respectively. Live SDK behavior, conversion parity, latency and rights remain unverified.
+
+## Native service artifacts
+
+The [ADS service folder](ads/README.md) contains a scoped execution contract, named request/success/error examples and an opt-in cdsapi recipe. Web selection and advanced-client jobs use the same service. Charts remain visual-only. Local GRIB/NetCDF output retains its format-specific decoder and verification gaps. No synthetic HTTP service is assigned to the chart or local fixture.
+
+Run the shared OpenAPI validator as documented in the service README. The schema deliberately exposes unverified product selection and HTTP-status details for review before integration.

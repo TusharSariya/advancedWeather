@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reviewed local calendar extract, synthetic example",
+  "type": "object",
+  "required": [
+    "edition",
+    "shower",
+    "start",
+    "end",
+    "time_scale",
+    "solar_longitude_deg",
+    "radiant_epoch",
+    "zhr",
+    "received"
+  ],
+  "properties": {
+    "edition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "shower": {
+      "type": "string",
+      "minLength": 1
+    },
+    "start": {
+      "type": "string",
+      "minLength": 1
+    },
+    "end": {
+      "type": "string",
+      "minLength": 1
+    },
+    "time_scale": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "solar_longitude_deg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+    },
+    "radiant_epoch": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "zhr": {
+      "type": "number",
+      "minimum": 0
+    },
+    "received": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

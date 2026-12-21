@@ -1,0 +1,56 @@
+[
+  {
+    "id": "inventory-200",
+    "operationId": "inventory",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": "SYNTHETIC inventory row"
+  },
+  {
+    "id": "inventory-default",
+    "operationId": "inventory",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "SYNTHETIC unavailable"
+  },
+  {
+    "id": "history-200",
+    "operationId": "history",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/zip",
+    "value": "SYNTHETIC ZIP envelope, see local proof"
+  },
+  {
+    "id": "history-default",
+    "operationId": "history",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "SYNTHETIC unavailable"
+  },
+  {
+    "id": "recent-200",
+    "operationId": "recent",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/zip",
+    "value": "SYNTHETIC ZIP envelope, see local proof"
+  },
+  {
+    "id": "recent-default",
+    "operationId": "recent",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "SYNTHETIC unavailable"
+  }
+]

@@ -31,3 +31,24 @@ for status in ('unavailable','over_quota'):
     assert fallback(status,[a,b],cutoff)==a
     assert fallback(status,[b],cutoff) is None
 print('PASS pressure, height, launch, missing humidity, cutoff, unknown and fallback')
+import runpy
+import io
+import zipfile
+native = runpy.run_path(str(Path(__file__).parent/'download/recipes.py'))
+buf = io.BytesIO()
+with zipfile.ZipFile(buf,'w') as z:
+    z.writestr('CAM00071801-data.txt','# synthetic header\nsynthetic 900 hPa level\n')
+assert '900' in native['read_archive'](buf.getvalue())
+try:
+    native['read_archive'](b'bad zip')
+except zipfile.BadZipFile:
+    pass
+else:
+    raise AssertionError('invalid ZIP accepted')
+try:
+    native['retrieve'](None,'CAM00071801')
+except RuntimeError:
+    pass
+else:
+    raise AssertionError('network default enabled')
+print('PASS native ZIP envelope and opt-in recipe')

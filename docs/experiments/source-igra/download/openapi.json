@@ -1,0 +1,153 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IGRA documented file routes",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://www.ncei.noaa.gov/pub/data/igra"
+    }
+  ],
+  "paths": {
+    "/igra2-station-list.txt": {
+      "get": {
+        "operationId": "inventory",
+        "responses": {
+          "200": {
+            "description": "Synthetic illustration of documented file",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "inventory-200": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC inventory row"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error representation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "inventory-default": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/data-por/{station}-data.txt.zip": {
+      "get": {
+        "operationId": "history",
+        "responses": {
+          "200": {
+            "description": "Synthetic illustration of documented file",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "history-200": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC ZIP envelope, see local proof"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error representation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "history-default": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC unavailable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "station",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{11}$"
+            }
+          }
+        ]
+      }
+    },
+    "/data/data-y2d/{station}-data.txt.zip": {
+      "get": {
+        "operationId": "recent",
+        "responses": {
+          "200": {
+            "description": "Synthetic illustration of documented file",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "recent-200": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC ZIP envelope, see local proof"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error representation",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "recent-default": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC unavailable"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "station",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{11}$"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

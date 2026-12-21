@@ -42,3 +42,7 @@ Map station and edition to provider/product identity, profile date and level ela
 [fixture.json](fixture.json) contains invented normalised records. The -9999 marker is a fixture convention, not a newly verified provider code. [proof.py](proof.py) checks 900 hPa, launch and geopotential-height retention, missing humidity, later launch, late revision, unknown receipt, and outage/quota fallback.
 
 Run `python3 -B docs/experiments/source-igra/proof.py`. Expected and observed output is PASS. #23 and #31 receive a conditional SDK choice and unresolved native flags, current station coverage, archive rights, receipt history and SDK integration checks. Synthetic success establishes no measured seeing or fog skill.
+
+## Native interfaces
+
+The [file distribution folder](download/README.md) adds inventory and station ZIP OpenAPI operations, operation-bound synthetic examples and an opt-in Siphon recipe. Root proof also checks ZIP decoding and rejects corrupt data. Native column parsing, inventory rows and monthly/derived products remain explicit integration gaps. The archive placeholders describe envelope shape only.

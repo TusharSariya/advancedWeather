@@ -14,7 +14,7 @@ With an existing Playwright Core and Chrome installation, run from the repositor
 PLAYWRIGHT_CORE=/absolute/path/to/playwright-core node docs/experiments/36-trip-prototype/check-browser.cjs
 ```
 
-`CHROME_PATH` can select another installed Chrome executable. No dependency installation is required by the page. The test checks the three minute counts, no horizontal overflow at 320, 375 and 1280 pixels, keyboard focus order and disclosure activation, access changes, deadline sensitivity and aurora wording. When the integrated #211 expected trace exists alongside this experiment, it also verifies the fixture minute counts and delay/deadline parity. UI values are deliberately frozen local examples, so the page does not fetch a changing trace.
+`CHROME_PATH` can select another installed Chrome executable. No dependency installation is required by the page. The test checks the three minute counts, no horizontal overflow at 320, 375 and 1280 pixels, keyboard focus order and disclosure activation, access changes, deadline sensitivity and aurora wording. The integrated #211 expected trace must exist alongside this experiment. The test reads its trace envelope and verifies the fixture minute counts and delay/deadline parity. UI values are deliberately frozen local examples, so the page does not fetch a changing trace.
 
 ## Agent walkthrough recorded 2026-12-21
 
@@ -31,6 +31,6 @@ This was a designer agent walkthrough and automated Chrome inspection. There was
 
 A wording review found the initial pointing guidance lacked a concrete bearing. It was revised to include retained true-north bearings and separate local clearance uncertainty. Chrome assertions passed for the stated viewport sizes and states. Native select key handling depended on the browser popup, so state assertions use Playwright selection while keyboard checks independently verify focus and Enter activation of disclosures. Human comprehension and assistive-technology usability remain unmeasured.
 
-The prototype can be independently reviewed before integration, but final M1 presentation remains gated on the other release evidence, including the real horizon comparison.
+This prototype is integrated with the #211 synthetic replay. Panorama field validation is deferred and no real sightline accuracy is established. These demonstration-site conditions remain explicitly synthetic.
 
 Independent review found that the original headline remained unchanged when access or the return deadline changed. The revision updates both the headline and the polite live status for all six control combinations. The status explicitly announces access, usable time and goal outcomes, and retains the earlier-deadline explanation even when access is unknown or closed. Browser regression checks exercise all six combinations. This is an agent review correction, with human comprehension still unmeasured.

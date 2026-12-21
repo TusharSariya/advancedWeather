@@ -1,0 +1,85 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gaia DR3 selected sync query",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://gea.esac.esa.int"
+    }
+  ],
+  "paths": {
+    "/tap-server/tap/sync": {
+      "post": {
+        "operationId": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "REQUEST",
+                  "LANG",
+                  "FORMAT",
+                  "QUERY"
+                ],
+                "properties": {
+                  "REQUEST": {
+                    "type": "string",
+                    "const": "doQuery"
+                  },
+                  "LANG": {
+                    "type": "string",
+                    "const": "ADQL"
+                  },
+                  "FORMAT": {
+                    "type": "string",
+                    "const": "csv"
+                  },
+                  "QUERY": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "examples": {
+                "request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "REQUEST": "doQuery",
+                    "LANG": "ADQL",
+                    "FORMAT": "csv",
+                    "QUERY": "SELECT TOP 2 source_id,ref_epoch,ra,dec,pmra,pmdec,phot_g_mean_mag,bp_rp FROM gaiadr3.gaia_source ORDER BY source_id"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Selected CSV result, MIME to verify",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "source_id,ref_epoch,ra,dec,pmra,pmdec,phot_g_mean_mag,bp_rp\n123456789012345678,2016.0,10.0,20.0,7.2,-3.1,12.5,\n"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Failure shape unverified"
+          }
+        }
+      }
+    }
+  }
+}

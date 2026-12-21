@@ -1,0 +1,5 @@
+{
+  "release": "DR3",
+  "received": "2027-01-09T23:50:00Z",
+  "csv": "source_id,ref_epoch,ra,dec,pmra,pmdec,phot_g_mean_mag,bp_rp\n123456789012345678,2016.0,10.0,20.0,7.2,-3.1,12.5,\n"
+}

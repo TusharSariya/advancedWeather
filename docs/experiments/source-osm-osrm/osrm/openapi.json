@@ -1,0 +1,460 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "osrm selected native operations",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://router.project-osrm.org"
+    }
+  ],
+  "paths": {
+    "/route/v1/{profile}/{coordinates}": {
+      "get": {
+        "operationId": "route",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "coordinates",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "overview",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "geometries",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "steps",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alternatives",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Units metres and seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": "Ok"
+                    },
+                    "data_version": {
+                      "type": "string"
+                    },
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "duration": {
+                            "type": "number"
+                          },
+                          "distance": {
+                            "type": "number"
+                          },
+                          "weight": {
+                            "type": "number"
+                          },
+                          "weight_name": {
+                            "type": "string"
+                          },
+                          "legs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          },
+                          "geometry": {
+                            "type": [
+                              "string",
+                              "object"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "duration",
+                          "distance",
+                          "legs"
+                        ]
+                      }
+                    },
+                    "waypoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "location": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "distance": {
+                            "type": "number"
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "location",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "examples": {
+                  "route-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "code": "Ok",
+                      "routes": [
+                        {
+                          "duration": 4500,
+                          "distance": 85000,
+                          "legs": []
+                        }
+                      ],
+                      "waypoints": [
+                        {
+                          "location": [
+                            -52.71,
+                            47.56
+                          ],
+                          "name": "Synthetic A"
+                        },
+                        {
+                          "location": [
+                            -53.55,
+                            47.42
+                          ],
+                          "name": "Synthetic B"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or unavailable route",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "examples": {
+                  "route-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "code": "NoRoute",
+                      "message": "Synthetic unavailable route"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/table/v1/{profile}/{coordinates}": {
+      "get": {
+        "operationId": "table",
+        "parameters": [
+          {
+            "name": "profile",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "coordinates",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sources",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "destinations",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "annotations",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fallback_speed",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. Units metres and seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "const": "Ok"
+                    },
+                    "data_version": {
+                      "type": "string"
+                    },
+                    "durations": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "distances": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "sources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "location": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "distance": {
+                            "type": "number"
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "location",
+                          "name"
+                        ]
+                      }
+                    },
+                    "destinations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "location": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "distance": {
+                            "type": "number"
+                          },
+                          "hint": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "location",
+                          "name"
+                        ]
+                      }
+                    },
+                    "fallback_speed_cells": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "examples": {
+                  "table-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "code": "Ok",
+                      "durations": [
+                        [
+                          0,
+                          4500
+                        ],
+                        [
+                          null,
+                          0
+                        ]
+                      ],
+                      "sources": [
+                        {
+                          "location": [
+                            -52.71,
+                            47.56
+                          ],
+                          "name": "Synthetic A"
+                        },
+                        {
+                          "location": [
+                            -53.55,
+                            47.42
+                          ],
+                          "name": "Synthetic B"
+                        }
+                      ],
+                      "destinations": [
+                        {
+                          "location": [
+                            -52.71,
+                            47.56
+                          ],
+                          "name": "Synthetic A"
+                        },
+                        {
+                          "location": [
+                            -53.55,
+                            47.42
+                          ],
+                          "name": "Synthetic B"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query or unavailable route",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                },
+                "examples": {
+                  "table-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "code": "NoTable",
+                      "message": "Synthetic unavailable route"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

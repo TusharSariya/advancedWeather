@@ -1,0 +1,44 @@
+[
+  {
+    "id": "query",
+    "operationId": "query",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "text/plain",
+    "value": "[out:json][timeout:25];way[highway](47.42,-53.55,47.56,-52.71);out meta;"
+  },
+  {
+    "id": "result",
+    "operationId": "query",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "version": 0.6,
+      "elements": [
+        {
+          "type": "way",
+          "id": 1,
+          "nodes": [
+            2,
+            3
+          ],
+          "tags": {
+            "highway": "service",
+            "access": "private"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "limited",
+    "operationId": "query",
+    "method": "post",
+    "direction": "response",
+    "status": "429",
+    "mediaType": "text/plain",
+    "value": "Synthetic rate limit"
+  }
+]

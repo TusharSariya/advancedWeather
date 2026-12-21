@@ -1,0 +1,50 @@
+{
+  "received": "2027-01-09T23:55:00Z",
+  "profile": "driving",
+  "graph": "synthetic-A",
+  "response": {
+    "code": "Ok",
+    "durations": [
+      [
+        0,
+        4500
+      ],
+      [
+        null,
+        0
+      ]
+    ],
+    "sources": [
+      {
+        "location": [
+          -52.71,
+          47.56
+        ],
+        "name": "Synthetic A"
+      },
+      {
+        "location": [
+          -53.55,
+          47.42
+        ],
+        "name": "Synthetic B"
+      }
+    ],
+    "destinations": [
+      {
+        "location": [
+          -52.71,
+          47.56
+        ],
+        "name": "Synthetic A"
+      },
+      {
+        "location": [
+          -53.55,
+          47.42
+        ],
+        "name": "Synthetic B"
+      }
+    ]
+  }
+}

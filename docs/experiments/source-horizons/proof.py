@@ -70,3 +70,6 @@ except ValueError:
 else:
     raise AssertionError('Nonfinite angle accepted')
 print('PASS native success/error/empty/malformed examples for both APIs')
+
+from availability_check import check
+check(select, F)

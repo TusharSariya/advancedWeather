@@ -6,7 +6,7 @@
   "requests": 25,
   "received_body_bytes": 24662039,
   "reserved_bytes": 250000000,
-  "method": "Sequential Python urllib GET with redirects and retries disabled, reserve 10 MB per request before opening, read at most reservation. No provider imagery committed.",
+  "method": "Python urllib GET with redirects and retries disabled, reserve 10 MB per request before opening, read at most reservation. No provider imagery committed.",
   "records": [
     {
       "url": "https://commons.wikimedia.org/wiki/File:View_from_Sunset_Rock_360%C2%B0_-_Lark_Harbour,_Newfoundland_2019-08-18.jpg",

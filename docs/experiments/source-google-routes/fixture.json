@@ -1,0 +1,41 @@
+{
+  "received": "2027-01-10T00:00:00Z",
+  "elements": [
+    {
+      "originIndex": 0,
+      "destinationIndex": 0,
+      "status": {},
+      "condition": "ROUTE_EXISTS",
+      "duration": "120s",
+      "staticDuration": "100s",
+      "distanceMeters": 1000
+    },
+    {
+      "originIndex": 0,
+      "destinationIndex": 1,
+      "status": {},
+      "condition": "ROUTE_EXISTS",
+      "duration": "120s",
+      "staticDuration": "100s",
+      "distanceMeters": 1000
+    },
+    {
+      "originIndex": 1,
+      "destinationIndex": 0,
+      "status": {},
+      "condition": "ROUTE_EXISTS",
+      "duration": "120s",
+      "staticDuration": "100s",
+      "distanceMeters": 1000
+    },
+    {
+      "originIndex": 1,
+      "destinationIndex": 1,
+      "status": {
+        "code": 14,
+        "message": "synthetic unavailable"
+      },
+      "condition": "ROUTE_NOT_FOUND"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+google-routes,route,v2,travel estimate,registered,request or element SKU; price unknown,limited,unknown,https://developers.google.com/maps/documentation/routes/usage-and-billing,2026-12-21,rights and entitlement unverified
+google-routes,matrix,v2,travel estimate,registered,request or element SKU; price unknown,limited,unknown,https://developers.google.com/maps/documentation/routes/usage-and-billing,2026-12-21,rights and entitlement unverified
+google-routes,demo-route,v2,travel estimate,registered,request or element SKU; price unknown,limited,unknown,https://developers.google.com/maps/documentation/routes/usage-and-billing,2026-12-21,rights and entitlement unverified
+google-routes,retained-result,v2,travel estimate,registered,request or element SKU; price unknown,limited,unknown,https://developers.google.com/maps/documentation/routes/usage-and-billing,2026-12-21,rights and entitlement unverified

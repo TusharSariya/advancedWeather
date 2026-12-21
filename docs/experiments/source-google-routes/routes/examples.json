@@ -1,0 +1,191 @@
+[
+  {
+    "id": "computeRoutes-request",
+    "operationId": "computeRoutes",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "travelMode": "DRIVE",
+      "routingPreference": "TRAFFIC_AWARE",
+      "departureTime": "2027-01-10T02:00:00Z",
+      "origin": {
+        "location": {
+          "latLng": {
+            "latitude": 47.56,
+            "longitude": -52.71
+          }
+        }
+      },
+      "destination": {
+        "location": {
+          "latLng": {
+            "latitude": 47.42,
+            "longitude": -53.55
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "computeRoutes-success",
+    "operationId": "computeRoutes",
+    "method": "post",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": {
+      "routes": [
+        {
+          "distanceMeters": 1000,
+          "duration": "120s",
+          "staticDuration": "100s",
+          "legs": [
+            {
+              "steps": [
+                {
+                  "distanceMeters": 1000,
+                  "staticDuration": "100s",
+                  "navigationInstruction": {
+                    "maneuver": "STRAIGHT",
+                    "instructions": "Synthetic instruction"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "status": "200"
+  },
+  {
+    "id": "computeRoutes-error",
+    "operationId": "computeRoutes",
+    "method": "post",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": {
+      "error": {
+        "code": 429,
+        "message": "Synthetic quota failure"
+      }
+    },
+    "status": "default"
+  },
+  {
+    "id": "computeRouteMatrix-request",
+    "operationId": "computeRouteMatrix",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "travelMode": "DRIVE",
+      "routingPreference": "TRAFFIC_AWARE",
+      "departureTime": "2027-01-10T02:00:00Z",
+      "origins": [
+        {
+          "waypoint": {
+            "location": {
+              "latLng": {
+                "latitude": 47.56,
+                "longitude": -52.71
+              }
+            }
+          }
+        },
+        {
+          "waypoint": {
+            "location": {
+              "latLng": {
+                "latitude": 47.42,
+                "longitude": -53.55
+              }
+            }
+          }
+        }
+      ],
+      "destinations": [
+        {
+          "waypoint": {
+            "location": {
+              "latLng": {
+                "latitude": 47.56,
+                "longitude": -52.71
+              }
+            }
+          }
+        },
+        {
+          "waypoint": {
+            "location": {
+              "latLng": {
+                "latitude": 47.42,
+                "longitude": -53.55
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "computeRouteMatrix-success",
+    "operationId": "computeRouteMatrix",
+    "method": "post",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "originIndex": 0,
+        "destinationIndex": 0,
+        "status": {},
+        "condition": "ROUTE_EXISTS",
+        "duration": "120s",
+        "staticDuration": "100s",
+        "distanceMeters": 1000
+      },
+      {
+        "originIndex": 0,
+        "destinationIndex": 1,
+        "status": {},
+        "condition": "ROUTE_EXISTS",
+        "duration": "120s",
+        "staticDuration": "100s",
+        "distanceMeters": 1000
+      },
+      {
+        "originIndex": 1,
+        "destinationIndex": 0,
+        "status": {},
+        "condition": "ROUTE_EXISTS",
+        "duration": "120s",
+        "staticDuration": "100s",
+        "distanceMeters": 1000
+      },
+      {
+        "originIndex": 1,
+        "destinationIndex": 1,
+        "status": {
+          "code": 14,
+          "message": "synthetic unavailable"
+        },
+        "condition": "ROUTE_NOT_FOUND"
+      }
+    ],
+    "status": "200"
+  },
+  {
+    "id": "computeRouteMatrix-error",
+    "operationId": "computeRouteMatrix",
+    "method": "post",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": {
+      "error": {
+        "code": 429,
+        "message": "Synthetic quota failure"
+      }
+    },
+    "status": "default"
+  }
+]

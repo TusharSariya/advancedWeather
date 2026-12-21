@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+nl511,events,v2,registered key,Keep,closure constraints,Confirm rights geometry recurrence and receipt capture,2026-12-21,https://511nl.ca/help/endpoint/event
+nl511,public map,current,anonymous,Fallback,human context,Document timestamped export,2026-12-21,https://511nl.ca/about/faq
+nl511,notifications,current,registered,Deferred,automated constraints,Document completeness delivery and recovery,2026-12-21,https://511nl.ca/about/help
+nl511,historical archive,unknown,unknown,Deferred,exact replay,Document vintages and original availability,2026-12-21,https://511nl.ca/developers/doc
+nl511,synthetic local,1,local,Keep,offline regression,Authorized field validation,2026-12-21,fixture.json

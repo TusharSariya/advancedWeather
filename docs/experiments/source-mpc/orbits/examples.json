@@ -1,0 +1,132 @@
+[
+  {
+    "id": "request",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "desig": "433"
+    }
+  },
+  {
+    "id": "synthetic-orbit",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "mpc_orb": [
+          {
+            "CAR": {
+              "coefficient_names": [
+                "x",
+                "y",
+                "z",
+                "vx",
+                "vy",
+                "vz"
+              ],
+              "coefficient_values": [
+                2.1,
+                0.2,
+                0.1,
+                -0.001,
+                0.01,
+                0.002
+              ],
+              "coefficient_uncertainties": [
+                0.0001,
+                0.0001,
+                0.0001,
+                0.0001,
+                0.0001,
+                0.0001
+              ],
+              "eigenvalues": [
+                1e-08,
+                1e-08,
+                1e-08,
+                1e-08,
+                1e-08,
+                1e-08
+              ],
+              "covariance": {
+                "cov00": 1e-08,
+                "cov01": 0,
+                "cov02": 0,
+                "cov03": 0,
+                "cov04": 0,
+                "cov05": 0,
+                "cov11": 1e-08,
+                "cov12": 0,
+                "cov13": 0,
+                "cov14": 0,
+                "cov15": 0,
+                "cov22": 1e-08,
+                "cov23": 0,
+                "cov24": 0,
+                "cov25": 0,
+                "cov33": 1e-08,
+                "cov34": 0,
+                "cov35": 0,
+                "cov44": 1e-08,
+                "cov45": 0,
+                "cov55": 1e-08
+              },
+              "coefficient_specification": {
+                "x": {
+                  "unit": "au"
+                },
+                "y": {
+                  "unit": "au"
+                },
+                "z": {
+                  "unit": "au"
+                },
+                "vx": {
+                  "unit": "au/day"
+                },
+                "vy": {
+                  "unit": "au/day"
+                },
+                "vz": {
+                  "unit": "au/day"
+                }
+              }
+            },
+            "epoch_data": {
+              "epoch": 2461410.5,
+              "timeform": "JD",
+              "timesystem": "TDB"
+            },
+            "designation_data": {
+              "iau_name": "synthetic",
+              "orbfit_name": "synthetic",
+              "packed_primary_provisional_designation": "synthetic",
+              "permid": null,
+              "unpacked_primary_provisional_designation": "synthetic",
+              "packed_secondary_provisional_designations": [],
+              "unpacked_secondary_provisional_designations": []
+            }
+          }
+        ]
+      }
+    ],
+    "status": "200"
+  },
+  {
+    "id": "missing-object",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "mpc_orb": []
+      }
+    ],
+    "status": "200"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "record_version": 1,
+    "device": "camera-A",
+    "measurement": "camera_detection",
+    "start": "2027-01-09T23:59:00Z",
+    "end": "2027-01-09T23:59:30Z",
+    "received": "2027-01-09T23:59:40Z",
+    "revision": 1,
+    "health": "ok",
+    "clock_error_s": 0.2,
+    "calibration": "synthetic-A",
+    "value": "detected",
+    "unit": "label"
+  },
+  {
+    "record_version": 1,
+    "device": "photometer-B",
+    "measurement": "sky_brightness",
+    "start": "2027-01-09T23:59:00Z",
+    "end": "2027-01-09T23:59:30Z",
+    "received": "2027-01-09T23:59:40Z",
+    "revision": 1,
+    "health": "ok",
+    "clock_error_s": 0.2,
+    "calibration": "synthetic-A",
+    "value": 20.4,
+    "unit": "mag/arcsec2"
+  }
+]

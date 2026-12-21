@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+instruments,manual,synthetic v1,observation,local,README dry estimates,limited,limited,README.md,2026-12-21,Device interoperability and calibration unverified
+instruments,camera-fits,device unknown,observation,local,README dry estimates,limited,limited,README.md,2026-12-21,Device interoperability and calibration unverified
+instruments,weather-archive,WeeWX 5.1 candidate,observation,local,README dry estimates,limited,limited,README.md,2026-12-21,Device interoperability and calibration unverified
+instruments,photometer,SQM-LU 20260924,observation,local,README dry estimates,limited,limited,README.md,2026-12-21,Device interoperability and calibration unverified
+instruments,telescope-fits,device unknown,observation,local,README dry estimates,limited,limited,README.md,2026-12-21,Device interoperability and calibration unverified

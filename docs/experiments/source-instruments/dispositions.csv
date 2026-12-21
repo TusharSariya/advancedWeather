@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+instruments,manual,synthetic v1,local,Keep,visual baseline,Validated device observations improve baseline,2026-12-21,availability.md
+instruments,camera-fits,device unknown,local,Deferred,camera detection,Verify device timing identity health and calibration in permitted trial,2026-12-21,availability.md
+instruments,weather-archive,WeeWX 5.1 candidate,local,Deferred,weather context,Verify device timing identity health and calibration in permitted trial,2026-12-21,availability.md
+instruments,photometer,SQM-LU 20260924,local,Deferred,sky brightness,Verify device timing identity health and calibration in permitted trial,2026-12-21,availability.md
+instruments,telescope-fits,device unknown,local,Deferred,telescope image quality,Verify device timing identity health and calibration in permitted trial,2026-12-21,availability.md

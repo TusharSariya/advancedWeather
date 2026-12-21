@@ -17,3 +17,5 @@ try: sqm(line[:-2])
 except ValueError: pass
 else: raise AssertionError('truncated response accepted')
 print('PASS identity, intervals, health, clock, outcome separation, cutoff, unknown, outage and serial checks')
+from availability_check import check
+check(rows)

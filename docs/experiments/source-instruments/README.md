@@ -33,3 +33,7 @@ For #16, start/end map to validity, received is adapter-generated first receipt,
 Hardware purchase, maintenance and operator time are additional unknowns. No registered/free/paid cloud tier applies to this local scope. Network egress is zero for the fixture. Quota reset and overage are inapplicable. Disk exhaustion or unavailable primary requires abstention or a correctly labelled manual observation. Device software licences do not establish consent to publish private images or logs. No private payload is included.
 
 Run `python3 -B docs/experiments/source-instruments/proof.py`. Use the shared validation environment for `python -B docs/experiments/source-instruments/validate.py`. Expected and observed results pass simultaneous identity, health, clock uncertainty, measurement separation, late and unknown receipt, outage and malformed serial tests. Real FITS, SQLite, serial interoperability, device clocks and calibration remain unverified. Device-specific documentation and a permitted field trial could change the candidate selection.
+
+## Pilot availability recommendation
+
+Keep the synthetic manual baseline and defer the four device candidates pending field verification. All five are observational context with no two-hour forecast horizon. See [availability and archive limits](availability.md) and [route dispositions](dispositions.csv). The offline proof also checks recommendation integrity and two-site receipt-aware replay.

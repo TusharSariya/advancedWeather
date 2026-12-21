@@ -1,0 +1,11 @@
+[
+  {
+    "id": "synthetic-tiff-placeholder",
+    "operationId": "getMap",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/octet-stream",
+    "value": "SYNTHETIC_BINARY_PLACEHOLDER_NOT_A_TIFF"
+  }
+]

@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+eclipse,catalogue,April 2024 reference,anonymous candidate,Keep,event planning,Revisit after catalogue edition or model changes,2026-12-21,https://eclipse.gsfc.nasa.gov/SEcat5/catkey.html
+eclipse,calculator,April 2024 reference,anonymous candidate,Deferred,automated site contacts,Require documented client and validated reference contacts,2026-12-21,https://eclipse.gsfc.nasa.gov/JSEX/JSEX-key.html
+eclipse,shadow,April 2024 reference,anonymous candidate,Historical only,timed 2024 outline comparison,Require future event asset and verified clock CRS and coverage,2026-12-21,https://svs.gsfc.nasa.gov/5123/
+eclipse,imagery,April 2024 reference,anonymous candidate,Rejected,numeric contact extraction,Require numeric georeferenced timed product instead of explanatory frames,2026-12-21,https://svs.gsfc.nasa.gov/5366/

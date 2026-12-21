@@ -29,3 +29,5 @@ For #16, event ID and asset identify a static calculation. Shadow time supplies 
 The fixture invents its polygon and time. It tests archive eligibility at the January 10 2027 00:00 UTC cutoff, corresponding to January 9 20:30 in America/St_Johns. Expected and observed checks preserve event and timed geometry, reject a future-event substitution and centreline contact inference, exclude a 00:10 receipt, reject unknown receipt and require compatible fallback. No contact or geographic coverage calculation is performed.
 
 Run python3 -B docs/experiments/source-eclipse/proof.py. Use scripts/source_contracts/validate.py for the shadow folder and JSON Schema Draft 2020-12 for record.schema.json against fixture.json. Native DBF schema, archive parsing, SDK interoperability, rights and clock verification remain open.
+
+The [availability review](availability.md) and [route dispositions](dispositions.csv) recommend keeping catalogue planning, deferring automated local contacts, retaining timed 2024 shadows for historical comparison and rejecting imagery as numeric contact input. Forward calendar coverage is distinct from delivery and retained revision evidence.

@@ -3,4 +3,4 @@ geps,Datamart GRIB2,unverified current edition,public documentation only,Fallbac
 geps,AMQP via Sarracenia,unverified current edition,public documentation only,Keep,member retrieval,Validate notification topics and complete receipts,2026-12-21,availability.md
 geps,GeoMet WMS,unverified current edition,public documentation only,Rejected,member trajectory,Require numeric member identity rather than imagery,2026-12-21,availability.md
 geps,Catalogue,unverified current edition,public documentation only,Keep,discovery,Refresh metadata after model or service changes,2026-12-21,availability.md
-geps,Local fixture,unverified current edition,public documentation only,Keep,offline regression,Never promote fixtures to field evidence,2026-12-21,availability.md
+geps,Local fixture,synthetic-v1,local synthetic fixture,Keep,offline regression,Never promote fixtures to field evidence,2026-12-21,fixture.json

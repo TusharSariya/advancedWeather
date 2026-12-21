@@ -1,0 +1,93 @@
+[
+  {
+    "id": "catalog",
+    "operationId": "readCatalog",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "id": "synthetic-catalog",
+      "type": "Catalog",
+      "stac_version": "1.0.0",
+      "description": "Synthetic only",
+      "links": [
+        {
+          "rel": "search",
+          "href": "https://example.invalid/search"
+        }
+      ],
+      "conformsTo": [
+        "https://api.stacspec.org/v1.0.0/item-search"
+      ]
+    }
+  },
+  {
+    "id": "matched-project",
+    "operationId": "searchItems",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "stac_version": "1.0.0",
+          "id": "synthetic-project",
+          "collection": "hrdem-lidar",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -52.71,
+              47.56
+            ]
+          },
+          "bbox": [
+            -52.71,
+            47.56,
+            -52.71,
+            47.56
+          ],
+          "properties": {
+            "datetime": "2024-07-01T00:00:00Z"
+          },
+          "links": [],
+          "assets": {
+            "dsm": {
+              "href": "https://example.invalid/dsm.tif",
+              "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+            },
+            "dtm": {
+              "href": "https://example.invalid/dtm.tif"
+            }
+          }
+        }
+      ],
+      "links": []
+    }
+  },
+  {
+    "id": "empty-search",
+    "operationId": "searchItems",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [],
+      "links": []
+    }
+  },
+  {
+    "id": "unavailable-body",
+    "operationId": "searchItems",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response; actual provider representation unknown"
+  }
+]

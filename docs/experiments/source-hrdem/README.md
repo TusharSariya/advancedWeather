@@ -2,6 +2,16 @@
 
 Research for #55, parent #50, handoff to #20. Checked 2026-12-21 UTC. Public documentation and synthetic fixtures only; no provider data calls, installations, expenditure or measured forecast skill. Historical source audits remain unchanged.
 
+## Native service contracts
+
+| Route | Contract and coverage |
+|---|---|
+| STAC discovery | [STAC folder](stac/README.md): standalone OpenAPI 3.1, bound synthetic examples and opt-in SDK recipe |
+| Download, COG window, local cache | [Native raster notes](raster/README.md): format and local sidecar checks; actual TIFF decoding deferred |
+| Catalogue, viewer, WCS | [Coverage gaps](raster/README.md): no invented API paths for unverified services or portals |
+
+Original research and terrain proof follow. The shared contract validator passed four bound examples; the root proof also checks recipe default behavior and malformed native shape rejection.
+
 ## Recommendation and evidence
 
 Use anonymous STAC discovery followed by paired COG windows through pystac-client and Rasterio. For the simplest baseline, retain a downloaded pair and its metadata locally, then read with Rasterio. Preserve original acquisition projects where edition provenance matters. A cached identical pair is the only equivalent fallback; a coarse model or viewer cannot establish nearby obstruction height. Abstain when the required pixels, common grid, units or vertical datum are unresolved.

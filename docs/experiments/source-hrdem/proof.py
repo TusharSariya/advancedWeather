@@ -62,3 +62,33 @@ for link in re.findall(r'\]\(([^)]+)\)', (ROOT / 'README.md').read_text()):
     if '://' not in link:
         assert (ROOT / link.split('#')[0]).exists(), link
 print('PASS: difference, void, datum, alignment, cutoff, equality, missing time, fallback, CSV and links')
+
+# Native STAC subset and SDK default are checked without importing dependencies.
+import runpy
+recipe = runpy.run_path(str(ROOT / 'stac' / 'recipes.py'))
+try:
+    recipe['search']()
+except RuntimeError:
+    pass
+else:
+    raise AssertionError('Recipe must require opt-in')
+spec = json.loads((ROOT / 'stac' / 'openapi.json').read_text())
+samples = json.loads((ROOT / 'stac' / 'examples.json').read_text())
+def read_features(value):
+    if value.get('type') != 'FeatureCollection' or not isinstance(value.get('features'), list):
+        raise ValueError('Invalid native collection')
+    return value['features']
+assert read_features(samples[1]['value'])[0]['assets']['dsm']['href'].startswith('https://example.invalid/')
+assert read_features(samples[2]['value']) == []
+try:
+    read_features({'type':'FeatureCollection','features':42})
+except ValueError:
+    pass
+else:
+    raise AssertionError('Malformed native shape accepted')
+for sample in samples:
+    operation = next(op for path in spec['paths'].values() for method, op in path.items()
+                     if method == sample['method'] and op['operationId'] == sample['operationId'])
+    embedded = operation['responses'][sample['status']]['content'][sample['mediaType']]['examples']
+    assert embedded[sample['id']]['value'] == sample['value']
+print('PASS: STAC native shapes, malformed input, example bindings and offline SDK default')

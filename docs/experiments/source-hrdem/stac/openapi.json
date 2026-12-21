@@ -1,0 +1,371 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HRDEM selected STAC read contract",
+    "version": "2026-12-21",
+    "description": "Documentation-derived subset; synthetic examples; provider error bodies unverified."
+  },
+  "servers": [
+    {
+      "url": "https://datacube.services.geo.ca/stac/api"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "readCatalog",
+        "responses": {
+          "200": {
+            "description": "STAC JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "type",
+                    "stac_version",
+                    "description",
+                    "links",
+                    "conformsTo"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "const": "Catalog"
+                    },
+                    "stac_version": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rel",
+                          "href"
+                        ],
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "conformsTo": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "catalog": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "id": "synthetic-catalog",
+                      "type": "Catalog",
+                      "stac_version": "1.0.0",
+                      "description": "Synthetic only",
+                      "links": [
+                        {
+                          "rel": "search",
+                          "href": "https://example.invalid/search"
+                        }
+                      ],
+                      "conformsTo": [
+                        "https://api.stacspec.org/v1.0.0/item-search"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified provider error body; preserve status and bytes",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "operationId": "searchItems",
+        "responses": {
+          "200": {
+            "description": "STAC JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "features",
+                    "links"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "FeatureCollection"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "stac_version",
+                          "id",
+                          "geometry",
+                          "properties",
+                          "links",
+                          "assets"
+                        ],
+                        "properties": {
+                          "type": {
+                            "const": "Feature"
+                          },
+                          "stac_version": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "collection": {
+                            "type": "string"
+                          },
+                          "geometry": {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "bbox": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "properties": {
+                            "type": "object",
+                            "required": [
+                              "datetime"
+                            ],
+                            "properties": {
+                              "datetime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "start_datetime": {
+                                "type": "string"
+                              },
+                              "end_datetime": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "links": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "rel",
+                                "href"
+                              ],
+                              "properties": {
+                                "rel": {
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "method": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "assets": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "required": [
+                                "href"
+                              ],
+                              "properties": {
+                                "href": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "roles": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rel",
+                          "href"
+                        ],
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "method": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "matched-project": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "type": "FeatureCollection",
+                      "features": [
+                        {
+                          "type": "Feature",
+                          "stac_version": "1.0.0",
+                          "id": "synthetic-project",
+                          "collection": "hrdem-lidar",
+                          "geometry": {
+                            "type": "Point",
+                            "coordinates": [
+                              -52.71,
+                              47.56
+                            ]
+                          },
+                          "bbox": [
+                            -52.71,
+                            47.56,
+                            -52.71,
+                            47.56
+                          ],
+                          "properties": {
+                            "datetime": "2024-07-01T00:00:00Z"
+                          },
+                          "links": [],
+                          "assets": {
+                            "dsm": {
+                              "href": "https://example.invalid/dsm.tif",
+                              "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+                            },
+                            "dtm": {
+                              "href": "https://example.invalid/dtm.tif"
+                            }
+                          }
+                        }
+                      ],
+                      "links": []
+                    }
+                  },
+                  "empty-search": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "type": "FeatureCollection",
+                      "features": [],
+                      "links": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified provider error body; preserve status and bytes",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "unavailable-body": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable response; actual provider representation unknown"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "collections",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated collection IDs"
+          },
+          {
+            "name": "bbox",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "west,south,east,north in WGS84 degrees"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Positive integer encoded as query text; provider maximum unverified"
+          }
+        ]
+      }
+    }
+  }
+}

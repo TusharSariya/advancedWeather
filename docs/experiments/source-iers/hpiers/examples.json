@@ -1,0 +1,38 @@
+[
+  {
+    "id": "downloadB-header-only",
+    "operationId": "downloadB",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": "# Synthetic empty file\n"
+  },
+  {
+    "id": "downloadB-failure",
+    "operationId": "downloadB",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable"
+  },
+  {
+    "id": "downloadLeap-header-only",
+    "operationId": "downloadLeap",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": "# Synthetic empty file\n"
+  },
+  {
+    "id": "downloadLeap-failure",
+    "operationId": "downloadLeap",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable"
+  }
+]

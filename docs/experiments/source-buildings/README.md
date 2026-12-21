@@ -30,3 +30,7 @@ python -B scripts/source_contracts/validate.py docs/experiments/source-buildings
 ```
 
 Expected and actual on 2026-12-21: offline proof and schema positive/negative cases pass; catalog examples pass shared validation. CSV structure, local Markdown links and `git diff --check` pass. No live compatibility, measured forecast skill, footprint completeness or cost measurement is claimed. Next owner: #21 to specify acceptable obstruction evidence; #16 to consider static-context gaps. Reconsider primary choice after authorized coverage sampling, measured byte budgets and pinned-client release tests.
+
+## Availability extension
+
+Keep bounded official exploration and pinned static context. The [availability review](availability.md) establishes the documented 60-day public retention limit and distinguishes editions from future predictions. The [route dispositions](dispositions.csv) keep three routes, retain two fallbacks, defer two mirror tiers and reject Explorer for complete automated obstruction evidence. The extended offline proof checks route integrity and two-site receipt and identity failures.

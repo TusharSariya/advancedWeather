@@ -1,0 +1,9 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+buildings,official-files,release directory; schema v2.0.0,anonymous,Keep,pinned obstruction context,verified coverage or schema incompatibility,2026-12-21,availability.md
+buildings,python-bbox,unpinned client; resolved release,anonymous,Keep,bounded exploration,pinned client and bounded bytes measured,2026-12-21,availability.md
+buildings,duckdb,explicit release paths,anonymous remote or local,Fallback,explicit edition SQL,demonstrated query advantage,2026-12-21,availability.md
+buildings,catalog,latest mutable JSON,anonymous,Keep,edition discovery,stable resolved manifest alternative,2026-12-21,availability.md
+buildings,explorer,mutable displayed release,anonymous,Rejected,complete automated obstruction evidence,complete stable export contract,2026-12-21,availability.md
+buildings,mirrors-free,partner release unknown,registered free allowance unverified,Deferred,alternate obstruction access,field parity retention and free entitlement verified,2026-12-21,availability.md
+buildings,mirrors-paid,partner release unknown,paid eligibility unverified,Deferred,alternate obstruction access,field parity and approved bounded cost,2026-12-21,availability.md
+buildings,local-cache,synthetic-release-A,self-hosted local,Fallback,exact retained context,receipt provenance or physical suitability lost,2026-12-21,availability.md

@@ -14,7 +14,7 @@ Prefer a station query through AVWX after verifying its actual upstream and pres
 | Bulk current reports | /data/cache/metars.cache.csv.gz or metars.cache.xml.gz and tafs.cache.xml.gz | Full current datasets, filter CYYT locally |
 | Saved reports | Original raw text plus versioned metadata manifest | Historical possession must be evidenced |
 
-The linked [OpenAPI schema](https://aviationweather.gov/data/schema/openapi.yaml) was inaccessible in this audit. Exact response keys, numeric dtypes, TAF operation parameters and deployed path parity remain unverified. Do not implement against guessed keys. Expected semantic shape is a station identifier, report text, observation or issue time, weather values and cloud layers, with TAF forecast groups and validity intervals. Preserve nulls and qualifiers. A raw monthless report needs explicit date context. METAR corrections and TAF amendments need independent identities. Issue frequency varies and cache refresh frequency does not prove report freshness.
+The [official OpenAPI schema](https://aviationweather.gov/data/schema/openapi.yaml) was subsequently retrieved through a documentation download. The [reports contract](reports/README.md) includes the exact selected native JSON operations. Deployed path parity remains unverified. Expected semantic shape is a station identifier, report text, observation or issue time, weather values and cloud layers, with TAF forecast groups and validity intervals. Preserve nulls and qualifiers. A raw monthless report needs explicit date context. METAR corrections and TAF amendments need independent identities. Issue frequency varies and cache refresh frequency does not prove report freshness.
 
 ## SDK comparison
 
@@ -65,3 +65,11 @@ For one daily CYYT METAR plus TAF lookup, assume two requests and B total respon
 No provider charge was identified in the cited API documentation as of 2026-12-21. USD total remains unknown until hosting, transfer and storage prices are chosen. Formula is request charges plus transferred bytes times egress price plus retained byte-months times storage price plus CPU time. No free-tier credit or unlimited quota is assumed. Stop on quota failure, unknown authorization or unsupported response. The default fallback is a compatible saved report, with an explicit age, or abstention.
 
 Run `python3 -B docs/experiments/source-aviation/proof.py`. [Fixture](fixture.json) uses invented CYYT records with one cutoff at Jan 10 00:00 UTC and a later revision at 00:10. [Routes](routes.csv) preserves documented versus unverified capability. Checks retain observation/forecast roles and visibility bounds, exclude the amendment before arrival, preserve unknown ceiling and receipt, and exercise missing/over-quota fallback. SDK behavior and live coverage remain untested.
+
+## Contract coverage
+
+| Route | Artifact and scope |
+|---|---|
+| Station METAR and TAF | [Reports API](reports/README.md), scoped OpenAPI, named response examples and opt-in SDK recipe |
+| Bulk cache | Documented compressed CSV/XML downloads remain a discovery alternative. Native cache field parity and full local reader validation are unresolved, so no automatic bulk fallback is recommended |
+| Retained records | [Synthetic fixture](fixture.json) and root proof preserve the existing replay evidence |

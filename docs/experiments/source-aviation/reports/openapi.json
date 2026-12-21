@@ -1,0 +1,780 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AWC selected report operations",
+    "version": "v4.0-scoped"
+  },
+  "servers": [
+    {
+      "url": "https://aviationweather.gov"
+    }
+  ],
+  "paths": {
+    "/api/data/metar": {
+      "get": {
+        "tags": [
+          "Weather Data"
+        ],
+        "summary": "METARs",
+        "description": "Decoded aviation weather observations. Station identifiers or a bounding box is required.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ids"
+          },
+          {
+            "$ref": "#/components/parameters/bbox"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Format",
+            "required": false,
+            "explode": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "raw",
+                "decoded",
+                "json",
+                "geojson",
+                "xml",
+                "iwxxm"
+              ]
+            }
+          },
+          {
+            "name": "taf",
+            "in": "query",
+            "description": "Include TAF",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/hours"
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/METARJSON"
+                },
+                "examples": {
+                  "metar-synthetic": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "icaoId": "CYYT",
+                        "rawOb": "CYYT 100000Z 27005KT P6SM SCT020 00/M02 A3000",
+                        "obsTime": 1799539200
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          }
+        },
+        "operationId": "metar"
+      }
+    },
+    "/api/data/taf": {
+      "get": {
+        "tags": [
+          "Weather Data"
+        ],
+        "summary": "TAFs",
+        "description": "Decoded Terminal Aerodrome Forecast products. Station identifiers or a bounding box is required.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/ids"
+          },
+          {
+            "$ref": "#/components/parameters/bbox"
+          },
+          {
+            "$ref": "#/components/parameters/RawJSONGeoXMLIWXXM"
+          },
+          {
+            "name": "metar",
+            "in": "query",
+            "description": "Include METAR",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "time",
+            "in": "query",
+            "description": "Process time by valid (default) or issuance time",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "valid",
+                "issue"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/date"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TAFJSON"
+                },
+                "examples": {
+                  "taf-synthetic": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "icaoId": "CYYT",
+                        "rawTAF": "TAF CYYT 092330Z 1000/1100 27005KT P6SM SCT020",
+                        "validTimeFrom": 1799539200,
+                        "validTimeTo": 1799625600
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          }
+        },
+        "operationId": "taf"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "METARJSON": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/METARproperties"
+        }
+      },
+      "TAFJSON": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/TAFproperties"
+        }
+      },
+      "TAFproperties": {
+        "type": "object",
+        "description": "TAFs",
+        "properties": {
+          "icaoId": {
+            "type": "string",
+            "description": "ICAO identifier"
+          },
+          "dbPopTime": {
+            "type": "string",
+            "description": "The time the product was received (yyyy-mm-dd hh:mm:ss.sssZ)"
+          },
+          "bulletinTime": {
+            "type": "string",
+            "description": "The official time of the bulletin (yyyy-mm-dd hh:mm:ss.sssZ)"
+          },
+          "issueTime": {
+            "type": "string",
+            "description": "The time the product was issued (yyyy-mm-dd hh:mm:ss.sssZ)"
+          },
+          "validTimeFrom": {
+            "type": "integer",
+            "description": "The time the period of validity starts (unix timestamp)"
+          },
+          "validTimeTo": {
+            "type": "integer",
+            "description": "The time the period of validity ends (unix timestamp)"
+          },
+          "rawTAF": {
+            "type": "string",
+            "description": "The raw text of the TAF"
+          },
+          "mostRecent": {
+            "type": "integer",
+            "description": "Most recent flag (1=most recent, 0=not)"
+          },
+          "remarks": {
+            "type": "string",
+            "description": "Any additional remarks for TAF"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude of site in degrees"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude of site in degrees"
+          },
+          "elev": {
+            "type": "integer",
+            "description": "Elevation of site in meters"
+          },
+          "prior": {
+            "type": "integer",
+            "description": "Priority of site for progressive disclosure (0-9)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name of the site"
+          },
+          "fcsts": {
+            "type": "array",
+            "description": "Each forecast within the TAF",
+            "items": {
+              "type": "object",
+              "required": [
+                "timeFrom",
+                "timeTo",
+                "timeBec",
+                "fcstChange",
+                "probability",
+                "wdir",
+                "wspd",
+                "wgst",
+                "wshearHgt",
+                "wshearDir",
+                "wshearSpd",
+                "visib",
+                "altim",
+                "vertVis",
+                "wxString",
+                "notDecoded",
+                "clouds",
+                "icgTurb",
+                "temp"
+              ],
+              "properties": {
+                "timeFrom": {
+                  "type": "integer",
+                  "description": "The time the forecast validity starts (UNIX timestamp)"
+                },
+                "timeTo": {
+                  "type": "integer",
+                  "description": "The time the forecast validity ends (UNIX timestamp)"
+                },
+                "timeBec": {
+                  "type": "integer",
+                  "description": "The time the forecast transition ends BECMG 0501/0503 - last time in sequence (UNIX timestamp)"
+                },
+                "fcstChange": {
+                  "type": "string",
+                  "description": "Change type for each forecast",
+                  "enum": [
+                    "TEMPO",
+                    "FM",
+                    "BECMG",
+                    "PROB"
+                  ]
+                },
+                "probability": {
+                  "type": "integer",
+                  "description": "The probability of occurrence from PROB30 change group"
+                },
+                "wdir": {
+                  "description": "Wind direction in degrees of VRB for variable winds",
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "wspd": {
+                  "type": "integer",
+                  "description": "Wind speed in knots"
+                },
+                "wgst": {
+                  "type": "integer",
+                  "description": "Wind gusts in knots"
+                },
+                "wshearHgt": {
+                  "type": "integer",
+                  "description": "Wind shear layer top in feet"
+                },
+                "wshearDir": {
+                  "type": "integer",
+                  "description": "Wind direction at top of wind shear layer in degrees"
+                },
+                "wshearSpd": {
+                  "type": "integer",
+                  "description": "Wind speed at top of wind shear layer in knots"
+                },
+                "visib": {
+                  "description": "Visibility in statute miles, 6+ is greater than 6 sm",
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "altim": {
+                  "type": "number",
+                  "description": "Altimeter setting in hectoPascal"
+                },
+                "vertVis": {
+                  "type": "integer",
+                  "description": "Vertical visibility in feet"
+                },
+                "wxString": {
+                  "type": "string",
+                  "description": "Encoded present weather string"
+                },
+                "notDecoded": {
+                  "type": "string",
+                  "description": "Any text that wasn't decoded"
+                },
+                "clouds": {
+                  "$ref": "#/components/schemas/CloudInfo"
+                },
+                "icgTurb": {
+                  "type": "array",
+                  "description": "Icing and turbulence forecasts",
+                  "items": {
+                    "type": "object",
+                    "description": "Icing or turbulence data",
+                    "required": [
+                      "var",
+                      "intensity",
+                      "minAlt",
+                      "maxAlt"
+                    ],
+                    "properties": {
+                      "var": {
+                        "type": "string",
+                        "description": "Variable - ice or turb",
+                        "enum": [
+                          "ICE",
+                          "TURB"
+                        ]
+                      },
+                      "intensity": {
+                        "type": "integer",
+                        "description": "Intensity setting (0-9, see TAF implementation table)"
+                      },
+                      "minAlt": {
+                        "type": "integer",
+                        "description": "Minimum altitude in feet"
+                      },
+                      "maxAlt": {
+                        "type": "integer",
+                        "description": "Maximum altitude in feet"
+                      }
+                    },
+                    "x-examples": {
+                      "var": "TURB",
+                      "intensity": 2,
+                      "minAlt": 9000,
+                      "maxAlt": 18000
+                    }
+                  }
+                },
+                "temp": {
+                  "type": "array",
+                  "description": "The temp Schema",
+                  "items": {
+                    "type": "object",
+                    "description": "A Schema",
+                    "required": [
+                      "validTime",
+                      "sfcTemp",
+                      "maxOrMin"
+                    ],
+                    "properties": {
+                      "validTime": {
+                        "type": "integer",
+                        "description": "Valid time for max/min temperature (unix timestamp)"
+                      },
+                      "sfcTemp": {
+                        "type": "integer",
+                        "description": "Surface tmperature in Celsius"
+                      },
+                      "maxOrMin": {
+                        "type": "string",
+                        "description": "Is the value a max or min",
+                        "enum": [
+                          "MAX",
+                          "MIN"
+                        ]
+                      }
+                    },
+                    "x-examples": {
+                      "validTime": 1699369200,
+                      "sfcTemp": 1,
+                      "maxOrMin": "MAX"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "METARproperties": {
+        "type": "object",
+        "properties": {
+          "icaoId": {
+            "type": "string",
+            "description": "ICAO identifier"
+          },
+          "receiptTime": {
+            "type": "string",
+            "description": "The time the observation was received (yyyy-mm-dd hh:mm:ss.sssZ)"
+          },
+          "obsTime": {
+            "type": "integer",
+            "description": "The observation time (UNIX timestamp)"
+          },
+          "reportTime": {
+            "type": "string",
+            "description": "The time of the report (yyyy-mm-dd hh:mm:ss.sssZ)"
+          },
+          "temp": {
+            "type": "number",
+            "description": "Temperature in Celsius"
+          },
+          "dewp": {
+            "type": "number",
+            "description": "Dewpoint temperature in Celsius"
+          },
+          "wdir": {
+            "minimum": 0,
+            "description": "Wind direction in degrees or VRB for variable winds",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "wspd": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Wind speed in knots"
+          },
+          "wgst": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Wind gusts in knots"
+          },
+          "visib": {
+            "description": "Visibility in statute miles, 10+ is greater than 10 sm",
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "altim": {
+            "type": "number",
+            "description": "Altimeter setting in hectopascals"
+          },
+          "slp": {
+            "type": "number",
+            "description": "Sea level pressure in hectopascals"
+          },
+          "wxString": {
+            "type": "string",
+            "description": "Encoded present weather string"
+          },
+          "presTend": {
+            "type": "number",
+            "description": "Pressure tendency over last 3 hours in hectopascals"
+          },
+          "maxT": {
+            "type": "number",
+            "description": "Maximum temperature over last 6 hours in Celsius"
+          },
+          "minT": {
+            "type": "number",
+            "description": "Minimum temperature over last 6 hours in Celsius"
+          },
+          "maxT24": {
+            "type": "number",
+            "description": "Maximum temperature over last 24 hours in Celsius"
+          },
+          "minT24": {
+            "type": "number",
+            "description": "Minimum temperature over last 24 hours in Celsius"
+          },
+          "precip": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Precipitation over last hour in inches"
+          },
+          "pcp3hr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Precipitation over last 3 hours in inches"
+          },
+          "pcp6hr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Precipitation over last 6 hours in inches"
+          },
+          "pcp24hr": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Precipitation over last 24 hours in inches"
+          },
+          "snow": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Snow depth in inches"
+          },
+          "vertVis": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Vertical visibility in feet"
+          },
+          "metarType": {
+            "type": "string",
+            "description": "Type of encoding",
+            "enum": [
+              "METAR",
+              "SPECI",
+              "SYNOP",
+              "BUOY",
+              "CMAN"
+            ]
+          },
+          "rawOb": {
+            "type": "string",
+            "description": "Raw text of observation"
+          },
+          "lat": {
+            "type": "number",
+            "description": "Latitude of site in degrees"
+          },
+          "lon": {
+            "type": "number",
+            "description": "Longitude of site in degrees"
+          },
+          "elev": {
+            "type": "integer",
+            "description": "Elevation of site in meters"
+          },
+          "name": {
+            "type": "string",
+            "description": "Full name of the site"
+          },
+          "clouds": {
+            "$ref": "#/components/schemas/CloudInfo"
+          },
+          "fltCat": {
+            "type": "string",
+            "description": "Flight category restriction"
+          }
+        }
+      },
+      "ErrorXML": {
+        "xml": {
+          "name": "response"
+        },
+        "type": "object",
+        "properties": {
+          "request_index": {
+            "type": "number"
+          },
+          "data_source": {
+            "type": "number"
+          },
+          "request": {
+            "properties": {
+              "type": {
+                "type": "string",
+                "xml": {
+                  "attribute": true
+                }
+              }
+            }
+          },
+          "errors": {
+            "type": "array",
+            "xml": {
+              "wrapped": true
+            },
+            "items": {
+              "type": "string",
+              "xml": {
+                "name": "error"
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "xml": {
+              "wrapped": true
+            },
+            "items": {
+              "type": "string",
+              "xml": {
+                "name": "warning"
+              }
+            }
+          }
+        }
+      },
+      "ErrorJSON": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "error"
+            ]
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "CloudInfo": {
+        "type": "array",
+        "description": "Clouds",
+        "items": {
+          "type": "object",
+          "description": "Cloud layer",
+          "required": [
+            "cover",
+            "base"
+          ],
+          "properties": {
+            "cover": {
+              "type": "string",
+              "description": "Cover coverage",
+              "enum": [
+                "CLR",
+                "CAVOK",
+                "FEW",
+                "SCT",
+                "BKN",
+                "OVC",
+                "OVX"
+              ]
+            },
+            "base": {
+              "type": "integer",
+              "description": "Cloud base in feet"
+            },
+            "top": {
+              "type": "integer",
+              "description": "Cloud top in feet"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "hours": {
+        "name": "hours",
+        "in": "query",
+        "description": "Hours back to search",
+        "required": false,
+        "explode": true,
+        "schema": {
+          "type": "integer"
+        }
+      },
+      "bbox": {
+        "name": "bbox",
+        "in": "query",
+        "description": "Geographic bounding box (lat0, lon0, lat1, lon1) with a maximum of three decimals",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "date": {
+        "name": "date",
+        "in": "query",
+        "description": "String (`yyyymmdd_hhmm`) or ISO 8601 Date (`yyyy-mm-ddThh:mm:ssZ`)",
+        "required": false,
+        "explode": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "ids": {
+        "name": "ids",
+        "in": "query",
+        "description": "Station ID(s)",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "RawJSONGeoXMLIWXXM": {
+        "name": "format",
+        "in": "query",
+        "description": "Format",
+        "required": false,
+        "explode": true,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "raw",
+            "json",
+            "geojson",
+            "xml",
+            "iwxxm"
+          ]
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "description": "Input validation errors",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorJSON"
+            },
+            "examples": {
+              "invalid-request": {
+                "summary": "Synthetic; no provider request",
+                "value": {
+                  "error": "Synthetic invalid station"
+                }
+              }
+            }
+          },
+          "application/xml": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorXML"
+            }
+          }
+        }
+      }
+    }
+  }
+}

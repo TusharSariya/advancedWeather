@@ -25,3 +25,22 @@ for status in (204,429,503):
     assert fallback(status,rows,cutoff)['id']=='T1'
     assert fallback(status,[rows[1]],cutoff) is None
 print('PASS: roles, visibility bound, missing ceiling, late amendment, unknown receipt and three fallback cases')
+p=Path(__file__).parent/'reports'
+spec=json.loads((p/'openapi.json').read_text())
+examples=json.loads((p/'examples.json').read_text())
+assert set(spec['paths'])=={'/api/data/metar','/api/data/taf'}
+for example in examples:
+    operation=spec['paths']['/api/data/'+example['operationId']]['get']
+    assert example['method']=='get' and example['direction']=='response'
+    if example['status']=='200':
+        assert isinstance(example['value'],list)
+        assert example['value'][0]['icaoId']=='CYYT'
+def station(rows):
+    if not rows or not isinstance(rows,list) or any(not r.get('icaoId') for r in rows):
+        raise ValueError('missing station')
+    return rows
+for bad in [[],[{}]]:
+    try: station(bad)
+    except ValueError: pass
+    else: raise AssertionError('invalid data accepted')
+print('PASS: native examples and missing station failures')

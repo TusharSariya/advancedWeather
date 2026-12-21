@@ -1,0 +1,11 @@
+# AWC station reports
+
+Checked 2026-12-21 against [official v4.0 OpenAPI](https://aviationweather.gov/data/schema/openapi.yaml), successfully retrieved as documentation after browser retrieval failed. [Scoped contract](openapi.json) retains JSON METAR and TAF operations and referenced native field definitions. The provider prose currently shows /api/site paths while the schema names /api/data. Deployed compatibility remains untested. Defaults were removed because the provider schema includes numeric defaults of null. No required body properties were invented. Applications must separately require identifying station and valid time before using a record.
+
+GET /api/data/metar?ids=CYYT&format=json and GET /api/data/taf?ids=CYYT&format=json have no request body. Supply a custom User-Agent. No API key is documented. Query parameter types and alternative station/bounding-box inputs are retained. JSON responses are arrays with native properties, with TAF fcsts containing forecast groups. UNIX times are seconds, formatted times retain UTC, temperatures are Celsius, visibility qualifiers remain in raw text, cloud heights require the native documented unit. receiptTime is provider receipt, never our acquisition time.
+
+The examples are synthetic matched 200 responses and a 400 error, bound by operation and method. An empty array or absent fields cannot establish clear conditions. HTTP 204 has no body. Handle 429 by waiting and stopping when the budget is exhausted. Do not retry 400 unchanged. Bounded 5xx retries require independent authorization for collection.
+
+[SDK recipe](recipes.py) uses AVWX and requires --execute to contact its selected upstream. SDK objects are not these JSON wire responses. Preserve raw reports and trace upstream before claiming this contract was used. Request input and response body validation are separate checks. No response headers or pagination cursor are verified. See the parent report for rate limits, costs, licensing and SDK maintenance.
+
+Run the shared tool from master with a disposable validation environment using python -B scripts/source_contracts/validate.py docs/experiments/source-aviation/reports. It checks JSON bodies only. The root proof also checks example binding and local failures.

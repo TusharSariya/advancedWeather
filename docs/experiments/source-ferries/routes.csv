@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+ferries,terminal-json,v2 or retained edition,access context,registered,see README,limited,limited,https://511nl.ca/help/endpoint/ferryterminals,2026-12-21,Queue and archive unknown
+ferries,schedules,v2 or retained edition,access context,anonymous,see README,limited,limited,https://www.gov.nl.ca/ti/ferryservices/schedules/,2026-12-21,Queue and archive unknown
+ferries,human-status,v2 or retained edition,access context,anonymous,see README,limited,limited,https://www.gov.nl.ca/ti/ferryservices/,2026-12-21,Queue and archive unknown
+ferries,retained,v2 or retained edition,access context,local,see README,limited,limited,fixture.json,2026-12-21,Queue and archive unknown

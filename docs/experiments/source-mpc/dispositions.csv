@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+mpc,orbit-query,mpc_orb evolving 0.x,anonymous candidate,Keep,single-object orbital context,Verify full schema rights and actual delivery,2026-12-21,https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/
+mpc,catalogue,mpc_orb evolving 0.x,unknown,Deferred,bulk orbital context,Establish bulk need and versioned delivery and retention,2026-12-21,https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/
+mpc,retained-solutions,mpc_orb evolving 0.x,local,Fallback,evidenced orbital replay,Require original versions receipt history and retention rights,2026-12-21,availability.md

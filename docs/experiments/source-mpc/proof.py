@@ -31,3 +31,4 @@ try:coefficients(bad)
 except ValueError:pass
 else:raise AssertionError('malformed internal coefficient')
 print('PASS typed synthetic CAR and malformed coefficient')
+runpy.run_path(str(P/'availability_check.py'))['check'](select, rows)

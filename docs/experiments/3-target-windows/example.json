@@ -1,0 +1,108 @@
+{
+  "target_id": "599",
+  "method": "visual_detection",
+  "quality_evidence": "synthetic accepted intervals",
+  "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+  "session_utc": [
+    "2027-01-10T01:30:00+00:00",
+    "2027-01-10T02:00:00+00:00"
+  ],
+  "interval_seconds_from_session_start": [
+    [
+      0,
+      360
+    ],
+    [
+      540,
+      900
+    ]
+  ],
+  "contacts": {
+    "status": "not_applicable",
+    "reason": "Jupiter duration goal"
+  },
+  "sites": [
+    {
+      "site": "stjohns",
+      "longitude_deg_east": -52.71,
+      "latitude_deg": 47.56,
+      "observer_ellipsoid_height_m": 50,
+      "height_evidence": "assumed",
+      "trajectory": [
+        {
+          "utc": "2027-01-10T01:30:00+00:00",
+          "azimuth_deg": 95.842014759,
+          "elevation_deg": 24.141019814
+        },
+        {
+          "utc": "2027-01-10T02:00:00+00:00",
+          "azimuth_deg": 101.786873405,
+          "elevation_deg": 29.155879619
+        }
+      ],
+      "continuous": {
+        "status": "fail",
+        "usable_seconds": 720,
+        "longest_continuous_seconds": 360,
+        "required_seconds": 600,
+        "rule": "continuous"
+      },
+      "accumulated": {
+        "status": "pass",
+        "usable_seconds": 720,
+        "longest_continuous_seconds": 360,
+        "required_seconds": 600,
+        "rule": "accumulated"
+      },
+      "missing_ephemeris": {
+        "status": "unknown",
+        "reason": "missing_ephemeris"
+      },
+      "missing_quality": {
+        "status": "unknown",
+        "reason": "missing_quality_intervals"
+      }
+    },
+    {
+      "site": "whitbourne",
+      "longitude_deg_east": -53.55,
+      "latitude_deg": 47.42,
+      "observer_ellipsoid_height_m": 50,
+      "height_evidence": "assumed",
+      "trajectory": [
+        {
+          "utc": "2027-01-10T01:30:00+00:00",
+          "azimuth_deg": 95.137116929,
+          "elevation_deg": 23.589411041
+        },
+        {
+          "utc": "2027-01-10T02:00:00+00:00",
+          "azimuth_deg": 101.02996438,
+          "elevation_deg": 28.627180159
+        }
+      ],
+      "continuous": {
+        "status": "fail",
+        "usable_seconds": 720,
+        "longest_continuous_seconds": 360,
+        "required_seconds": 600,
+        "rule": "continuous"
+      },
+      "accumulated": {
+        "status": "pass",
+        "usable_seconds": 720,
+        "longest_continuous_seconds": 360,
+        "required_seconds": 600,
+        "rule": "accumulated"
+      },
+      "missing_ephemeris": {
+        "status": "unknown",
+        "reason": "missing_ephemeris"
+      },
+      "missing_quality": {
+        "status": "unknown",
+        "reason": "missing_quality_intervals"
+      }
+    }
+  ]
+}

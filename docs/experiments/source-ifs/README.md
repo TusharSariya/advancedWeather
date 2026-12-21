@@ -76,3 +76,7 @@ Run `python3 -B docs/experiments/source-ifs/proof.py`. [Fixture](fixture.json) a
 | Historical service | [Archive protocol gap](archive/README.md), entitlement and native job lifecycle still require evidence |
 
 The root proof also checks native index parsing, invalid byte ranges and offline recipe defaults. Body contracts use the shared validator on master, with a disposable environment as documented in scripts/source_contracts/README.md. Run python -B scripts/source_contracts/validate.py docs/experiments/source-ifs/open-data. For this older branch, extract those scripts from master outside the checkout. The validator checks illustrative bodies, not actual GRIB bytes or live availability.
+
+## Availability extension
+
+Keep IFS for member forecast context, with mirrors as fallbacks and MARS for historical evaluation. The [availability review](availability.md) resolves rolling versus longer archive claims and explains why the public time grid cannot directly supply the 02:00 example. The [route dispositions](dispositions.csv) preserve all existing routes. Run the existing proof command for the additional offline receipt and recommendation checks.

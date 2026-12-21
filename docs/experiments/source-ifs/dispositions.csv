@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+ifs,ECMWF index and ranges,IFS grid and cycle required,anonymous,Keep,member forecast context,Verify matching complete fields and timely receipts,2026-12-21,availability.md
+ifs,AWS mirror,IFS grid and cycle required,public terms to verify,Fallback,member forecast context,Verify matching complete fields and timely receipts,2026-12-21,availability.md
+ifs,Azure mirror,IFS grid and cycle required,public terms to verify,Fallback,member forecast context,Verify matching complete fields and timely receipts,2026-12-21,availability.md
+ifs,Google mirror,IFS grid and cycle required,public terms to verify,Fallback,member forecast context,Verify matching complete fields and timely receipts,2026-12-21,availability.md
+ifs,historical archive,IFS grid and cycle required,registered entitled,Historical only,operational vintage evaluation,Verify entitlement and field-specific dates,2026-12-21,availability.md

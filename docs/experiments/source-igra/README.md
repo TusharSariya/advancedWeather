@@ -2,6 +2,8 @@
 
 Checked 2026-12-21 UTC for #66, parent #50, consumers #23 and #31. Public documentation and synthetic checks only. No provider data requests, installations or spending.
 
+Keep IGRA for historical profile context and defer live departure use pending coverage and latency evidence. See the [availability review](availability.md) and [route dispositions](dispositions.csv).
+
 Prefer Siphon's IGRA client after testing metadata retention and current endpoint compatibility. Retain the native archive alongside parsed levels. Use an already archived compatible sounding on service failure, otherwise abstain. A station's presence in the catalogue does not establish a useful sounding near Newfoundland tonight.
 
 ## Routes

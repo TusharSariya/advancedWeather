@@ -1,0 +1,376 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ERA5 CDS processing subset",
+    "version": "2026-12-21",
+    "description": "Documentation subset. Synthetic examples. Required properties express client needs."
+  },
+  "servers": [
+    {
+      "url": "https://cds.climate.copernicus.eu/api/retrieve/v1"
+    }
+  ],
+  "paths": {
+    "/processes/{processID}/execution": {
+      "post": {
+        "operationId": "submit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "processID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful class; precise code unverified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobID": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rel",
+                          "href"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "links"
+                  ]
+                },
+                "examples": {
+                  "submit-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "status": "accepted",
+                      "links": [
+                        {
+                          "rel": "monitor",
+                          "href": "https://cds.climate.copernicus.eu/api/retrieve/v1/jobs/synthetic-job"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Optional documented error properties",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "traceback": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "submit-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "title": "Synthetic rejection",
+                      "detail": "Selection unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "inputs"
+                ]
+              },
+              "examples": {
+                "selection": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "inputs": {
+                      "product_type": [
+                        "reanalysis"
+                      ],
+                      "variable": [
+                        "total_cloud_cover"
+                      ],
+                      "year": [
+                        "2024"
+                      ],
+                      "month": [
+                        "01"
+                      ],
+                      "day": [
+                        "09"
+                      ],
+                      "time": [
+                        "02:00"
+                      ],
+                      "data_format": "grib",
+                      "area": [
+                        47.6,
+                        -53.6,
+                        47.4,
+                        -52.7
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{jobID}": {
+      "get": {
+        "operationId": "monitor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful class; precise code unverified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobID": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "rel",
+                          "href"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "links"
+                  ]
+                },
+                "examples": {
+                  "monitor-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "status": "successful",
+                      "links": [
+                        {
+                          "rel": "results",
+                          "href": "https://cds.climate.copernicus.eu/api/retrieve/v1/jobs/synthetic-job/results"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Optional documented error properties",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "traceback": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "monitor-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "title": "Synthetic rejection",
+                      "detail": "Selection unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{jobID}/results": {
+      "get": {
+        "operationId": "results",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobID",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful class; precise code unverified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asset": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "file:size": {
+                              "type": "integer"
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "href",
+                            "file:size",
+                            "type"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "value"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "asset"
+                  ]
+                },
+                "examples": {
+                  "results-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "asset": {
+                        "value": {
+                          "href": "https://example.invalid/synthetic.grib",
+                          "file:size": 128,
+                          "type": "application/octet-stream"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Optional documented error properties",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "traceback": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "results-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "title": "Synthetic rejection",
+                      "detail": "Selection unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

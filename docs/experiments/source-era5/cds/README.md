@@ -1,0 +1,13 @@
+# CDS processing contract
+
+Checked 2026-12-21. [Official guide](https://cds.climate.copernicus.eu/how-to-api) links the [processing specification](https://cds.climate.copernicus.eu/api/retrieve/v1/docs). Swagger yielded no text, so the [provider implementation](https://github.com/ecmwf/ecmwf-datastores-client/blob/main/ecmwf/datastores/processing.py) supplies paths and response structure. Precise success codes remain unknown, represented as 2XX.
+
+The subset covers POST /processes/{processID}/execution, GET /jobs/{jobID} and GET /jobs/{jobID}/results. The SDK wraps selection in inputs. Its Remote return object differs from the wire JSON. Follow monitor/results links when supplied. Result asset.value holds href, file:size in bytes and type. The SDK downloads the dynamic asset URL and verifies size. No fixed download path is invented. Decode resulting GRIB or NetCDF separately.
+
+[Examples](examples.json) bind synthetic requests and responses to operation, method, direction and status class. Required fields express client needs. Other provider fields remain allowed. Accepted/running jobs cannot establish receipt. Successful status enables result retrieval. Failed, rejected, dismissed, deleted or unknown states require stopping. Errors may be non-JSON HTTP failures. Job creation/update dates are processing times. Actual variable validity, units, grid and masks come from decoded data.
+
+Prefer cdsapi for a complete retrieval. Advanced [ecmwf-datastores-client v0.6.0 documentation](https://ecmwf.github.io/ecmwf-datastores-client/) supports submit followed by Remote status, get_results and download. [Recipe](recipes.py) is offline by default and imports the SDK only after explicit execution. Authentication and accepted terms follow the official setup guide. Exact transport header is delegated to the client and unverified here. Anonymous processing is unsupported. Quotas, paid priority, poll ceilings and retry budgets remain unknown. Bound those before integration. Selected operations do not paginate. Catalogue listing is outside this subset.
+
+Point series uses the same processing service with a different process and selection vocabulary. That vocabulary remains unverified and is excluded from the gridded example. NCAR mirror native variable and object-path fidelity remains unverified. Legacy mirror and Explorer remain deprecated or visual routes. No invented API stands in for missing evidence.
+
+Run the parent proof offline. With shared validation tools available on master, run python -B scripts/source_contracts/validate.py docs/experiments/source-era5/cds in its documented environment. This validates example bodies, without establishing provider behavior, constraints or payload fidelity.

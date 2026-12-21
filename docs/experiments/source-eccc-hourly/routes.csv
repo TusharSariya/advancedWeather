@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+eccc-hourly,GeoMet climate-stations,unversioned catalogue,discovery,anonymous free,provider access zero; local costs unknown,limited,limited,https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-geomet/ogc_api_en.md,2026-12-21,Station existence does not establish variable coverage
+eccc-hourly,GeoMet climate-hourly,unversioned archive,observations,anonymous free,provider access zero; local costs unknown,unknown,limited,https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-geomet/ogc_api_en.md,2026-12-21,No historical receipt or revision ledger verified
+eccc-hourly,Historical Climate CSV/XML,unversioned monthly export,archive fallback,anonymous public,No tariff verified; local costs unknown,unknown,limited,https://climate.weather.gc.ca/FAQ_e.html?open=Q5,2026-12-21,StationID mapping and flag parity require validation
+eccc-hourly,synthetic local cache,fixture v1,cutoff proof,local,network inapplicable; zero spend,unsupported,supported,fixture.json,2026-12-21,Synthetic only; no coverage or skill inference

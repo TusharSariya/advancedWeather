@@ -28,9 +28,30 @@ assert choose([dict(a,received=None)],F['cutoff']) is None
 bad=deepcopy(a)
 bad['seeing']['legend']=None
 assert choose([bad],F['cutoff']) is None
-for status in ('unavailable','over_quota'):
-    assert choose([a],F['cutoff'])==a
-    assert choose([stale],F['cutoff']) is None
+def acquire(status, primary, cache, cutoff):
+    """Synthetic acquisition outcome, with no network activity."""
+    if status not in {'available', 'unavailable', 'over_quota'}:
+        raise ValueError('unknown acquisition status')
+    selected = choose(primary, cutoff) if status == 'available' else None
+    if selected is not None:
+        return ('primary', selected)
+    selected = choose(cache, cutoff)
+    return ('cache', selected) if selected is not None else ('abstain', None)
+
+primary = dict(a, id='primary', received='2027-01-09T23:55:00Z')
+assert acquire('available', [primary], [a], F['cutoff']) == ('primary', primary)
+for status in ('unavailable', 'over_quota'):
+    # An eligible primary is deliberately present. Failure must suppress it.
+    assert acquire(status, [primary], [a], F['cutoff']) == ('cache', a)
+    for cache in ([], [stale], [dict(a, received=None)], [b], [bad]):
+        assert acquire(status, [primary], cache, F['cutoff']) == ('abstain', None)
+assert acquire('available', [b], [a], F['cutoff']) == ('cache', a)
+try:
+    acquire('unknown', [primary], [a], F['cutoff'])
+except ValueError:
+    pass
+else:
+    raise AssertionError('unknown status accepted')
 print('PASS categories, legend, cutoff, stale page, unknown and fallback')
 import runpy
 from tempfile import TemporaryDirectory

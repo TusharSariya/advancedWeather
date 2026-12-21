@@ -31,3 +31,52 @@ The fixture invents its polygon and time. It tests archive eligibility at the Ja
 Run python3 -B docs/experiments/source-eclipse/proof.py. Use scripts/source_contracts/validate.py for the shadow folder and JSON Schema Draft 2020-12 for record.schema.json against fixture.json. Native DBF schema, archive parsing, SDK interoperability, rights and clock verification remain open.
 
 The [availability review](availability.md) and [route dispositions](dispositions.csv) recommend keeping catalogue planning, deferring automated local contacts, retaining timed 2024 shadows for historical comparison and rejecting imagery as numeric contact input. Forward calendar coverage is distinct from delivery and retained revision evidence.
+
+## Review completion, 2026-12-21
+
+The following comparison supplements the original audit. No native archive was acquired. The [client trace](client-trace.md) specifies how a future local decode must preserve native fields and fail on unresolved metadata.
+
+| Route and client choice | Maintainer, language, maintenance and licence evidence | Authentication, cost and coverage |
+|---|---|---|
+| Catalogue and calculator, provider browser documentation | NASA GSFC. No provider SDK or generated service specification found in the linked catalogue key, calculator key or [NASA API directory](https://api.nasa.gov/), searched 2026-12-21 | Anonymous documentation. API-key tiers in that directory cannot be transferred to these static products. Automated contacts deferred |
+| Shadow and retained archive, GeoPandas `read_file` | GeoPandas contributors, Python. [Releases](https://github.com/geopandas/geopandas/releases) lists v1.2.1 and [repository](https://github.com/geopandas/geopandas) identifies BSD-3-Clause, checked 2026-12-21 | Local file decoding needs no credentials or service fee. Local CPU/storage remain unknown. Reads attributes and CRS through its GDAL engine, without establishing clock meaning or event identity |
+| Catalogue and computed local circumstances, community EclipseKit candidate | Boncan Dragos-Eduard-Gabriel, Python. [Registry](https://pypi.org/project/eclipsekit/) lists 0.1.0a1, 2026-11-25, Apache-2.0 | Local computation candidate, authentication inapplicable for retained inputs. Compute/input acquisition costs unknown. Alpha validation pending. No evidence it retrieves the SVS archive or preserves NASA edition/receipt, so adoption deferred |
+| General community wrapper nasapy | [aschleg/nasapy](https://github.com/aschleg/nasapy), Python, inspected 2026-12-21 | Its documented NASA API coverage did not establish these four routes. Maintenance/licence compatibility for adoption left unverified because route coverage fails first. No recommendation to install |
+| Imagery | Browser viewing of SVS explanation | No numeric contact extraction client verified. Retain provenance for human context only |
+
+Search `NASA eclipse catalogue API SDK python generated client Besselian` also found [MontuPython](https://montupythob.readthedocs.io/en/latest/examples/MontuPython-SolarEclipses.html), which describes a derived catalogue and computation. Its release, licence and exact edition mapping were not verified, so it remains a deferred candidate. No generated client for the four named routes was found in the provider pages or API directory. This bounded search cannot establish universal absence. Prefer documented local GeoPandas reading for an independently verified shadow archive, manual catalogue context and abstention from automated contacts until native metadata is established. Software licences do not settle asset redistribution rights.
+
+### Comparable dry budgets
+
+Each row models one cold lookup daily for 30 days and seven days of retention. Sizes are unknown variables, measured in bytes. Redirects and retries add requests and transfer. These are planning formulas, with zero provider reads performed.
+
+| Route | One lookup requests and returned bytes | 30 daily cold lookups | Seven retained daily versions | Local compute |
+|---|---|---|---|---|
+| Catalogue | 1 table plus 1 interpretation page, C+K | 60 requests, 30(C+K) | 7(C+K), or C+K for unchanged content | HTML/table parsing, unmeasured |
+| Calculator | 1 HTML plus J script/data assets, H+S | 30(1+J) requests, 30(H+S) | 7(H+S+O), O is saved output | Browser computation per site, unmeasured |
+| Shadow | 1 documentation page plus 1 ZIP, M+B | 60 requests, 30(M+B) | 7(M+B+U), U is optional unpacked representation | ZIP decompression and vector decode, unmeasured |
+| Imagery | 1 page plus 1 chosen image/video, M+I | 60 requests, 30(M+I) | 7(M+I) | Display/decode, unmeasured |
+| Local synthetic or retained reuse | 0 requests, 0 network bytes | 0 requests, 30 local reads | One deduplicated retained edition plus receipts | Local read cost, unmeasured |
+
+Provider storage bytes read cannot be inferred from returned bytes for any external route. Local file bytes read may exceed selected output, including whole ZIP decompression. No external route has a verified price schedule, currency, price date, quota/reset, billable account requirement or overage trigger in this audit. Anonymous access alone supplies no monetary guarantee. Registered-free, trial and paid tiers are unverified, so no invented tier rows are added. Local synthetic reuse has inapplicable provider billing, quota and authentication terms. Monetary estimate for each external row is requests × unknown request rate + returned bytes × unknown transfer rate + retained byte-months × local storage rate + CPU time × local rate. A seven-version steady retention upper bound is seven times daily payload, applied for one month. Persistent unchanged archives can deduplicate to one copy. Stop remote use on denied access, quota or unresolved charge conditions and use only a compatible retained edition. Rights and permissible retention must be checked per asset before actual retention.
+
+### Complete snapshot mapping disposition
+
+| #16 fields | Native evidence and adapter gap |
+|---|---|
+| schema_version, policy_version, snapshot_id | Adapter-generated immutable identifiers, absent in source and synthetic sidecar |
+| kind | Static computed event geometry has no matching enum in #16's forecast/observation proposal. Preserve this incompatibility |
+| provider, product, product_version | NASA GSFC/SVS, named catalogue or archive, evidenced edition. File name alone cannot prove a revision |
+| grid | Catalogue location or vector CRS/footprint. Shadow CRS and height reference await native inspection. Calculator observer position/elevation are separate inputs |
+| run, member | Forecast run/member inapplicable. Preserve computation/model edition separately, deterministic calculation label only where evidenced |
+| variable, units | Catalogue quantities retain native names and units. Shadow coordinates require CRS units. Contact type and limb model remain distinct. Imagery has no numeric contact variable |
+| valid | Catalogue greatest eclipse TD and delta T, calculator clock convention, or native shadow sample time. Preserve original text/scale, reject UTC join until conversion evidenced |
+| issued, published, received | Computation and page publication unknown when absent. Complete local receipt must be independently recorded. HTTP modification time cannot replace issue or receipt |
+| revision | Provider ordering unknown. Synthetic edition labels establish only fixture order |
+| content_id, checksum | Adapter records exact retained payload identifier, digest algorithm and representation. Sidecar currently omits them |
+| flags | Adapter records clock conflict, missing CRS, corrupt/partial archive and missing publication. Native quality encoding unverified |
+| rights, retention | Asset-specific attribution and permission evidence unresolved. No indefinite retention inferred |
+| receipt_event | New immutable receipt event for each complete fetch, preserving first receipt. Absent in sidecar |
+| decision | Adapter manifest must retain cutoff, requested event/time/site, policy, selected content IDs, exclusions, evidence mode and software revision. Proof exercises selection only |
+
+The synthetic fixture remains a small eligibility example, with the gaps above explicit. It is not a complete #16 ingestion record. No native-to-UTC conversion or precise limb contact has been verified.

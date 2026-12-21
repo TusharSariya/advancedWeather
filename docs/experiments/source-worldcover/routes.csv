@@ -3,5 +3,6 @@ worldcover,public-map,v200 2021,static context,anonymous,see README,limited,limi
 worldcover,terrascope,v200 2021,static context,registered,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,API response shape pending
 worldcover,viewer-wms,v200 2021,static context,display,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,RGB loses class identity
 worldcover,zenodo-esa,v200 2021,static context,archive,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,Large archive bytes unknown
-worldcover,earth-engine,v200 2021,static context,registered eligible free or paid,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,Compute costs and quota unverified
-worldcover,local-cache,v200 2021,static context,local,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,Requires retained edition and receipt
+worldcover,earth-engine,v200 2021,static context,registered eligible noncommercial,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,Compute costs and quota unverified
+worldcover,earth-engine,v200 2021,static context,registered commercial paid,see README,limited,limited,https://esa-worldcover.org/en/data-access,2026-12-21,Compute costs and quota unverified
+worldcover,local-cache,v200 2021,static context,local,network inapplicable; local resource costs only,limited,limited,fixture.json,2026-12-21,Requires retained edition and receipt

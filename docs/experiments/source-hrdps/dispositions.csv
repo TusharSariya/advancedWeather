@@ -1,0 +1,7 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+hrdps,catalogue,HRDPS model version unknown,public free,Keep,discovery,Catalogue links cease identifying current products,2026-12-21,availability.md
+hrdps,datamart,HRDPS model version unknown,public free,Keep,conditional numeric forecast,Validated field and complete decoder evidence,2026-12-21,availability.md
+hrdps,hpfx,HRDPS model version unknown,public free,Fallback,equivalent numeric forecast,Exact slot and content equivalence verified,2026-12-21,availability.md
+hrdps,geomet-wms,HRDPS model version unknown,public free,Rejected,numeric low cloud,Documented numeric values and masks replace rendered pixels,2026-12-21,availability.md
+hrdps,geomet-wcs,HRDPS model version unknown,public free,Deferred,numeric coverage,Coverage identifiers and timing metadata verified,2026-12-21,availability.md
+hrdps,local-retained,HRDPS model version unknown,local,Keep,receipt backed replay,Retention and original receipt coverage changes,2026-12-21,availability.md

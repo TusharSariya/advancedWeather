@@ -57,3 +57,66 @@ except Exception:
 else:
     raise AssertionError('truncated XML')
 print('PASS marine path and opaque XML handling')
+
+# Availability extension uses the original selector after station/age screening.
+def context(rows, cutoff, station):
+    rows = [r for r in rows if r['station'] == station and
+            0 <= (stamp(cutoff)-stamp(r['valid'])).total_seconds() <= 7200]
+    return choose(rows, cutoff)
+
+assert context([a,b],F['cutoff'],a['station']) == a
+assert context([a,b],b['received'],a['station']) == b
+for change in ({'station':'another-buoy'}, {'valid':'2027-01-10T02:00:00Z'},
+               {'valid':'2027-01-09T20:00:00Z'}, {'received':None},
+               {'received':'2027-01-10T00:10:00Z'}):
+    assert context([dict(a,**change)],F['cutoff'],a['station']) is None
+
+import csv
+from copy import deepcopy
+root=Path(__file__).parent
+with (root/'routes.csv').open(newline='') as f:
+    routes=list(csv.DictReader(f))
+with (root/'dispositions.csv').open(newline='') as f:
+    reader=csv.DictReader(f)
+    assert reader.fieldnames == 'source route product_version access disposition purpose reconsideration checked_utc evidence'.split()
+    dispositions=list(reader)
+
+def validate(original, proposed):
+    key=lambda r: tuple(r[k] for k in ('source','route','product_version','access'))
+    for rows in (original,proposed):
+        if len({key(r) for r in rows}) != len(rows):
+            raise ValueError('duplicate')
+    if {key(r) for r in original} != {key(r) for r in proposed}:
+        raise ValueError('coverage')
+    purposes={'marine summary':'human context','GeoMet candidate':'machine coast contrast',
+              'SWOB marine download':'machine coast contrast','local fixture':'offline contract testing'}
+    for r in proposed:
+        if None in r or not all(isinstance(v,str) and v.strip() for v in r.values()):
+            raise ValueError('blank or extra field')
+        if r['disposition'] not in {'Keep','Historical only','Fallback','Deferred','Rejected'}:
+            raise ValueError('disposition')
+        if r['purpose'] != purposes[r['route']]:
+            raise ValueError('inappropriate purpose')
+        if r['checked_utc'] != '2026-12-21':
+            raise ValueError('review date')
+validate(routes,dispositions)
+validate(list(reversed(routes)),list(reversed(dispositions)))
+invalid=[dispositions[:-1],dispositions+[dispositions[0]]]
+for field,value in [('disposition','Live'),('purpose','forecast'),('evidence',' '),('checked_utc',''),(None,['extra'])]:
+    rows=deepcopy(dispositions)
+    rows[0][field]=value
+    invalid.append(rows)
+for rows in invalid:
+    try:
+        validate(routes,rows)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid recommendation accepted')
+try:
+    validate(routes+[routes[0]],dispositions)
+except ValueError:
+    pass
+else:
+    raise AssertionError('duplicate original accepted')
+print('PASS availability station identity, observation age, replay and recommendation integrity')

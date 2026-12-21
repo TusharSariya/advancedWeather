@@ -1,0 +1,34 @@
+# Buoy availability review
+
+Checked 2026-12-21 for #67 and handoff #23. **Keep buoy observations as a coastal context candidate, but defer automated coast contrasts.** No route supplies a future forecast or an observing-success probability. Prune buoy data from the forecast-vintage pipeline. The recommendations in [dispositions.csv](dispositions.csv) cover the four unchanged [route keys](routes.csv).
+
+## Route decisions
+
+| Route | Decision and purpose | Availability and backfill limits |
+|---|---|---|
+| Marine summary | Fallback for human context | Latest hourly observations and a 24-hour station history. Navigate marine region, forecast area, Weather Conditions, station, then history. No long-term export or preserved display vintages established. |
+| GeoMet candidate | Deferred for machine coast contrast | The documented `swob-marine-stations` collection identifies stations. It does not establish an observation collection containing sea temperature, historical coverage or original receipt. No verified backfill query for measurements. |
+| SWOB marine download | Deferred for machine coast contrast | Discovered XML files under `/today/observations/swob-ml/marine/moored-buoys/{YYYYMMDD}/{WMO}/`. Use documented filenames and retained local versions for backfill where available. This path supplies no demonstrated long archive or guaranteed retention. |
+| Local fixture | Keep for offline contract testing | Invented 2027-01-09 23:00 measurement and revision cases. No external coverage, service cadence, entitlement or historical observations. |
+
+## What the documents establish
+
+[ECCC buoy guidance](https://www.canada.ca/en/environment-climate-change/services/general-marine-weather-information/observations/buoy.html), page date 2014-07-09, describes hourly reporting and updates shortly after the hour, with special observations possible. This is a nominal schedule, not measured latency or a delivery guarantee. Air and water temperatures are separate hourly measurements rounded to whole Celsius degrees in the display. Missing fields can reflect instrument failure, maintenance or an unmeasured quantity. Wind is from-direction, a two-minute average, with gusts over ten minutes. Wave measurements aggregate 30–35 minutes. These differing windows cannot be treated as instantaneous identical samples. The page's March 2010 example is explanatory, not an archive start date.
+
+The [official SWOB documentation source](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-data/obs_station/readme_obs_insitu_swobdatamart_fr.md) was accessible after the rendered page failed. It documents HTTPS and AMQP discovery, XML, five- or seven-digit WMO identifiers and marine `YYYY-MM-DD-hhmm-XXXXX-AUTO-swob.xml` names. Its January 2019 example is not a coverage boundary. Viking buoys are generally removed November to June, so the January decision cannot assume them available. The marine filename specification does not establish correction ordering. Do not import the land-file correction suffix convention into marine data without confirmation. Publication date is not stated in this document.
+
+The [official GeoMet documentation source](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-geomet/readme_en.md), publication date unstated, confirms anonymous free service access and OGC interfaces. Generic archived-data support is not evidence of buoy measurement retention. No payloads were requested. Collection pagination, sea-temperature fields, quality, instrument depth and station-specific history remain unresolved. This updates the earlier [report](README.md) access uncertainty without validating a machine route.
+
+There is no forecast initialization, forecast horizon, ensemble member or event prediction here. Observations may inform a later tested nowcast, but that nowcast is not delivered by these routes. Earliest and latest populated measurement dates, complete historical archive, revision retention and station/version change history remain unknown. A later quality-controlled export would be past observations, not historical forecast vintages or proof of what arrived before departure. No long-range backfill endpoint has been verified.
+
+## Replay and retention
+
+For the synthetic St. John's and Whitbourne comparison at 2027-01-10 00:00 UTC, the target remains 02:00 UTC. The [fixture](fixture.json) contains one fictional offshore station observed at 23:00, received completely at 23:50, with sea 4 °C and air 6 °C. It can supply shared contextual evidence at departure, not either site's 02:00 temperature or a measured coastal advantage. A revision received at 00:10 changes only later decisions. Missing receipt, stale position, wrong station, future measurement or missing sea temperature causes abstention. The [proof](proof.py) exercises these cases and preserves the earlier decision after the revision arrives. A two-hour observation-age bound and one-hour position-age bound are synthetic policies, not validated scientific thresholds.
+
+Retain raw version and checksum, provider and route, WMO identity, position and position time, observation validity and averaging interval, original field units, quality, instrument heights/depths and revision provenance. Record provider issue and release separately when supplied, otherwise unknown. Record actual first complete receipt locally and retain earlier versions instead of overwriting them. A filename time is validity, not receipt. Member is inapplicable. Reconstructed or revised historical observations require that label and cannot repair missing contemporaneous receipt evidence.
+
+## Handoff and reconsideration
+
+#23 receives this review, the [download contract](swob-download/README.md), [local reader](local-records/README.md) and offline proof. Promote SWOB only after validating a relevant winter station, native air/sea fields, moving-position semantics, quality and receipt/revision preservation. Promote GeoMet only after measurement collection and historical parity are documented. The summary remains human context and is not an independent measurement from the same buoy feed.
+
+Sarracenia is the existing conditional file-discovery client. ElementTree only reads supplied XML. OWSLib remains conditional on a verified measurement collection. No installation or SDK execution occurred. Anonymous GeoMet access has no provider charge, but host compute, transfer and retention still cost money. Summary and SWOB quota, exact platform rights and redistribution entitlement need confirmation as recorded in the [original cost and client comparison](README.md). No spend, collection or operational adapter is authorized by this recommendation. Reconsider pruning only with held-out evidence that buoy context improves the trip comparison and adequate winter coverage. No forecast skill has been measured.

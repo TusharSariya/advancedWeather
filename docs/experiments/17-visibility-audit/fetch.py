@@ -44,8 +44,18 @@ def fetch(b):
     return dict(climate_id=b['climate_id'],request_started=request_started,received={'state':'known','utc':receipt,'evidence':'complete response read and validated by fetch.py; this retrieval only'},visibility_gaps=gaps,source_timestamp=d.get('timeStamp'),bytes=len(raw),flags=flags,missing_utc=missing,counts=result,source_url=b['source_url'],issued={'state':'unknown'},published={'state':'unknown'},revision={'state':'unknown'},role='retrospective_outcome_only')
 
 if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', required=True, type=Path, help='New JSON path outside the repository; never overwritten')
+    output=parser.parse_args().output.resolve()
+    repository=HERE.parents[2]
+    if output == repository or repository in output.parents:
+        parser.error('output must be outside the repository')
+    if output.exists():
+        parser.error('output already exists')
     baseline=list(csv.DictReader((HERE/'baseline-2026-12-21.csv').open()))
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         results=list(pool.map(fetch,baseline))
-    (HERE/'fresh-derived.json').write_text(json.dumps(results,indent=2)+'\n')
+    with output.open('x') as handle:
+        handle.write(json.dumps(results,indent=2)+'\n')
     print([(r['climate_id'],r['counts']) for r in results])

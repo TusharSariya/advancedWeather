@@ -85,6 +85,15 @@ def main():
     assert len(gaps['missing_observation_utc']) == 712
     assert len(gaps['present_but_unusable_visibility_utc']) == 6
     fresh=json.loads((HERE / 'fresh-derived.json').read_text())
+    indexed={r['climate_id']:r for r in fresh}
+    assert len(fresh)==len(indexed)==13
+    assert set(indexed)==set(vis)
+    for b,c in zip(baseline,comparison):
+        actual=indexed[b['climate_id']]['counts']
+        assert actual['nonempty']==int(c['fresh_nonempty'])==int(b['visibility'])
+        assert actual['qc_usable']==int(c['fresh_qc_usable'])==int(b['visibility'])
+        assert actual['unique_hours']==int(b['utc_hours'])
+        assert actual['possible_hours']==720 and actual['conflicts']==0
     for record in fresh:
         assert record['received']['state']=='unknown'
         assert record['request_started']

@@ -27,3 +27,19 @@ for status in (429,503):
     assert fallback(status,r,c,late) is None
     assert fallback(status,[],c,ready) is None
 print('PASS lead, expiry, cutoff, unknown, image, mode, longitude and fallback')
+import runpy,tempfile
+service=Path(__file__).parent/'swpc'
+reader=runpy.run_path(str(service/'recipes.py'))
+examples=json.loads((service/'examples.json').read_text())
+with tempfile.TemporaryDirectory() as directory:
+    sample=Path(directory)/'grid.json'
+    sample.write_text(json.dumps(examples[0]['value']))
+    assert len(reader['read_saved'](sample)['coordinates'])==2
+    sample.write_text('{}')
+    try: reader['read_saved'](sample)
+    except ValueError: pass
+    else: raise AssertionError('missing envelope accepted')
+try: reader['fetch']()
+except RuntimeError: pass
+else: raise AssertionError('network enabled')
+print('PASS native reader and default network refusal')

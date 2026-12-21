@@ -1,0 +1,36 @@
+[
+  {
+    "id": "synthetic-grid",
+    "operationId": "getOvation",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "Observation Time": "2027-01-10 00:00:00",
+      "Forecast Time": "2027-01-10 01:00:00",
+      "Data Format": "[Longitude, Latitude, Aurora]",
+      "coordinates": [
+        [
+          307,
+          47,
+          10
+        ],
+        [
+          308,
+          47,
+          20
+        ]
+      ]
+    }
+  },
+  {
+    "id": "synthetic-failure",
+    "operationId": "getOvation",
+    "method": "get",
+    "direction": "response",
+    "status": "503",
+    "mediaType": "text/plain",
+    "value": "Service temporarily unavailable"
+  }
+]

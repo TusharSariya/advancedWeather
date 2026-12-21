@@ -1,0 +1,113 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Selected OVATION file access",
+    "version": "2026-12-21",
+    "description": "Research profile. Synthetic reduced grid and illustrative error, not official provider specification."
+  },
+  "servers": [
+    {
+      "url": "https://services.swpc.noaa.gov"
+    }
+  ],
+  "paths": {
+    "/json/ovation_aurora_latest.json": {
+      "get": {
+        "operationId": "getOvation",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Latest numerical grid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "Observation Time",
+                    "Forecast Time",
+                    "Data Format",
+                    "coordinates"
+                  ],
+                  "properties": {
+                    "Observation Time": {
+                      "type": "string"
+                    },
+                    "Forecast Time": {
+                      "type": "string"
+                    },
+                    "Data Format": {
+                      "type": "string"
+                    },
+                    "coordinates": {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        ],
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-grid": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "Observation Time": "2027-01-10 00:00:00",
+                      "Forecast Time": "2027-01-10 01:00:00",
+                      "Data Format": "[Longitude, Latitude, Aurora]",
+                      "coordinates": [
+                        [
+                          307,
+                          47,
+                          10
+                        ],
+                        [
+                          308,
+                          47,
+                          20
+                        ]
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Illustrative unavailable response, exact provider body unverified",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-failure": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Service temporarily unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

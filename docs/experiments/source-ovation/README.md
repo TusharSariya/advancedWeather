@@ -38,3 +38,7 @@ Map Observation Time to source-input time, Forecast Time to valid instant and co
 [fixture.json](fixture.json) uses invented normalized timestamps and points. [proof.py](proof.py) tests a 60-minute forecast, 30-minute setup with 30 minutes remaining, 130-minute setup with expiration, unknown timestamps, late corrections, longitude wrap and unavailable or over-quota fallback. It rejects rendered output. Run `python3 -B docs/experiments/source-ovation/proof.py` from root. Expected and actual result is PASS. Tests use normalized data and do not validate a provider parser.
 
 #28 should confirm actual native metadata, SDK behavior, mode semantics and rights before adoption. Historical replay requires retained receipts, and unavailable evidence must remain visible.
+
+## Native service contract
+
+The [SWPC service folder](swpc/README.md) provides OpenAPI 3.1.0, method/status-bound examples and opt-in SDK recipes. It covers numerical file access. Map, archive and local routes retain their documented limitations. Synthetic examples do not verify native grid completeness, error bodies or SDK behavior.

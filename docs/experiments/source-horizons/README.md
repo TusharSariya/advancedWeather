@@ -18,3 +18,5 @@ python -B scripts/source_contracts/validate.py docs/experiments/source-horizons/
 ```
 
 The second command requires the shared validator environment documented on master in `scripts/source_contracts/README.md`. This older branch does not carry those shared files; extract them from master to an isolated directory if validating before integration. Offline generation uses `python -B docs/experiments/source-horizons/build_contracts.py PATH_TO_SHARED_SOURCE_CONTRACTS`; it calls attach_examples with exact operation IDs. No network or dependency installation is part of these checks. OpenAPI validates body structure, not astronomy, parameters or access entitlement.
+
+Keep Horizons for topocentric geometry, with file submission and manual export as limited fallbacks. The [availability review](availability.md) distinguishes retrospective calculation from historical versions. [Route dispositions](dispositions.csv) and [offline availability checks](availability_check.py) cover all four routes without claiming real-time or archive validation.

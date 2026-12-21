@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "record_version",
+      "device",
+      "measurement",
+      "start",
+      "end",
+      "received",
+      "revision",
+      "health",
+      "clock_error_s",
+      "calibration",
+      "value",
+      "unit"
+    ],
+    "properties": {
+      "record_version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "device": {
+        "type": "string"
+      },
+      "measurement": {
+        "enum": [
+          "camera_detection",
+          "sky_brightness",
+          "weather",
+          "visual",
+          "telescope_quality"
+        ]
+      },
+      "start": {
+        "type": "string"
+      },
+      "end": {
+        "type": "string"
+      },
+      "received": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "revision": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "health": {
+        "enum": [
+          "ok",
+          "failed",
+          "unknown"
+        ]
+      },
+      "clock_error_s": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "minimum": 0
+      },
+      "calibration": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "value": {
+        "type": [
+          "number",
+          "string",
+          "null"
+        ]
+      },
+      "unit": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": false
+  }
+}

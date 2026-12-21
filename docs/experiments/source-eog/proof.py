@@ -25,4 +25,7 @@ def main():
     except ValueError: pass
     else: raise AssertionError('invalid count accepted')
     print('PASS monthly support, zero counts, annual vintage, late/unknown receipt, fallback, invalid count')
-if __name__=='__main__': main()
+if __name__=='__main__':
+    main()
+    import runpy
+    runpy.run_path(str(P / 'availability_check.py'))['check'](read)

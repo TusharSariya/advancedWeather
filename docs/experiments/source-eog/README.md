@@ -45,3 +45,7 @@ Edition and file name identify product version. Monthly/year coverage maps to a 
 The synthetic fixture places a monthly pixel at St. John's (-52.71, 47.56). Whitbourne (-53.55, 47.42) is another illustrative lookup and requires its own matched count/radiance extraction. Decision is 2027-01-10 00:00 UTC, target 02:00 UTC. A version received at 00:10 is excluded. Missing publication remains null and missing receipt prevents replay eligibility.
 
 Run `python3 -B docs/experiments/source-eog/proof.py`. Expected and observed PASS covers ten observations, zero observations, annual year preservation, late and unknown receipt, unavailable/over-quota cache fallback and invalid counts. Validate pixel.schema.json against fixture.json with JSON Schema Draft 2020-12. Run `python -B scripts/source_contracts/validate.py docs/experiments/source-eog/auth` in the shared validator environment. Live payload, pricing, binary metadata and SDK fidelity remain blockers for operational use.
+
+## Availability extension
+
+Keep monthly lighting context and an explicitly annual fallback. Defer automated and query routes. The [availability review](availability.md) separates retrospective editions from forward coverage and exact replay. The [four route recommendations](dispositions.csv) retain the original route identities. The offline proof also checks two-site revision cutoffs and recommendation integrity.

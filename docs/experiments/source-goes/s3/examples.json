@@ -1,0 +1,56 @@
+[
+  {
+    "id": "page",
+    "operationId": "listObjects",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/xml",
+    "value": "<ListBucketResult xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\"><Name>noaa-goes19</Name><IsTruncated>false</IsTruncated><Contents><Key>synthetic.nc</Key><Size>1024</Size><LastModified>2027-01-09T23:59:00Z</LastModified><ETag>\"synthetic\"</ETag></Contents></ListBucketResult>"
+  },
+  {
+    "id": "listObjectsAccessDenied",
+    "operationId": "listObjects",
+    "method": "get",
+    "direction": "response",
+    "status": "403",
+    "mediaType": "application/xml",
+    "value": "<Error><Code>AccessDenied</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+  },
+  {
+    "id": "listObjectsSlowDown",
+    "operationId": "listObjects",
+    "method": "get",
+    "direction": "response",
+    "status": "503",
+    "mediaType": "application/xml",
+    "value": "<Error><Code>SlowDown</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+  },
+  {
+    "id": "getObjectNoSuchKey",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "404",
+    "mediaType": "application/xml",
+    "value": "<Error><Code>NoSuchKey</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+  },
+  {
+    "id": "getObjectAccessDenied",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "403",
+    "mediaType": "application/xml",
+    "value": "<Error><Code>AccessDenied</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+  },
+  {
+    "id": "getObjectSlowDown",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "503",
+    "mediaType": "application/xml",
+    "value": "<Error><Code>SlowDown</Code><Message>Synthetic error</Message><RequestId>synthetic</RequestId></Error>"
+  }
+]

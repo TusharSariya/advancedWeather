@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+goes,cloud,GOES19 ABI native,observation,anonymous,B bytes plus consumer resources,limited,limited,https://registry.opendata.aws/noaa-goes/,2026-12-21,fields and receipt unverified
+goes,ncei,ABI archive,observation,registered subscription or public order,delivery plus consumer resources,limited,limited,https://www.ncei.noaa.gov/products/goes-terrestrial-weather-abi-glm,2026-12-21,migration delays and order limits
+goes,star,G19 day night composite,display,anonymous,page and images,limited,unsupported,https://www.star.nesdis.noaa.gov/goes/,2026-12-21,no numerical optical depth
+goes,mirror,ABI version to verify,observation,unknown,unknown provider rates,unknown,unknown,https://www.ncei.noaa.gov/products/goes-terrestrial-weather-abi-glm,2026-12-21,exact inventory and terms unverified

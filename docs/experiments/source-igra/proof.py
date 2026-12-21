@@ -52,3 +52,5 @@ except RuntimeError:
 else:
     raise AssertionError('network default enabled')
 print('PASS native ZIP envelope and opt-in recipe')
+availability = runpy.run_path(str(Path(__file__).with_name('availability_check.py')))
+availability['check'](select, stamp, a, cutoff)

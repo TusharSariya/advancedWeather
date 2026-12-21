@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+igra,inventory,2.2,public distribution,Keep,station discovery,Verify historical station moves and catalogue edition,2026-12-21,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive
+igra,recent station,2.2,public distribution,Deferred,live profile context,Measure current coverage complete receipt latency and native flag parity,2026-12-21,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive
+igra,full station,2.2,public distribution,Historical only,historical vertical profiles,Require receipt evidence before strict operational replay,2026-12-21,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive
+igra,monthly and derived,2.2,public distribution,Historical only,aggregate and derived diagnostics,Verify separate fields quality and diagnostic benefit,2026-12-21,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive
+igra,local fixture,synthetic-v1,local,Keep,offline policy regression,Replace no coverage claim without field evidence,2026-12-21,fixture.json

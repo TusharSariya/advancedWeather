@@ -1,0 +1,7 @@
+id,evidence,mode,trip_outcome,weather_outcome,reason,independent_alternative
+late,synthetic,visual_detection,failure,unknown,travel_failure,unknown
+broken,synthetic,visual_detection,failure,unknown,gear_failure,unknown
+skipped,synthetic,visual_detection,unknown,unknown,unobserved_sky,unknown
+aurora_camera,synthetic,camera_detection,success,success,achieved,unknown
+aurora_visual,synthetic,visual_detection,failure,failure,insufficient_continuous_interval,unknown
+jupiter_detail,synthetic,resolved_detail,unknown,unknown,unobserved_sky,unknown

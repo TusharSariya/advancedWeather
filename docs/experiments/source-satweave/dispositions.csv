@@ -1,4 +1,4 @@
 source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
 satweave,historical-zarr,SatWeave 1,Google account or local cache,Historical only,historical satellite features,Reconsider current use only with documented current delivery,2026-12-21,https://developers.google.com/weathernext/guides/satweave
 satweave,hourly-zarr,SatWeave 1,Google account or local cache,Keep,recent satellite context,Require local coverage and measured timely complete arrival,2026-12-21,https://developers.google.com/weathernext/guides/satweave
-satweave,local-cache,SatWeave 1,Google account or local cache,Fallback,retained satellite context,Require matching version sites bands and original receipt manifest,2026-12-21,availability.md
+satweave,local-cache,SatWeave 1,local synthetic files; network authentication inapplicable,Fallback,retained satellite context,Require matching version sites bands and original receipt manifest,2026-12-21,fixture.json

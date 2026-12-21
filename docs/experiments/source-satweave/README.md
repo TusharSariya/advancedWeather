@@ -45,3 +45,7 @@ Map dataset identity and object path to product/version and content identity, na
 The [service contract](cloud-storage/README.md) adds native layouts, OpenAPI, bound examples and opt-in client recipes. The original research and cadence fixture remain the evidence baseline.
 
 The [availability review](availability.md) recommends historical-only archive evaluation, keeping hourly observations as context, and a receipt-qualified cache fallback. The [route dispositions](dispositions.csv) and [offline availability checks](availability_check.py) separate these purposes from future forecasts.
+
+The [route-by-route dry cost comparison](costs.md) addresses the 2026-12-21 review. It separates archive, hourly and synthetic cache requests, downloaded versus decoded bytes, returned values, compute and seven-day retention. The local-cache inventory and disposition now cite the synthetic fixture and mark network terms inapplicable. Existing audit dates are preserved.
+
+Correction verification on 2026-12-21 reproduced all three proof PASS messages for cadence/fallback, native units and two-site availability. CSV column counts, relative Markdown links and `git diff --check` passed. The optional shared OpenAPI validator could not run in the available Python environments because `jsonschema` was missing. No dependency was installed and no service contract changed.

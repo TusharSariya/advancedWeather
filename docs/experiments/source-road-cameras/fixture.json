@@ -1,0 +1,39 @@
+{
+  "native": [
+    {
+      "Id": 9001,
+      "Source": "Synthetic",
+      "SourceId": "camera-A",
+      "Roadway": "Illustrative road",
+      "Direction": "Unknown",
+      "Latitude": 47.56,
+      "Longitude": -52.71,
+      "Location": "Illustrative site",
+      "SortOrder": 1,
+      "Views": [
+        {
+          "Id": 1,
+          "Url": "https://example.invalid/frame",
+          "Status": "Enabled",
+          "Description": "Synthetic view"
+        }
+      ]
+    }
+  ],
+  "records": [
+    {
+      "camera": "camera-A",
+      "view": 1,
+      "frame": "2027-01-09T23:55:00Z",
+      "received": "2027-01-09T23:56:00Z",
+      "reference": "page"
+    },
+    {
+      "camera": "camera-A",
+      "view": 1,
+      "frame": "2027-01-09T23:55:00Z",
+      "received": "2027-01-09T23:56:00Z",
+      "reference": "api"
+    }
+  ]
+}

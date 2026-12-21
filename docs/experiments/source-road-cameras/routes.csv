@@ -1,0 +1,4 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+road-cameras,provincial-page,v2 or dated local record,context,anonymous,Unknown host and service costs,limited,limited,https://www.gov.nl.ca/ti/roads/cameras/,2026-12-21,No verified frame freshness
+road-cameras,camera-metadata,v2 or dated local record,context,registered,Unknown host and service costs,limited,limited,https://prod-nl.ibi511.com/help/endpoint/cameras,2026-12-21,No frame timestamp
+road-cameras,retained-metadata,v2 or dated local record,context,local,Unknown host and service costs,limited,limited,fixture.json,2026-12-21,Requires independent frame time

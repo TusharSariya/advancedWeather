@@ -1,0 +1,148 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NL511 camera metadata subset",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://511nl.ca"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "developerKey": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key"
+      }
+    }
+  },
+  "security": [
+    {
+      "developerKey": []
+    }
+  ],
+  "paths": {
+    "/api/v2/get/cameras": {
+      "get": {
+        "operationId": "getCameras",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ],
+              "default": "json"
+            },
+            "description": "This contract selects JSON. Provider also documents XML."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Camera metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Source": {
+                        "type": "string"
+                      },
+                      "SourceId": {
+                        "type": "string"
+                      },
+                      "Roadway": {
+                        "type": "string"
+                      },
+                      "Direction": {
+                        "type": "string"
+                      },
+                      "Location": {
+                        "type": "string"
+                      },
+                      "Id": {
+                        "type": "integer"
+                      },
+                      "SortOrder": {
+                        "type": "integer"
+                      },
+                      "Latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "Longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "Views": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "Id": {
+                              "type": "integer"
+                            },
+                            "Url": {
+                              "type": "string"
+                            },
+                            "Status": {
+                              "type": "string"
+                            },
+                            "Description": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-camera": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "Id": 9001,
+                        "Source": "Synthetic",
+                        "SourceId": "camera-A",
+                        "Roadway": "Illustrative road",
+                        "Direction": "Unknown",
+                        "Latitude": 47.56,
+                        "Longitude": -52.71,
+                        "Location": "Illustrative site",
+                        "SortOrder": 1,
+                        "Views": [
+                          {
+                            "Id": 1,
+                            "Url": "https://example.invalid/frame",
+                            "Status": "Enabled",
+                            "Description": "Synthetic view"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Undocumented failure body. Stop or use qualified cache."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+ghcnh,bulk-psv,GHCNh v1.1.0,primary candidate,anonymous,no-charge access; local costs unknown,unsupported,limited,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly,2026-12-21,v1.1.0 documented; full null semantics and live transport unverified
+ghcnh,bulk-parquet,GHCNh v1.1.0,alternative,anonymous,no-charge access; local costs unknown,unsupported,limited,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly,2026-12-21,v1.1.0 documented; full null semantics and live transport unverified
+ghcnh,search-order,GHCNh,discovery,order; certification paid or unknown,quote unknown,unsupported,unknown,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly,2026-12-21,not ingestion
+ghcnh,isd-full,DS3505 format 2018-01-12,fallback,anonymous,no-charge access; local costs unknown,unsupported,limited,https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database,2026-12-21,crosswalk unverified
+ghcnh,access-data,v1,subset candidate,anonymous candidate,fee and quota unknown,unsupported,unknown,https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation,2026-12-21,product parity unknown
+ghcnh,cdo,v2,subset candidate,registered token,limited free candidate; terms unverified,unsupported,unknown,https://www.ncei.noaa.gov/cdo-web/webservices/v2,2026-12-21,product coverage unknown
+ghcnh,isd-lite-summary,derived edition unknown,rejected,anonymous,no-charge access; local costs unknown,unsupported,unsupported,https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database,2026-12-21,quality or time detail lost
+ghcnh,local,synthetic-v1,proof,self-hosted,network inapplicable; local cost unknown,unsupported,limited,fixture.json,2026-12-21,not provider validation

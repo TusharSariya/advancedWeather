@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+black-marble,LAADS archive,VNP46A2 Collection 2,registered,Historical only,upward-radiance context,Validate pixel QA and receipt lag,2026-12-21,https://ladsweb.modaps.eosdis.nasa.gov/tools-and-services/api-v2/quick-start-guide/
+black-marble,Earthdata search,VNP46A2 Collection 2,anonymous search; registered download,Fallback,historical granule discovery,Confirm collection and revision identity,2026-12-21,https://earthaccess.readthedocs.io/en/stable/user/explanation/search/
+black-marble,Subset services,VNP46A2 Collection 2,unknown,Deferred,subset context,Document product support and QA age parity,2026-12-21,https://earthaccess.readthedocs.io/en/latest/user/explanation/search/

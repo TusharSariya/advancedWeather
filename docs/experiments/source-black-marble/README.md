@@ -34,3 +34,7 @@ Run `python3 -B docs/experiments/source-black-marble/proof.py`. Expected and act
 [CMR granule discovery](cmr/README.md) now has a scoped standalone contract. Collection coverage and SDK wire-format parity remain untested.
 
 The Collection 2 guide tables 8–10 identify `DNB_BRDF-Corrected_NTL` and `Gap_Filled_DNB_BRDF-Corrected_NTL` as float32 radiance with fill -999.9 and scale 1. `Latest_High_Quality_Retrieval` is uint8 age in days, fill 255. `Mandatory_Quality_Flag` is uint8, 0 high quality, 1–5 poor quality, 255 missing. `Snow_Flag` is uint8 with 0 clear, 1 snow/ice, 255 fill. `QF_Cloud_Mask` is uint16 with fill 65535. These are Collection 2 semantics and differ from the synthetic scaled-integer acceptance fixture. Layer path hierarchy, axis ordering and actual attribute values still require inspection of a permitted file.
+
+## Availability recommendation
+
+Use Black Marble for historical lighting context only. The [availability review](availability.md) separates daily observation cadence from delivery and future coverage. [Route dispositions](dispositions.csv) retain LAADS, use discovery as a fallback and defer subsets. The extended offline proof checks paired-site receipt cutoffs and recommendation integrity.

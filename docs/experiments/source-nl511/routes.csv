@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+nl511,events,v2,primary candidate,registered key,API price unknown,limited,unsupported,https://511nl.ca/help/endpoint/event,2026-12-21,rights and timestamp semantics unresolved
+nl511,public map,current,human baseline,anonymous,free traveller service plus client costs,limited,unsupported,https://511nl.ca/about/faq,2026-12-21,no machine receipt provenance
+nl511,notifications,current,human supplement,registered,price and carrier costs unknown,limited,unsupported,https://511nl.ca/about/help,2026-12-21,filtered messages and unknown latency
+nl511,historical archive,unknown,abstention,unknown,no documented tier,unsupported,unsupported,https://511nl.ca/developers/doc,2026-12-21,no historical endpoint verified
+nl511,synthetic local,1,offline proof,local,network inapplicable,unsupported,supported,fixture.json,2026-12-21,synthetic only

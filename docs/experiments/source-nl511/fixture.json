@@ -1,0 +1,7 @@
+{
+  "synthetic": true,
+  "versions": [
+    {"id":"A","revision":1,"received":"2027-01-09T23:50:00+00:00","published":null,"segment":"illustrative-outbound","direction":"outbound","closure":true,"start":"2027-01-10T01:00:00+00:00","end":"2027-01-10T03:00:00+00:00"},
+    {"id":"B","revision":2,"received":"2027-01-10T00:10:00+00:00","published":null,"segment":"illustrative-outbound","direction":"outbound","closure":false,"start":"2027-01-10T01:00:00+00:00","end":"2027-01-10T03:00:00+00:00"}
+  ]
+}

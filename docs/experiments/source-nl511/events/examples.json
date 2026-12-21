@@ -1,0 +1,56 @@
+[
+  {
+    "id": "synthetic-closure",
+    "operationId": "getEvents",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "ID": 9001,
+        "SourceId": "synthetic-1",
+        "Organization": "Synthetic",
+        "RoadwayName": "Illustrative segment",
+        "DirectionOfTravel": "Outbound",
+        "IsFullClosure": true,
+        "EventType": "closures",
+        "Reported": 1799535600,
+        "LastUpdated": 1799535600,
+        "StartDate": 1799542800,
+        "PlannedEndDate": null,
+        "Latitude": 47.56,
+        "Longitude": -52.71,
+        "LatitudeSecondary": null,
+        "LongitudeSecondary": null,
+        "Comment": null,
+        "EncodedPolyline": null,
+        "Restrictions": {
+          "Width": null,
+          "Height": null,
+          "Length": null,
+          "Weight": null,
+          "Speed": null
+        }
+      }
+    ]
+  },
+  {
+    "id": "synthetic-empty",
+    "operationId": "getEvents",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  },
+  {
+    "id": "synthetic-unavailable",
+    "operationId": "getEvents",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response; not a provider message"
+  }
+]

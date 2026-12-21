@@ -1,4 +1,4 @@
 source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
 mpc,orbit-query,mpc_orb evolving 0.x,orbital context,anonymous candidate,request bytes and local compute unknown,limited,limited,https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/,2026-12-21,current solution only
 mpc,catalogue,mpc_orb evolving 0.x,orbital context,unknown,request bytes and local compute unknown,limited,limited,https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/,2026-12-21,stable URL and native layout unverified
-mpc,retained-solutions,mpc_orb evolving 0.x,orbital context,local,request bytes and local compute unknown,limited,limited,https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/,2026-12-21,requires receipt evidence and rights
+mpc,retained-solutions,synthetic retained solutions v1,orbital context,local,network requests transfer quotas and provider charges inapplicable; local compute and storage only,limited,limited,fixture.json,2026-12-21,synthetic replay only; real retained data require receipt evidence and rights

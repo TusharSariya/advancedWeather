@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+ferries,terminal-json,v2 or retained edition,registered,Keep,terminal disruption context,Verified sailing-level feed or missing terminal coverage,2026-12-21,https://511nl.ca/help/endpoint/ferryterminals
+ferries,schedules,v2 or retained edition,anonymous,Keep,planned crossing times,Versioned machine timetable with effective dates,2026-12-21,https://www.gov.nl.ca/ti/ferryservices/schedules/
+ferries,human-status,v2 or retained edition,anonymous,Fallback,human crossing confirmation,Verified timely automated sailing confirmation,2026-12-21,https://www.gov.nl.ca/ti/ferryservices/
+ferries,retained,v2 or retained edition,local,Historical only,receipt-qualified crossing replay,Permitted complete capture with current validity,2026-12-21,fixture.json

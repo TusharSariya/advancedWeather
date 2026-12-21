@@ -26,4 +26,6 @@ if __name__=='__main__':
         try:read(bad)
         except ValueError:pass
         else:raise AssertionError('malformed accepted')
+    from availability_check import check
+    check(select)
     print('PASS cancellation, terminal, season, late/unknown receipt, queue, fallback and native failures')

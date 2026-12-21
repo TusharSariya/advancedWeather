@@ -1,0 +1,20 @@
+# Source selection and intake
+
+The [searchable CSV on GitHub](../research/sources.csv) lists provider links, fields, limits and recommended priority by goal. Several entries describe different products from the same provider. Local measurement plans have no remote endpoint.
+
+| First question | Evidence | Intake check |
+|---|---|---|
+| What did the sky look like? | [Station coverage](../research/station-audit.csv), aviation observations, paired sky cameras | Check timestamp, available fields, sensor health and actual viewing direction. |
+| What did we know before leaving? | [WeatherNext, HRDPS, GOES and Canadian astronomy products](../research/atmosphere.md) | Validate run readiness, visibility units, missing members, delivery latency and stale feeds. |
+| Where should we look? | [Horizons, eclipse geometry and aurora guidance](../research/celestial.md) | Record observer altitude, time scale, refraction and forecast expiry. |
+| Can we get there and see the target? | [Elevation, night lights and travel](../research/landscape.md) | Check actual pixel coverage, local obstructions, current access and road restrictions. |
+
+## Before adopting a feed
+
+1. Identify the provider, exact product and version, coverage, refresh cycle, archive and latency. Save a dated retrieval example with a redacted URL and expected response shape.
+2. Map temporal and spatial metadata to the [snapshot record](../architecture.md). Specify units, quality flags, nulls, timeouts and stale-data behaviour.
+3. Check terms for use, retention and sharing separately. Document required credits and whether a public fixture is allowed. Use synthetic test data if uncertain.
+4. Estimate bytes read per region and time step, requests, transfer, retention and refresh frequency. For billed sources, define the budget and stop condition before running a collection.
+5. Compare the feed with a simpler baseline on held-out dates. Record gaps, failures and incremental decision value in the [experiment log](../experiments/README.md).
+
+The [Google licensing guide](https://developers.google.com/weathernext/guides/disclaimers) distinguishes real-time and historical uses by valid time. Review the [terms](https://storage.googleapis.com/weathernext-public/terms-of-use.pdf) before publishing derived results. Keep restricted payloads and credentials out of public issues and attachments.

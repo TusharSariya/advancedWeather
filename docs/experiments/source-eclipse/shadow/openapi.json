@@ -1,0 +1,36 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NASA 2024 shadow archive download",
+    "version": "2026-12-21",
+    "description": "Documented file path. Native archive and HTTP semantics untested."
+  },
+  "servers": [
+    {
+      "url": "https://svs.gsfc.nasa.gov"
+    }
+  ],
+  "paths": {
+    "/vis/a000000/a005100/a005123/2024eclipse_shapefiles.zip": {
+      "get": {
+        "operationId": "getShadowArchive",
+        "responses": {
+          "200": {
+            "description": "ZIP bytes, MIME unverified",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error response"
+          }
+        }
+      }
+    }
+  }
+}

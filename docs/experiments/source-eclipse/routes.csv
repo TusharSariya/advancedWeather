@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+eclipse,catalogue,April 2024 reference,archive context,anonymous candidate,B+M and local CPU unknown,unsupported,limited,https://eclipse.gsfc.nasa.gov/SEcat5/catkey.html,2026-12-21,No validated future event or contact inference
+eclipse,calculator,April 2024 reference,archive context,anonymous candidate,B+M and local CPU unknown,unsupported,limited,https://eclipse.gsfc.nasa.gov/JSEX/JSEX-key.html,2026-12-21,No validated future event or contact inference
+eclipse,shadow,April 2024 reference,archive context,anonymous candidate,B+M and local CPU unknown,unsupported,limited,https://svs.gsfc.nasa.gov/5123/,2026-12-21,No validated future event or contact inference
+eclipse,imagery,April 2024 reference,archive context,anonymous candidate,B+M and local CPU unknown,unsupported,limited,https://svs.gsfc.nasa.gov/5366/,2026-12-21,No validated future event or contact inference

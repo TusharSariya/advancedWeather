@@ -76,3 +76,11 @@ Confidence is high in these published policy statements, but insufficient for ei
 NL511 follow-up: the [original developer URL](https://511nl.ca/developers/doc) remains indexed with keyed access and ten calls per 60 seconds. The [event documentation](https://511nl.ca/help/endpoint/event) is also indexed, describing roadway, provider and travel direction fields. Direct developer-page retrieval still failed. No evidence of a URL move was found; this improves documentation discovery, not live API verification. No key, registration or API request was used.
 
 Run `python3 -B docs/experiments/32-access-evidence/check_winter.py` in addition to the original check. The new synthetic evidence-classification cases prevent these policy statements or an expired construction notice from filling missing after-dark, surface or return checks. A complete simulated confirmation is a positive control only. No CSV or real observations were added.
+
+## Review corrections, 2026-12-21
+
+The winter classifier now requires known receipt at the decision cutoff and effective coverage through the full occupied interval. Its synthetic default covers 23:30Z through 01:30Z. Callers must supply an earlier start or later end when setup or egress extends that interval. Expiry exactly at exit is accepted. Expiry thirty minutes into the visit, late or unknown receipt and effective coverage beginning after arrival leave all checks unresolved.
+
+The access fixture rejects reversed or empty visits. Missing availability remains unknown, missing expiry remains stale, and incomplete ferry times return FERRY_TIME_UNKNOWN. Camera capture later than the decision remains CAMERA_TIME_UNKNOWN. Capture older than the proposed ten-minute limit returns CAMERA_STALE, with equality accepted. These checks apply to the explicit fixture fields. They do not implement the complete proposed multi-record precedence or component model, or validate real access.
+
+Both offline commands pass after these corrections, with 18 access cases and 12 winter cases plus invalid-interval rejection. Real-site status remains unknown.

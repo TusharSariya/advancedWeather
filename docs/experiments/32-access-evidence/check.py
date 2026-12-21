@@ -9,26 +9,52 @@ BASE = dict(simulated=True, origin=None, graph_link=True, available=T,
             camera_capture=None)
 
 
+def is_time(value):
+    return isinstance(value, datetime) and value.utcoffset() is not None
+
+
 def decide(r, decision=T):
-    if r['available'] > decision:
+    if not is_time(decision) or any(not is_time(r.get(k)) for k in ('arrival', 'exit')):
+        return 'INVALID_VISIT'
+    if r['exit'] <= r['arrival']:
+        return 'INVALID_VISIT'
+    if not is_time(r.get('available')) or r['available'] > decision:
         return 'UNKNOWN_ACCESS'
     if r['closed']:
         return 'ACCESS_CLOSED'
-    if r['expires'] < r['exit']:
+    if not is_time(r.get('expires')) or r['expires'] < r['exit']:
         return 'STALE_EVIDENCE'
     if not r['permission']:
         return 'UNKNOWN_ACCESS'
+    if not is_time(r.get('gate')):
+        return 'UNKNOWN_ACCESS'
     if r['exit'] > r['gate']:
         return 'GATE_RETURN_BLOCKED'
-    if r['ferry_cutoff'] is not None and r['ferry_arrival'] > r['ferry_cutoff']:
-        return 'FERRY_MISSED'
-    if r['camera_required'] and r['camera_capture'] is None:
-        return 'CAMERA_TIME_UNKNOWN'
+    if r.get('ferry_cutoff') is not None or r.get('ferry_arrival') is not None:
+        if not all(is_time(r.get(k)) for k in ('ferry_cutoff', 'ferry_arrival')):
+            return 'FERRY_TIME_UNKNOWN'
+        if r['ferry_arrival'] > r['ferry_cutoff']:
+            return 'FERRY_MISSED'
+    if r['camera_required']:
+        capture = r.get('camera_capture')
+        if not is_time(capture) or capture > decision:
+            return 'CAMERA_TIME_UNKNOWN'
+        if decision - capture > timedelta(minutes=10):
+            return 'CAMERA_STALE'
     return 'ACCESS_VERIFIED'
 
 
 CASES = [
     ('open', {}, 'ACCESS_VERIFIED'),
+    ('reversed visit', {'exit': T - timedelta(minutes=1)}, 'INVALID_VISIT'),
+    ('empty visit', {'exit': T}, 'INVALID_VISIT'),
+    ('missing availability', {'available': None}, 'UNKNOWN_ACCESS'),
+    ('missing expiry', {'expires': None}, 'STALE_EVIDENCE'),
+    ('missing ferry arrival', {'ferry_cutoff': T}, 'FERRY_TIME_UNKNOWN'),
+    ('missing ferry cutoff', {'ferry_arrival': T}, 'FERRY_TIME_UNKNOWN'),
+    ('fresh camera', {'camera_required': True, 'camera_capture': T - timedelta(minutes=10)}, 'ACCESS_VERIFIED'),
+    ('stale camera', {'camera_required': True, 'camera_capture': T - timedelta(days=10)}, 'CAMERA_STALE'),
+    ('future camera', {'camera_required': True, 'camera_capture': T + timedelta(seconds=1)}, 'CAMERA_TIME_UNKNOWN'),
     ('closed despite graph', {'closed': True}, 'ACCESS_CLOSED'),
     ('unknown permission', {'permission': None}, 'UNKNOWN_ACCESS'),
     ('exit after gate', {'gate': T + timedelta(hours=1)}, 'GATE_RETURN_BLOCKED'),

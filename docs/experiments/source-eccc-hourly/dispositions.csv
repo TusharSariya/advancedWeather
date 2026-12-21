@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+eccc-hourly,GeoMet climate-stations,unversioned catalogue,anonymous free,Keep,station discovery,Recheck catalogue edition and field coverage before station selection,2026-12-21,https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-geomet/ogc_api_en.md
+eccc-hourly,GeoMet climate-hourly,unversioned archive,anonymous free,Historical only,historical observation labels,Require measured receipt latency and complete fields before current use,2026-12-21,https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-geomet/ogc_api_en.md
+eccc-hourly,Historical Climate CSV/XML,unversioned monthly export,anonymous public,Fallback,historical observation labels,Verify StationID crosswalk UTC conversion and flag parity,2026-12-21,https://climate.weather.gc.ca/FAQ_e.html?open=Q5
+eccc-hourly,synthetic local cache,fixture v1,local,Keep,synthetic cutoff regression,Expand only with separately validated receipt and station contracts,2026-12-21,fixture.json

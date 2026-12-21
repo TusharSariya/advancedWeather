@@ -67,6 +67,8 @@ def main():
     rows = list(csv.DictReader((HERE / 'routes.csv').open()))
     assert len(rows) == 4 and all(None not in r for r in rows)
     assert all(r['source'] == 'eccc-hourly' for r in rows)
+    import runpy
+    runpy.run_path(str(HERE / 'availability_check.py'))['check'](select, fixture)
     print('PASS audit=719; duplicate adds 0; Cape Race unknown; late revision excluded; fallback/abstention; invalid status rejected; CSV=4')
 
 if __name__ == '__main__':

@@ -1,0 +1,7 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+donki,events,documentation 2026-12-21,research context,public,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee
+donki,notifications,documentation 2026-12-21,research context,public,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee
+donki,simulations,documentation 2026-12-21,research context,public,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee
+donki,scoreboard,documentation 2026-12-21,research context,public,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee
+donki,legacy,documentation 2026-12-21,research context,public,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee
+donki,retained,documentation 2026-12-21,research context,local,unknown hosting and transfer,limited,limited,https://ccmc.gsfc.nasa.gov/tools/API/,2026-12-21,No field validation or historical availability guarantee

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+iers,bundled,pin table edition,geometry dependency,local or documented download,dry S and L byte formulas,limited,limited,https://github.com/astropy/astropy-iers-data,2026-12-21T00:00:00Z,Actual coverage rights quotas and SDK integration unverified
+iers,IERS-A,pin table edition,predicted and observed orientation,local or documented download,dry S and L byte formulas,limited,limited,https://docs.astropy.org/en/stable/utils/iers.html,2026-12-21T00:00:00Z,Actual coverage rights quotas and SDK integration unverified
+iers,IERS-B,pin table edition,final orientation,local or documented download,dry S and L byte formulas,limited,limited,https://www.iers.org/iers/en/dataproducts/earthorientationdata/eop,2026-12-21T00:00:00Z,Actual coverage rights quotas and SDK integration unverified
+iers,leap-seconds,pin table edition,time scale dependency,local or documented download,dry S and L byte formulas,limited,limited,https://docs.astropy.org/en/stable/api/astropy.utils.iers.LeapSeconds.html,2026-12-21T00:00:00Z,Actual coverage rights quotas and SDK integration unverified

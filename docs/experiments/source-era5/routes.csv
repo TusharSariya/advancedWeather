@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+era5,CDS point,ERA5 or ERA5T,historical context,registered CDS or unverified mirror,local costs and unknown quotas,unsupported,limited,https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries,2026-12-21,No past receipt evidence or validated field parity
+era5,CDS grid,ERA5 or ERA5T,historical context,registered CDS or unverified mirror,local costs and unknown quotas,unsupported,limited,https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels,2026-12-21,No past receipt evidence or validated field parity
+era5,NCAR mirror,ERA5 or ERA5T,historical context,registered CDS or unverified mirror,local costs and unknown quotas,unsupported,limited,https://registry.opendata.aws/nsf-ncar-era5/,2026-12-21,No past receipt evidence or validated field parity
+era5,legacy mirror,ERA5 or ERA5T,historical context,registered CDS or unverified mirror,local costs and unknown quotas,unsupported,limited,https://registry.opendata.aws/ecmwf-era5/,2026-12-21,No past receipt evidence or validated field parity

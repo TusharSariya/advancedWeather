@@ -1,0 +1,36 @@
+# IERS availability review
+
+Keep IERS as a geometry dependency for #18 and #19, not as a forecast of observing conditions. Checked 2026-12-21 using public documentation only. The [recommendation table](dispositions.csv) covers all four unchanged [routes](routes.csv). These are priorities for the two-site comparison, not operational access claims.
+
+| Route | Recommendation and purpose | Future and historical coverage | Reconsideration |
+|---|---|---|---|
+| IERS-A | Keep for predicted orientation | Daily UT1−UTC and polar motion with about one year of predictions. Historical rows begin in 1973 | Require preserved editions, actual receipt and field coverage before replay |
+| Bundled tables | Fallback for pinned geometry | Coverage belongs to the packaged A/B editions, not the installed software date | Use only if target coverage and prediction age pass |
+| IERS-B | Historical only for final orientation evaluation | Past final values, documented from 1962. No future prediction horizon | Revisit decision use only with evidence the relevant edition was already received |
+| Leap-second tables | Keep for time-scale context | Effective-date steps and expiry, not a continuous forecast | Resolve SDK-version behavior and authoritative announcements before operational updates |
+
+## Release and archive evidence
+
+The [USNO Bulletin A product documentation](https://maia.usno.navy.mil/products/bulletin-a), checked 2026-12-21 with no page publication date shown, schedules publication by 20:00 UTC Thursday. It describes daily samples and one-year predictions. Its `finals2000A.all` history starts 1973-01-02, while `.data` starts 1992-01-01. The older `finals.all` uses different precession/nutation conventions. Do not interchange celestial pole offsets across those conventions. The one-year horizon does not establish equal populated coverage for every column. No actual delivery latency or completeness guarantee was measured.
+
+The [Astropy guide](https://docs.astropy.org/en/stable/utils/iers.html), showing v8.0.3 when checked, describes weekly A and monthly B updates, B history from 1962, and package distribution since Astropy 6.0. Its A start-date wording differs from USNO by a day. Use the actual pinned table bounds. Publication date of this guide was not shown. Latest populated dates, archive gaps and retention guarantees remain unknown. A long historical series is not an archive of the predictions originally issued for each day.
+
+For retrospective values, the [Astropy source constants](https://github.com/astropy/astropy-iers-data/blob/main/astropy_iers_data/__init__.py) identify the full A file and HPIERS B/leap URLs used in the existing [A contract](iers-a/README.md) and [HPIERS contract](hpiers/README.md). Read the corresponding fixed-width table with `IERS_A.open` or `IERS_B.open`. The B route here uses an eopc04 file, not a promise that monthly Bulletin B releases and daily file updates are identical. Its exact edition cadence and finalization lag remain unverified. The HPIERS Bulletin B documentation page was inaccessible during this check. The SDK guide and maintainer constants provide alternative evidence, not a live file test.
+
+For exact decision backfill, use locally retained original bytes and receipt manifests. The [maintainer repository](https://github.com/astropy/astropy-iers-data) can identify package editions, but neither a package release nor a current combined file proves what this project received historically. No complete original forecast-vintage archive or earliest/latest retrievable vintage was verified. Reconstructed and revised historical values support evaluation only. Package cadence, release-to-receipt delay and missing releases must remain unknown until logged.
+
+## Leap seconds and client limits
+
+The currently rendered Astropy guide says leap seconds are discontinued and PyERFA's built-in table is final. This differs from the earlier report's automatic-refresh assumptions. This review does not independently establish an international policy change. Pin the SDK version and seek authoritative IERS announcements before relying on that statement. The [LeapSeconds API](https://docs.astropy.org/en/stable/api/astropy.utils.iers.LeapSeconds.html), checked 2026-12-21 with no publication date shown, still documents file readers and expiry. Effective leap dates are time-scale context, not UT1−UTC observations or a prediction horizon. Earliest/latest entries and publication coverage were not inspected. A future effective date is usable only from an already received authoritative edition.
+
+Astropy is the existing Python client recommendation. Whole-file parsing does not recover delivery history. Keep filenames, edition and convention identifiers alongside the [local sidecar](local/README.md). USNO/HPIERS alternatives are delivery paths for overlapping data, not independent estimates. No new route is pruned solely because its archive is unverified. Final-only values are excluded from future prediction use. Portal services and mirrors remain deferred outside the four compared routes until metadata parity is demonstrated.
+
+The package repository documents BSD licensing. Separate provider retention and redistribution rights, quotas and entitlement remain unresolved. No paid tier or free allowance is established by this check. Local files require no service request after acquisition, but hosting and transfer costs remain as estimated in the [original report](README.md). No dataset or provider payload was requested.
+
+## Synthetic departure and handoff
+
+At 2027-01-10 00:00 UTC, target 02:00 UTC, both St. John's and Whitbourne use the same global Earth-orientation dependency. No site or ensemble member is native to this source. Their coordinates enter later geometry calculations. The [existing fixture](fixture.json) supplies an invented +0.1 s prediction received at 23:50 UTC. It covers the target and has an unexpired leap table. A final +0.09 s value received at 00:10 UTC is excluded at departure. Missing receipt excludes even a correctly dated row. Coverage ending at the target, an expired leap table, a wrong unit or unrecognized prediction flag also excludes the row. These examples do not claim actual coverage that night.
+
+The extended [proof](proof.py) exercises the same selection at both sites, reversed ordering, late and missing receipts, and route recommendation integrity including corrupted tables. Expected and actual results agree offline. It does not parse native EOP files or measure geometry accuracy, forecast skill or delivery latency.
+
+For #16 retain issue/release when known, first complete receipt, file identity, source URL, table edition, validity bounds, revision relationship, units, conventions, quality and prediction flags separately. Preserve leap-table identity and expiry plus software versions with the decision. Unknown release time stays unknown. Never substitute a newly downloaded final series into an old decision. #18 and #19 should reject nearest-value extrapolation and confirm polar-motion coverage independently of UT1 coverage. Adoption needs real parser validation, rights review and receipt evidence. A verified original-vintage archive could improve backfill recommendations but cannot invent past local receipt.

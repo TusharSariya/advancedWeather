@@ -67,3 +67,7 @@ Run `python3 -B docs/experiments/source-iers/proof.py`. [Fixture](fixture.json) 
 | USNO/IANA mirrors and portal services | Incomplete interface evidence, no executable operation claimed |
 
 Run the shared validator from merged master with service folders iers-a and hpiers. Command is python -B scripts/source_contracts/validate.py followed by the two repository-relative folders. The examples validate text envelopes, not complete native payload parsing. Synthetic header-only success envelopes intentionally fail the native data requirement.
+
+# Availability extension
+
+Keep IERS for geometry with a pinned bundled fallback and final values reserved for historical evaluation. See the [dated availability review](availability.md) and [route dispositions](dispositions.csv). The extension records archive limitations and the current SDK documentation discrepancy on leap-second updates.

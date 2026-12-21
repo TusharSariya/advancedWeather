@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+iers,bundled,pin table edition,local or documented download,Fallback,pinned geometry,Require target coverage and prediction age checks,2026-12-21,availability.md
+iers,IERS-A,pin table edition,local or documented download,Keep,predicted orientation,Require original edition and complete receipt evidence,2026-12-21,availability.md
+iers,IERS-B,pin table edition,local or documented download,Historical only,final orientation evaluation,Require timely edition evidence for decision use,2026-12-21,availability.md
+iers,leap-seconds,pin table edition,local or documented download,Keep,time-scale context,Resolve SDK behavior and authoritative announcement provenance,2026-12-21,availability.md

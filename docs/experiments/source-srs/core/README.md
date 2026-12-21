@@ -1,0 +1,13 @@
+# SRS Core selected operations
+
+[OpenAPI](openapi.json) retains selected paths and transitive component schemas from the [provider OpenAPI 1.91.1](https://api.phys.ucalgary.ca/openapi.json), checked 2026-12-21. [Examples](examples.json) are synthetic and [recipe](recipes.py) is offline. Original provider schema attribution belongs to University of Calgary SRS. These are dataset listing, file URL listing and latest-preview operations from one service.
+
+Example requests are GET `/api/v1/data_distribution/datasets?name=THEMIS_ASI`, GET `/api/v1/data_distribution/urls?name=THEMIS_ASI_RAW&start=2027-01-09T23:50:00&end=2027-01-09T23:51:00&site_uid=gill`, and GET `/api/v1/rt/{id}/latest` after discovering a valid stream ID. No request body or auth scheme is declared for these selected operations. Stream discovery and actual file GET contracts remain outside this subset.
+
+The file response requires urls, path_prefix, count, total_bytes and nested dataset. total_bytes may be null. Dataset retains descriptions, data-tree URL, level, file-list support and optional citation/DOI fields. Current and legacy variants are represented. Count consistency is a local check. Start/end are inclusive. Provider description allows truncated clock strings while its schema declares date-time, an unresolved interoperability discrepancy. Use the full documented UTC clock format and verify behavior before deployment. No cursor is specified. Split bounded time windows only after confirming overlap/deduplication semantics.
+
+Preview success is binary or another stream-specific MIME type. Provider schema leaves its content unspecified. The documented x-rt-stream-last-updated-utc header denotes stream update time. No synthetic JSON image is substituted. Error schemas include detail strings and validation-error arrays with location/type/message. 404 and 500 for preview, and 400/404/500/422 for listings are retained. Network errors and 429 behavior remain unverified. A future adapter should stop on partial lists, use bounded retries for transient failures and preserve failures explicitly.
+
+PyAuroraX returns library objects and decoded arrays through its data.ucalgary workflow. These differ from the API JSON represented here. Method signatures for the current installed SDK, automatic calibration selection, caching and wire parity require verification. The recipe provides the documented listing arguments and preserves the entire synthetic listing. It makes no requests.
+
+Run `python -B scripts/source_contracts/validate.py docs/experiments/source-srs/core` in the shared validator environment. Binary payload fidelity and provider semantics require later permitted tests. Costs, cadence, rights and scientific limitations are in the [report](../README.md).

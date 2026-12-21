@@ -1,0 +1,23 @@
+{
+  "camera": "synthetic-camera",
+  "channel": "white",
+  "start": "2027-01-09T23:50:00Z",
+  "end": "2027-01-09T23:50:03Z",
+  "received": "2027-01-09T23:51:00Z",
+  "calibration": {
+    "camera": "synthetic-camera",
+    "channel": "white",
+    "start": "2027-01-01T00:00:00Z",
+    "end": "2027-02-01T00:00:00Z"
+  },
+  "pixels": [
+    [
+      1,
+      2
+    ],
+    [
+      3,
+      4
+    ]
+  ]
+}

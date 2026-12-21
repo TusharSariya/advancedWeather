@@ -1,0 +1,85 @@
+[
+  {
+    "id": "sample-0",
+    "operationId": "retrieve_datasets_api_v1_data_distribution_datasets_get",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "name": "SYNTHETIC_RAW",
+        "short_description": "Synthetic fixture",
+        "long_description": "Invented dataset for structural validation",
+        "data_tree_url": "https://example.invalid/files/",
+        "file_listing_supported": true,
+        "level": "L0",
+        "file_time_resolution": "1min",
+        "supported_libraries": [
+          "pyaurorax"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sample-1",
+    "operationId": "retrieve_datasets_api_v1_data_distribution_datasets_get",
+    "method": "get",
+    "direction": "response",
+    "status": "422",
+    "mediaType": "application/json",
+    "value": {
+      "detail": []
+    }
+  },
+  {
+    "id": "sample-2",
+    "operationId": "retrieve_urls_api_v1_data_distribution_urls_get",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "urls": [
+        "https://example.invalid/frame.pgm"
+      ],
+      "path_prefix": "https://example.invalid/",
+      "count": 1,
+      "total_bytes": 100,
+      "dataset": {
+        "name": "SYNTHETIC_RAW",
+        "short_description": "Synthetic fixture",
+        "long_description": "Invented dataset for structural validation",
+        "data_tree_url": "https://example.invalid/files/",
+        "file_listing_supported": true,
+        "level": "L0",
+        "file_time_resolution": "1min",
+        "supported_libraries": [
+          "pyaurorax"
+        ]
+      }
+    }
+  },
+  {
+    "id": "sample-3",
+    "operationId": "retrieve_urls_api_v1_data_distribution_urls_get",
+    "method": "get",
+    "direction": "response",
+    "status": "404",
+    "mediaType": "application/json",
+    "value": {
+      "detail": "Synthetic missing dataset"
+    }
+  },
+  {
+    "id": "sample-4",
+    "operationId": "get_rt_stream_latest_api_v1_rt__id__latest_get",
+    "method": "get",
+    "direction": "response",
+    "status": "404",
+    "mediaType": "application/json",
+    "value": {
+      "detail": "Synthetic missing stream"
+    }
+  }
+]

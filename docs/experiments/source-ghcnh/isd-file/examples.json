@@ -1,0 +1,36 @@
+[
+  {
+    "name": "success",
+    "record": "000099999999999202701092300                                                   0100001N1                  ",
+    "visibility_m": 10000,
+    "quality": "1"
+  },
+  {
+    "name": "missing",
+    "record": "000099999999999202701092300                                                   9999991N1                  ",
+    "visibility_m": null,
+    "quality": "1"
+  },
+  {
+    "name": "capped",
+    "record": "000099999999999202701092300                                                   1600001N1                  ",
+    "visibility_m": 160000,
+    "quality": "1"
+  },
+  {
+    "name": "suspect",
+    "record": "000099999999999202701092300                                                   0100002N1                  ",
+    "visibility_m": 10000,
+    "quality": "2"
+  },
+  {
+    "name": "truncated",
+    "record": "000099999999999202701092300                                                   0100001N1   ",
+    "error": "ValueError"
+  },
+  {
+    "name": "invalid-digits",
+    "record": "000099999999999202701092300                                                   ABCDEF1N1                  ",
+    "error": "ValueError"
+  }
+]

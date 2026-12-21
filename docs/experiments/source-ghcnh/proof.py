@@ -46,3 +46,22 @@ else:
     raise AssertionError('Negative case did not fail')
 assert rows[3]['received'] == ''
 print('PASS matched references; cutoff/equality; unknown; move; quality; fallback; negative case')
+
+# Native file examples use a local reader, never a service request.
+import runpy
+reader = runpy.run_path(str(D / 'isd-file/recipes.py'))['read_record']
+for case in json.loads((D / 'isd-file/examples.json').read_text()):
+    if 'error' in case:
+        try:
+            reader(case['record'])
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(case['name'])
+    else:
+        result = reader(case['record'])
+        assert result['visibility_m'] == case['visibility_m']
+        assert result['quality'] == case['quality']
+        assert result['raw_record'] == case['record']
+        assert result['censored'] == (case['name'] == 'capped')
+print('PASS native ISD success, missing, cap, suspect, truncation and malformed digits')

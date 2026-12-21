@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+google-routes,route,v2,registered,Fallback,geometry and paired driving estimates,Verify equivalent settings coverage and bounded request costs,2026-12-21,https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes
+google-routes,matrix,v2,registered,Keep,paired driving estimates,Verify Newfoundland coverage billing and complete response receipt,2026-12-21,https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRouteMatrix
+google-routes,demo-route,v2,registered,Deferred,prototype driving estimates,Confirm eligibility traffic support and limits,2026-12-21,https://developers.google.com/maps/documentation/routes/usage-and-billing
+google-routes,retained-result,v2,registered,Deferred,exact captured decision replay,Require retention permission and complete receipt provenance,2026-12-21,https://developers.google.com/maps/documentation/routes/policies

@@ -50,3 +50,66 @@ with TemporaryDirectory() as directory:
     else:
         raise AssertionError('category 6 accepted')
 print('PASS native sidecar and rejection')
+
+# Synthetic two-site completeness wraps the original freshness/legend selector.
+import csv
+root = Path(__file__).parent
+key = ('source', 'route', 'product_version', 'access')
+header = 'source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence'.split(',')
+original = list(csv.DictReader((root/'routes.csv').open()))
+with (root/'dispositions.csv').open() as stream:
+    table = csv.DictReader(stream)
+    assert table.fieldnames == header
+    recommendations = list(table)
+
+def validate(rows):
+    keys = [tuple(r[k] for k in key) for r in rows]
+    if len(keys) != len(set(keys)) or set(keys) != {tuple(r[k] for k in key) for r in original}:
+        raise ValueError('route coverage')
+    purposes = dict(zip(('HTTPS GRIB2', 'AMQP', 'astronomy page', 'local fixture'),
+                        ('numerical seeing and transparency', 'notification acquisition',
+                         'manual forecast context', 'offline regression')))
+    for r in rows:
+        if set(r) != set(header) or not all(isinstance(v, str) and v.strip() for v in r.values()):
+            raise ValueError('blank or extra column')
+        if r['disposition'] not in {'Keep', 'Historical only', 'Fallback', 'Deferred', 'Rejected'}:
+            raise ValueError('disposition')
+        if r['purpose'] != purposes[r['route']]:
+            raise ValueError('display or fixture promoted to numerical data')
+        datetime.strptime(r['checked_utc'], '%Y-%m-%d')
+validate(recommendations)
+validate(list(reversed(recommendations)))
+invalid = [recommendations[:-1], recommendations + [recommendations[0]]]
+for field, value in [('disposition', 'Ready'), ('evidence', ''), ('purpose', 'observations'), ('access', 'invented')]:
+    rows = deepcopy(recommendations)
+    rows[0][field] = value
+    invalid.append(rows)
+for rows in invalid:
+    try:
+        validate(rows)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid table accepted')
+
+def pair(rows, cutoff):
+    result = [choose([r for r in rows if r.get('site') == site], cutoff)
+              for site in ('St Johns', 'Whitbourne')]
+    if any(r is None for r in result) or len({r['cycle'] for r in result}) != 1:
+        return []
+    return result
+
+early = [dict(a, site=site) for site in ('St Johns', 'Whitbourne')]
+late = [dict(r, id='revision', cycle='2027-01-10T00:00:00Z', received='2027-01-10T00:10:00Z') for r in early]
+assert pair(early, F['cutoff']) == early
+assert pair(early + late, F['cutoff']) == early
+assert pair(early + late, late[0]['received']) == late
+assert pair(list(reversed(early)), F['cutoff']) == early
+assert pair(early[:1], F['cutoff']) == []
+for field, value in [('received', None), ('received', late[0]['received']),
+                     ('site', 'wrong site'), ('cycle', '2025-11-04T00:00:00Z')]:
+    assert pair([dict(r, **{field: value}) for r in early], F['cutoff']) == []
+bad_pair = deepcopy(early)
+bad_pair[1]['transparency']['legend'] = 'wrong-version'
+assert pair(bad_pair, F['cutoff']) == []
+print('PASS route integrity and two-site availability replay')

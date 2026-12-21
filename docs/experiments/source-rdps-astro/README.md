@@ -12,3 +12,5 @@ Research for #62 and parent #50, checked 2026-12-21 UTC. The [original compariso
 [Route inventory](routes.csv) retains cost and availability limits. SEEI and TRSP both use category indexes 0–5. Current files, SDK field parity, media types and error bodies remain untested. Binary examples are markers for schema validation, not valid GRIB payloads.
 
 Run `python3 -B docs/experiments/source-rdps-astro/proof.py` offline. For OpenAPI body validation use the shared tool command in the file guide. The proof retains the cutoff, missing, stale and fallback cases and adds a local reader failure case. No remote request occurs.
+
+**Defer numerical ingestion.** The [availability review](availability.md) distinguishes the stale-feed audit from current documentation and describes archive limits and the two-site replay. The [route recommendations](dispositions.csv) retain the manual display as context and local fixtures for regression. No current payload delivery or forecast skill was verified.

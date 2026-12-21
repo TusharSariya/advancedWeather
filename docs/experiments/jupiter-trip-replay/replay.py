@@ -30,6 +30,7 @@ horizon = module('horizon', '21-horizon-mask/prototype.py')
 access = module('access', '32-access-evidence/check.py')
 snapshot = module('snapshot', '16-snapshot-time/proof.py')
 paired = module('paired', '34-paired-outcomes/check.py')
+coarse = module('coarse', '21-horizon-mask/coarse.py')
 routing = module('routing','33-trip-options/routing.py')
 
 def at(minutes):
@@ -56,6 +57,8 @@ def ensemble():
 def validate(rows):
     expected = {(s,m,v,q) for s in SITES for m in range(64) for v in (at(60),at(120))
                 for q in ('total_cloud_cover','low_cloud_cover','temperature_2m')}
+    if any(type(r['sample']) is not int for r in rows):
+        raise ValueError('integer member IDs required')
     keys = [(r['site'],r['sample'],r['valid'],r['quantity']) for r in rows]
     if len(keys)!=len(expected) or set(keys)!=expected:
         raise ValueError('site, member, date or quantity mismatch')
@@ -118,28 +121,69 @@ def option(name, delay=0, deadline=270, state='open', missing=False):
     return dict(option=name,site=site,departure=routed['depart_utc'],ready=routed['ready_utc'],latest_end=routed['latest_end_utc'],
         usable_intervals=routed['usable_intervals'],usable_minutes=None if routed['success'] is None else routed['usable_minutes'],
         success=routed['success'],access=status,reason=routed['reason'],
-        evidence='synthetic',track_samples=selected,horizon_results=visibility)
+        evidence='synthetic',track_samples=selected,horizon_results=visibility,
+        coarse_terrain_context=[coarse.compare(
+            json.loads((ROOT/'21-horizon-mask/coarse-profiles.json').read_text())[site],
+            sample) for sample in selected])
+
+def travel_gain(options):
+    by_id = {row['option']: row['usable_minutes'] for row in options}
+    if by_id['now'] is None or by_id['home'] is None:
+        return None
+    return by_id['now'] - by_id['home']
+
+
+def summary(result):
+    options = ', '.join(f"{r['option']} {r['usable_minutes']} minutes"
+                        for r in result['options'])
+    cases = ', '.join(f"{name} {r['usable_minutes']} minutes ({r['reason']})"
+                      for name, r in result['cases'].items())
+    counts = result['scoring']['counts']
+    return (f"Synthetic Jupiter comparison. {options}. "
+            f"Travel gain {result['travel_gain_minutes']} minutes. {cases}. "
+            f"Separate synthetic scoring has {counts['away']} away successes, "
+            f"{counts['home']} home successes, {counts['rescues']} rescues "
+            f"and {counts['losses']} losses. Actual local clearance remains unknown. "
+            "No measured forecast skill.")
+
 
 def run():
-    manifest=json.loads((HERE/'manifest.json').read_text())
-    for name,digest in manifest['sha256'].items():
-        if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=digest:
+    manifest = json.loads((HERE/'manifest.json').read_text())
+    for name, digest in manifest['sha256'].items():
+        if hashlib.sha256((ROOT/name).read_bytes()).hexdigest() != digest:
             raise ValueError('input revision mismatch: '+name)
-    with patch.object(socket.socket,'connect',side_effect=RuntimeError('offline only')):
-        rows=ensemble()
-        records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
-        selection=snapshot.select(records,at(0))
-        scenarios=list(csv.DictReader((ROOT/'34-paired-outcomes/paired.csv').open()))
-        return dict(synthetic=True,decision_utc=at(0),timezone='America/St_Johns',
-            clock_adapter='December 20 10:00 UTC maps to January 10 00:00 UTC; every timestamp shifted equally',
-            ensemble=rows,forecast_selection=selection,
-            conditions='Independent synthetic clear interval 01:30–01:50 UTC. Ensemble fractions do not establish minute visibility.',
-            options=[option(n) for n in ('home','now','later')],
-            cases={k:v for k,v in [('drive_delay',option('now',delay=15)),('early_return',option('now',deadline=175)),('closed',option('now',state='closed')),('unknown',option('now',state='unknown')),('missing_sightline',option('now',missing=True))]},
-            scoring=dict(independent_of_ensemble=True,scenarios=scenarios,counts={name:sum(int(r['weight']) for r in scenarios if predicate(int(r['away']),int(r['home']))) for name,predicate in dict(both=lambda a,h:a and h,rescues=lambda a,h:a and not h,losses=lambda a,h:h and not a,neither=lambda a,h:not a and not h,away=lambda a,h:a,home=lambda a,h:h).items()}),
-            travel_gain_minutes=0)
+    with patch.object(socket.socket, 'connect', side_effect=RuntimeError('offline only')):
+        rows = ensemble()
+        records = json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
+        selection = snapshot.select(records, at(0))
+        scenarios = list(csv.DictReader((ROOT/'34-paired-outcomes/paired.csv').open()))
+        options = [option(n) for n in ('home', 'now', 'later')]
+        cases = dict(
+            drive_delay=option('now', delay=15),
+            early_return=option('now', deadline=175),
+            closed=option('now', state='closed'),
+            unknown=option('now', state='unknown'),
+            missing_sightline=option('now', missing=True))
+        predicates = dict(
+            both=lambda a,h: a and h, rescues=lambda a,h: a and not h,
+            losses=lambda a,h: h and not a, neither=lambda a,h: not a and not h,
+            away=lambda a,h: a, home=lambda a,h: h)
+        counts = {name: sum(int(r['weight']) for r in scenarios
+                            if predicate(int(r['away']), int(r['home'])))
+                  for name, predicate in predicates.items()}
+        return dict(
+            synthetic=True, decision_utc=at(0), timezone='America/St_Johns',
+            clock_adapter=('December 20 10:00 UTC maps to January 10 00:00 UTC; '
+                           'every timestamp shifted equally'),
+            ensemble=rows, forecast_selection=selection,
+            conditions=('Independent synthetic clear interval 01:30–01:50 UTC. '
+                        'Ensemble fractions do not establish minute visibility.'),
+            options=options, cases=cases,
+            scoring=dict(independent_of_ensemble=True, scenarios=scenarios, counts=counts),
+            travel_gain_minutes=travel_gain(options))
 
-if __name__=='__main__':
-    result=run()
-    print('Synthetic Jupiter comparison. Home 20 minutes, leave now 20, leave later 5. Travel gain 0 minutes. Delayed drive 5 minutes. Early return loses away opportunity. Unknown evidence requires confirmation. No measured forecast skill.',file=sys.stderr)
-    print(json.dumps(result,sort_keys=True,indent=2))
+
+if __name__ == '__main__':
+    result = run()
+    print(summary(result), file=sys.stderr)
+    print(json.dumps(result, sort_keys=True, indent=2))

@@ -12,7 +12,9 @@
     "16-snapshot-time/proof.py",
     "34-paired-outcomes/check.py",
     "33-trip-options/routing.py",
-    "33-trip-options/fixture.json"
+    "33-trip-options/fixture.json",
+    "21-horizon-mask/coarse.py",
+    "21-horizon-mask/coarse-profiles.json"
   ],
   "decision_utc": "2027-01-10T00:00:00+00:00",
   "sha256": {
@@ -26,7 +28,9 @@
     "16-snapshot-time/proof.py": "6faa4fc04d8eaf680446deb6c6999509f32dbdf1aaf9436432db77b7c4debc91",
     "34-paired-outcomes/check.py": "69023b2fe2aa1aa2fd067bb6d3866f2ea74d04d98b2f96f47c0bf689d99791ad",
     "33-trip-options/routing.py": "0dcef7dad2bb57cba30d2aeece4ec4a395600d0032165fefe729be7748ec8a43",
-    "33-trip-options/fixture.json": "0f5e81ce4e3da63505250be4d90fdae54390aad4209fe1ad78def2cb3d62e065"
+    "33-trip-options/fixture.json": "0f5e81ce4e3da63505250be4d90fdae54390aad4209fe1ad78def2cb3d62e065",
+    "21-horizon-mask/coarse.py": "cf751eea4ff825e5f909da3bb568c1dea865466c9b0bd7616854caa30f7e3723",
+    "21-horizon-mask/coarse-profiles.json": "8b6138fc4ba6ff571fb34c909a9bfaccad2a15451cf6d9d4da9b4ef5db68057c"
   },
   "routing_dependency_revision": "29049e5d00703ec2c3904d9c96a50d0dfd3f85bb"
 }

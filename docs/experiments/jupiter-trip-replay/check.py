@@ -17,9 +17,11 @@ assert a['cases']['closed']['success'] is False
 assert a['cases']['unknown']['success'] is None
 assert a['cases']['missing_sightline']['usable_minutes'] is None
 records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
-records[1]['content_id']='changed after cutoff'
+late=next(r for r in records if r['id']=='B')
+assert late['received']['utc']=='2027-01-10T00:10:00Z'
+late['content_id']='changed after cutoff'
 assert snapshot.select(records,at(0))==a['forecast_selection']
-for key,value in [('sample',99),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other'),('run',at(20)),('available',at(-1)),('received',at(-1)),('selected',[0,0]),('value',float('nan')),('provider','other'),('lead',99),('original_times',{}),('original_times',{'run':at(0)}),('original_times',dict(a['ensemble'][0]['original_times'],extra=at(0)))]:
+for key,value in [('sample',99),('sample',False),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other'),('run',at(20)),('available',at(-1)),('received',at(-1)),('selected',[0,0]),('value',float('nan')),('provider','other'),('lead',99),('original_times',{}),('original_times',{'run':at(0)}),('original_times',dict(a['ensemble'][0]['original_times'],extra=at(0)))]:
     bad=copy.deepcopy(a['ensemble']); bad[0][key]=value
     try: validate(bad)
     except ValueError: pass
@@ -28,7 +30,7 @@ scenarios=[(Fraction(r['weight']),int(r['away']),int(r['home'])) for r in a['sco
 assert paired.score(scenarios)[0]==tuple(Fraction(n,100) for n in (67,52,15,24,9))
 assert paired.score(scenarios)==paired.score([(w/2,x,y) for w,x,y in scenarios for _ in range(2)])
 assert paired.score([(Fraction(1),None,1)])[2]==(-1,0)
-print('PASS deterministic replay, 768 keyed member rows, 20/20/5 minutes, access and deadline failures, late revision, invalid joins, paired counts and unknowns')
+
 
 # The actual adapter crosses December/January and preserves elapsed time exactly.
 from datetime import datetime, timedelta
@@ -42,3 +44,23 @@ bad[0]['original_times']['valid']='2026-11-20T11:00:00+00:00'
 try: validate(bad)
 except ValueError: pass
 else: raise AssertionError('wrong original month accepted')
+
+from replay import travel_gain, summary
+changed=copy.deepcopy(a)
+changed['options'][1]['usable_minutes']=11
+changed['cases']['drive_delay']['usable_minutes']=2
+changed['scoring']['counts']['rescues']=17
+changed['travel_gain_minutes']=travel_gain(changed['options'])
+assert changed['travel_gain_minutes']==-9
+text=summary(changed)
+assert 'now 11 minutes' in text and 'Travel gain -9.0 minutes' in text
+assert 'drive_delay 2 minutes' in text and '17 rescues' in text
+changed['options'][0]['usable_minutes']=None
+assert travel_gain(changed['options']) is None
+for option in a['options']:
+    for context in option['coarse_terrain_context']:
+        assert context['actual_clearance']=='unknown'
+        assert context['local_obstruction']=='unknown'
+        assert abs(float(context['elevation_deg'])-context['interpolated_terrain_deg']-context['centre_margin_deg'])<1e-10
+
+print('PASS deterministic replay, provenance, routing, coarse terrain context, derived summaries, mutation checks and late revision')

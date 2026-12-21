@@ -14,3 +14,7 @@ Research for #58, parent #50, checked 2026-12-21 UTC. No provider data requests 
 Read [original research, field mapping, SDK matrix and costs](research.md) and [route inventory](routes.csv). Recommend standard Python local readers after native schema verification; rnoaa maintenance warning and pyarrow's decoder-only role remain relevant. No operational adapter is provided.
 
 Run `python3 -B docs/experiments/source-ghcnh/proof.py` from the repository root. It runs original normalized policy cases and native ISD success/failure cases offline. The documented station/year download has an OpenAPI contract and named synthetic text examples. For future verified API folders, the reusable command on master is `python -B scripts/source_contracts/validate.py SERVICE_DIR`; pass the ghcnh-files folder to that validator. Current native cases are validated by the root proof without dependencies. Main remaining gaps: complete null semantics, real station lineage, issue/receipt policy, rights and transport behavior.
+
+## Availability recommendation
+
+Keep GHCNh for historical observation evaluation and exclude it from future forecasting. Full ISD is a conditional historical fallback. Read the [dated availability review](availability.md) and [route dispositions](dispositions.csv) for coverage, delivery gaps, pruning decisions and the synthetic two-site cutoff example. The root proof also runs [availability checks](availability_check.py) offline.

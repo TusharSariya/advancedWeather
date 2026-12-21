@@ -1,0 +1,7 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+hrdps,catalogue,HRDPS model version unknown,discovery,public free,Local costs unknown; no paid tier verified,unsupported,unsupported,https://open.canada.ca/data/dataset/5b401fa0-6c29-57f0-b3d5-749f301d829d,2026-12-21,Metadata only
+hrdps,datamart,HRDPS model version unknown,numeric primary candidate,public free,Local costs unknown; no paid tier verified,limited,limited,https://eccc-msc.github.io/open-data/msc-datamart/readme_en/,2026-12-21,Low cloud unverified; receipt required
+hrdps,hpfx,HRDPS model version unknown,numeric fallback candidate,public free,Local costs unknown; no paid tier verified,limited,limited,https://eccc-msc.github.io/open-data/msc-datamart/readme_en/,2026-12-21,Exact equivalence unverified
+hrdps,geomet-wms,HRDPS model version unknown,display,public free,Local costs unknown; no paid tier verified,unsupported,unsupported,https://open.canada.ca/data/dataset/5b401fa0-6c29-57f0-b3d5-749f301d829d,2026-12-21,Not numeric cloud
+hrdps,geomet-wcs,HRDPS model version unknown,coverage candidate,public free,Local costs unknown; no paid tier verified,unknown,unknown,https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/geomet-info%40comm.collab.science.gc.ca/thread/O2GSNCPVOEWAMTBUALTCBHH2A6TTOT7N/,2026-12-21,Exact fields and metadata unverified
+hrdps,local-retained,HRDPS model version unknown,replay candidate,local,Local costs unknown; no paid tier verified,limited,limited,README.md,2026-12-21,Only retained complete receipts; synthetic proof

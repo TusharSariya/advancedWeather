@@ -21,3 +21,5 @@ if __name__ == '__main__':
     assert pixel(dict(r,raw=65535),cutoff) is None
     assert r['provider_publication'] is None
     print('PASS scaling, fill rejection, retained age, late/unknown receipt and unavailable-primary abstention')
+    import runpy
+    runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check'](pixel, r)

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+simbad,object-client,mutable catalogue,static target context,anonymous,unknown user compute storage,limited,limited,https://astroquery.readthedocs.io/en/latest/simbad/simbad.html,2026-12-21,Select requested fields and reject ambiguity
+simbad,tap-sync,mutable catalogue,static target context,anonymous,unknown user compute storage,limited,limited,https://astroquery.readthedocs.io/en/latest/simbad/simbad.html,2026-12-21,Bound rows and inspect overflow
+simbad,harvard-mirror,mutable catalogue,static target context,anonymous,unknown user compute storage,limited,limited,https://astroquery.readthedocs.io/en/latest/simbad/simbad.html,2026-12-21,Synchronization unverified
+simbad,local-cache,mutable catalogue,static target context,local,unknown user compute storage,limited,limited,https://astroquery.readthedocs.io/en/latest/simbad/simbad.html,2026-12-21,Receipt and edition required

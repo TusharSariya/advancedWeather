@@ -1,0 +1,98 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SWPC text bulletin download subset",
+    "version": "2026-12-21",
+    "description": "Research contract for documented file endpoints. Text examples invented and abbreviated. No official OpenAPI claim."
+  },
+  "servers": [
+    {
+      "url": "https://services.swpc.noaa.gov"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/text/3-day-forecast.txt": {
+      "get": {
+        "operationId": "threeDay",
+        "summary": "Retrieve latest text bulletin",
+        "description": "Documented download. Exact current header grammar and wire media type remain unverified. No query, path parameters or request body.",
+        "responses": {
+          "200": {
+            "description": "Text bulletin, synthetic abbreviated example",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "threeDaySuccess": {
+                    "summary": "Synthetic; no provider request",
+                    "value": ":Product: 3-Day Forecast\n:Issued: 2027 Jan 09 1230 UTC\n# Synthetic partial illustration\nNOAA Kp index forecast\n            Jan 10\n00-03UT       4.00\n"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or service failure, opaque body. Actual statuses and content types unverified.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "threeDayError": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic service unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/text/27-day-outlook.txt": {
+      "get": {
+        "operationId": "outlook27",
+        "summary": "Retrieve latest text bulletin",
+        "description": "Documented download. Exact current header grammar and wire media type remain unverified. No query, path parameters or request body.",
+        "responses": {
+          "200": {
+            "description": "Text bulletin, synthetic abbreviated example",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "outlook27Success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": ":Product: 27-day Space Weather Outlook Table\n:Issued: 2027 Jan 04 1500 UTC\n# Synthetic partial illustration\nDate       Radio Flux  A index  Largest K\n2027 Jan 10    150         15        4\n"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or service failure, opaque body. Actual statuses and content types unverified.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "outlook27Error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic service unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

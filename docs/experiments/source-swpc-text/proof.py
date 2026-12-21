@@ -40,3 +40,27 @@ for status in ('unavailable','over_quota'):
     assert fallback(status,[a,b],f['cutoff'])==a
     assert fallback(status,[b],f['cutoff']) is None
 print('PASS interval, header, product role, cutoff, unknown receipt and fallback')
+
+import runpy
+import tempfile
+base=Path(__file__).parent/'bulletins'
+recipe=runpy.run_path(str(base/'recipes.py'))
+samples=json.loads((base/'examples.json').read_text())
+with tempfile.TemporaryDirectory() as temp:
+    file=Path(temp)/'bulletin.txt'
+    file.write_text(samples[0]['value'])
+    assert recipe['read_local'](file)==samples[0]['value']
+    file.write_text('invalid header')
+    try:
+        recipe['read_local'](file)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('bad header accepted')
+try:
+    recipe['fetch']('3-day-forecast')
+except ValueError:
+    pass
+else:
+    raise AssertionError('network allowed by default')
+print('PASS local text reader, invalid header and default network guard')

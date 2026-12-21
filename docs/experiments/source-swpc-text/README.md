@@ -10,7 +10,7 @@ Use the provider's text bulletin as the baseline, retaining exact bytes and rece
 
 [27-day documentation](https://www.swpc.noaa.gov/products/27-day-outlook-107-cm-radio-flux-and-geomagnetic-indices) describes the longer outlook. [Subscription documentation](https://www.spaceweather.gov/content/subscription-services) identifies weekly issuance with daily radio flux, planetary A and largest planetary K forecasts. Its delivery candidate is text/27-day-outlook.txt on the same host. Keep daily maxima distinct from three-hour Kp. The radio-flux unit and exact native numeric schema require verification. Neither bulletin supplies ensemble members or site coordinates.
 
-[NCEI archive documentation](https://www.ncei.noaa.gov/products/space-weather/partners/swpc-products-and-data) provides dated historical products and currently warns of cloud-migration access delays. It distinguishes the three-day geomagnetic forecast beginning November 2022 from other reports. Product equivalence, gaps and revision retention must be checked before matching an archive to a live bulletin. Directory timestamps and HTML freshness cannot establish issue or receipt time. No complete JSON equivalent or independent mirror was verified. Current cadence of three-day publication and latency remain unknown.
+[NCEI archive documentation](https://www.ncei.noaa.gov/products/space-weather/partners/swpc-products-and-data) provides dated historical products and currently warns of cloud-migration access delays. It distinguishes the three-day geomagnetic forecast beginning November 2022 from other reports. Product equivalence, gaps and revision retention must be checked before matching an archive to a live bulletin. Directory timestamps and HTML freshness cannot establish issue or receipt time. No complete JSON equivalent or independent mirror was verified. The product documentation specifies three-day issuance at 0030 and 1230 UTC. Delivery latency remains unknown.
 
 ## Client assessment
 
@@ -36,3 +36,12 @@ For two bulletins per lookup, let their byte lengths be B3 and B27. One lookup m
 Map provider NOAA SWPC, product and bulletin identifier to source identity. Preserve issuance as issued, table periods as valid half-open UTC intervals, and actual successful receipt separately. Publication is unknown unless evidenced. Checksums can identify exact retained bytes but cannot order revisions. Model member, grid and station are inapplicable. Unit, quality and native source text must accompany each value. #16 needs explicit support for outlooks and missing revision order. A later archive download cannot prove that our system possessed it earlier.
 
 Run `python3 -B docs/experiments/source-swpc-text/proof.py`. The invented three-hour interval crosses midnight from 23:00 to 02:00 UTC. It tests date preservation without asserting native bin alignment. The proof rejects a malformed header, a daily outlook used as a local alert, missing receipt and a late correction, and tests cache fallback on unavailable and quota cases. Expected and observed result is PASS. #28 must verify actual bulletin grammar, units, SDK behavior and rights before operational use. [Fixture](fixture.json) and [route matrix](routes.csv) preserve remaining limits.
+
+## Service contract
+
+| Route | Native contract | Coverage |
+|---|---|---|
+| Three-day and 27-day text | [Bulletin service](bulletins/README.md) | Two GET file operations, text examples and offline recipes |
+| NCEI discovery | Product archive links above | Exact edition path and parity unverified, no fabricated operation |
+
+The original replay proof remains the acceptance baseline. Shared OpenAPI validation supplements its semantic checks.

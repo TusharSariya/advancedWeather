@@ -51,11 +51,11 @@ with (P/'dispositions.csv').open() as f:
 validate(original, proposed)
 validate(original, list(reversed(proposed)))
 invalid = [proposed[:-1], proposed + [proposed[0]]]
-for index, field, value in [(0, 'evidence', ''), (0, 'disposition', 'Ready'),
-                            (0, 'purpose', 'weather forecast'), (3, 'disposition', 'Keep'),
-                            (0, 'access', 'invented tier')]:
+for route, field, value in [('catalogue', 'evidence', ''), ('catalogue', 'disposition', 'Ready'),
+                            ('catalogue', 'purpose', 'weather forecast'), ('imagery', 'disposition', 'Keep'),
+                            ('catalogue', 'access', 'invented tier')]:
     changed = deepcopy(proposed)
-    changed[index][field] = value
+    next(row for row in changed if row['route'] == route)[field] = value
     invalid.append(changed)
 for changed in invalid:
     try:

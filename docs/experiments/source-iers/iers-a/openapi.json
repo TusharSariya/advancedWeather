@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "iers-a file retrieval",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://datacenter.iers.org"
+    }
+  ],
+  "paths": {
+    "/data/9/finals2000A.all": {
+      "get": {
+        "operationId": "downloadA",
+        "security": [],
+        "description": "Whole file GET. No query or required custom headers documented. MIME assumption untested.",
+        "responses": {
+          "200": {
+            "description": "Text envelope, native validation required",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "examples": {
+                  "downloadA-header-only": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "# Synthetic empty file\n"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error shape",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "downloadA-failure": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

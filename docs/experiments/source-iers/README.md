@@ -56,3 +56,14 @@ Map provider/product and table release into #16 identities. MJD and original tim
 Run `python3 -B docs/experiments/source-iers/proof.py`. [Fixture](fixture.json) uses invented values. The proof checks +0.1 seconds and prediction status, late final exclusion, equality, missing receipt, coverage, expired leap seconds, fallback and abstention. It validates policy examples without verifying a parser or astronomy calculation.
 
 #18 and #19 should pin table identity and conversion software alongside geometry. SDK integration, current real coverage, precise provider rights and quotas remain pending.
+
+# Native interface artifacts
+
+| Route | Contract |
+|---|---|
+| IERS-A | [Documented file GET](iers-a/README.md) |
+| IERS-B and leap file | [HPIERS file GETs](hpiers/README.md) |
+| Bundled tables | [Local sidecar and schema](local/README.md) |
+| USNO/IANA mirrors and portal services | Incomplete interface evidence, no executable operation claimed |
+
+Run the shared validator from merged master with service folders iers-a and hpiers. Command is python -B scripts/source_contracts/validate.py followed by the two repository-relative folders. The examples validate text envelopes, not complete native payload parsing. Synthetic header-only success envelopes intentionally fail the native data requirement.

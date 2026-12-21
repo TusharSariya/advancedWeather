@@ -32,3 +32,23 @@ def main():
     print('PASS sign, units, effective time, prediction, cutoff, equality, coverage, expiry and fallback')
 if __name__ == '__main__':
     main()
+
+import importlib.util
+import tempfile
+base = Path(__file__).parent / 'local'
+spec = importlib.util.spec_from_file_location('iers_local', base / 'recipes.py')
+reader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(reader)
+assert reader.read(base / 'example.json')['UT1_UTC'] == 0.1
+with tempfile.TemporaryDirectory() as tmp:
+    badpath = Path(tmp) / 'bad.json'
+    row = json.loads((base / 'example.json').read_text())
+    for changed in [dict(row, unit='ms'), dict(row, status='extrapolated'), dict(row, MJD='bad'), {}]:
+        badpath.write_text(json.dumps(changed))
+        try:
+            reader.read(badpath)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('invalid sidecar accepted')
+print('PASS local sidecar and four negative cases')

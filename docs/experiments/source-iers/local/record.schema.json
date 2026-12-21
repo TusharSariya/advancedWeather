@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "MJD",
+    "UT1_UTC",
+    "status",
+    "unit"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "MJD": {
+      "type": "number"
+    },
+    "UT1_UTC": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "predicted",
+        "final",
+        "unknown"
+      ]
+    },
+    "unit": {
+      "const": "s"
+    }
+  }
+}

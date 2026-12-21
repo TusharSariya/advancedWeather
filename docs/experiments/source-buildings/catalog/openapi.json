@@ -1,0 +1,66 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Overture catalog file selected contract",
+    "version": "2026-12-21",
+    "description": "Documentation-only discovery profile. Error body and live response compatibility unverified."
+  },
+  "servers": [
+    {
+      "url": "https://stac.overturemaps.org"
+    }
+  ],
+  "paths": {
+    "/catalog.json": {
+      "get": {
+        "operationId": "getCatalog",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Catalog JSON; selected latest field only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "latest"
+                  ],
+                  "properties": {
+                    "latest": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d+$"
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-catalog": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "latest": "2026-12-16.0"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error representation; do not parse as catalog",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-opaque-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable response; not provider wording"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

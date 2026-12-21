@@ -1,0 +1,82 @@
+[
+  {
+    "id": "synthetic-building-1",
+    "theme": "buildings",
+    "type": "building",
+    "version": 1,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -52.71,
+            47.56
+          ],
+          [
+            -52.7099,
+            47.56
+          ],
+          [
+            -52.7099,
+            47.5601
+          ],
+          [
+            -52.71,
+            47.56
+          ]
+        ]
+      ]
+    },
+    "height": 8,
+    "num_floors": 2,
+    "has_parts": false,
+    "sources": [
+      {
+        "property": "/height",
+        "dataset": "Synthetic measured survey",
+        "record_id": "synthetic-survey-8m",
+        "update_time": null
+      }
+    ]
+  },
+  {
+    "id": "synthetic-part-1",
+    "theme": "buildings",
+    "type": "building_part",
+    "version": 1,
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -52.71,
+            47.56
+          ],
+          [
+            -52.7099,
+            47.56
+          ],
+          [
+            -52.7099,
+            47.5601
+          ],
+          [
+            -52.71,
+            47.56
+          ]
+        ]
+      ]
+    },
+    "height": null,
+    "num_floors": 2,
+    "sources": [
+      {
+        "property": "/height",
+        "dataset": "Synthetic measured survey",
+        "record_id": "synthetic-survey-8m",
+        "update_time": null
+      }
+    ],
+    "building_id": "synthetic-building-1"
+  }
+]

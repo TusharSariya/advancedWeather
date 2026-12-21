@@ -65,3 +65,19 @@ for case in json.loads((D / 'isd-file/examples.json').read_text()):
         assert result['raw_record'] == case['record']
         assert result['censored'] == (case['name'] == 'capped')
 print('PASS native ISD success, missing, cap, suspect, truncation and malformed digits')
+
+ghcnh_reader = runpy.run_path(str(D / 'ghcnh-files/recipes.py'))['read_psv']
+with (D / 'ghcnh-files/native-example.psv').open() as stream:
+    parsed = ghcnh_reader(stream, expected_columns=5)
+assert float(parsed[0]['visibility']) * 1000 == 10000
+assert parsed[0]['visibility_Source_Code'] == '313'
+try:
+    ghcnh_reader(io.StringIO('STATION|DATE\na\n'), expected_columns=2)
+except ValueError:
+    pass
+else:
+    raise AssertionError('Truncated PSV accepted')
+manifest = json.loads((D / 'ghcnh-files/examples.json').read_text())
+assert len(manifest[0]['value'].strip().split('|')) == 329
+assert ghcnh_reader(io.StringIO(manifest[0]['value'])) == []
+print('PASS GHCNh visibility scaling, source metadata, width and incomplete row')

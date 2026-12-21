@@ -1,3 +1,5 @@
+> Historical initial research. Update 2026-12-21: direct official PDF download resolved the GHCNh documentation gap. See [current contract](ghcnh-files/README.md). Statements below that describe inaccessible documentation are retained as audit history, not current blockers.
+
 # GHCNh and ISD route comparison
 
 Research for #58, parent #50; handoff to #17. Checked 2026-12-21 UTC. Documentation and synthetic evidence only; no provider data requests, spending or measured forecast skill.

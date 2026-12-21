@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Decoded ISD native visibility slice; not wire JSON",
+  "type": "object",
+  "properties": {
+    "station": {
+      "type": "string",
+      "minLength": 11,
+      "maxLength": 11
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{8}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}$"
+    },
+    "visibility_raw": {
+      "type": "string",
+      "pattern": "^[0-9]{6}$"
+    },
+    "quality": {
+      "type": "string"
+    },
+    "variability": {
+      "type": "string"
+    },
+    "variability_quality": {
+      "type": "string"
+    },
+    "raw_record": {
+      "type": "string"
+    },
+    "visibility_m": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 160000
+    },
+    "censored": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "station",
+    "date",
+    "time",
+    "visibility_raw",
+    "quality",
+    "variability",
+    "variability_quality",
+    "raw_record",
+    "visibility_m",
+    "censored"
+  ],
+  "additionalProperties": false
+}

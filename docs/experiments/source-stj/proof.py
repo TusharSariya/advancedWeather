@@ -26,3 +26,26 @@ for status in (429,503):
     assert fallback(status,[b],cut) is None
 assert 'sighting' not in a
 print('PASS station, units, roles, revision, missing values, cutoff and fallback')
+import runpy,copy,xml.etree.ElementTree as ET
+root=Path(__file__).parent
+decode=runpy.run_path(str(root/'hourly/reader.py'))['decode']
+native=json.loads((root/'hourly/sample.json').read_text())
+parsed=decode(native)
+assert parsed['range']==[20,10,None]
+assert parsed['interval'][1]=='2027-01-10T00:00:00+00:00'
+for key,value in [('hour',0),('hour',25),('range',[20,10])]:
+    bad=copy.deepcopy(native);bad[key]=value
+    try:decode(bad)
+    except ValueError:pass
+    else:raise AssertionError(key)
+spec=json.loads((root/'fdsn/openapi.json').read_text())
+for sample in json.loads((root/'fdsn/examples.json').read_text()):
+    op=next(v['get'] for v in spec['paths'].values() if v['get']['operationId']==sample['operationId'])
+    assert sample['method']=='get' and sample['direction']=='response'
+    assert op['responses'][sample['status']]['content'][sample['mediaType']]['examples'][sample['id']]['value']==sample['value']
+    if sample['mediaType']=='application/xml':assert ET.fromstring(sample['value']).tag.endswith('FDSNStationXML')
+recipe=runpy.run_path(str(root/'fdsn/recipes.py'))['retrieve']
+try:recipe()
+except RuntimeError:pass
+else:raise AssertionError("network guard")
+print('PASS native hourly schema, midnight, nulls, XML, operation bindings and network guard')

@@ -37,3 +37,14 @@ Provider/product and service version map to #16 identity. Station/channel/locati
 [fixture.json](fixture.json) supplies provisional STJ X perturbation 20 nT and a late final correction, with invented revision ordering. It also includes a separate regional forecast. [proof.py](proof.py) preserves station, component, valid time and roles, selects the original at 00:00 UTC, permits correction at 00:10, rejects unknown receipt and null sentinels, and abstains without eligible fallback. The synthetic perturbation is not claimed to be a raw waveform field or an hourly range.
 
 Run python3 -B docs/experiments/source-stj/proof.py from the root. Expected and observed PASS. CSV shape, relative links and whitespace checked. SDK execution, measured latency, current station coverage and forecast parsing remain untested. #28 should confirm these before adopting the client or interpreting local disturbance.
+
+## Native service contracts
+
+| Surface | Contract and client | Coverage |
+|---|---|---|
+| FDSN station and dataselect | [FDSN folder](fdsn/README.md), ObsPy | Selected GET OpenAPI, bound XML/error examples, binary declaration and opt-in recipe |
+| Hourly archive | [Logical record](hourly/README.md), local reader | Typed synthetic record, nulls and midnight test, native byte framing unverified |
+| Review/forecast and plots | [Gaps](hourly/README.md) | Documented roles, no invented endpoints |
+| Original synthetic selection | [Proof](proof.py) | Cutoff, correction, fallback and roles |
+
+Run the source proof from the repository root. Generate with generate.py PATH_TO_SHARED_TOOLS in an environment with validator dependencies, then validate the fdsn folder with scripts/source_contracts/validate.py. No requests occur during generation, import or default recipe execution. Examples are synthetic and actual SDK/wire compatibility remains untested.

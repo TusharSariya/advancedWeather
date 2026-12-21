@@ -1,0 +1,80 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Black Marble LAADS archive file access",
+    "version": "2026-12-21",
+    "description": "Documented archive GET subset. Binary payload and error media types require field verification."
+  },
+  "servers": [
+    {
+      "url": "https://ladsweb.modaps.eosdis.nasa.gov"
+    }
+  ],
+  "paths": {
+    "/api/v2/content/archives/{resourceId}": {
+      "get": {
+        "operationId": "downloadArchive",
+        "description": "File resource only. Resolve resourceId from documented catalogue. Slash-separated archive path must preserve path hierarchy. Directory HTML is outside this file profile.",
+        "parameters": [
+          {
+            "name": "resourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Provider archive file path. No synthetic filename is asserted to exist."
+          }
+        ],
+        "security": [
+          {
+            "downloadToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native file bytes. HDF5 is interpreted separately using product attributes.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "examples": {
+                  "synthetic-file-marker": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "SYNTHETIC BINARY PLACEHOLDER, not HDF5"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error envelope. Stop and retain status, headers and body.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable response, native envelope unknown"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "downloadToken": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

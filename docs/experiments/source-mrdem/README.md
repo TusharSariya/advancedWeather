@@ -84,3 +84,7 @@ Known UTC receipt supports the cutoff only; unknown receipt abstains. Static mis
 | WMS and WCS | [Coverage gaps](files/README.md) | Display-only / unverified numeric contract; no invented operations |
 
 Original evidence and proof above are preserved. These selected OpenAPI 3.1 profiles are research artifacts, not provider-issued specifications or exhaustive validation. Build with `python -B docs/experiments/source-mrdem/generate.py scripts/source_contracts`; validate with `python -B scripts/source_contracts/validate.py docs/experiments/source-mrdem/stac docs/experiments/source-mrdem/files` using the shared validator environment. Those shared scripts are on master; for this older branch use a read-only temporary extraction of master's scripts without merging or copying them into this PR. Shared validation passed both services (3 STAC body examples; binary file examples checked separately). Root proof additionally checks native examples, malformed shapes and blocked network recipes.
+
+## Availability extension
+
+Keep MRDEM as coarse static terrain context. The [availability review](availability.md) separates editions from historical receipt evidence and explains route pruning. [Dispositions](dispositions.csv) preserve all seven route identities. The offline proof now checks two-site cutoff and recommendation integrity.

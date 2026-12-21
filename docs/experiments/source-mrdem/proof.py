@@ -88,3 +88,9 @@ for readme in ROOT.rglob('README.md'):
         if '://' not in target:
             assert (readme.parent / target).exists(), target
 print('PASS: native sidecar, negative shape, opt-in guards, bound examples and service links')
+
+import runpy
+runpy.run_path(str(ROOT / 'availability_check.py'))['check'](choose, f)
+for target in re.findall(r'\]\(([^)]+)\)', (ROOT / 'availability.md').read_text()):
+    if '://' not in target:
+        assert (ROOT / target.split('#')[0]).exists(), target

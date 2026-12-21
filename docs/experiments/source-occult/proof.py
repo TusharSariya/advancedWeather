@@ -12,9 +12,6 @@ assert select(r)[:2] == ('2027-01-10T02:00:00+00:00', 2)
 assert read(r['native'], -53.55, 47.42) is None
 assert select(dict(r, received='2027-01-10T00:10:00Z', revision='B')) is None
 assert select(dict(r, received=None)) is None
-for failure in ('unavailable', 'over_quota'):
-    assert select(r) is not None
-    assert select(dict(r, received=None)) is None
 bad = json.loads(json.dumps(r['native']))
 bad['Stations'][0]['ErrorInTimeSec'] = -2
 try:
@@ -96,3 +93,31 @@ for rows in invalid:
     else:
         raise AssertionError('invalid recommendation accepted')
 print('PASS route integrity and event-specific replay including summary and stale input rejection')
+
+
+def choose(status, primary, cache):
+    if status not in {'ok', 'unavailable', 'over_quota'}:
+        raise ValueError('unknown primary status')
+    if status == 'ok':
+        candidate = replay([primary], cutoff, event_id, target) if primary else None
+        if candidate:
+            return 'primary', candidate, 'ok'
+    candidate = replay(cache, cutoff, event_id, target)
+    return ('cache' if candidate else 'abstain'), candidate, status
+
+assert choose('ok', r, []) == ('primary', r, 'ok')
+for failure in ('unavailable', 'over_quota'):
+    assert choose(failure, r, [r]) == ('cache', r, failure)
+    assert choose(failure, r, []) == ('abstain', None, failure)
+    for unusable in (late, stale, summary, dict(r, received=None)):
+        assert choose(failure, r, [unusable]) == ('abstain', None, failure)
+    wrong = deepcopy(r)
+    wrong['native']['Id'] = 'different-event'
+    assert choose(failure, r, [wrong]) == ('abstain', None, failure)
+try:
+    choose('unrecognized', r, [r])
+except ValueError:
+    pass
+else:
+    raise AssertionError('unknown status accepted')
+print('PASS primary status controls cache fallback or abstention with preserved reason')

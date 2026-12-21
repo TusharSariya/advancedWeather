@@ -1,0 +1,29 @@
+[
+  {
+    "id": "index-success",
+    "operationId": "getIndex",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": "{\"_offset\":0,\"_length\":16,\"number\":\"7\",\"type\":\"pf\",\"param\":\"msl\"}\n"
+  },
+  {
+    "id": "grib2-success",
+    "operationId": "getGrib",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/octet-stream",
+    "value": "SYNTHETIC BYTES"
+  },
+  {
+    "id": "missing-file",
+    "operationId": "getGrib",
+    "method": "get",
+    "direction": "response",
+    "status": "404",
+    "mediaType": "text/plain",
+    "value": "Synthetic missing file"
+  }
+]

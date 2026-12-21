@@ -45,3 +45,17 @@ for status in ('unavailable','over_quota'):
     assert fallback(status,[a,b],t)==[a]
     assert fallback(status,[dict(a,type='fc')],t)==[]
 print('PASS member, six-hour lead, mirrors, conflicting copies, cutoff, unknown and fallback')
+import runpy
+folder=Path(__file__).parent/'open-data'
+reader=runpy.run_path(str(folder/'recipes.py'))
+examples=json.loads((folder/'examples.json').read_text())
+sample=next(x for x in examples if x['id']=='index-success')
+assert reader['read_index'](sample['value'])[0]['number']=='7'
+for bad in ['{"_offset":-1,"_length":16}', '{"_offset":0,"_length":0}']:
+    try: reader['read_index'](bad)
+    except ValueError: pass
+    else: raise AssertionError('bad range accepted')
+try: reader['retrieve']()
+except RuntimeError: pass
+else: raise AssertionError('default allowed network')
+print('PASS native index reader, malformed byte ranges and offline default')

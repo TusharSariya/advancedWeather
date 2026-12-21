@@ -66,3 +66,13 @@ No trial credit is assumed. Unknown cost or terms block scheduled collection. Pr
 Run `python3 -B docs/experiments/source-ifs/proof.py`. [Fixture](fixture.json) and [route matrix](routes.csv) are synthetic and documentation-derived. Checks preserve member 7 and six-hour lead, collapse identical copies, reject a different family or deterministic product, exclude late and unknown receipts, and abstain on unsupported fallback. All passed on this date. CSV and whitespace checks passed.
 
 #23 should verify actual field availability, decoder units and grid extraction. #35 needs immutable historical receipts and permitted payloads. SDK integration, real field coverage, mirror timing, compressed sizes, archive entitlement and exact costs remain open.
+
+## Native service contracts
+
+| Route | Native operations and examples |
+|---|---|
+| ECMWF recent files | [Open-data contract](open-data/README.md), standalone OpenAPI, bound examples and opt-in SDK recipe |
+| AWS, Azure and Google copies | SDK abstractions described in the open-data contract. Individual host authentication and wire headers remain unverified |
+| Historical service | [Archive protocol gap](archive/README.md), entitlement and native job lifecycle still require evidence |
+
+The root proof also checks native index parsing, invalid byte ranges and offline recipe defaults. Body contracts use the shared validator on master, with a disposable environment as documented in scripts/source_contracts/README.md. Run python -B scripts/source_contracts/validate.py docs/experiments/source-ifs/open-data. For this older branch, extract those scripts from master outside the checkout. The validator checks illustrative bodies, not actual GRIB bytes or live availability.

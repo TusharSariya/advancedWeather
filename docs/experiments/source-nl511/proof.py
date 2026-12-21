@@ -41,7 +41,25 @@ def main():
     for actual, expected in cases:
         if actual != expected:
             raise AssertionError((actual, expected))
-    print('PASS: 10 synthetic checks; no live validation')
+    import importlib.util
+    folder = Path(__file__).parent / 'events'
+    module_spec = importlib.util.spec_from_file_location('event_recipe', folder / 'recipes.py')
+    recipe = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(recipe)
+    examples = json.loads((folder / 'examples.json').read_text())
+    native = recipe.decode(json.dumps(examples[0]['value']))
+    if native[0]['PlannedEndDate'] is not None or native[0]['IsFullClosure'] is not True:
+        raise AssertionError('native types lost')
+    for raw, status in [('[]', 429), ('not-json', 200), ('{}', 200), ('[{"IsFullClosure":"true"}]', 200)]:
+        try:
+            recipe.decode(raw, status)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError('negative reader accepted')
+    if recipe.request_plan()['query']['key'] != 'REDACTED':
+        raise AssertionError('unsafe request example')
+    print('PASS: 10 original checks plus native preservation and 4 reader failures; no live validation')
 
 
 if __name__ == '__main__':

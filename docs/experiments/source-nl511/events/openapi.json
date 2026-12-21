@@ -1,0 +1,219 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NL511 Events documented subset",
+    "version": "2026-12-21",
+    "description": "Synthetic examples. Error representation and HTTP success status not verified live."
+  },
+  "servers": [
+    {
+      "url": "https://511nl.ca"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "developerKey": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key"
+      }
+    }
+  },
+  "paths": {
+    "/api/v2/get/event": {
+      "get": {
+        "operationId": "getEvents",
+        "security": [
+          {
+            "developerKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ],
+              "default": "json"
+            },
+            "description": "Subset models JSON only; provider also supports xml."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic success under conventional status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "SourceId": {
+                        "type": "string"
+                      },
+                      "Organization": {
+                        "type": "string"
+                      },
+                      "RoadwayName": {
+                        "type": "string"
+                      },
+                      "DirectionOfTravel": {
+                        "type": "string"
+                      },
+                      "Description": {
+                        "type": "string"
+                      },
+                      "LanesAffected": {
+                        "type": "string"
+                      },
+                      "EventType": {
+                        "type": "string"
+                      },
+                      "EventSubType": {
+                        "type": "string"
+                      },
+                      "Severity": {
+                        "type": "string"
+                      },
+                      "DetourPolyline": {
+                        "type": "string"
+                      },
+                      "DetourInstructions": {
+                        "type": "string"
+                      },
+                      "Recurrence": {
+                        "type": "string"
+                      },
+                      "RecurrenceSchedules": {
+                        "type": "string"
+                      },
+                      "Comment": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "EncodedPolyline": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "ID": {
+                        "type": "integer"
+                      },
+                      "Reported": {
+                        "type": "integer"
+                      },
+                      "LastUpdated": {
+                        "type": "integer"
+                      },
+                      "StartDate": {
+                        "type": "integer"
+                      },
+                      "PlannedEndDate": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "Latitude": {
+                        "type": "number"
+                      },
+                      "Longitude": {
+                        "type": "number"
+                      },
+                      "LatitudeSecondary": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "LongitudeSecondary": {
+                        "type": [
+                          "number",
+                          "null"
+                        ]
+                      },
+                      "IsFullClosure": {
+                        "type": "boolean"
+                      },
+                      "Restrictions": {
+                        "type": "object",
+                        "properties": {
+                          "Width": {},
+                          "Height": {},
+                          "Length": {},
+                          "Weight": {},
+                          "Speed": {}
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-closure": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "ID": 9001,
+                        "SourceId": "synthetic-1",
+                        "Organization": "Synthetic",
+                        "RoadwayName": "Illustrative segment",
+                        "DirectionOfTravel": "Outbound",
+                        "IsFullClosure": true,
+                        "EventType": "closures",
+                        "Reported": 1799535600,
+                        "LastUpdated": 1799535600,
+                        "StartDate": 1799542800,
+                        "PlannedEndDate": null,
+                        "Latitude": 47.56,
+                        "Longitude": -52.71,
+                        "LatitudeSecondary": null,
+                        "LongitudeSecondary": null,
+                        "Comment": null,
+                        "EncodedPolyline": null,
+                        "Restrictions": {
+                          "Width": null,
+                          "Height": null,
+                          "Length": null,
+                          "Weight": null,
+                          "Speed": null
+                        }
+                      }
+                    ]
+                  },
+                  "synthetic-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Undocumented failure; hypothetical text only",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-unavailable": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable response; not a provider message"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

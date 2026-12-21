@@ -2,6 +2,18 @@
 
 Checked 2026-12-21 UTC for #90, parent #50; handoff to #32. Documentation research and synthetic tests only, no provider data calls or measured forecast skill. [Routes](routes.csv), [fixture](fixture.json), [proof](proof.py).
 
+## Service contracts
+
+| Route | Contract / coverage |
+| --- | --- |
+| Events API | [Native service guide](events/README.md), [OpenAPI](events/openapi.json), [examples](events/examples.json), [offline recipe](events/recipes.py) |
+| Public map | Human display only; no separate machine API verified |
+| Notifications | Human subscription interface; no delivery API verified |
+| Historical archive | No historical operation verified; abstain |
+| Synthetic local | [Fixture](fixture.json) and original route proof below |
+
+Native service examples supplement, and do not replace, the original normalized synthetic fixture. Other NL511 resources (road conditions, cameras, ferries and advisories) are not requested by this event-only contract.
+
 ## Recommendation and evidence
 
 Use the anonymous public map as the documented no-charge human baseline. For a future machine integration prefer the registered Events v2 JSON endpoint, conditional on confirming API price and reuse terms. If it is unavailable, stop automatic route eligibility; human map inspection may supply context but cannot replace timestamped evidence. Abstain from historical replay without a rights-cleared archive of actual receipts. A planned end is not evidence of reopening.

@@ -40,3 +40,20 @@ for bad in (examples['invalid_units'],dict(examples['success'],valid='2027-01-10
     else:
         raise AssertionError('invalid sidecar accepted')
 print('PASS local reader and invalid units/naive time')
+download=runpy.run_path(str(Path(__file__).parent/'swob-download/recipes.py'))
+url=download['request_url']('20270109','99999','2027-01-09-2300-99999-AUTO-swob.xml')
+assert url.endswith('/20270109/99999/2027-01-09-2300-99999-AUTO-swob.xml')
+assert download['parse_local']('<synthetic-example/>').tag=='synthetic-example'
+try:
+    download['request_url']('20270109','../','bad')
+except ValueError:
+    pass
+else:
+    raise AssertionError('invalid path')
+try:
+    download['parse_local']('<truncated')
+except Exception:
+    pass
+else:
+    raise AssertionError('truncated XML')
+print('PASS marine path and opaque XML handling')

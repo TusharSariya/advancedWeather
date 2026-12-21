@@ -10,10 +10,10 @@ Prefer a documented machine observation route once station coverage and sea-temp
 |---|---|---|
 | Marine summary | Human display described below | No verified machine schema |
 | GeoMet candidate | Discovery only | Buoy collection and native fields unresolved |
-| SWOB files candidate | Documented field vocabulary | Native XML envelope and platform selection unresolved |
+| SWOB files | [Documented download subset](swob-download/README.md) | Native XML envelope and platform selection unresolved |
 | Local retained records | [Schema, examples and reader](local-records/README.md) | Synthetic sidecar only |
 
-No usable buoy-specific API contract was established by the documentation checks. The local format below makes the tested assumptions explicit. No OpenAPI paths are asserted until the actual collection or documented file URL pattern is verified.
+The follow-up check found the official marine file path and naming convention in the station documentation. [Marine SWOB download contract](swob-download/README.md) covers the verified transfer subset. Payload fields remain unverified. Earlier inaccessible links used an obsolete documentation location.
 
 ## Route evidence
 
@@ -33,7 +33,7 @@ The [SWOB route documentation](https://eccc-msc.github.io/open-data/msc-data/obs
 | Summary | Provider browser | Human inspection. No supported machine SDK verified |
 | Retained fixture | Python json, same Python licence | Local synthetic reader only |
 
-Provider guidance and the above client repositories were searched. No dedicated ECCC buoy SDK or verified archive client was found. Exact pinned releases and actual service behavior remain untested. Prefer OWSLib if discovery confirms required fields. Raw transfer is a fallback only if no adequate client is established.
+Provider guidance and the above client repositories were searched. A follow-up found the CIOOS AMQP ingestion client described in the download contract. Its licence, field fidelity and archive behavior still require verification. Exact pinned releases and actual service behavior remain untested. Prefer OWSLib if discovery confirms required fields. Raw transfer is a fallback only if no adequate client is established.
 
 Documented [OWSLib usage](https://owslib.readthedocs.io/en/stable/usage.html) supplies the pattern `Features(service_url)`, then `collections()` and `collection_items(collection_id, ...)`. First discover the collection, then request an explicitly bounded station/time selection. Preserve geometry, native properties, quality and next links through completion before recording receipt. Handle timeout, 429, missing collection and incomplete pages by retaining a compatible cached observation or returning unknown. This pseudocode was not executed.
 

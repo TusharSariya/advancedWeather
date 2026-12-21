@@ -1,0 +1,21 @@
+{
+  "received": "2027-01-09T23:50:00Z",
+  "revision": "A",
+  "native": {
+    "Id": "00000000-0000-4000-8000-000000000075",
+    "Object": "synthetic object",
+    "EventTimeUtc": "2027-01-10T02:00:00",
+    "ErrorInTimeSec": 2,
+    "PredictionUpdated": "2027-01-09T23:00:00",
+    "Stations": [
+      {
+        "StationId": 1,
+        "IsOwnStation": true,
+        "Longitude": -52.71,
+        "Latitude": 47.56,
+        "EventTimeUtc": "2027-01-10T02:00:00",
+        "ErrorInTimeSec": 2
+      }
+    ]
+  }
+}

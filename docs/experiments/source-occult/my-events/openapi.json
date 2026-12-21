@@ -1,0 +1,419 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "OccultWatcher My Events selected profile",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://www.occultwatcher.net/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "OW-ApiKey"
+      }
+    }
+  },
+  "paths": {
+    "/events/list": {
+      "get": {
+        "operationId": "listEvents",
+        "responses": {
+          "200": {
+            "description": "Synthetic documented response profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "StarMag": {
+                        "type": "number"
+                      },
+                      "MagDrop": {
+                        "type": "number"
+                      },
+                      "MaxDurSec": {
+                        "type": "number"
+                      },
+                      "ErrorInTimeSec": {
+                        "type": "number"
+                      },
+                      "CloudCover": {
+                        "type": "number"
+                      },
+                      "Wind": {
+                        "type": "number"
+                      },
+                      "TempDegC": {
+                        "type": "number"
+                      },
+                      "OneSigmaErrorWidthKm": {
+                        "type": "number"
+                      },
+                      "Id": {
+                        "type": "string"
+                      },
+                      "OwcId": {
+                        "type": "string"
+                      },
+                      "Object": {
+                        "type": "string"
+                      },
+                      "EventTimeUtc": {
+                        "type": "string"
+                      },
+                      "PredictionUpdated": {
+                        "type": "string"
+                      },
+                      "Feed": {
+                        "type": "string"
+                      },
+                      "WeatherInfoAvailable": {
+                        "type": "boolean"
+                      },
+                      "BestStationPos": {
+                        "type": "integer",
+                        "enum": [
+                          0,
+                          1,
+                          2,
+                          3
+                        ]
+                      },
+                      "Stations": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "StationId": {
+                              "type": "integer"
+                            },
+                            "IsOwnStation": {
+                              "type": "boolean"
+                            },
+                            "Longitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "Latitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "EventTimeUtc": {
+                              "type": "string"
+                            },
+                            "ErrorInTimeSec": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "listEvents-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "Id": "00000000-0000-4000-8000-000000000075",
+                        "Object": "synthetic object",
+                        "EventTimeUtc": "2027-01-10T02:00:00",
+                        "ErrorInTimeSec": 2,
+                        "PredictionUpdated": "2027-01-09T23:00:00",
+                        "Stations": [
+                          {
+                            "StationId": 1,
+                            "IsOwnStation": true,
+                            "Longitude": -52.71,
+                            "Latitude": 47.56,
+                            "EventTimeUtc": "2027-01-10T02:00:00",
+                            "ErrorInTimeSec": 2
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "listEvents-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key"
+          },
+          "404": {
+            "description": "Unavailable event"
+          },
+          "400": {
+            "description": "Invalid id"
+          }
+        }
+      }
+    },
+    "/events/details-list": {
+      "get": {
+        "operationId": "details",
+        "responses": {
+          "200": {
+            "description": "Synthetic documented response profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "StarMag": {
+                        "type": "number"
+                      },
+                      "MagDrop": {
+                        "type": "number"
+                      },
+                      "MaxDurSec": {
+                        "type": "number"
+                      },
+                      "ErrorInTimeSec": {
+                        "type": "number"
+                      },
+                      "CloudCover": {
+                        "type": "number"
+                      },
+                      "Wind": {
+                        "type": "number"
+                      },
+                      "TempDegC": {
+                        "type": "number"
+                      },
+                      "OneSigmaErrorWidthKm": {
+                        "type": "number"
+                      },
+                      "Id": {
+                        "type": "string"
+                      },
+                      "OwcId": {
+                        "type": "string"
+                      },
+                      "Object": {
+                        "type": "string"
+                      },
+                      "EventTimeUtc": {
+                        "type": "string"
+                      },
+                      "PredictionUpdated": {
+                        "type": "string"
+                      },
+                      "Feed": {
+                        "type": "string"
+                      },
+                      "WeatherInfoAvailable": {
+                        "type": "boolean"
+                      },
+                      "BestStationPos": {
+                        "type": "integer",
+                        "enum": [
+                          0,
+                          1,
+                          2,
+                          3
+                        ]
+                      },
+                      "Stations": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "StationId": {
+                              "type": "integer"
+                            },
+                            "IsOwnStation": {
+                              "type": "boolean"
+                            },
+                            "Longitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "Latitude": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "EventTimeUtc": {
+                              "type": "string"
+                            },
+                            "ErrorInTimeSec": {
+                              "type": "number"
+                            }
+                          },
+                          "additionalProperties": true
+                        }
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "details-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "Id": "00000000-0000-4000-8000-000000000075",
+                        "Object": "synthetic object",
+                        "EventTimeUtc": "2027-01-10T02:00:00",
+                        "ErrorInTimeSec": 2,
+                        "PredictionUpdated": "2027-01-09T23:00:00",
+                        "Stations": [
+                          {
+                            "StationId": 1,
+                            "IsOwnStation": true,
+                            "Longitude": -52.71,
+                            "Latitude": 47.56,
+                            "EventTimeUtc": "2027-01-10T02:00:00",
+                            "ErrorInTimeSec": 2
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "details-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key"
+          },
+          "404": {
+            "description": "Unavailable event"
+          },
+          "400": {
+            "description": "Invalid id"
+          }
+        }
+      }
+    },
+    "/owc/event/my/{id}/occelmnts": {
+      "get": {
+        "operationId": "elements",
+        "responses": {
+          "200": {
+            "description": "Synthetic documented response profile",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "Occultations": {
+                      "type": "object",
+                      "properties": {
+                        "Event": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "Event"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "Occultations"
+                  ]
+                },
+                "examples": {
+                  "elements-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "Occultations": {
+                        "Event": {
+                          "Elements": "synthetic opaque elements",
+                          "ID": "synthetic revision"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key"
+          },
+          "404": {
+            "description": "Unavailable event"
+          },
+          "400": {
+            "description": "Invalid id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "Success": {
+                      "type": "boolean"
+                    },
+                    "Error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "Success",
+                    "Error"
+                  ]
+                },
+                "examples": {
+                  "elements-invalid-id": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "Success": false,
+                      "Error": "Synthetic invalid identifier"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

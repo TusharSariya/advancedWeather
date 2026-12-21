@@ -61,3 +61,7 @@ Run `python3 -B docs/experiments/source-era5/proof.py`. Expected and observed ar
 ## Availability extension
 
 Retain ERA5 for historical context only. The [availability review](availability.md) separates retrospective editions from operational forecast vintages and recommends pruning the deprecated mirror for maintained backfill. [Route dispositions](dispositions.csv) cover every original route. Run the existing proof command for additional offline receipt, identity and table-integrity checks.
+
+## Review remediation
+
+The [2026-12-21 cost and mapping follow-up](remediation.md) compares each route under one workload and explicitly dispositions every #16 field, including metadata absent from the synthetic fixture. It also records a client-maturity documentation discrepancy. All three offline proof groups, local relative links, CSV structure and whitespace checks passed after this documentation update.

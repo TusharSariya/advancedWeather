@@ -1,0 +1,349 @@
+{
+  "components": {
+    "schemas": {
+      "earthengine_ArrayValue": {
+        "description": "An array of ValueNodes. Elements are not guaranteed to be of the same type, so for example one of the values may have constant_value set, while another may have value_reference set.",
+        "properties": {
+          "values": {
+            "description": "The elements of the array.",
+            "items": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ComputeValueRequest": {
+        "description": "A request to compute the value of an arbitrary expression.",
+        "properties": {
+          "expression": {
+            "$ref": "#/components/schemas/earthengine_Expression"
+          },
+          "workloadTag": {
+            "description": "User supplied tag to track this computation.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "type": "object"
+      },
+      "earthengine_ComputeValueResponse": {
+        "description": "The results of an arbitrary computation.",
+        "properties": {
+          "result": {
+            "description": "The results of computing the value of the expression."
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_DictionaryValue": {
+        "description": "An unordered string-keyed dictionary of ValueNodes. Keys are unique and may contain an empty string. Values are not guaranteed to be of the same type, so for example one of the values may have constant_value set, while another may have value_reference set.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "The elements of the dictionary.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_Expression": {
+        "description": "Specifies an arbitrary expression, of an arbitrary type. The context in which it is used determines the type of the response.",
+        "properties": {
+          "result": {
+            "description": "Which of the ValueNodes in \"values\" is the final result of the computation.",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "All intermediate values in the computation. The directed graph these form must be acyclic.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FunctionDefinition": {
+        "description": "A custom function definition.",
+        "properties": {
+          "argumentNames": {
+            "description": "The names of the arguments accepted by this function. These can be referred to by the \"argument_reference\" field of ValueNodes within the body.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "body": {
+            "description": "The function body itself, as a reference to one of the ValueNodes in the enclosing Expression.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FunctionInvocation": {
+        "description": "An invocation of a function.",
+        "properties": {
+          "arguments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "Arguments to this invocation. Order is insignificant.",
+            "type": "object"
+          },
+          "functionName": {
+            "description": "A named function from the Earth Engine API.",
+            "type": "string"
+          },
+          "functionReference": {
+            "description": "A reference to a function-valued value. This is usually a direct reference to a FunctionDefinition value, but need not be: it could be a reference to a FunctionInvocation whose result is a function, or to a function-valued argument value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ValueNode": {
+        "description": "Represents a single value or object.",
+        "properties": {
+          "argumentReference": {
+            "description": "A reference to an argument of some enclosing FunctionDefinition. Only valid inside the subgraph rooted at the \"body\" field of a FunctionDefinition.",
+            "type": "string"
+          },
+          "arrayValue": {
+            "$ref": "#/components/schemas/earthengine_ArrayValue"
+          },
+          "bytesValue": {
+            "description": "An opaque series of bytes.",
+            "format": "byte",
+            "type": "string"
+          },
+          "constantValue": {
+            "description": "A constant value. This is allowed to be of arbitrary complexity (i.e., may contain Structs and ListValues)."
+          },
+          "dictionaryValue": {
+            "$ref": "#/components/schemas/earthengine_DictionaryValue"
+          },
+          "functionDefinitionValue": {
+            "$ref": "#/components/schemas/earthengine_FunctionDefinition"
+          },
+          "functionInvocationValue": {
+            "$ref": "#/components/schemas/earthengine_FunctionInvocation"
+          },
+          "integerValue": {
+            "description": "An integer value.",
+            "format": "int64",
+            "type": "string"
+          },
+          "valueReference": {
+            "description": "A reference to a named ValueNode, defined in the enclosing Expression's \"values\" field.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "googleOAuth": {
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+            "scopes": {
+              "https://www.googleapis.com/auth/cloud-platform": "Service access; IAM and dataset entitlement are separate"
+            },
+            "tokenUrl": "https://oauth2.googleapis.com/token"
+          }
+        },
+        "type": "oauth2"
+      }
+    }
+  },
+  "info": {
+    "description": "Scoped compute contract adapted from merged source contract and Google REST documentation, checked 2026-12-21. SDK graph execution unverified.",
+    "title": "WorldCover Earth Engine value computation",
+    "version": "2026-12-21"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/projects/{projectId}/value:compute": {
+      "post": {
+        "description": "Computes an arbitrary value. This will fail if the result of the Expression is not something that is expressible as a Value, or if its evaluation requires too many resources. While it is possible (and not an error) to compute any type of object here, in general any Expression producing results that are better suited to one of the other Compute* endpoints should use that endpoint instead (e.g., an Expression whose result is a set of features should use ComputeFeatures).",
+        "operationId": "earthengine_projects_value_compute",
+        "parameters": [
+          {
+            "description": "Project ID without projects/ prefix.",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[^/]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/earthengine_ComputeValueRequest"
+              },
+              "examples": {
+                "synthetic-worldcover-request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "expression": {
+                      "result": "sample",
+                      "values": {
+                        "sample": {
+                          "functionInvocationValue": {
+                            "functionName": "Image.reduceRegion",
+                            "arguments": {
+                              "image": {
+                                "functionInvocationValue": {
+                                  "functionName": "Image.select",
+                                  "arguments": {
+                                    "input": {
+                                      "functionInvocationValue": {
+                                        "functionName": "Collection.first",
+                                        "arguments": {
+                                          "collection": {
+                                            "functionInvocationValue": {
+                                              "functionName": "ImageCollection.load",
+                                              "arguments": {
+                                                "id": {
+                                                  "constantValue": "ESA/WorldCover/v200"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    "bandSelectors": {
+                                      "constantValue": [
+                                        "Map"
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "reducer": {
+                                "functionInvocationValue": {
+                                  "functionName": "Reducer.first",
+                                  "arguments": {}
+                                }
+                              },
+                              "geometry": {
+                                "functionInvocationValue": {
+                                  "functionName": "GeometryConstructors.Point",
+                                  "arguments": {
+                                    "coordinates": {
+                                      "constantValue": [
+                                        -52.71,
+                                        47.56
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "scale": {
+                                "constantValue": 10
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/earthengine_ComputeValueResponse"
+                },
+                "examples": {
+                  "synthetic-worldcover-result": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "result": {
+                        "Map": 10
+                      }
+                    }
+                  },
+                  "synthetic-masked-result": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "result": {}
+                    }
+                  }
+                }
+              }
+            },
+            "description": "Provider response; inspect completion and service-level error fields."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "errors": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
+          }
+        },
+        "security": [
+          {
+            "googleOAuth": [
+              "https://www.googleapis.com/auth/cloud-platform"
+            ]
+          }
+        ],
+        "servers": [
+          {
+            "url": "https://earthengine.googleapis.com"
+          }
+        ],
+        "summary": "earthengine.projects.value.compute",
+        "x-evidence": {
+          "checked_utc": "2026-12-21",
+          "revision": "20261215",
+          "url": "https://earthengine.googleapis.com/$discovery/rest?version=v1"
+        }
+      }
+    }
+  }
+}

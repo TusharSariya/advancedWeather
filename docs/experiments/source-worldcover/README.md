@@ -54,3 +54,9 @@ python -B scripts/source_contracts/validate.py docs/experiments/source-worldcove
 ```
 
 Expected and observed results are passing synthetic proof and one operation-bound placeholder example. The sidecar schema additionally validates fixture structure. This research hands #21 a candidate static obstruction input with unresolved quality and native transport details.
+
+## Hosted interface follow-up
+
+The [Earth Engine contract](earth-engine/README.md) now scopes value:compute with WorldCover Map request and response examples, plus an opt-in official SDK recipe. This supersedes the earlier missing-computation-contract entry. Actual serialization, execution and account pricing remain unverified.
+
+The [TerraCatalogue usage guide](https://vitobelgium.github.io/terracatalogueclient/usage.html), inspected 2026-12-21, identifies the service root https://services.terrascope.be/catalogue/ and client documentation version 0.1.19. Catalogue.get_collections returns Collection iterators, get_products requires a collection identifier, and TooManyResultsException indicates query pagination limits. The provider WorldCover page recommends this client but a concrete WorldCover collection identifier and full native wire response were not established from these pages. Catalogue discovery therefore remains a documented client route with an explicit contract gap. Do not invent a collection identifier or assume Sentinel-2 examples identify WorldCover.

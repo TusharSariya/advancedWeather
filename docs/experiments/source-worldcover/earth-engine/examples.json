@@ -1,0 +1,98 @@
+[
+  {
+    "operationId": "earthengine_projects_value_compute",
+    "method": "post",
+    "mediaType": "application/json",
+    "id": "synthetic-worldcover-request",
+    "direction": "request",
+    "value": {
+      "expression": {
+        "result": "sample",
+        "values": {
+          "sample": {
+            "functionInvocationValue": {
+              "functionName": "Image.reduceRegion",
+              "arguments": {
+                "image": {
+                  "functionInvocationValue": {
+                    "functionName": "Image.select",
+                    "arguments": {
+                      "input": {
+                        "functionInvocationValue": {
+                          "functionName": "Collection.first",
+                          "arguments": {
+                            "collection": {
+                              "functionInvocationValue": {
+                                "functionName": "ImageCollection.load",
+                                "arguments": {
+                                  "id": {
+                                    "constantValue": "ESA/WorldCover/v200"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "bandSelectors": {
+                        "constantValue": [
+                          "Map"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "reducer": {
+                  "functionInvocationValue": {
+                    "functionName": "Reducer.first",
+                    "arguments": {}
+                  }
+                },
+                "geometry": {
+                  "functionInvocationValue": {
+                    "functionName": "GeometryConstructors.Point",
+                    "arguments": {
+                      "coordinates": {
+                        "constantValue": [
+                          -52.71,
+                          47.56
+                        ]
+                      }
+                    }
+                  }
+                },
+                "scale": {
+                  "constantValue": 10
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "operationId": "earthengine_projects_value_compute",
+    "method": "post",
+    "mediaType": "application/json",
+    "id": "synthetic-worldcover-result",
+    "direction": "response",
+    "status": "200",
+    "value": {
+      "result": {
+        "Map": 10
+      }
+    }
+  },
+  {
+    "operationId": "earthengine_projects_value_compute",
+    "method": "post",
+    "mediaType": "application/json",
+    "id": "synthetic-masked-result",
+    "direction": "response",
+    "status": "200",
+    "value": {
+      "result": {}
+    }
+  }
+]

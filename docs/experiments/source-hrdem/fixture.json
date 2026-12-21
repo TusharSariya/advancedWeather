@@ -1,0 +1,71 @@
+{
+  "synthetic": true,
+  "cutoff": "2027-01-10T00:00:00+00:00",
+  "target": "2027-01-10T02:00:00+00:00",
+  "pair": {
+    "surface": 58,
+    "terrain": 50,
+    "datum": "synthetic-common",
+    "terrain_datum": "synthetic-common",
+    "grid": "synthetic-pixel",
+    "terrain_grid": "synthetic-pixel",
+    "footprint_intersects": true,
+    "units": "m"
+  },
+  "records": [
+    {
+      "id": "A",
+      "revision": 1,
+      "received": "2027-01-09T23:50:00+00:00",
+      "published": {
+        "state": "missing"
+      },
+      "pair": {
+        "surface": 58,
+        "terrain": 50,
+        "datum": "synthetic-common",
+        "terrain_datum": "synthetic-common",
+        "grid": "synthetic-pixel",
+        "terrain_grid": "synthetic-pixel",
+        "footprint_intersects": true,
+        "units": "m"
+      }
+    },
+    {
+      "id": "B",
+      "revision": 2,
+      "received": "2027-01-10T00:10:00+00:00",
+      "published": {
+        "state": "missing"
+      },
+      "pair": {
+        "surface": 58,
+        "terrain": 50,
+        "datum": "synthetic-common",
+        "terrain_datum": "synthetic-common",
+        "grid": "synthetic-pixel",
+        "terrain_grid": "synthetic-pixel",
+        "footprint_intersects": true,
+        "units": "m"
+      }
+    },
+    {
+      "id": "U",
+      "revision": 3,
+      "received": null,
+      "published": {
+        "state": "missing"
+      },
+      "pair": {
+        "surface": 58,
+        "terrain": 50,
+        "datum": "synthetic-common",
+        "terrain_datum": "synthetic-common",
+        "grid": "synthetic-pixel",
+        "terrain_grid": "synthetic-pixel",
+        "footprint_intersects": true,
+        "units": "m"
+      }
+    }
+  ]
+}

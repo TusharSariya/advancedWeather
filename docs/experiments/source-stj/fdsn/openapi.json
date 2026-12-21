@@ -1,0 +1,361 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NRCan FDSN selected GET operations",
+    "version": "research-2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://www.earthquakescanada.nrcan.gc.ca"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/fdsnws/station/1/query": {
+      "get": {
+        "operationId": "getStation",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "station",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "starttime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "endtime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "network",
+                "station",
+                "channel",
+                "response"
+              ],
+              "default": "station"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native StationXML",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "empty-inventory": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<FDSNStationXML xmlns=\"http://www.fdsn.org/xml/station/1\" schemaVersion=\"1.2\"><Source>Synthetic</Source><Created>2026-12-21T00:00:00Z</Created></FDSNStationXML>"
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No data, empty body"
+          },
+          "400": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "station-bad-request": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Error 400: invalid synthetic time"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fdsnws/dataselect/1/query": {
+      "get": {
+        "operationId": "getWaveform",
+        "parameters": [
+          {
+            "name": "network",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "station",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "starttime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          },
+          {
+            "name": "endtime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional selector. Time strings use UTC. Omitted selectors mean any."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native miniSEED binary",
+            "content": {
+              "application/vnd.fdsn.mseed": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No data, empty body"
+          },
+          "400": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "dataselect-bad-request": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Error 400: invalid synthetic time"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "414": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "FDSN error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

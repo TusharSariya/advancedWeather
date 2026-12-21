@@ -1,0 +1,29 @@
+[
+  {
+    "id": "station-bad-request",
+    "operationId": "getStation",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "text/plain",
+    "value": "Error 400: invalid synthetic time"
+  },
+  {
+    "id": "dataselect-bad-request",
+    "operationId": "getWaveform",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "text/plain",
+    "value": "Error 400: invalid synthetic time"
+  },
+  {
+    "id": "empty-inventory",
+    "operationId": "getStation",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/xml",
+    "value": "<FDSNStationXML xmlns=\"http://www.fdsn.org/xml/station/1\" schemaVersion=\"1.2\"><Source>Synthetic</Source><Created>2026-12-21T00:00:00Z</Created></FDSNStationXML>"
+  }
+]

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+stj,FDSN,unverified or synthetic-v1,observations,public documentation,unknown host costs,limited,limited,https://www.spaceweather.gc.ca/data-donnee/geomag/sd-en.php,2026-12-21,SDK and native metadata require validation
+stj,hourly archive,unverified or synthetic-v1,derived observations,public documentation,unknown host costs,limited,limited,https://www.spaceweather.gc.ca/data-donnee/geomag/indices/si-hrinfo-en.php,2026-12-21,SDK and native metadata require validation
+stj,review forecast,unverified or synthetic-v1,derived forecast,public documentation,unknown host costs,limited,limited,https://spaceweather.gc.ca/forecast-prevision/short-court/sfst-6-en.php?obs=STJ,2026-12-21,SDK and native metadata require validation
+stj,local JSON,unverified or synthetic-v1,synthetic,local only,network inapplicable,unsupported,limited,fixture.json,2026-12-21,SDK and native metadata require validation

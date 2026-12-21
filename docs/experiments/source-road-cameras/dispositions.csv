@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+road-cameras,provincial-page,v2 or dated local record,anonymous,Fallback,manual camera discovery,Verified timestamped machine access,2026-12-21,https://www.gov.nl.ca/ti/roads/cameras/
+road-cameras,camera-metadata,v2 or dated local record,registered,Deferred,automatic current-condition interpretation,Frame timestamp and site identity plus rights verified,2026-12-21,https://prod-nl.ibi511.com/help/endpoint/cameras
+road-cameras,retained-metadata,v2 or dated local record,local,Historical only,time-qualified historical replay,Documented archive with original receipt evidence,2026-12-21,fixture.json

@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic trip record v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": "synthetic-1"
+    },
+    "trip": {
+      "const": "fictional-trip-A"
+    },
+    "site": {
+      "enum": [
+        "fictional-coast",
+        "fictional-inland"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "consent": {
+      "enum": [
+        "synthetic-public",
+        "private",
+        "unknown"
+      ]
+    },
+    "start_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "received_utc": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$"
+    },
+    "predicted": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drive_min",
+        "setup_min",
+        "teardown_min",
+        "delay_min"
+      ],
+      "properties": {
+        "drive_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "setup_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "teardown_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "delay_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "actual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "drive_min",
+        "setup_min",
+        "teardown_min",
+        "delay_min"
+      ],
+      "properties": {
+        "drive_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "setup_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "teardown_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "delay_min": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "visit": {
+      "enum": [
+        "planned",
+        "visited",
+        "skipped"
+      ]
+    },
+    "access": {
+      "enum": [
+        "confirmed",
+        "denied",
+        "unknown"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "success",
+        "failure",
+        "unknown"
+      ]
+    },
+    "independent_observation": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "version",
+    "trip",
+    "site",
+    "revision",
+    "consent",
+    "start_utc",
+    "received_utc",
+    "predicted",
+    "actual",
+    "visit",
+    "access",
+    "outcome",
+    "independent_observation"
+  ]
+}

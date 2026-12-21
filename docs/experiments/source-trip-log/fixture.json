@@ -1,0 +1,25 @@
+{
+  "version": "synthetic-1",
+  "trip": "fictional-trip-A",
+  "site": "fictional-inland",
+  "revision": 1,
+  "consent": "synthetic-public",
+  "start_utc": "2027-01-10T00:00:00Z",
+  "received_utc": "2027-01-09T23:50:00Z",
+  "predicted": {
+    "drive_min": 75,
+    "setup_min": 15,
+    "teardown_min": 10,
+    "delay_min": 0
+  },
+  "actual": {
+    "drive_min": null,
+    "setup_min": null,
+    "teardown_min": null,
+    "delay_min": null
+  },
+  "visit": "planned",
+  "access": "unknown",
+  "outcome": "unknown",
+  "independent_observation": false
+}

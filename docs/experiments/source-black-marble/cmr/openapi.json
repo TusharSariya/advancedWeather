@@ -1,0 +1,207 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Black Marble CMR granule discovery",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://cmr.earthdata.nasa.gov"
+    }
+  ],
+  "paths": {
+    "/search/granules.json": {
+      "get": {
+        "operationId": "searchGranules",
+        "parameters": [
+          {
+            "name": "short_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "VNP46A2"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Provider collection version, verify before selecting"
+          },
+          {
+            "name": "temporal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UTC start,end inclusive search interval"
+          },
+          {
+            "name": "bounding_box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "west,south,east,north degrees"
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2000,
+              "default": 10
+            }
+          },
+          {
+            "name": "CMR-Search-After",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "CMR JSON metadata, not radiance pixels",
+            "headers": {
+              "CMR-Search-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque continuation token"
+              },
+              "CMR-Hits": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "feed"
+                  ],
+                  "properties": {
+                    "feed": {
+                      "type": "object",
+                      "properties": {
+                        "entry": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "time_start": {
+                                "type": "string"
+                              },
+                              "time_end": {
+                                "type": "string"
+                              },
+                              "updated": {
+                                "type": "string"
+                              },
+                              "links": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "href": {
+                                      "type": "string"
+                                    },
+                                    "rel": {
+                                      "type": "string"
+                                    },
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "additionalProperties": true
+                                }
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "feed": {
+                        "entry": []
+                      }
+                    }
+                  },
+                  "synthetic-granule": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "feed": {
+                        "entry": [
+                          {
+                            "id": "G-SYNTHETIC",
+                            "title": "Synthetic Black Marble metadata",
+                            "time_start": "2027-01-09T00:00:00Z",
+                            "links": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "errors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "invalid": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "errors": [
+                        "Synthetic invalid temporal filter"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "id": "empty",
+    "operationId": "searchGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "feed": {
+        "entry": []
+      }
+    }
+  },
+  {
+    "id": "synthetic-granule",
+    "operationId": "searchGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "feed": {
+        "entry": [
+          {
+            "id": "G-SYNTHETIC",
+            "title": "Synthetic Black Marble metadata",
+            "time_start": "2027-01-09T00:00:00Z",
+            "links": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "invalid",
+    "operationId": "searchGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "application/json",
+    "value": {
+      "errors": [
+        "Synthetic invalid temporal filter"
+      ]
+    }
+  }
+]

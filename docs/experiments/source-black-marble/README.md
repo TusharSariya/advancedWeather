@@ -28,3 +28,9 @@ Map product collection and original filename to source version, granule observat
 For live use, abstain on missing/failed QA or unverified source age. On primary failure or quota exhaustion, a previously received, quality-checked original granule may supply historical context with its age visible. Otherwise return unknown. Subset or composite fallback cannot silently replace the daily product. Historical replay requires a preserved receipt log and original revision. Future validation could establish a subset route that preserves all these fields.
 
 Run `python3 -B docs/experiments/source-black-marble/proof.py`. Expected and actual results pass for raw 20 yielding 2, fill rejection before scaling, retained three-day age, rejection of receipt at 00:10 and missing receipt, and unavailable-primary abstention. [Fixture](fixture.json) is wholly synthetic. Native HDF5 parsing, SDK execution, endpoint headers/error envelopes, SLA, quotas, historical archive completeness and local coverage remain unverified.
+
+## Additional verified shapes
+
+[CMR granule discovery](cmr/README.md) now has a scoped standalone contract. Collection coverage and SDK wire-format parity remain untested.
+
+The Collection 2 guide tables 8–10 identify `DNB_BRDF-Corrected_NTL` and `Gap_Filled_DNB_BRDF-Corrected_NTL` as float32 radiance with fill -999.9 and scale 1. `Latest_High_Quality_Retrieval` is uint8 age in days, fill 255. `Mandatory_Quality_Flag` is uint8, 0 high quality, 1–5 poor quality, 255 missing. `Snow_Flag` is uint8 with 0 clear, 1 snow/ice, 255 fill. `QF_Cloud_Mask` is uint16 with fill 65535. These are Collection 2 semantics and differ from the synthetic scaled-integer acceptance fixture. Layer path hierarchy, axis ordering and actual attribute values still require inspection of a permitted file.

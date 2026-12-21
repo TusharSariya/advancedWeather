@@ -66,6 +66,27 @@ const assert = require("node:assert/strict");
         assert.match(advice, /same observing time/);
         assert.match(status, /Leaving later has five minutes and fails/);
       }
+      const rows = await page.locator("#overview tr").allTextContents();
+      assert.equal(rows.length, 3);
+      assert.match(rows[0], /20 min/);
+      assert.match(
+        rows[1],
+        access === "open"
+          ? deadline === "early"
+            ? /0 min/
+            : /20 min/
+          : /Unconfirmed/,
+      );
+      assert.match(
+        rows[2],
+        access === "open"
+          ? deadline === "early"
+            ? /0 min/
+            : /5 min/
+          : /Unconfirmed/,
+      );
+      if (access !== "open")
+        assert.doesNotMatch(status, /further 15-minute outbound delay/);
       if (deadline === "early") assert.match(status, /23:25 return deadline/);
     }
   await page.locator("#aurora summary").focus();

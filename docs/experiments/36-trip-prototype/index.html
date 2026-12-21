@@ -25,6 +25,45 @@
     a {
       color: #aee8da;
     }
+    .hero {
+      position: relative;
+      min-height: 210px;
+      padding-right: 280px;
+    }
+    .jupiter {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 260px;
+      height: 210px;
+    }
+    .overview {
+      width: 100%;
+      max-width: 660px;
+      border-collapse: collapse;
+      margin: 20px 0 28px;
+      font-size: 0.9rem;
+    }
+    .overview th,
+    .overview td {
+      text-align: left;
+      padding: 10px 6px;
+      border-bottom: 1px solid #425362;
+    }
+    .overview caption {
+      text-align: left;
+      color: #c1cbd5;
+      padding: 8px 6px;
+    }
+    @media (max-width: 700px) {
+      .hero {
+        padding-right: 0;
+        min-height: 0;
+      }
+      .jupiter {
+        display: none;
+      }
+    }
     .eyebrow {
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -162,12 +201,79 @@
   </style>
   <a class="skip" href="#comparison">Skip to comparison</a>
   <main>
-    <p class="eyebrow">Advanced Weather / Offline study 01</p>
-    <h1>An evening with Jupiter</h1>
-    <p class="muted">
-      9 January 2027 · Decision at 20:30 · Newfoundland time<br />All displayed
-      times use America/St_Johns.
-    </p>
+    <header class="hero">
+      <svg
+        class="jupiter"
+        viewBox="0 0 260 210"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <defs>
+          <radialGradient id="planet" cx="33%" cy="28%">
+            <stop stop-color="#cfccab" />
+            <stop offset=".68" stop-color="#899e96" />
+            <stop offset="1" stop-color="#344e56" />
+          </radialGradient>
+          <clipPath id="disc"><circle cx="137" cy="100" r="68" /></clipPath>
+        </defs>
+        <g fill="#adc7c7" opacity=".7">
+          <circle cx="22" cy="42" r="1" />
+          <circle cx="226" cy="30" r="1.5" />
+          <circle cx="238" cy="163" r="1" />
+          <circle cx="49" cy="171" r="1" />
+        </g>
+        <ellipse
+          cx="137"
+          cy="107"
+          rx="117"
+          ry="36"
+          fill="none"
+          stroke="#7ea79d"
+          stroke-width=".6"
+          opacity=".3"
+          transform="rotate(-19 137 107)"
+        />
+        <circle cx="137" cy="100" r="68" fill="url(#planet)" />
+        <g
+          clip-path="url(#disc)"
+          fill="none"
+          stroke-linecap="round"
+          transform="rotate(8 137 100)"
+        >
+          <path
+            d="M65 65 Q130 80 210 65 M65 91 Q145 105 210 91 M65 126 Q140 136 210 124"
+            stroke="#526c69"
+            stroke-width="9"
+            opacity=".45"
+          />
+          <path
+            d="M65 79 Q140 87 210 80 M65 113 Q140 122 210 113 M65 145 Q130 150 210 140"
+            stroke="#d2ccb0"
+            stroke-width="4"
+            opacity=".35"
+          />
+          <ellipse
+            cx="161"
+            cy="119"
+            rx="13"
+            ry="5"
+            fill="#a58c78"
+            opacity=".6"
+          />
+        </g>
+        <g fill="#b9cac0">
+          <circle cx="29" cy="143" r="3" />
+          <circle cx="222" cy="80" r="4" />
+          <circle cx="249" cy="67" r="2" />
+        </g>
+      </svg>
+      <p class="eyebrow">Advanced Weather / Offline study 01</p>
+      <h1>An evening with Jupiter</h1>
+      <p class="muted">
+        9 January 2027 · Decision at 20:30 · Newfoundland time<br />All
+        displayed times use America/St_Johns.
+      </p>
+    </header>
     <p class="banner">
       <strong>Synthetic example.</strong> Weather, sightlines, access and travel
       times are illustrative. This page establishes no measured forecast
@@ -179,6 +285,19 @@
       Compare every option over the same clear window, 22:00–22:20. The trip
       adds 150 minutes of driving.
     </p>
+    <table class="overview">
+      <caption>
+        At a glance · synthetic outcomes
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Option</th>
+          <th scope="col">Usable time</th>
+          <th scope="col">Goal</th>
+        </tr>
+      </thead>
+      <tbody id="overview"></tbody>
+    </table>
     <div class="controls">
       <label
         >Away access<select id="access">
@@ -224,7 +343,7 @@
     </details>
     <details id="aurora">
       <summary>What changes for an aurora trip?</summary>
-      <h2>The forecast ends before you are ready.</h2>
+      <h2>The forecast targets an earlier time.</h2>
       <p>
         The illustrative aurora forecast targets 22:00. Setup finishes at 23:10.
         The target precedes readiness by <strong>70 minutes</strong>. Visibility
@@ -298,13 +417,29 @@
         announcement =
           "Access is simulated open. Home and leaving now each have 20 usable minutes and meet the goal. Leaving later has five minutes and fails.";
       }
+      document.querySelector("#overview").innerHTML = cases
+        .map((o, i) => {
+          const blocked = i > 0 && access !== "open",
+            minutes = i > 0 && early ? 0 : o.minutes;
+          const result = blocked
+            ? access === "closed"
+              ? "Ineligible"
+              : "Confirm access"
+            : minutes >= 10
+              ? "Met"
+              : "Fails";
+          return `<tr><th scope="row">${["Home", "Leave now", "Leave later"][i]}</th><td>${blocked ? "Unconfirmed" : minutes + " min"}</td><td>${result}</td></tr>`;
+        })
+        .join("");
       document.querySelector("#advice").textContent = advice;
       document.querySelector("#status").textContent =
         announcement +
         " " +
         (early
           ? "The 23:25 return deadline leaves an away observing cutoff of 22:00 after packing and return travel. The entire away gap is lost."
-          : "A further 15-minute outbound delay leaves only five minutes for an immediate departure. The ten-minute goal then fails.");
+          : access !== "open"
+            ? ""
+            : "A further 15-minute outbound delay leaves only five minutes for an immediate departure. The ten-minute goal then fails.");
     }
     document
       .querySelectorAll("select")

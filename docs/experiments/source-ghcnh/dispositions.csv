@@ -1,0 +1,9 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+ghcnh,bulk-psv,GHCNh v1.1.0,anonymous,Historical only,historical station labels,Verify station lineage nulls quality and rights,2026-12-21,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly
+ghcnh,bulk-parquet,GHCNh v1.1.0,anonymous,Historical only,historical station labels,Verify Parquet parity and volume advantage,2026-12-21,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly
+ghcnh,search-order,GHCNh,order; certification paid or unknown,Deferred,station discovery,Require discovery need and certified order terms,2026-12-21,https://www.ncei.noaa.gov/products/global-historical-climatology-network-hourly
+ghcnh,isd-full,DS3505 format 2018-01-12,anonymous,Fallback,historical station labels,Verify cross-release station hour report and quality match,2026-12-21,https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database
+ghcnh,access-data,v1,anonymous candidate,Deferred,hourly subsets,Verify product key and native metadata parity,2026-12-21,https://www.ncei.noaa.gov/support/access-data-service-api-user-documentation
+ghcnh,cdo,v2,registered token,Deferred,hourly subsets,Verify product ID and complete pagination,2026-12-21,https://www.ncei.noaa.gov/cdo-web/webservices/v2
+ghcnh,isd-lite-summary,derived edition unknown,anonymous,Rejected,hourly visibility quality substitution,Reconsider for separately scoped daily climatology only,2026-12-21,https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database
+ghcnh,local,synthetic-v1,self-hosted,Keep,synthetic replay gates,Revisit after authorized capture and observation time contract,2026-12-21,fixture.json

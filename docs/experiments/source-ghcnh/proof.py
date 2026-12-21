@@ -81,3 +81,5 @@ manifest = json.loads((D / 'ghcnh-files/examples.json').read_text())
 assert len(manifest[0]['value'].strip().split('|')) == 329
 assert ghcnh_reader(io.StringIO(manifest[0]['value'])) == []
 print('PASS GHCNh visibility scaling, source metadata, width and incomplete row')
+
+runpy.run_path(str(D / 'availability_check.py'))['check'](select, rows[0], cutoff)

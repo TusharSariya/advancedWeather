@@ -24,3 +24,5 @@ for failure in ['unavailable','over_quota']:
     assert select(rows)==select(rows[:1])
     assert not select([])
 print('PASS duplicate, stale, missing frame/receipt, late revision, fallback and malformed view')
+
+runpy.run_path(str(p/'availability_check.py'))['check'](select)

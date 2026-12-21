@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+srs,archive,selected API 1.91.1,public documentation; entitlement unverified,Historical only,optical observations,Verify local footprint and measured latency,2026-12-21,availability.md
+srs,calibration,selected API 1.91.1,public documentation; entitlement unverified,Keep,camera georeferencing,Review camera channel and validity changes,2026-12-21,availability.md
+srs,preview,selected API 1.91.1,public documentation; entitlement unverified,Rejected,quantitative historical replay,Consider separately authorized display use,2026-12-21,availability.md
+srs,cache,selected API 1.91.1,public documentation; entitlement unverified,Fallback,previously received evidence,Recheck provenance rights and completeness,2026-12-21,availability.md

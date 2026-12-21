@@ -1,0 +1,1161 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DONKI-API",
+    "description": "Scoped NASA CCMC public OpenAPI documentation, retrieved 2026-12-21. Synthetic examples. No live payload validation. Scoreboard envelope remains unspecified by upstream.",
+    "contact": {
+      "name": "CCMC",
+      "url": "https://ccmc.gsfc.nasa.gov"
+    },
+    "version": "2.0"
+  },
+  "servers": [
+    {
+      "url": "https://ccmc.gsfc.nasa.gov/DONKI-API",
+      "description": "DONKI Public API"
+    }
+  ],
+  "paths": {
+    "/get/CME": {
+      "get": {
+        "tags": [
+          "DONKI API"
+        ],
+        "summary": "Get Coronal Mass Ejections (CME)",
+        "description": "Retrives the CME events within a maximum 60-day window",
+        "operationId": "getCMEs",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Start date (yyyy-MM-dd). Defaults to 30 days before the current UTC date.",
+            "required": true,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "End date (yyyy-MM-dd). Deafult to the current UTC date.",
+            "required": true,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "mostAccurateOnly",
+            "in": "query",
+            "description": "Filter by most accurate analysis",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "completeEntryOnly",
+            "in": "query",
+            "description": "Filter by complete entries only",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "speed",
+            "in": "query",
+            "description": "Lower limit for speed",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "halfAngle",
+            "in": "query",
+            "description": "Lower limit for half angle",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "catalog",
+            "in": "query",
+            "description": "Catalog name (e.g., ALL)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ALL"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "description": "Search keyword",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "NONE"
+            }
+          },
+          {
+            "name": "feature",
+            "in": "query",
+            "description": "CME feature code (e.g., ALL)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ALL"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "Data version (e.g., Latest)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "Latest"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CMEJSON"
+                  }
+                },
+                "examples": {
+                  "getCMEs-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "activityID": "synthetic-CME-A",
+                        "startTime": "2027-01-08T00:00Z",
+                        "versionId": 1,
+                        "cmeAnalyses": [
+                          {
+                            "speed": 800.0,
+                            "isMostAccurate": true,
+                            "enlilList": [
+                              {
+                                "estimatedShockArrivalTime": "2027-01-10T01:00Z",
+                                "cmeIDs": [
+                                  "synthetic-CME-A"
+                                ]
+                              },
+                              {
+                                "estimatedShockArrivalTime": "2027-01-10T03:00Z",
+                                "cmeIDs": [
+                                  "synthetic-CME-A"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "getCMEs-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or undocumented failure. Body unverified."
+          }
+        }
+      }
+    },
+    "/get/notifications": {
+      "get": {
+        "tags": [
+          "DONKI API"
+        ],
+        "summary": "Get Space Weather Notifications",
+        "description": "Retrieves the notifications sent from DONKI within a maximum 60-day window.",
+        "operationId": "getNotifications",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Start date (yyyy-MM-dd). Defaults to 7 days before the current UTC date.",
+            "required": false,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "End date (yyyy-MM-dd). Deafult to the current UTC date.",
+            "required": false,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "Event type (FLR, SEP, CME, IPS, MPC, GST, RBE, REPORT, ALL)",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ALL"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationObject"
+                  }
+                },
+                "examples": {
+                  "getNotifications-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "messageID": "synthetic-note",
+                        "messageType": "CME",
+                        "linkedEvents": [
+                          {
+                            "activityID": "synthetic-CME-A"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "getNotifications-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or undocumented failure. Body unverified."
+          }
+        }
+      }
+    },
+    "/get/WSAEnlilSimulations": {
+      "get": {
+        "tags": [
+          "DONKI API"
+        ],
+        "summary": "Get WSA-Enlil Simulations",
+        "description": "Retrives the WSA-ENLIL simulations within a maximum 60-day window via model completion time.",
+        "operationId": "getWSAEnlilSimulations",
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Start date (yyyy-MM-dd).  Defaults to 7 days before the current UTC date.",
+            "required": false,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "End date (yyyy-MM-dd). Deafult to the current UTC date.",
+            "required": false,
+            "schema": {
+              "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string",
+              "default": ""
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WSAEnlilObject"
+                  }
+                },
+                "examples": {
+                  "getWSAEnlilSimulations-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "simulationID": "synthetic-run",
+                        "cmeInputs": [
+                          {
+                            "cmeid": "synthetic-CME-A",
+                            "speed": 800.0
+                          }
+                        ],
+                        "impactList": [
+                          {
+                            "location": "Earth",
+                            "arrivalTime": "2027-01-10T01:00Z",
+                            "isGlancingBlow": false
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "getWSAEnlilSimulations-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or undocumented failure. Body unverified."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LinkedEvent": {
+        "type": "object",
+        "properties": {
+          "activityID": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      },
+      "NotificationObject": {
+        "type": "object",
+        "properties": {
+          "messageType": {
+            "type": "string"
+          },
+          "messageID": {
+            "type": "string"
+          },
+          "messageURL": {
+            "type": "string"
+          },
+          "messageIssueTime": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedEvent"
+            }
+          },
+          "messageBody": {
+            "type": "string"
+          }
+        }
+      },
+      "CMEInput": {
+        "type": "object",
+        "properties": {
+          "cmeStartTime": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "speed": {
+            "type": "number",
+            "format": "float"
+          },
+          "halfAngle": {
+            "type": "number",
+            "format": "float"
+          },
+          "time21_5": {
+            "type": "string"
+          },
+          "featureCode": {
+            "type": "string"
+          },
+          "isMostAccurate": {
+            "type": "boolean"
+          },
+          "levelOfData": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ipsList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IPSObject"
+            }
+          },
+          "cmeid": {
+            "type": "string"
+          }
+        }
+      },
+      "IPSObject": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "type": "string"
+          },
+          "activityID": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          },
+          "link": {
+            "type": "string"
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Impact": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "arrivalTime": {
+            "type": "string"
+          },
+          "isGlancingBlow": {
+            "type": "boolean"
+          },
+          "isMinorImpact": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InstrumentBean": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "LinkedSWObject": {
+        "type": "object",
+        "properties": {
+          "activityID": {
+            "type": "string"
+          }
+        }
+      },
+      "SentNotificationObject": {
+        "type": "object",
+        "properties": {
+          "messageID": {
+            "type": "string"
+          },
+          "messageIssueTime": {
+            "type": "string"
+          },
+          "messageURL": {
+            "type": "string"
+          }
+        }
+      },
+      "WSAEnlilObject": {
+        "type": "object",
+        "properties": {
+          "simulationID": {
+            "type": "string"
+          },
+          "modelCompletionTime": {
+            "type": "string"
+          },
+          "au": {
+            "type": "number",
+            "format": "float"
+          },
+          "cmeInputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CMEInput"
+            }
+          },
+          "estimatedShockArrivalTime": {
+            "type": "string"
+          },
+          "isEarthGB": {
+            "type": "boolean"
+          },
+          "isEarthMinorImpact": {
+            "type": "boolean"
+          },
+          "rmin_re": {
+            "type": "number",
+            "format": "float"
+          },
+          "kp_18": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_90": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_135": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_180": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "estimatedDuration": {
+            "type": "number",
+            "format": "float"
+          },
+          "impactList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "simulationOutputLinks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      },
+      "SEPObject": {
+        "type": "object",
+        "properties": {
+          "sepID": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "RBEObject": {
+        "type": "object",
+        "properties": {
+          "rbeID": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "MPCObject": {
+        "type": "object",
+        "properties": {
+          "mpcID": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "HSSObject": {
+        "type": "object",
+        "properties": {
+          "hssID": {
+            "type": "string"
+          },
+          "eventTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "GSTObject": {
+        "type": "object",
+        "properties": {
+          "gstID": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "allKpIndex": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KpIndexObject"
+            }
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "KpIndexObject": {
+        "type": "object",
+        "properties": {
+          "observedTime": {
+            "type": "string"
+          },
+          "kpIndex": {
+            "type": "number",
+            "format": "double"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "FLRObject": {
+        "type": "object",
+        "properties": {
+          "flrID": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "beginTime": {
+            "type": "string"
+          },
+          "peakTime": {
+            "type": "string"
+          },
+          "endTime": {
+            "type": "string"
+          },
+          "classType": {
+            "type": "string"
+          },
+          "sourceLocation": {
+            "type": "string"
+          },
+          "activeRegionNum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": "string"
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          }
+        }
+      },
+      "CMEAnalysisJSON": {
+        "type": "object",
+        "properties": {
+          "isMostAccurate": {
+            "type": "boolean"
+          },
+          "levelOfData": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "time21_5": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "halfAngle": {
+            "type": "number",
+            "format": "float"
+          },
+          "speed": {
+            "type": "number",
+            "format": "float"
+          },
+          "type": {
+            "type": "string"
+          },
+          "featureCode": {
+            "type": "string"
+          },
+          "imageType": {
+            "type": "string"
+          },
+          "measurementTechnique": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "minorHalfWidth": {
+            "type": "number",
+            "format": "float"
+          },
+          "speedMeasuredAtHeight": {
+            "type": "number",
+            "format": "float"
+          },
+          "tilt": {
+            "type": "number",
+            "format": "float"
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "enlilList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WSAEnlilJSON"
+            }
+          }
+        }
+      },
+      "CMEJSON": {
+        "type": "object",
+        "properties": {
+          "activityID": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "startTime": {
+            "type": "string"
+          },
+          "instruments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstrumentBean"
+            }
+          },
+          "sourceLocation": {
+            "type": "string"
+          },
+          "activeRegionNum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": "string"
+          },
+          "morphologyKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sourceSignatureKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generalNoteKeywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cmeAnalyses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CMEAnalysisJSON"
+            }
+          },
+          "linkedEvents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkedSWObject"
+            }
+          },
+          "sentNotifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SentNotificationObject"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      },
+      "WSAEnlilJSON": {
+        "type": "object",
+        "properties": {
+          "modelCompletionTime": {
+            "type": "string"
+          },
+          "au": {
+            "type": "number",
+            "format": "float"
+          },
+          "estimatedShockArrivalTime": {
+            "type": "string"
+          },
+          "isEarthGB": {
+            "type": "boolean"
+          },
+          "isEarthMinorImpact": {
+            "type": "boolean"
+          },
+          "rmin_re": {
+            "type": "number",
+            "format": "float"
+          },
+          "kp_18": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_90": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_135": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "kp_180": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "estimatedDuration": {
+            "type": "number",
+            "format": "float"
+          },
+          "link": {
+            "type": "string"
+          },
+          "impactList": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Impact"
+            }
+          },
+          "simulationOutputLinks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cmeIDs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CMEAnalysisObject": {
+        "type": "object",
+        "properties": {
+          "catalog": {
+            "type": "string"
+          },
+          "isMostAccurate": {
+            "type": "boolean"
+          },
+          "time21_5": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "longitude": {
+            "type": "number",
+            "format": "float"
+          },
+          "halfAngle": {
+            "type": "number",
+            "format": "float"
+          },
+          "speed": {
+            "type": "number",
+            "format": "float"
+          },
+          "type": {
+            "type": "string"
+          },
+          "associatedCMEID": {
+            "type": "string"
+          },
+          "associatedCMEstartTime": {
+            "type": "string"
+          },
+          "associatedCMELink": {
+            "type": "string"
+          },
+          "featureCode": {
+            "type": "string"
+          },
+          "dataLevel": {
+            "type": "string"
+          },
+          "measurementTechnique": {
+            "type": "string"
+          },
+          "imageType": {
+            "type": "string"
+          },
+          "tilt": {
+            "type": "number",
+            "format": "float"
+          },
+          "minorHalfWidth": {
+            "type": "number",
+            "format": "float"
+          },
+          "speedMeasuredAtHeight": {
+            "type": "number",
+            "format": "float"
+          },
+          "note": {
+            "type": "string"
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "versionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

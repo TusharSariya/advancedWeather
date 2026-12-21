@@ -1,0 +1,29 @@
+{
+  "event": {
+    "activityID": "synthetic-CME-A",
+    "startTime": "2027-01-08T00:00Z",
+    "versionId": 1,
+    "cmeAnalyses": [
+      {
+        "speed": 800.0,
+        "isMostAccurate": true,
+        "enlilList": [
+          {
+            "estimatedShockArrivalTime": "2027-01-10T01:00Z",
+            "cmeIDs": [
+              "synthetic-CME-A"
+            ]
+          },
+          {
+            "estimatedShockArrivalTime": "2027-01-10T03:00Z",
+            "cmeIDs": [
+              "synthetic-CME-A"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "received": "2027-01-09T23:00:00Z",
+  "later_received": "2027-01-10T00:10:00Z"
+}

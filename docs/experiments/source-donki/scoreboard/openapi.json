@@ -1,0 +1,245 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CMESB-Earth API",
+    "description": "Scoped NASA CCMC public OpenAPI documentation, retrieved 2026-12-21. Synthetic examples. No live payload validation. Scoreboard envelope remains unspecified by upstream.",
+    "contact": {
+      "name": "CCMC",
+      "url": "https://ccmc.gsfc.nasa.gov"
+    },
+    "version": "2.0"
+  },
+  "servers": [
+    {
+      "url": "https://ccmc.gsfc.nasa.gov/CMESB-Earth",
+      "description": "CCMC REST API endpoints for Earth-directed CME Scoreboard predictions."
+    }
+  ],
+  "paths": {
+    "/WS/get/predictions": {
+      "get": {
+        "tags": [
+          "ws-controller"
+        ],
+        "summary": "Query CMEs and Predictions",
+        "description": "Queries CME predictions by specific CME ID or date range. If CME ID is supplied, the start/end date range are ignored. If no start date is supplied, it defaults to 1 year prior to the end date. Queries are strictly limited to a maximum range of 1 year (366 days) to prevent server overload.",
+        "operationId": "getPredictions",
+        "parameters": [
+          {
+            "name": "CMEtimeStart",
+            "in": "query",
+            "description": "Start date for query window in `YYYY-MM-DD` format.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:\\d{4}-\\d{2}-\\d{2})?$"
+            },
+            "example": "2025-01-01"
+          },
+          {
+            "name": "CMEtimeEnd",
+            "in": "query",
+            "description": "End date for query window in `YYYY-MM-DD` format.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:\\d{4}-\\d{2}-\\d{2})?$"
+            },
+            "example": "2025-12-31"
+          },
+          {
+            "name": "CMEID",
+            "in": "query",
+            "description": "Specific CME identifier.  If used, start/end date are ignored",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "minLength": 0,
+              "pattern": "^(?:[a-zA-Z0-9:_T.\\-]+)?$"
+            },
+            "example": "2026-10-12T05:09:00-CME-001"
+          },
+          {
+            "name": "skipNoArrivalObservedCMEs",
+            "in": "query",
+            "description": "When true, filters out CMEs where no arrival was observed.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "example": true
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "description": "Filter predictions by method name.",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ALL",
+              "maxLength": 100,
+              "minLength": 0
+            },
+            "example": "ALL"
+          },
+          {
+            "name": "closeOutCMEsOnly",
+            "in": "query",
+            "description": "When true, includes closed-out CMEs only.",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "example": true
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Desired format",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "json",
+              "pattern": "^[jJ][sS][oO][nN]$|^[tT][eE][xX][tT]$"
+            },
+            "example": "json"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successfully retrieved prediction records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                },
+                "examples": {
+                  "getPredictions-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {}
+                  },
+                  "getPredictions-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {}
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request format, malformed date string, start date after end date, or date range > 366 days",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Specified CMEID or prediction method name does not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport or undocumented failure. Body unverified."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PredictionObject": {
+        "type": "object",
+        "properties": {
+          "cmeObservedTimes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "submissionTime": {
+            "type": "string"
+          },
+          "predictedArrivalTime": {
+            "type": "string"
+          },
+          "predictedMethodName": {
+            "type": "string"
+          },
+          "predictionNote": {
+            "type": "string"
+          },
+          "userID": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxKPlower": {
+            "type": "number",
+            "format": "float"
+          },
+          "maxKPupper": {
+            "type": "number",
+            "format": "float"
+          },
+          "errorMinus": {
+            "type": "number",
+            "format": "float"
+          },
+          "errorPlus": {
+            "type": "number",
+            "format": "float"
+          },
+          "predictedDstMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "predictedDstMinTime": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "format": "float"
+          }
+        }
+      },
+      "CMEObject": {
+        "type": "object",
+        "properties": {
+          "legacyId": {
+            "type": "string"
+          },
+          "arrivalTime": {
+            "type": "string"
+          },
+          "observedTime": {
+            "type": "string"
+          },
+          "uid": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": "string"
+          },
+          "maxKP": {
+            "type": "number",
+            "format": "float"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

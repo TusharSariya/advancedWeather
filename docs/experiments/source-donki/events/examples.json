@@ -1,0 +1,109 @@
+[
+  {
+    "id": "getCMEs-success",
+    "operationId": "getCMEs",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "activityID": "synthetic-CME-A",
+        "startTime": "2027-01-08T00:00Z",
+        "versionId": 1,
+        "cmeAnalyses": [
+          {
+            "speed": 800.0,
+            "isMostAccurate": true,
+            "enlilList": [
+              {
+                "estimatedShockArrivalTime": "2027-01-10T01:00Z",
+                "cmeIDs": [
+                  "synthetic-CME-A"
+                ]
+              },
+              {
+                "estimatedShockArrivalTime": "2027-01-10T03:00Z",
+                "cmeIDs": [
+                  "synthetic-CME-A"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "getCMEs-empty",
+    "operationId": "getCMEs",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  },
+  {
+    "id": "getNotifications-success",
+    "operationId": "getNotifications",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "messageID": "synthetic-note",
+        "messageType": "CME",
+        "linkedEvents": [
+          {
+            "activityID": "synthetic-CME-A"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "getNotifications-empty",
+    "operationId": "getNotifications",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  },
+  {
+    "id": "getWSAEnlilSimulations-success",
+    "operationId": "getWSAEnlilSimulations",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "simulationID": "synthetic-run",
+        "cmeInputs": [
+          {
+            "cmeid": "synthetic-CME-A",
+            "speed": 800.0
+          }
+        ],
+        "impactList": [
+          {
+            "location": "Earth",
+            "arrivalTime": "2027-01-10T01:00Z",
+            "isGlancingBlow": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "getWSAEnlilSimulations-empty",
+    "operationId": "getWSAEnlilSimulations",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  }
+]

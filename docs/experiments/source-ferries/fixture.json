@@ -1,0 +1,26 @@
+[
+  {
+    "terminal": "A",
+    "start": "2027-01-01T00:00:00Z",
+    "end": "2027-02-01T00:00:00Z",
+    "state": "scheduled",
+    "received": "2027-01-09T22:00:00Z",
+    "queue_minutes": null
+  },
+  {
+    "terminal": "A",
+    "start": "2027-01-01T00:00:00Z",
+    "end": "2027-02-01T00:00:00Z",
+    "state": "cancelled",
+    "received": "2027-01-09T23:30:00Z",
+    "queue_minutes": null
+  },
+  {
+    "terminal": "A",
+    "start": "2027-01-01T00:00:00Z",
+    "end": "2027-02-01T00:00:00Z",
+    "state": "scheduled",
+    "received": "2027-01-10T00:10:00Z",
+    "queue_minutes": null
+  }
+]

@@ -1,0 +1,140 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "NL511 terminal JSON",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://511nl.ca"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "key": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "key"
+      }
+    }
+  },
+  "security": [
+    {
+      "key": []
+    }
+  ],
+  "paths": {
+    "/api/v2/get/ferryterminals": {
+      "get": {
+        "operationId": "terminals",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Terminals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Id": {
+                        "type": "string"
+                      },
+                      "PortName": {
+                        "type": "string"
+                      },
+                      "ServiceName": {
+                        "type": "string"
+                      },
+                      "ServiceUrl": {
+                        "type": "string"
+                      },
+                      "VesselNames": {
+                        "type": "string"
+                      },
+                      "Status": {
+                        "type": "string"
+                      },
+                      "ScheduleName": {
+                        "type": "string"
+                      },
+                      "ScheduleUrl": {
+                        "type": "string"
+                      },
+                      "OrderID": {
+                        "type": "string"
+                      },
+                      "Jurisdiction": {
+                        "type": "string"
+                      },
+                      "Details": {
+                        "type": "string"
+                      },
+                      "MarineWeatherId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "LastUpdated": {
+                        "type": "integer"
+                      },
+                      "Latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "Longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": [
+                      "Id"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "cancelled": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "Id": "synthetic-A",
+                        "PortName": "Illustrative A",
+                        "Status": "Out of Service",
+                        "MarineWeatherId": null,
+                        "LastUpdated": 1799538300
+                      }
+                    ]
+                  },
+                  "empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": []
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified error body"
+          }
+        }
+      }
+    }
+  }
+}

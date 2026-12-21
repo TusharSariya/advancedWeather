@@ -1,0 +1,28 @@
+[
+  {
+    "id": "cancelled",
+    "operationId": "terminals",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "Id": "synthetic-A",
+        "PortName": "Illustrative A",
+        "Status": "Out of Service",
+        "MarineWeatherId": null,
+        "LastUpdated": 1799538300
+      }
+    ]
+  },
+  {
+    "id": "empty",
+    "operationId": "terminals",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  }
+]

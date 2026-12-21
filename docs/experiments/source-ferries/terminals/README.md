@@ -1,0 +1,7 @@
+# Terminal JSON contract
+
+[OpenAPI](openapi.json), [examples](examples.json), [reader](recipes.py). Checked 2026-12-21 against the [provider reference](https://511nl.ca/help/endpoint/ferryterminals), available through indexed documentation when direct opening failed. GET /api/v2/get/ferryterminals?key=REDACTED&format=json returns a terminal array. There is no request body or documented pagination. The selected contract covers JSON. XML is also documented, but its parser remains outside this profile.
+
+The schema types the documented fields and preserves extras. MarineWeatherId can be null. Requiredness beyond identity is unverified. Status stays open text because the provider sample extends its listed values. LastUpdated uses Unix seconds, coordinates use geographic degrees. No departure array or queue measurement is supplied. ScheduleUrl points to separate human evidence. Missing data must remain unknown. The local reader requires identity and rejects malformed timestamp types.
+
+Ten calls per sixty seconds are documented in the parent guide. Authentication, 429 handling and exact reset headers are untested. Stop on auth errors, bound retries for transient failure, then use qualified retained evidence or abstain. Error bodies and MIME remain unverified and the default error declares no invented body. Two named synthetic responses cover a terminal and an empty list. Empty results cannot prove service availability. SDK and transport findings, costs and rights are in the parent report.

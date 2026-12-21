@@ -57,3 +57,7 @@ Run `python3 -B docs/experiments/source-era5/proof.py`. Expected and observed ar
 | CDS point series | Same service with distinct selection | Point selection vocabulary unverified |
 | NCAR mirror | CF NetCDF candidate | Stable object path and variable schema unverified |
 | Legacy and Explorer | Deprecated archive or inspection | No new API asserted |
+
+## Availability extension
+
+Retain ERA5 for historical context only. The [availability review](availability.md) separates retrospective editions from operational forecast vintages and recommends pruning the deprecated mirror for maintained backfill. [Route dispositions](dispositions.csv) cover every original route. Run the existing proof command for additional offline receipt, identity and table-integrity checks.

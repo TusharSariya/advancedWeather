@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+omni,OMNIWeb,HRO or synthetic-v1,retrospective context,public or local,hosting unknown or local only,unsupported,limited,https://omniweb.gsfc.nasa.gov/,2026-12-21,Receipt history and native schema unverified
+omni,archive,HRO or synthetic-v1,retrospective context,public or local,hosting unknown or local only,unsupported,limited,https://omniweb.gsfc.nasa.gov/html/HROdocum.html,2026-12-21,Receipt history and native schema unverified
+omni,CDAWeb,HRO or synthetic-v1,retrospective context,public or local,hosting unknown or local only,unsupported,limited,https://cdaweb.gsfc.nasa.gov/WebServices/REST/py/cdasws/,2026-12-21,Receipt history and native schema unverified
+omni,local,HRO or synthetic-v1,retrospective context,public or local,hosting unknown or local only,unsupported,limited,fixture.json,2026-12-21,Receipt history and native schema unverified

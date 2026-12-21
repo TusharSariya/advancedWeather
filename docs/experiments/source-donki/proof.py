@@ -21,3 +21,6 @@ try: json.loads('{bad')
 except ValueError: pass
 else: raise AssertionError('malformed JSON accepted')
 print('PASS one event/two estimates, late revision, unknown receipt, fallback and malformed JSON')
+
+import runpy
+runpy.run_path(str(p/'availability_check.py'))['check'](select, r, b)

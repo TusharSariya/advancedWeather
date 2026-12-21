@@ -59,6 +59,9 @@ def main():
             raise AssertionError('negative reader accepted')
     if recipe.request_plan()['query']['key'] != 'REDACTED':
         raise AssertionError('unsafe request example')
+    import runpy
+    availability = runpy.run_path(str(Path(__file__).with_name('availability_check.py')))
+    availability['check'](route, select, records)
     print('PASS: 10 original checks plus native preservation and 4 reader failures; no live validation')
 
 

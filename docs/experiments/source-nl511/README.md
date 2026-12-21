@@ -2,6 +2,10 @@
 
 Checked 2026-12-21 UTC for #90, parent #50; handoff to #32. Documentation research and synthetic tests only, no provider data calls or measured forecast skill. [Routes](routes.csv), [fixture](fixture.json), [proof](proof.py).
 
+## Availability recommendation
+
+Keep the Events candidate for closure context and the synthetic regression fixture. Use the public map as human fallback. Defer notification automation and historical replay. The [dated availability review](availability.md) explains planned-event horizons, delivery uncertainty and archive gaps. [Route dispositions](dispositions.csv) are checked by the extended [offline proof](proof.py).
+
 ## Service contracts
 
 | Route | Contract / coverage |

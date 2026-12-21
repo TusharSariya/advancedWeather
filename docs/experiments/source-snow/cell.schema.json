@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic extracted cell sidecar, not native HDF wire encoding",
+  "type": "object",
+  "required": [
+    "synthetic",
+    "product",
+    "collection",
+    "acquired",
+    "received",
+    "Day_CMG_Snow_Cover",
+    "Day_CMG_Cloud_Obscured",
+    "Snow_Spatial_QA",
+    "gap_filled"
+  ],
+  "properties": {
+    "synthetic": {
+      "type": "boolean"
+    },
+    "product": {
+      "type": "string"
+    },
+    "collection": {
+      "type": "string"
+    },
+    "acquired": {
+      "type": "string"
+    },
+    "received": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "Day_CMG_Snow_Cover": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "Day_CMG_Cloud_Obscured": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "Snow_Spatial_QA": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "gap_filled": {
+      "type": "boolean"
+    }
+  },
+  "additionalProperties": false
+}

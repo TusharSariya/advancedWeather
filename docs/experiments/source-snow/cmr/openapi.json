@@ -1,0 +1,196 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Snow CMR discovery subset",
+    "version": "2026-12-21",
+    "description": "Documentation-derived selected JSON granule search. Synthetic examples. Download URL and hosted subset services remain unverified."
+  },
+  "servers": [
+    {
+      "url": "https://cmr.earthdata.nasa.gov"
+    }
+  ],
+  "paths": {
+    "/search/granules.json": {
+      "get": {
+        "operationId": "findSnowGranules",
+        "parameters": [
+          {
+            "name": "short_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "MOD10C1"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "007. Do not substitute 061 silently."
+          },
+          {
+            "name": "temporal",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "UTC inclusive search interval, comma-separated start,end."
+          },
+          {
+            "name": "bounding_box",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "West,south,east,north in degrees."
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Requested result count. See provider limits."
+          },
+          {
+            "name": "page_num",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One-based pagination. Prefer Search-After for large results."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Discovery JSON. Empty entry array means no matches. Additional provider fields retained.",
+            "headers": {
+              "CMR-Search-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Opaque cursor for subsequent requests."
+              },
+              "CMR-Hits": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "feed"
+                  ],
+                  "properties": {
+                    "feed": {
+                      "type": "object",
+                      "required": [
+                        "entry"
+                      ],
+                      "properties": {
+                        "entry": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "time_start": {
+                                "type": "string"
+                              },
+                              "time_end": {
+                                "type": "string"
+                              },
+                              "updated": {
+                                "type": "string"
+                              },
+                              "links": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "href": {
+                                      "type": "string"
+                                    },
+                                    "rel": {
+                                      "type": "string"
+                                    },
+                                    "type": {
+                                      "type": "string"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "empty-search": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "feed": {
+                        "entry": []
+                      }
+                    }
+                  },
+                  "synthetic-match": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "feed": {
+                        "entry": [
+                          {
+                            "id": "G-SYNTHETIC",
+                            "title": "Synthetic MOD10C1 granule",
+                            "time_start": "2027-01-09T00:00:00Z",
+                            "time_end": "2027-01-09T23:59:59Z",
+                            "links": []
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified provider error body. Preserve status, headers and original text.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic failure; preserve original server message"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -45,3 +45,7 @@ Run `python3 -B docs/experiments/source-swpc-text/proof.py`. The invented three-
 | NCEI discovery | Product archive links above | Exact edition path and parity unverified, no fabricated operation |
 
 The original replay proof remains the acceptance baseline. Shared OpenAPI validation supplements its semantic checks.
+
+## Availability review
+
+Keep both bulletins for their distinct regional and advance-planning purposes. Use NCEI only for historical edition study. The [availability review](availability.md) distinguishes forward horizons, issuance, unknown delivery lag and historical forecast coverage. The [route dispositions](dispositions.csv) preserve the original route matrix. The extended proof exercises synthetic target containment and receipt cutoffs.

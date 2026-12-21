@@ -64,3 +64,5 @@ except ValueError:
 else:
     raise AssertionError('network allowed by default')
 print('PASS local text reader, invalid header and default network guard')
+
+runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check'](select, instant)

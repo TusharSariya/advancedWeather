@@ -1,0 +1,18 @@
+{
+  "evidence": "synthetic; prices arbitrary; authorization applies only to fake transport",
+  "plan": {
+    "authorized": true, "price_request": 0.000001, "price_byte": 0.000000001,
+    "max_requests": 6, "max_bytes": 280, "max_usd": 0.10,
+    "requests": [
+      {"id": "metadata-redacted", "start": 0, "end": 39, "size": 40, "generation": "synthetic-1"},
+      {"id": "index-redacted", "start": 80, "end": 99, "size": 100, "generation": "synthetic-2"},
+      {"id": "chunk-redacted", "start": 0, "end": 79, "size": 100, "generation": "synthetic-2"}
+    ]
+  },
+  "responses": [
+    {"status": 206, "bytes": 40, "range": [0, 39, 40], "generation": "synthetic-1"},
+    {"status": 503, "bytes": 0, "range": null, "generation": "synthetic-2"},
+    {"status": 206, "bytes": 20, "range": [80, 99, 100], "generation": "synthetic-2"},
+    {"status": 206, "bytes": 80, "range": [0, 79, 100], "generation": "synthetic-2"}
+  ]
+}

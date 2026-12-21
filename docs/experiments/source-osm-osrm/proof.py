@@ -24,3 +24,21 @@ if __name__=='__main__':
     except ValueError:pass
     else:raise AssertionError('bad matrix accepted')
     print('PASS conversion, order, null, unknown and late receipt, outage and malformed matrix')
+
+    from copy import deepcopy
+    route=json.loads((P/'osrm/examples.json').read_text())[0]['value']['routes'][0]
+    def check_route(value):
+        for leg in value['legs']:
+            for step in leg['steps']:
+                assert type(step['duration']) in (int,float) and step['duration']>=0
+                geometry=step['geometry']
+                assert geometry['type']=='LineString' and len(geometry['coordinates'])>=2
+                assert all(len(c)==2 and all(type(v) in (int,float) for v in c) for c in geometry['coordinates'])
+    check_route(route)
+    for field,value in [('duration','4500'),('geometry',{'type':'LineString','coordinates':[[1]]})]:
+        malformed=deepcopy(route)
+        malformed['legs'][0]['steps'][0][field]=value
+        try:check_route(malformed)
+        except AssertionError:pass
+        else:raise AssertionError('malformed nested step accepted')
+    print('PASS nested route geometry and step failures')

@@ -34,21 +34,21 @@
             "name": "overview",
             "in": "query",
             "schema": {
-              "type": "string"
+              "const": "full"
             }
           },
           {
             "name": "geometries",
             "in": "query",
             "schema": {
-              "type": "string"
+              "const": "geojson"
             }
           },
           {
             "name": "steps",
             "in": "query",
             "schema": {
-              "type": "string"
+              "const": "true"
             }
           },
           {
@@ -93,13 +93,237 @@
                           "legs": {
                             "type": "array",
                             "items": {
-                              "type": "object"
+                              "type": "object",
+                              "properties": {
+                                "distance": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "duration": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "weight": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "summary": {
+                                  "type": "string"
+                                },
+                                "steps": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "distance": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "duration": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "weight": {
+                                        "type": "number",
+                                        "minimum": 0
+                                      },
+                                      "geometry": {
+                                        "type": "object",
+                                        "properties": {
+                                          "type": {
+                                            "const": "LineString"
+                                          },
+                                          "coordinates": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "number"
+                                              },
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            },
+                                            "minItems": 2
+                                          }
+                                        },
+                                        "required": [
+                                          "type",
+                                          "coordinates"
+                                        ]
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "mode": {
+                                        "type": "string"
+                                      },
+                                      "maneuver": {
+                                        "type": "object",
+                                        "properties": {
+                                          "location": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "bearing_before": {
+                                            "type": "integer"
+                                          },
+                                          "bearing_after": {
+                                            "type": "integer"
+                                          },
+                                          "type": {
+                                            "type": "string"
+                                          },
+                                          "modifier": {
+                                            "type": "string"
+                                          },
+                                          "exit": {
+                                            "type": "integer"
+                                          }
+                                        },
+                                        "required": [
+                                          "location",
+                                          "bearing_before",
+                                          "bearing_after",
+                                          "type"
+                                        ]
+                                      },
+                                      "intersections": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "location": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "number"
+                                              },
+                                              "minItems": 2,
+                                              "maxItems": 2
+                                            },
+                                            "bearings": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "integer"
+                                              }
+                                            },
+                                            "entry": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "boolean"
+                                              }
+                                            },
+                                            "in": {
+                                              "type": "integer"
+                                            },
+                                            "out": {
+                                              "type": "integer"
+                                            },
+                                            "classes": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "lanes": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "indications": {
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "string"
+                                                    }
+                                                  },
+                                                  "valid": {
+                                                    "type": "boolean"
+                                                  }
+                                                },
+                                                "required": [
+                                                  "indications",
+                                                  "valid"
+                                                ]
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "location",
+                                            "bearings",
+                                            "entry"
+                                          ]
+                                        }
+                                      },
+                                      "driving_side": {
+                                        "enum": [
+                                          "left",
+                                          "right"
+                                        ]
+                                      },
+                                      "ref": {
+                                        "type": "string"
+                                      },
+                                      "pronunciation": {
+                                        "type": "string"
+                                      },
+                                      "destinations": {
+                                        "type": "string"
+                                      },
+                                      "exits": {
+                                        "type": "string"
+                                      },
+                                      "rotary_name": {
+                                        "type": "string"
+                                      },
+                                      "rotary_pronunciation": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "distance",
+                                      "duration",
+                                      "geometry",
+                                      "name",
+                                      "mode",
+                                      "maneuver",
+                                      "intersections"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "distance",
+                                "duration",
+                                "summary",
+                                "steps"
+                              ]
                             }
                           },
                           "geometry": {
-                            "type": [
-                              "string",
-                              "object"
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "const": "LineString"
+                              },
+                              "coordinates": {
+                                "type": "array",
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "minItems": 2
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "coordinates"
                             ]
                           }
                         },
@@ -153,7 +377,76 @@
                         {
                           "duration": 4500,
                           "distance": 85000,
-                          "legs": []
+                          "legs": [
+                            {
+                              "distance": 85000,
+                              "duration": 4500,
+                              "weight": 4500,
+                              "summary": "Synthetic road",
+                              "steps": [
+                                {
+                                  "distance": 85000,
+                                  "duration": 4500,
+                                  "weight": 4500,
+                                  "geometry": {
+                                    "type": "LineString",
+                                    "coordinates": [
+                                      [
+                                        -52.71,
+                                        47.56
+                                      ],
+                                      [
+                                        -53.55,
+                                        47.42
+                                      ]
+                                    ]
+                                  },
+                                  "name": "Synthetic road",
+                                  "mode": "driving",
+                                  "maneuver": {
+                                    "location": [
+                                      -52.71,
+                                      47.56
+                                    ],
+                                    "bearing_before": 0,
+                                    "bearing_after": 260,
+                                    "type": "depart"
+                                  },
+                                  "intersections": [
+                                    {
+                                      "location": [
+                                        -52.71,
+                                        47.56
+                                      ],
+                                      "bearings": [
+                                        260
+                                      ],
+                                      "entry": [
+                                        true
+                                      ],
+                                      "out": 0
+                                    }
+                                  ],
+                                  "driving_side": "right"
+                                }
+                              ]
+                            }
+                          ],
+                          "geometry": {
+                            "type": "LineString",
+                            "coordinates": [
+                              [
+                                -52.71,
+                                47.56
+                              ],
+                              [
+                                -53.55,
+                                47.42
+                              ]
+                            ]
+                          },
+                          "weight": 4500,
+                          "weight_name": "routability"
                         }
                       ],
                       "waypoints": [

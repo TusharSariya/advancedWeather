@@ -12,7 +12,76 @@
         {
           "duration": 4500,
           "distance": 85000,
-          "legs": []
+          "legs": [
+            {
+              "distance": 85000,
+              "duration": 4500,
+              "weight": 4500,
+              "summary": "Synthetic road",
+              "steps": [
+                {
+                  "distance": 85000,
+                  "duration": 4500,
+                  "weight": 4500,
+                  "geometry": {
+                    "type": "LineString",
+                    "coordinates": [
+                      [
+                        -52.71,
+                        47.56
+                      ],
+                      [
+                        -53.55,
+                        47.42
+                      ]
+                    ]
+                  },
+                  "name": "Synthetic road",
+                  "mode": "driving",
+                  "maneuver": {
+                    "location": [
+                      -52.71,
+                      47.56
+                    ],
+                    "bearing_before": 0,
+                    "bearing_after": 260,
+                    "type": "depart"
+                  },
+                  "intersections": [
+                    {
+                      "location": [
+                        -52.71,
+                        47.56
+                      ],
+                      "bearings": [
+                        260
+                      ],
+                      "entry": [
+                        true
+                      ],
+                      "out": 0
+                    }
+                  ],
+                  "driving_side": "right"
+                }
+              ]
+            }
+          ],
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -52.71,
+                47.56
+              ],
+              [
+                -53.55,
+                47.42
+              ]
+            ]
+          },
+          "weight": 4500,
+          "weight_name": "routability"
         }
       ],
       "waypoints": [

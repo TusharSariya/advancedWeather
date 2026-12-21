@@ -2,7 +2,7 @@
 
 Checked 2026-12-21 for #93 and #50. Handoff to #32 and #33. Recommend a retained OSM extract and pinned OSRM graph/profile for repeatable travel estimates. Public service use requires a verified usage policy. [OSRM](osrm/README.md) and [Overpass](overpass/README.md) have separate native contracts. [Routes](routes.csv) compares access and [fixture](fixture.json) supplies synthetic evidence. Road presence and routing success cannot establish permission or current road safety.
 
-OSM data uses ODbL and requires attribution. Review the [provider licence guidance](https://www.openstreetmap.org/copyright) for redistribution and derived databases. Hosting terms remain separate. [Geofabrik Canada](https://download.geofabrik.de/north-america/canada.html) offers PBF extracts, dated versions and changes. Public extracts omit some contributor metadata. The binary download and replication contracts remain gaps. Preserve release and original bytes before building a graph. A mutable latest URL cannot establish a historical edition.
+OSM data uses ODbL and requires attribution. Review the [provider licence guidance](https://www.openstreetmap.org/copyright) for redistribution and derived databases. Hosting terms remain separate. [Geofabrik Canada](https://download.geofabrik.de/north-america/canada.html) offers PBF extracts, dated versions and changes. Public extracts omit some contributor metadata. The [regional binary download contract](geofabrik/README.md) covers latest and one listed dated PBF. Replication remains a gap. Preserve release and original bytes before building a graph. A mutable latest URL cannot establish a historical edition.
 
 | Client | Scope and evidence | Decision |
 |---|---|---|

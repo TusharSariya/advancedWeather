@@ -1,0 +1,56 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Geofabrik Newfoundland PBF downloads",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://download.geofabrik.de"
+    }
+  ],
+  "paths": {
+    "/north-america/canada/newfoundland-and-labrador-latest.osm.pbf": {
+      "get": {
+        "operationId": "latestExtract",
+        "responses": {
+          "200": {
+            "description": "OSM PBF bytes. MIME unverified.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport failure. Body and status details unverified."
+          }
+        }
+      }
+    },
+    "/north-america/canada/newfoundland-and-labrador-260101.osm.pbf": {
+      "get": {
+        "operationId": "datedExtract",
+        "responses": {
+          "200": {
+            "description": "OSM PBF bytes. MIME unverified.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Transport failure. Body and status details unverified."
+          }
+        }
+      }
+    }
+  }
+}

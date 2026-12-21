@@ -1,0 +1,144 @@
+{
+  "synthetic": true,
+  "cutoff": "2027-01-10T00:00:00Z",
+  "return_by": "2027-01-10T04:30:00Z",
+  "options": [
+    {
+      "id": "home",
+      "site": "home",
+      "depart_after": 0,
+      "outbound": 0,
+      "waiting": 0,
+      "parking": 0,
+      "walking": 0,
+      "setup": 15,
+      "cooldown": 0,
+      "packing": 10,
+      "return_drive": 0,
+      "return_walk": 0,
+      "goal_minutes": 10
+    },
+    {
+      "id": "now",
+      "site": "away",
+      "depart_after": 0,
+      "outbound": 75,
+      "waiting": 0,
+      "parking": 0,
+      "walking": 0,
+      "setup": 15,
+      "cooldown": 0,
+      "packing": 10,
+      "return_drive": 75,
+      "return_walk": 0,
+      "goal_minutes": 10
+    },
+    {
+      "id": "later",
+      "site": "away",
+      "depart_after": 15,
+      "outbound": 75,
+      "waiting": 0,
+      "parking": 0,
+      "walking": 0,
+      "setup": 15,
+      "cooldown": 0,
+      "packing": 10,
+      "return_drive": 75,
+      "return_walk": 0,
+      "goal_minutes": 10
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "clear",
+      "weight": 1,
+      "drive_delay": 0,
+      "access": {
+        "home": "open",
+        "away": "open"
+      },
+      "visible": {
+        "home": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "away": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ]
+      },
+      "release_utc": "2027-01-09T23:00:00Z",
+      "receipt_utc": "2027-01-09T23:30:00Z"
+    },
+    {
+      "id": "storm",
+      "weight": 1,
+      "drive_delay": 15,
+      "access": {
+        "home": "open",
+        "away": "open"
+      },
+      "visible": {
+        "home": [],
+        "away": []
+      },
+      "release_utc": "2027-01-09T23:00:00Z",
+      "receipt_utc": "2027-01-09T23:30:00Z"
+    },
+    {
+      "id": "closure",
+      "weight": 1,
+      "drive_delay": 0,
+      "access": {
+        "home": "open",
+        "away": "closed"
+      },
+      "visible": {
+        "home": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "away": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ]
+      },
+      "release_utc": "2027-01-09T23:00:00Z",
+      "receipt_utc": "2027-01-09T23:30:00Z"
+    },
+    {
+      "id": "unknown_gate",
+      "weight": 1,
+      "drive_delay": 0,
+      "access": {
+        "home": "open",
+        "away": "unknown"
+      },
+      "visible": {
+        "home": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "away": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ]
+      },
+      "release_utc": "2027-01-09T23:00:00Z",
+      "receipt_utc": "2027-01-09T23:30:00Z"
+    }
+  ]
+}

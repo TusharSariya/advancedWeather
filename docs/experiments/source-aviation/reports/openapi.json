@@ -82,7 +82,27 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/400"
+            "description": "Input validation errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorJSON"
+                },
+                "examples": {
+                  "invalid-request": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": "Synthetic invalid station"
+                    }
+                  }
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorXML"
+                }
+              }
+            }
           }
         },
         "operationId": "metar"
@@ -156,7 +176,19 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/400"
+            "description": "Input validation errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorJSON"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorXML"
+                }
+              }
+            }
           }
         },
         "operationId": "taf"
@@ -758,14 +790,6 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ErrorJSON"
-            },
-            "examples": {
-              "invalid-request": {
-                "summary": "Synthetic; no provider request",
-                "value": {
-                  "error": "Synthetic invalid station"
-                }
-              }
             }
           },
           "application/xml": {

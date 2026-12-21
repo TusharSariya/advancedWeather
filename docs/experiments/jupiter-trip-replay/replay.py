@@ -10,6 +10,7 @@ import hashlib
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -134,17 +135,48 @@ def travel_gain(options):
 
 
 def summary(result):
-    options = ', '.join(f"{r['option']} {r['usable_minutes']} minutes"
-                        for r in result['options'])
-    cases = ', '.join(f"{name} {r['usable_minutes']} minutes ({r['reason']})"
-                      for name, r in result['cases'].items())
+    zone = ZoneInfo(result['timezone'])
+
+    def local(value):
+        return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(zone).strftime('%H:%M')
+
+    def describe(label, row):
+        ready = local(row['ready'])
+        spans = ', '.join(f"{local(a)}–{local(b)}" for a, b in row['usable_intervals'])
+        minutes = row['usable_minutes']
+        if row['access'] == 'ACCESS_CLOSED':
+            outcome = 'Ineligible because access is closed.'
+        elif row['success'] is None:
+            outcome = ('Sightline evidence is unknown. Confirmation is needed.'
+                       if 'unknown' in row['horizon_results'] else
+                       'Access is unknown. Confirmation is needed.')
+        else:
+            goal = 'Goal passes' if row['success'] else 'Goal fails'
+            duration = f'{minutes:g}'
+            window = f' during {spans}' if spans else ''
+            outcome = f'{duration} usable minutes{window}. {goal}.'
+        return f'{label} — setup complete at {ready}. {outcome}'
+
+    option_names = {'home': 'Stay home', 'now': 'Leave immediately', 'later': 'Leave 15 minutes later'}
+    case_names = {
+        'drive_delay': 'Additional 15-minute drive delay',
+        'early_return': 'Return by 23:25',
+        'closed': 'Confirmed closure',
+        'unknown': 'Unknown access',
+        'missing_sightline': 'Missing sightline evidence',
+    }
+    lines = ['Synthetic Jupiter comparison. Times are local to Newfoundland on January 9, 2027.']
+    lines.extend(describe(option_names[r['option']], r) for r in result['options'])
+    gain = result['travel_gain_minutes']
+    lines.append('Travel benefit is unknown.' if gain is None else
+                 f'Leaving immediately adds {gain:g} usable minutes compared with home.')
+    lines.extend(describe(case_names[name], row) for name, row in result['cases'].items())
     counts = result['scoring']['counts']
-    return (f"Synthetic Jupiter comparison. {options}. "
-            f"Travel gain {result['travel_gain_minutes']} minutes. {cases}. "
-            f"Separate synthetic scoring has {counts['away']} away successes, "
-            f"{counts['home']} home successes, {counts['rescues']} rescues "
-            f"and {counts['losses']} losses. Actual local clearance remains unknown. "
-            "No measured forecast skill.")
+    lines.append(f"Separate synthetic scoring has {counts['away']} away successes, "
+                 f"{counts['home']} home successes, {counts['rescues']} rescues "
+                 f"and {counts['losses']} losses.")
+    lines.append('Coarse terrain margins do not establish local clearance. Actual obstructions and access remain unverified. No measured forecast skill.')
+    return '\n'.join(lines)
 
 
 def run():

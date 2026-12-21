@@ -53,8 +53,10 @@ changed['scoring']['counts']['rescues']=17
 changed['travel_gain_minutes']=travel_gain(changed['options'])
 assert changed['travel_gain_minutes']==-9
 text=summary(changed)
-assert 'now 11 minutes' in text and 'Travel gain -9.0 minutes' in text
-assert 'drive_delay 2 minutes' in text and '17 rescues' in text
+assert '11 usable minutes' in text and 'adds -9 usable minutes' in text
+assert '2 usable minutes' in text and '17 rescues' in text
+assert 'None minutes' not in text and 'Confirmation is needed' in text
+assert 'Ineligible because access is closed' in text and 'Sightline evidence is unknown' in text
 changed['options'][0]['usable_minutes']=None
 assert travel_gain(changed['options']) is None
 for option in a['options']:

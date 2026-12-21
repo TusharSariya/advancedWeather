@@ -1,0 +1,84 @@
+{
+  "synthetic": true,
+  "note": "Reference pair from issue 53; all target values invented. Revision order is fixture-only.",
+  "cutoff": "2027-01-10T00:00:00Z",
+  "site": [
+    -52.71,
+    47.56,
+    0
+  ],
+  "required_times": [
+    "2027-01-10T00:00:00Z",
+    "2027-01-10T02:00:00Z"
+  ],
+  "records": [
+    {
+      "id": "A",
+      "fixture_revision": 1,
+      "status": 200,
+      "error": null,
+      "center": "coord@399",
+      "site": [
+        -52.71,
+        47.56,
+        0
+      ],
+      "units": "deg",
+      "apparent": "AIRLESS",
+      "scale": "UTC",
+      "received": "2027-01-09T23:50:00Z",
+      "issued": {
+        "state": "missing"
+      },
+      "published": {
+        "state": "unknown"
+      },
+      "rows": [
+        {
+          "valid": "2027-01-10T00:00:00Z",
+          "az": 79.3,
+          "el": 9.0
+        },
+        {
+          "valid": "2027-01-10T02:00:00Z",
+          "az": 100.0,
+          "el": 30.0
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "fixture_revision": 2,
+      "status": 200,
+      "error": null,
+      "center": "coord@399",
+      "site": [
+        -52.71,
+        47.56,
+        0
+      ],
+      "units": "deg",
+      "apparent": "AIRLESS",
+      "scale": "UTC",
+      "received": "2027-01-10T00:10:00Z",
+      "issued": {
+        "state": "missing"
+      },
+      "published": {
+        "state": "unknown"
+      },
+      "rows": [
+        {
+          "valid": "2027-01-10T00:00:00Z",
+          "az": 79.3,
+          "el": 9.0
+        },
+        {
+          "valid": "2027-01-10T02:00:00Z",
+          "az": 100.0,
+          "el": 31.0
+        }
+      ]
+    }
+  ]
+}

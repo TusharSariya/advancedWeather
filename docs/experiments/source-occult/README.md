@@ -1,0 +1,13 @@
+# Occultation source research
+
+Checked 2026-12-21 for #75 and parent #50. Handoff to #19. [Routes](routes.csv), [API contract](my-events/README.md), [fixture](fixture.json) and [proof](proof.py) are synthetic research artifacts.
+
+[IOTA software guidance](https://occultations.org/observing/software/) identifies free Occult and OccultWatcher applications. [IOTA's overview](https://occultations.org/observing/software/ow/) explains feed selection and alternative predictions. Recommend the documented My Events route when an observer has announced a station. Public lists supply discovery context. Desktop feeds and exported Occult elements need format and revision verification before automated use. A local snapshot is the replay fallback. Missing site coverage yields unknown.
+
+The provider documentation supplies a Python Requests example. No packaged retrieval SDK was established from IOTA's software list or the OccultWatcher help index. Desktop version 5.6 is shown on the [provider homepage](https://www.occultwatcher.net/). Application availability does not establish library maintenance or redistribution rights. Requests is a candidate transport, Python json a local decoder. Exact dependency versions, licence review and runtime compatibility remain unverified. Occult is a calculation application. Its export parser is outside the verified contract.
+
+A dry lookup of details plus elements for N events needs 1+N requests and B total returned bytes. Thirty daily lookups require 30(1+N) requests and 30B bytes, with 7B retained for seven daily snapshots. Server read bytes, computation, egress and storage prices are unknown. Currency, price date, quota reset, paid tiers and overage trigger are unverified. No provider request or expenditure occurred. Confirm retention and redistribution before collecting real records.
+
+For #16, prediction update is provider revision time. Event time is validity. Local receipt is adapter-generated UTC. First publication and complete revision history remain unknown. Preserve native time strings, uncertainty seconds, feed, selected prediction and site. Ensemble member is inapplicable. Do not treat observation reports as prediction inputs. Synthetic instant 02:00 UTC with ±2 seconds is an illustrative disappearance input, with event semantics requiring verification before a real disappearance claim.
+
+Run `python3 -B docs/experiments/source-occult/proof.py`. Expected and observed checks preserve site/time/uncertainty, reject missing coverage and late or unknown receipt, and abstain during outage without a compatible cache. No measured prediction accuracy or actual January coverage is established.

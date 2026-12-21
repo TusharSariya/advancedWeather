@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+occult,My Events,audit 2026-12-21,prediction,registered,unknown compute storage transfer,limited,limited,https://occultations.org/observing/software/,2026-12-21,Requires announced station
+occult,Desktop feeds,audit 2026-12-21,prediction,free desktop,unknown compute storage transfer,limited,limited,https://occultations.org/observing/software/,2026-12-21,Feed contracts unverified
+occult,Occult export,audit 2026-12-21,prediction,local,unknown compute storage transfer,limited,limited,https://occultations.org/observing/software/,2026-12-21,Native positional elements unverified
+occult,published lists,audit 2026-12-21,prediction,public,unknown compute storage transfer,limited,limited,https://occultations.org/observing/software/,2026-12-21,Coverage and revision incomplete

@@ -1,0 +1,773 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Google Routes selected driving profiles",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://routes.googleapis.com"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Goog-Api-Key"
+      }
+    }
+  },
+  "paths": {
+    "/directions/v2:computeRoutes": {
+      "post": {
+        "operationId": "computeRoutes",
+        "parameters": [
+          {
+            "name": "X-Goog-FieldMask",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "travelMode": {
+                    "type": "string",
+                    "enum": [
+                      "DRIVE"
+                    ]
+                  },
+                  "routingPreference": {
+                    "type": "string",
+                    "enum": [
+                      "TRAFFIC_UNAWARE",
+                      "TRAFFIC_AWARE",
+                      "TRAFFIC_AWARE_OPTIMAL"
+                    ]
+                  },
+                  "departureTime": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "type": "object",
+                    "properties": {
+                      "location": {
+                        "type": "object",
+                        "properties": {
+                          "latLng": {
+                            "type": "object",
+                            "properties": {
+                              "latitude": {
+                                "type": "number"
+                              },
+                              "longitude": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "latitude",
+                              "longitude"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "latLng"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "location"
+                    ]
+                  },
+                  "destination": {
+                    "type": "object",
+                    "properties": {
+                      "location": {
+                        "type": "object",
+                        "properties": {
+                          "latLng": {
+                            "type": "object",
+                            "properties": {
+                              "latitude": {
+                                "type": "number"
+                              },
+                              "longitude": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "latitude",
+                              "longitude"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "latLng"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "location"
+                    ]
+                  }
+                },
+                "required": [
+                  "origin",
+                  "destination"
+                ]
+              },
+              "examples": {
+                "computeRoutes-request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "travelMode": "DRIVE",
+                    "routingPreference": "TRAFFIC_AWARE",
+                    "departureTime": "2027-01-10T02:00:00Z",
+                    "origin": {
+                      "location": {
+                        "latLng": {
+                          "latitude": 47.56,
+                          "longitude": -52.71
+                        }
+                      }
+                    },
+                    "destination": {
+                      "location": {
+                        "latLng": {
+                          "latitude": 47.42,
+                          "longitude": -53.55
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Selected masked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "routes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "distanceMeters": {
+                            "type": "integer"
+                          },
+                          "duration": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?s$"
+                          },
+                          "staticDuration": {
+                            "type": "string",
+                            "pattern": "^\\d+(\\.\\d+)?s$"
+                          },
+                          "legs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "distanceMeters": {
+                                  "type": "integer"
+                                },
+                                "duration": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?s$"
+                                },
+                                "staticDuration": {
+                                  "type": "string",
+                                  "pattern": "^\\d+(\\.\\d+)?s$"
+                                },
+                                "startLocation": {
+                                  "type": "object",
+                                  "properties": {
+                                    "latLng": {
+                                      "type": "object",
+                                      "properties": {
+                                        "latitude": {
+                                          "type": "number"
+                                        },
+                                        "longitude": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "latitude",
+                                        "longitude"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "latLng"
+                                  ]
+                                },
+                                "endLocation": {
+                                  "type": "object",
+                                  "properties": {
+                                    "latLng": {
+                                      "type": "object",
+                                      "properties": {
+                                        "latitude": {
+                                          "type": "number"
+                                        },
+                                        "longitude": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "required": [
+                                        "latitude",
+                                        "longitude"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "latLng"
+                                  ]
+                                },
+                                "steps": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "distanceMeters": {
+                                        "type": "integer"
+                                      },
+                                      "staticDuration": {
+                                        "type": "string",
+                                        "pattern": "^\\d+(\\.\\d+)?s$"
+                                      },
+                                      "startLocation": {
+                                        "type": "object",
+                                        "properties": {
+                                          "latLng": {
+                                            "type": "object",
+                                            "properties": {
+                                              "latitude": {
+                                                "type": "number"
+                                              },
+                                              "longitude": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "latitude",
+                                              "longitude"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "latLng"
+                                        ]
+                                      },
+                                      "endLocation": {
+                                        "type": "object",
+                                        "properties": {
+                                          "latLng": {
+                                            "type": "object",
+                                            "properties": {
+                                              "latitude": {
+                                                "type": "number"
+                                              },
+                                              "longitude": {
+                                                "type": "number"
+                                              }
+                                            },
+                                            "required": [
+                                              "latitude",
+                                              "longitude"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "latLng"
+                                        ]
+                                      },
+                                      "navigationInstruction": {
+                                        "type": "object",
+                                        "properties": {
+                                          "maneuver": {
+                                            "type": "string"
+                                          },
+                                          "instructions": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": []
+                                      },
+                                      "polyline": {
+                                        "type": "object",
+                                        "properties": {
+                                          "encodedPolyline": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": []
+                                      }
+                                    },
+                                    "required": []
+                                  }
+                                }
+                              },
+                              "required": []
+                            }
+                          },
+                          "polyline": {
+                            "type": "object",
+                            "properties": {
+                              "encodedPolyline": {
+                                "type": "string"
+                              }
+                            },
+                            "required": []
+                          }
+                        },
+                        "required": []
+                      }
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "computeRoutes-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "routes": [
+                        {
+                          "distanceMeters": 1000,
+                          "duration": "120s",
+                          "staticDuration": "100s",
+                          "legs": [
+                            {
+                              "steps": [
+                                {
+                                  "distanceMeters": 1000,
+                                  "staticDuration": "100s",
+                                  "navigationInstruction": {
+                                    "maneuver": "STRAIGHT",
+                                    "instructions": "Synthetic instruction"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Google error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "required": []
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "computeRoutes-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 429,
+                        "message": "Synthetic quota failure"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/distanceMatrix/v2:computeRouteMatrix": {
+      "post": {
+        "operationId": "computeRouteMatrix",
+        "parameters": [
+          {
+            "name": "X-Goog-FieldMask",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "travelMode": {
+                    "type": "string",
+                    "enum": [
+                      "DRIVE"
+                    ]
+                  },
+                  "routingPreference": {
+                    "type": "string",
+                    "enum": [
+                      "TRAFFIC_UNAWARE",
+                      "TRAFFIC_AWARE",
+                      "TRAFFIC_AWARE_OPTIMAL"
+                    ]
+                  },
+                  "departureTime": {
+                    "type": "string"
+                  },
+                  "origins": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "waypoint": {
+                          "type": "object",
+                          "properties": {
+                            "location": {
+                              "type": "object",
+                              "properties": {
+                                "latLng": {
+                                  "type": "object",
+                                  "properties": {
+                                    "latitude": {
+                                      "type": "number"
+                                    },
+                                    "longitude": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "latitude",
+                                    "longitude"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "latLng"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "location"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "waypoint"
+                      ]
+                    },
+                    "minItems": 1
+                  },
+                  "destinations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "waypoint": {
+                          "type": "object",
+                          "properties": {
+                            "location": {
+                              "type": "object",
+                              "properties": {
+                                "latLng": {
+                                  "type": "object",
+                                  "properties": {
+                                    "latitude": {
+                                      "type": "number"
+                                    },
+                                    "longitude": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "required": [
+                                    "latitude",
+                                    "longitude"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "latLng"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "location"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "waypoint"
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "origins",
+                  "destinations"
+                ]
+              },
+              "examples": {
+                "computeRouteMatrix-request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "travelMode": "DRIVE",
+                    "routingPreference": "TRAFFIC_AWARE",
+                    "departureTime": "2027-01-10T02:00:00Z",
+                    "origins": [
+                      {
+                        "waypoint": {
+                          "location": {
+                            "latLng": {
+                              "latitude": 47.56,
+                              "longitude": -52.71
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "waypoint": {
+                          "location": {
+                            "latLng": {
+                              "latitude": 47.42,
+                              "longitude": -53.55
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "destinations": [
+                      {
+                        "waypoint": {
+                          "location": {
+                            "latLng": {
+                              "latitude": 47.56,
+                              "longitude": -52.71
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "waypoint": {
+                          "location": {
+                            "latLng": {
+                              "latitude": 47.42,
+                              "longitude": -53.55
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Selected masked result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "originIndex": {
+                        "type": "integer"
+                      },
+                      "destinationIndex": {
+                        "type": "integer"
+                      },
+                      "status": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "integer"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "required": []
+                      },
+                      "condition": {
+                        "type": "string",
+                        "enum": [
+                          "ROUTE_EXISTS",
+                          "ROUTE_NOT_FOUND",
+                          "ROUTE_MATRIX_ELEMENT_CONDITION_UNSPECIFIED"
+                        ]
+                      },
+                      "distanceMeters": {
+                        "type": "integer"
+                      },
+                      "duration": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?s$"
+                      },
+                      "staticDuration": {
+                        "type": "string",
+                        "pattern": "^\\d+(\\.\\d+)?s$"
+                      },
+                      "fallbackInfo": {
+                        "type": "object",
+                        "properties": {
+                          "routingMode": {
+                            "type": "string"
+                          },
+                          "reason": {
+                            "type": "string"
+                          }
+                        },
+                        "required": []
+                      }
+                    },
+                    "required": []
+                  }
+                },
+                "examples": {
+                  "computeRouteMatrix-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "originIndex": 0,
+                        "destinationIndex": 0,
+                        "status": {},
+                        "condition": "ROUTE_EXISTS",
+                        "duration": "120s",
+                        "staticDuration": "100s",
+                        "distanceMeters": 1000
+                      },
+                      {
+                        "originIndex": 0,
+                        "destinationIndex": 1,
+                        "status": {},
+                        "condition": "ROUTE_EXISTS",
+                        "duration": "120s",
+                        "staticDuration": "100s",
+                        "distanceMeters": 1000
+                      },
+                      {
+                        "originIndex": 1,
+                        "destinationIndex": 0,
+                        "status": {},
+                        "condition": "ROUTE_EXISTS",
+                        "duration": "120s",
+                        "staticDuration": "100s",
+                        "distanceMeters": 1000
+                      },
+                      {
+                        "originIndex": 1,
+                        "destinationIndex": 1,
+                        "status": {
+                          "code": 14,
+                          "message": "synthetic unavailable"
+                        },
+                        "condition": "ROUTE_NOT_FOUND"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Google error envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "required": []
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "computeRouteMatrix-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 429,
+                        "message": "Synthetic quota failure"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

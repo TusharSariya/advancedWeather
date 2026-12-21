@@ -4,7 +4,7 @@ Every epic links to its two GitHub sub-issues. The [public issue list](https://g
 
 ## First five investigations
 
-Start with the [product walkthrough](prd/0001-observing-trip.md) and [proposed replay](rfc/0001-replay.md). These five work packages can proceed independently. The first three are ready specifications. The last two are research questions with bounded deliverables. Leave the deployment stack and spending decisions open.
+Start with the [product walkthrough](prd/0001-observing-trip.md) and [proposed replay](rfc/0001-replay.md). These five work packages have independent inputs. [The orchestrator](orchestration.md) presents each separately for owner approval before assigning it. Listing them here grants no permission to start. The first three are ready specifications. The last two are research questions with bounded deliverables. Leave the deployment stack and spending decisions open.
 
 | Work package | Result to review | First failure to catch |
 |---|---|---|

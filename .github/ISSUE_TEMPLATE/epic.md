@@ -17,6 +17,10 @@ labels: epic
 
 <!-- Link each child with its deliverable and handoff. Attach native sub-issues and blockers. Mark independent investigations. -->
 
+## Scheduling
+
+<!-- Identify overlapping files and dependencies. List which tasks can be considered independently. Approval of an epic does not authorize its children. -->
+
 ## Integration test
 
 <!-- Give one end-to-end example with expected behaviour and a missing-evidence case. -->

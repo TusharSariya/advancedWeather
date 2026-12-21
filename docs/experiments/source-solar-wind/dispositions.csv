@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+solar-wind,current JSON,unverified or synthetic-v1,public docs or local,Keep,upstream observation context,Validate current spacecraft schema and receipt before collection,2026-12-21,https://www.spaceweather.gov/products/solar-wind
+solar-wind,legacy windows,unverified or synthetic-v1,public docs or local,Deferred,legacy observation ingestion,Require current compatibility and retirement evidence plus a gap in current JSON,2026-12-21,https://www.weather.gov/media/notification/pdf_2026/scn26-21_Data_Format_Changes_Impacting_SWPC_Products.pdf
+solar-wind,product display,unverified or synthetic-v1,public docs or local,Historical only,human historical observation context,Require overlay issuance and receipt evidence before forecast use,2026-12-21,https://www.spaceweather.gov/products/solar-wind
+solar-wind,local fixture,unverified or synthetic-v1,public docs or local,Keep,synthetic contract verification,Expand only when the observation contract changes,2026-12-21,fixture.json

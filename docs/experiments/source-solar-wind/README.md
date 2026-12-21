@@ -48,3 +48,7 @@ Run python3 -B docs/experiments/source-solar-wind/proof.py. Expected and observe
 | Local fixture | [Synthetic records](fixture.json) and tested local reader |
 
 The SWPC folder adds a standalone OpenAPI 3.1 subset and named operation-bound examples. It records which requirements come from client evidence and which transport behaviors remain unknown. The shared offline validator and native failure checks passed on 2026-12-21. Full SDK execution and provider schema confirmation remain outstanding.
+
+## Availability recommendation
+
+Keep current JSON for upstream observation context, defer legacy ingestion and use the display for historical context only. The [availability review](availability.md) documents the 24-hour window, SOLAR-1 transition, archive limits and two-hour decision failure. [Route dispositions](dispositions.csv) cover every original route. The synthetic fixture remains a test resource, not a live source.

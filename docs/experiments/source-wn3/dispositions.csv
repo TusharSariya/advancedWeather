@@ -1,0 +1,13 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+wn3,canonical ensemble range,3.0.0,paid requester,Keep,members,Bound reads under #14 and validate complete slots under #15,2026-12-21,https://developers.google.com/weathernext/guides/gcs
+wn3,spatial ensemble whole store,3.0.0,paid requester,Historical only,members,Use for older interim member runs absent from canonical history; reconsider current use after gap and budget evidence,2026-12-21,https://developers.google.com/weathernext/guides/gcs
+wn3,canonical statistics,3.0.0,registered access,Fallback,summary,Validate equivalent run field and statistic; never substitute for a member,2026-12-21,https://developers.google.com/weathernext/guides/gcs
+wn3,spatial statistics,3.0.0,registered access,Fallback,summary,Validate historical summary equivalence; never substitute for a member,2026-12-21,https://developers.google.com/weathernext/guides/gcs
+wn3,EE collection,3.0.0,eligible noncommercial,Keep,summary,Confirm noncommercial eligibility registration and quotas for summary baseline,2026-12-21,https://developers.google.com/weathernext/guides/earth-engine
+wn3,EE collection,3.0.0,commercial paid,Deferred,summary,Require commercial use case and bounded budget,2026-12-21,https://developers.google.com/weathernext/guides/earth-engine
+wn3,EE export,3.0.0,eligible noncommercial,Deferred,summary,Require export need and verified completeness metadata and destination costs,2026-12-21,https://developers.google.com/weathernext/guides/earth-engine
+wn3,EE export,3.0.0,commercial paid,Deferred,summary,Require bulk export need and approved charges,2026-12-21,https://developers.google.com/weathernext/guides/earth-engine
+wn3,BQ SQL,3.0.0,limited monthly allowance,Fallback,summary,Verify entitlement scan bytes and remaining allowance,2026-12-21,https://developers.google.com/weathernext/guides/bigquery
+wn3,BQ SQL,3.0.0,paid overage,Deferred,summary,Require measured SQL advantage and bounded scan budget,2026-12-21,https://developers.google.com/weathernext/guides/bigquery
+wn3,anonymous forecast API,3.0.0,unknown,Deferred,unknown,Require documented WN3 endpoint access policy and response,2026-12-21,https://developers.google.com/weathernext/guides/access-forecast
+wn3,self-hosted inference,3.0.0,unknown,Deferred,unknown,Require WN3 weights execution instructions and licence evidence,2026-12-21,https://developers.google.com/weathernext/guides/access-forecast

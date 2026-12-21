@@ -10,6 +10,8 @@ A documentation-only pilot for #51, parent #50, checked 2026-12-21 UTC. Start wi
 
 Full members are available through ensemble storage; EE/BQ summary statistics cannot substitute for member 7. Read [shared request mechanics and cost guards](handbook.md), [original route/cost research](research.md) and [route inventory](routes.csv). All example weather values and response messages are synthetic. Field names in computed EE results and BQ query projections depend on the expression/selectors/SQL; these examples are not universal response shapes. Actual access, entitlement, live response compatibility, compressed sizes and costs remain unverified.
 
+**Recommendation for the two-site pilot — Keep WeatherNext 3.** Prioritize canonical member access and an eligible Earth Engine summary baseline, subject to access, cost and completeness checks. [Availability and route review](availability.md) explains future horizons, historical coverage, replay limits and when each recommendation changes. [dispositions.csv](dispositions.csv) keys all 12 existing route/tier entries to 2 Keep, 1 Historical only, 3 Fallback and 6 Deferred recommendations. These are research priorities.
+
 ## Offline validation
 
 First create an isolated environment following the [shared tools setup](../../../scripts/source_contracts/README.md). From the repository root, using that environment's Python:

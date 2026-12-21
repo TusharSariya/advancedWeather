@@ -36,3 +36,18 @@ for s in ("unavailable","over_quota"):
     assert fallback(s,m,w,c)==(-5,400)
     assert fallback(s,m,dict(w,value=None),c) is None
 print("PASS sign, units, time, frame, gaps, late receipt and fallback")
+import runpy
+native=runpy.run_path(str(Path(__file__).parent/'swpc/recipes.py'))
+examples=json.loads((Path(__file__).parent/'swpc/examples.json').read_text())
+for sample in examples:
+    if sample['status']=='200':
+        field='bz_gsm' if sample['operationId']=='read_mag' else 'proton_speed'
+        assert native['read'](json.dumps(sample['value']),field)==sample['value']
+for raw in ('{}','[]','[{"source":"synthetic"}]'):
+    try:
+        native['read'](raw,'bz_gsm')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('bad native record accepted')
+print('PASS native response and missing-field failures')

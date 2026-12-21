@@ -37,3 +37,14 @@ Map source spacecraft and product to provenance, measurement time to observation
 [fixture.json](fixture.json) supplies Bz −5 nT in GSM and contemporaneous 400 km/s speed. [proof.py](proof.py) uses a five-minute freshness limit only as a synthetic assumption. It rejects frame mismatch, old speed, unknown receipt and late data, while equality permits the new version. Outage/quota fallback uses the same eligibility checks.
 
 Run python3 -B docs/experiments/source-solar-wind/proof.py. Expected and observed result is PASS. CSV shape, local links and whitespace checks pass. Actual schema, spacecraft behavior, SDK integration, rights and quotas remain unverified. #28 receives these gaps with the proposed client comparison.
+
+## Native service detail
+
+| Route | Contract |
+|---|---|
+| Current magnetic and plasma JSON | [SWPC operations, examples and local SDK recipe](swpc/README.md) |
+| Legacy windows | Format notice inaccessible, current compatibility unverified |
+| Product display | Human interface, no numeric API contract inferred |
+| Local fixture | [Synthetic records](fixture.json) and tested local reader |
+
+The SWPC folder adds a standalone OpenAPI 3.1 subset and named operation-bound examples. It records which requirements come from client evidence and which transport behaviors remain unknown. The shared offline validator and native failure checks passed on 2026-12-21. Full SDK execution and provider schema confirmation remain outstanding.

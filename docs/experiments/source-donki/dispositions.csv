@@ -4,4 +4,4 @@ donki,notifications,documentation 2026-12-21,public,Keep,issued context,Validate
 donki,simulations,documentation 2026-12-21,public,Keep,Earth arrival context,Validate model identity and impact location,2026-12-21,availability.md
 donki,scoreboard,documentation 2026-12-21,public,Deferred,community arrival comparison,Resolve response envelope and revision history,2026-12-21,availability.md
 donki,legacy,documentation 2026-12-21,public,Deferred,migration parity,Demonstrate unique coverage and current equivalence,2026-12-21,availability.md
-donki,retained,documentation 2026-12-21,local,Fallback,receipt-proven replay,Require complete provenance and applicable target,2026-12-21,availability.md
+donki,retained,synthetic fixture 2026-12-21,local,Fallback,receipt-proven replay,Require complete provenance and applicable target,2026-12-21,fixture.json

@@ -52,3 +52,64 @@ with tempfile.TemporaryDirectory() as tmp:
         else:
             raise AssertionError('invalid sidecar accepted')
 print('PASS local sidecar and four negative cases')
+
+# Availability extension keeps the existing selector and native sidecar checks.
+import csv
+from copy import deepcopy
+root = Path(__file__).parent
+keys = ('source', 'route', 'product_version', 'access')
+header = (*keys, 'disposition', 'purpose', 'reconsideration', 'checked_utc', 'evidence')
+expected = {'bundled': ('Fallback', 'pinned geometry'),
+            'IERS-A': ('Keep', 'predicted orientation'),
+            'IERS-B': ('Historical only', 'final orientation evaluation'),
+            'leap-seconds': ('Keep', 'time-scale context')}
+
+def validate(original, rows):
+    def identities(items):
+        values = [tuple(r[k] for k in keys) for r in items]
+        if len(values) != len(set(values)):
+            raise ValueError('duplicate identity')
+        return set(values)
+    if identities(original) != identities(rows):
+        raise ValueError('coverage mismatch')
+    for r in rows:
+        if set(r) != set(header) or not all(isinstance(v, str) and v.strip() for v in r.values()):
+            raise ValueError('invalid fields')
+        if r['disposition'] not in {'Keep', 'Fallback', 'Historical only', 'Deferred', 'Rejected'}:
+            raise ValueError('invalid disposition')
+        if (r['disposition'], r['purpose']) != expected[r['route']]:
+            raise ValueError('inconsistent orientation recommendation')
+        datetime.fromisoformat(r['checked_utc'])
+
+original = list(csv.DictReader((root / 'routes.csv').open()))
+with (root / 'dispositions.csv').open() as handle:
+    table = csv.DictReader(handle)
+    assert tuple(table.fieldnames) == header
+    rows = list(table)
+validate(original, rows)
+validate(original, list(reversed(rows)))
+bad_tables = [rows[:-1], rows + [rows[0]]]
+for field, value in [('disposition', 'Ready'), ('purpose', 'weather forecast'),
+                     ('evidence', ' '), ('access', 'invented tier'),
+                     ('checked_utc', 'unknown')]:
+    bad = deepcopy(rows)
+    bad[0][field] = value
+    bad_tables.append(bad)
+for bad in bad_tables:
+    try:
+        validate(original, bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid recommendation accepted')
+f = json.loads((root / 'fixture.json').read_text())
+a, b = f['rows']
+for site in ('St Johns', 'Whitbourne'):
+    assert select([b, a], f['cutoff'], f['target']) == a
+    for receipt in (None, b['received']):
+        assert select([dict(a, received=receipt)], f['cutoff'], f['target']) is None
+    for changes in ({'unit': 'ms'}, {'flag': 'extrapolated'}, {'start': b['end']}):
+        assert select([dict(a, **changes)], f['cutoff'], f['target']) is None
+    assert select([a, b], b['received'], f['target']) == b
+    assert select([a, b], f['cutoff'], f['target']) == a
+print('PASS availability route parity, negative tables and two-site receipt replay')

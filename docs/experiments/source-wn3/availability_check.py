@@ -22,7 +22,7 @@ def validate_routes(original, recommendations):
             raise ValueError('unknown disposition')
         if row['purpose'] not in {'members', 'summary', 'unknown'}:
             raise ValueError('unknown purpose')
-        if not all(row.values()):
+        if None in row or not all(isinstance(v, str) and v.strip() for v in row.values()):
             raise ValueError('missing review evidence')
         source = next(r for r in original if all(r[k] == row[k] for k in KEY))
         expected = {'original': 'members', 'alternate layout': 'members',
@@ -41,8 +41,13 @@ def check(select):
     invalid = [proposed[:-1], proposed + [proposed[0]]]
     for field, value in [('disposition', 'Ready'), ('purpose', 'members')]:
         changed = deepcopy(proposed)
-        changed[2][field] = value  # canonical statistics
+        next(row for row in changed if row['purpose'] == 'summary')[field] = value
         invalid.append(changed)
+    for field, value in [('evidence', '  '), (None, ['unexpected'])]:
+        changed = deepcopy(proposed)
+        changed[0][field] = value
+        invalid.append(changed)
+    validate_routes(original, list(reversed(proposed)))
     for rows in invalid:
         try:
             validate_routes(original, rows)

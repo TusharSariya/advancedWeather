@@ -1,0 +1,7 @@
+# Orbit envelope
+
+Checked 2026-12-21 against the [API reference](https://docs.minorplanetcenter.net/mpc-ops-docs/apis/get-orb/). GET `/api/get-orb` carries a JSON body `{"desig":"433"}` and Content-Type application/json. This unusual GET body is the documented example. Proxy and generated-client compatibility need testing. No pagination is documented for this single-object operation. Auth, quotas and error bodies remain unverified.
+
+[OpenAPI](openapi.json) covers the required string designation and response array with an mpc_orb array. Its elements remain open objects because the [provider schema](https://docs.minorplanetcenter.net/mpc-ops-docs/orbits/mpc-orb-json/) is evolving. [Examples](examples.json) include a synthetic CAR fragment and a missing-object empty array. The fragment is intentionally incomplete and cannot drive propagation. CAR coefficient order, uncertainty and covariance must be retained with original frame, units and time scale before use. Full native validation remains a gap.
+
+[Recipe](recipes.py) returns a request plan and parses envelopes locally. A future caller can pass its json value to Requests.get, matching the provider tutorial. The current reader preserves all orbit properties. Network execution, SDK compatibility and real error semantics are untested. Stop on malformed or empty responses. On transient failure use bounded retries in a future adapter, then a timestamped compatible cache or abstention. No service retry policy is claimed.

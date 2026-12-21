@@ -1,0 +1,115 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MPC selected orbit envelope",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://data.minorplanetcenter.net"
+    }
+  ],
+  "paths": {
+    "/api/get-orb": {
+      "get": {
+        "operationId": "getOrbit",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "desig"
+                ],
+                "properties": {
+                  "desig": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "examples": {
+                "request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "desig": "433"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Orbit envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "mpc_orb"
+                    ],
+                    "properties": {
+                      "mpc_orb": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-orbit": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "mpc_orb": [
+                          {
+                            "CAR": {
+                              "coefficient_names": [
+                                "x",
+                                "y",
+                                "z",
+                                "vx",
+                                "vy",
+                                "vz"
+                              ],
+                              "coefficient_values": [
+                                1,
+                                2,
+                                3,
+                                0.1,
+                                0.2,
+                                0.3
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "missing-object": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "mpc_orb": []
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error body unverified"
+          }
+        }
+      }
+    }
+  }
+}

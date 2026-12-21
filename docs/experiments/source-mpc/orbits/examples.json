@@ -1,0 +1,59 @@
+[
+  {
+    "id": "request",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "request",
+    "mediaType": "application/json",
+    "value": {
+      "desig": "433"
+    }
+  },
+  {
+    "id": "synthetic-orbit",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "mpc_orb": [
+          {
+            "CAR": {
+              "coefficient_names": [
+                "x",
+                "y",
+                "z",
+                "vx",
+                "vy",
+                "vz"
+              ],
+              "coefficient_values": [
+                1,
+                2,
+                3,
+                0.1,
+                0.2,
+                0.3
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "status": "200"
+  },
+  {
+    "id": "missing-object",
+    "operationId": "getOrbit",
+    "method": "get",
+    "direction": "response",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "mpc_orb": []
+      }
+    ],
+    "status": "200"
+  }
+]

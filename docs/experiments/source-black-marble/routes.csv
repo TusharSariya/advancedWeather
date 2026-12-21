@@ -1,0 +1,4 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+black-marble,LAADS archive,VNP46A2 Collection 2,primary,registered,provider price and local resource costs unverified,limited,limited,https://ladsweb.modaps.eosdis.nasa.gov/tools-and-services/api-v2/quick-start-guide/,2026-12-21,File discovery and payload validation pending
+black-marble,Earthdata search,VNP46A2 Collection 2,candidate,anonymous search; registered download,provider price and local resource costs unverified,limited,limited,https://earthaccess.readthedocs.io/en/stable/user/explanation/search/,2026-12-21,Collection coverage and wire shape unverified
+black-marble,Subset services,VNP46A2 Collection 2,candidate,unknown,provider price and local resource costs unverified,limited,limited,https://earthaccess.readthedocs.io/en/latest/user/explanation/search/,2026-12-21,Black Marble support and retained QA unverified

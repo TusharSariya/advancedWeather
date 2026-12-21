@@ -1,0 +1,20 @@
+[
+  {
+    "id": "synthetic-file-marker",
+    "operationId": "downloadArchive",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/octet-stream",
+    "value": "SYNTHETIC BINARY PLACEHOLDER, not HDF5"
+  },
+  {
+    "id": "synthetic-error",
+    "operationId": "downloadArchive",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response, native envelope unknown"
+  }
+]

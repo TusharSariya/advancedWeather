@@ -1,0 +1,13 @@
+{
+  "synthetic": true,
+  "raw": 20,
+  "scale": 0.1,
+  "fill": 65535,
+  "units": "nW cm-2 sr-1",
+  "gap_filled": true,
+  "source_age_days": 3,
+  "received_at": "2027-01-09T23:00:00Z",
+  "valid_at": "2027-01-09T00:00:00Z",
+  "provider_publication": null,
+  "revision": "synthetic-1"
+}

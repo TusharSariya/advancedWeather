@@ -32,3 +32,10 @@ samples=json.loads((Path(__file__).parent/'ads/examples.json').read_text())
 assert samples[1]['value']['links'][0]['rel']=='monitor'
 assert samples[2]['value']['title']
 print("PASS offline SDK recipe and named native examples")
+by_id={x['id']:x['value'] for x in samples}
+inspect=recipe['inspect_result']
+assert inspect(by_id['completed'],by_id['file-result'],240)['file:size']==240
+assert inspect(by_id['running'],by_id['file-result'],240) is None
+assert inspect(by_id['failed'],by_id['result-error'],0) is None
+assert inspect(by_id['completed'],by_id['file-result'],239) is None
+print("PASS pending, failed, complete and truncated result gates")

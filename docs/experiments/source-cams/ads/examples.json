@@ -31,7 +31,7 @@
     "operationId": "submit",
     "method": "post",
     "direction": "response",
-    "status": "201",
+    "status": "2XX",
     "mediaType": "application/json",
     "value": {
       "jobID": "synthetic-job",
@@ -39,7 +39,7 @@
       "links": [
         {
           "rel": "monitor",
-          "href": "https://example.invalid/synthetic-job"
+          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job"
         }
       ]
     }
@@ -54,6 +54,77 @@
     "value": {
       "title": "Synthetic rejected selection",
       "detail": "A required selection is unavailable"
+    }
+  },
+  {
+    "id": "running",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "running"
+    }
+  },
+  {
+    "id": "completed",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "successful",
+      "links": [
+        {
+          "rel": "results",
+          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job/results"
+        }
+      ]
+    }
+  },
+  {
+    "id": "failed",
+    "operationId": "monitor",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "jobID": "synthetic-job",
+      "status": "failed"
+    }
+  },
+  {
+    "id": "file-result",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "2XX",
+    "mediaType": "application/json",
+    "value": {
+      "asset": {
+        "value": {
+          "href": "https://example.invalid/opaque-file.grib",
+          "file:size": 240,
+          "type": "application/octet-stream"
+        }
+      }
+    }
+  },
+  {
+    "id": "result-error",
+    "operationId": "results",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "title": "Synthetic processing failure",
+      "detail": "Selection rejected"
     }
   }
 ]

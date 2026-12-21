@@ -3,7 +3,7 @@
   "info": {
     "title": "CAMS ADS execution submission subset",
     "version": "2026-12-21",
-    "description": "Derived from official ECMWF client source. Synthetic bodies only. Status codes are a bounded documented-processing convention requiring live verification."
+    "description": "Client-derived submission, job monitor and results subset. Successful HTTP class is represented without asserting an exact status."
   },
   "servers": [
     {
@@ -86,8 +86,39 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Accepted job with monitor link, synthetic status assumption",
+          "default": {
+            "description": "JSON error when provided, exact status distribution unverified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "traceback": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                },
+                "examples": {
+                  "error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "title": "Synthetic rejected selection",
+                      "detail": "A required selection is unavailable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "2XX": {
+            "description": "Successful submission, monitor link consumed by client. Exact status unverified.",
             "content": {
               "application/json": {
                 "schema": {
@@ -131,9 +162,246 @@
                       "links": [
                         {
                           "rel": "monitor",
-                          "href": "https://example.invalid/synthetic-job"
+                          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}": {
+      "get": {
+        "operationId": "monitor",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "log",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "request",
+            "schema": {
+              "type": "boolean"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "logStartTime",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "jobID": {
+                      "type": "string"
+                    },
+                    "processID": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "accepted",
+                        "running",
+                        "successful",
+                        "failed",
+                        "rejected",
+                        "dismissed",
+                        "deleted"
+                      ]
+                    },
+                    "created": {
+                      "type": "string"
+                    },
+                    "updated": {
+                      "type": "string"
+                    },
+                    "started": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "finished": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rel",
+                          "href"
+                        ],
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "running": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "jobID": "synthetic-job",
+                      "status": "running"
+                    }
+                  },
+                  "completed": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "jobID": "synthetic-job",
+                      "status": "successful",
+                      "links": [
+                        {
+                          "rel": "results",
+                          "href": "https://ads.atmosphere.copernicus.eu/api/retrieve/v1/jobs/synthetic-job/results"
+                        }
+                      ]
+                    }
+                  },
+                  "failed": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "jobID": "synthetic-job",
+                      "status": "failed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "JSON error when provided, exact status distribution unverified",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": "string"
+                    },
+                    "traceback": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/jobs/{job_id}/results": {
+      "get": {
+        "operationId": "results",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "asset"
+                  ],
+                  "properties": {
+                    "asset": {
+                      "type": "object",
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "object",
+                          "required": [
+                            "href",
+                            "file:size",
+                            "type"
+                          ],
+                          "properties": {
+                            "href": {
+                              "type": "string"
+                            },
+                            "file:size": {
+                              "type": [
+                                "integer",
+                                "string"
+                              ]
+                            },
+                            "type": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "file-result": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "asset": {
+                        "value": {
+                          "href": "https://example.invalid/opaque-file.grib",
+                          "file:size": 240,
+                          "type": "application/octet-stream"
+                        }
+                      }
                     }
                   }
                 }
@@ -160,11 +428,11 @@
                   "required": []
                 },
                 "examples": {
-                  "error": {
+                  "result-error": {
                     "summary": "Synthetic; no provider request",
                     "value": {
-                      "title": "Synthetic rejected selection",
-                      "detail": "A required selection is unavailable"
+                      "title": "Synthetic processing failure",
+                      "detail": "Selection rejected"
                     }
                   }
                 }

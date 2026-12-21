@@ -8,7 +8,24 @@
     "19-event-windows/proof.py",
     "21-horizon-mask/prototype.py",
     "32-access-evidence/check.py",
-    "34-paired-outcomes/paired.csv"
+    "34-paired-outcomes/paired.csv",
+    "16-snapshot-time/proof.py",
+    "34-paired-outcomes/check.py",
+    "33-trip-options/routing.py",
+    "33-trip-options/fixture.json"
   ],
-  "decision_utc": "2027-01-10T00:00:00+00:00"
+  "decision_utc": "2027-01-10T00:00:00+00:00",
+  "sha256": {
+    "15-ensemble-reader/reader.py": "964d8e7325fa2f7670d1acbe3247c5d0063897b4ecb2843fd5d3b3ebc2ca0ad3",
+    "16-snapshot-time/examples.json": "ac920744d5e61fee4079a06f2a414a5c4bdc25136848912c54ec89f6e661fdda",
+    "18-jupiter-track/tracks.csv": "406f1559da6d59d7b071f3218e8f2bbb1eb2d2ea9d97eb03de2e982efa05d052",
+    "19-event-windows/proof.py": "30227186abdccccb910b076593600747b10f2aef909986f55ab3b6574e956363",
+    "21-horizon-mask/prototype.py": "afdd4bdfe74b3bd2e1eb16aa3661cb584a7867b2bbf5395f52aecb5d4ac116d2",
+    "32-access-evidence/check.py": "7982b8496dee4943749a5c018ffba0d402fe74b87a367c30f4940b6442493e9b",
+    "34-paired-outcomes/paired.csv": "383d04f0887ce45d72267600539c5d150c8d4e9fc6486a074f6c6bc438b519d5",
+    "16-snapshot-time/proof.py": "6faa4fc04d8eaf680446deb6c6999509f32dbdf1aaf9436432db77b7c4debc91",
+    "34-paired-outcomes/check.py": "69023b2fe2aa1aa2fd067bb6d3866f2ea74d04d98b2f96f47c0bf689d99791ad",
+    "33-trip-options/routing.py": "0dcef7dad2bb57cba30d2aeece4ec4a395600d0032165fefe729be7748ec8a43",
+    "33-trip-options/fixture.json": "0f5e81ce4e3da63505250be4d90fdae54390aad4209fe1ad78def2cb3d62e065"
+  }
 }

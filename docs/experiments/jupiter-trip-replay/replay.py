@@ -30,6 +30,7 @@ horizon = module('horizon', '21-horizon-mask/prototype.py')
 access = module('access', '32-access-evidence/check.py')
 snapshot = module('snapshot', '16-snapshot-time/proof.py')
 paired = module('paired', '34-paired-outcomes/check.py')
+routing = module('routing','33-trip-options/routing.py')
 
 def at(minutes):
     return (T + timedelta(minutes=minutes)).isoformat()
@@ -102,16 +103,26 @@ def option(name, delay=0, deadline=270, state='open', missing=False):
     visibility = [horizon.intersect(horizon.mask(float(r['azimuth_deg']),missing=missing),float(r['elevation_deg'])) for r in selected]
     # Bounded synthetic assumption between the two half-hour ephemeris samples.
     known = all(v=='clear' for v in visibility)
-    intervals = rules.union([[90,110]],[ready,end]) if known and status=='ACCESS_VERIFIED' else []
-    minutes = sum(b-a for a,b in intervals)
-    unknown = status not in ('ACCESS_VERIFIED','ACCESS_CLOSED') or 'unknown' in visibility
-    success = None if unknown else rules.duration(intervals,[ready,end],10,True)
-    return dict(option=name,site=site,departure=at(depart),ready=at(ready),latest_end=at(end),
-        usable_intervals=[[at(a),at(b)] for a,b in intervals],usable_minutes=None if unknown else minutes,
-        success=success,access=status,reason='confirmation_required' if unknown else ('closed' if status=='ACCESS_CLOSED' else 'goal_met' if success else 'insufficient_time'),
+    fixture=json.loads((ROOT/'33-trip-options/fixture.json').read_text())
+    route=next(o for o in fixture['options'] if o['id']==name)
+    scenario=fixture['scenarios'][0]
+    scenario['drive_delay']=delay
+    scenario['access']['away' if away else 'home']=('open' if status=='ACCESS_VERIFIED' else 'closed' if status=='ACCESS_CLOSED' else 'unknown')
+    scenario['visible']['away' if away else 'home']=scenario['visible']['away' if away else 'home'] if known else None
+    routed=routing.evaluate(route,scenario,at(0).replace('+00:00','Z'),at(deadline).replace('+00:00','Z'))
+    intervals=[[datetime.fromisoformat(a.replace('Z','+00:00')),datetime.fromisoformat(b.replace('Z','+00:00'))] for a,b in routed['usable_intervals']]
+    if routed['success'] is not None:
+        assert routed['success']==rules.duration([[(a-T).total_seconds(),(b-T).total_seconds()] for a,b in intervals],[0,86400],600,True)
+    return dict(option=name,site=site,departure=routed['depart_utc'],ready=routed['ready_utc'],latest_end=routed['latest_end_utc'],
+        usable_intervals=routed['usable_intervals'],usable_minutes=None if routed['success'] is None else routed['usable_minutes'],
+        success=routed['success'],access=status,reason=routed['reason'],
         evidence='synthetic',track_samples=selected,horizon_results=visibility)
 
 def run():
+    manifest=json.loads((HERE/'manifest.json').read_text())
+    for name,digest in manifest['sha256'].items():
+        if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=digest:
+            raise ValueError('input revision mismatch: '+name)
     with patch.object(socket.socket,'connect',side_effect=RuntimeError('offline only')):
         rows=ensemble()
         records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())

@@ -4,7 +4,11 @@ from fractions import Fraction
 from replay import HERE, ROOT, run, validate, paired, snapshot, at
 
 a=run()
-assert a==run()==json.loads((HERE/'expected.json').read_text())
+assert a==run()
+expected=json.loads((HERE/'expected.json').read_text())
+assert {k:v for k,v in a.items() if k!='ensemble'}==expected['trace']
+import hashlib
+assert hashlib.sha256(json.dumps(a['ensemble'],sort_keys=True).encode()).hexdigest()==expected['ensemble_sha256']
 assert [o['usable_minutes'] for o in a['options']]==[20,20,5]
 assert [o['success'] for o in a['options']]==[True,True,False]
 assert a['cases']['drive_delay']['usable_minutes']==5
@@ -15,7 +19,7 @@ assert a['cases']['missing_sightline']['usable_minutes'] is None
 records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
 records[1]['content_id']='changed after cutoff'
 assert snapshot.select(records,at(0))==a['forecast_selection']
-for key,value in [('sample',99),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other')]:
+for key,value in [('sample',99),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other'),('run',at(20)),('available',at(-1)),('received',at(-1)),('selected',[0,0]),('value',float('nan')),('provider','other'),('lead',99)]:
     bad=copy.deepcopy(a['ensemble']); bad[0][key]=value
     try: validate(bad)
     except ValueError: pass

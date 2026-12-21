@@ -7,7 +7,7 @@ Issue #211 provides a deterministic offline comparison for #11 and #36. Run from
 /tmp/aw15-py313/bin/python -B docs/experiments/jupiter-trip-replay/replay.py
 ```
 
-The first command verifies the entire comparison against [expected.json](expected.json), including two independently generated Zarr reads. The second prints the machine trace. No network connection is permitted during replay.
+The first command verifies the entire comparison against [expected.json](expected.json), including two independently generated Zarr reads. The second prints the machine trace to standard output and a human-readable comparison to standard error. No network connection is permitted during replay.
 
 | Option | Usable minutes | Ten continuous minutes |
 |---|---|---|
@@ -23,6 +23,6 @@ The full #15 reader produces 768 rows across both sites, all 64 members, two val
 
 #16 selects the immutable snapshot available at cutoff. Changing a revision received at 00:10 leaves that selection unchanged. The separate #34 grouped 100-scenario fixture preserves weights and produces 43 joint successes, 24 rescues, nine losses and 24 joint failures, with 67 away and 52 home successes. It has no mapping to the 64 ensemble members. Tests cover unknown outcomes and splitting weights.
 
-#33 timing is currently adapted from its explicitly supplied constants, with full routing integration pending. Real panorama validation and actual access remain independent release gates. No measured skill, calibrated probability, field observation or safe-travel claim follows from these results.
+#33 routing.evaluate is called directly with its retained fixture options and the intersected visibility and access states. Real panorama validation and actual access remain independent release gates. No measured skill, calibrated probability, field observation or safe-travel claim follows from these results.
 
-The trace schema exposes `options`, `cases`, `decision_utc`, `timezone`, and synthetic evidence labels for the local prototype. Each option includes departure, readiness, latest end, usable intervals, minutes, success, access and reason. Null success or minutes means unknown evidence. [manifest.json](manifest.json) records the retained input revisions.
+The trace schema exposes `options`, `cases`, `decision_utc`, `timezone`, and synthetic evidence labels for the local prototype. Each option includes departure, readiness, latest end, usable intervals, minutes, success, access and reason. Null success or minutes means unknown evidence. [manifest.json](manifest.json) pins each consumed input with SHA-256 and refuses altered inputs. The expected output stores a digest of all 768 member rows to avoid repeating their complete contents. The replay command emits every row.

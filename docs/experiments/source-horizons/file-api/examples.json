@@ -1,0 +1,65 @@
+[
+  {
+    "id": "observer-file",
+    "operationId": "submitObserverFile",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "multipart/form-data",
+    "value": {
+      "input": "!$$SOF\nCOMMAND='599'\nTABLE_TYPE='OBSERVER'\nCENTER='coord@399'\nCOORD_TYPE='GEODETIC'\nSITE_COORD='-52.71,47.56,0.050'\nSTART_TIME='2027-01-10 00:00'\nSTOP_TIME='2027-01-10 02:00'\nSTEP_SIZE='1 h'\nQUANTITIES='4'\nAPPARENT='AIRLESS'\nTIME_TYPE='UT'\nCSV_FORMAT='YES'\n",
+      "format": "json"
+    }
+  },
+  {
+    "id": "observer-success",
+    "operationId": "submitObserverFile",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "signature": {
+        "version": "1.0",
+        "source": "NASA/JPL Horizons API"
+      },
+      "result": "Synthetic reduced observer output; not a provider download\nDate__(UT)__HR:MN,Azimuth,Elevation,\n$$SOE\n2027-Jan-10 00:00,79.3,9.0,\n2027-Jan-10 01:00,90.0,20.0,\n2027-Jan-10 02:00,100.0,30.0,\n$$EOE\n"
+    }
+  },
+  {
+    "id": "empty-success",
+    "operationId": "submitObserverFile",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "signature": {
+        "version": "1.0",
+        "source": "NASA/JPL Horizons API"
+      },
+      "result": "Target description only"
+    }
+  },
+  {
+    "id": "embedded-error",
+    "operationId": "submitObserverFile",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "error": "Synthetic invalid observer setting"
+    }
+  },
+  {
+    "id": "bad-request",
+    "operationId": "submitObserverFile",
+    "method": "post",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "application/json",
+    "value": {
+      "error": "Synthetic invalid API parameter"
+    }
+  }
+]

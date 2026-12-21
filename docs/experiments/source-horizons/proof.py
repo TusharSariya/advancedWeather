@@ -46,3 +46,27 @@ rows = list(csv.DictReader((ROOT / 'routes.csv').open()))
 assert len(rows) == 4 and all(len(r) == 11 and None not in r for r in rows)
 assert all(r['live'] in {'supported','limited','unsupported','unknown'} for r in rows)
 print('PASS 12 synthetic checks')
+
+from native import read
+for service in ('query-api', 'file-api'):
+    examples = json.loads((ROOT / service / 'examples.json').read_text())
+    for example in examples:
+        if example['direction'] != 'response':
+            continue
+        if example['id'] == 'observer-success':
+            parsed = read(example['value'])
+            assert len(parsed) == 3 and parsed[0][1:] == (79.3, 9.0)
+        else:
+            try:
+                read(example['value'])
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Unusable native output accepted')
+try:
+    read({'result': '$$SOE\n2027-Jan-10 00:00,nan,9.0,\n$$EOE'})
+except ValueError:
+    pass
+else:
+    raise AssertionError('Nonfinite angle accepted')
+print('PASS native success/error/empty/malformed examples for both APIs')

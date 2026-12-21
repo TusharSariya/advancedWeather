@@ -14,14 +14,14 @@ Evidence below was checked on 2026-12-21 UTC. [Query API](https://ssd-api.jpl.na
 
 ### Reproducible request specification (not executed)
 
-Public illustrative locations: St. John's (-52.71,47.56,0 km), Whitbourne (-53.55,47.42,0 km), east-positive longitude. Zero height is a synthetic assumption, not surveyed altitude. One query per site:
+Public illustrative locations: St. John's (-52.71,47.56,0.050 km), Whitbourne (-53.55,47.42,0.050 km), east-positive longitude. The illustrative 0.050 km heights match the #18 reference handoff; they are not surveyed private locations. One query per site:
 
 ```text
 COMMAND='599'
 EPHEM_TYPE='OBSERVER'
 CENTER='coord@399'
 COORD_TYPE='GEODETIC'
-SITE_COORD='-52.71,47.56,0'
+SITE_COORD='-52.71,47.56,0.050'
 START_TIME='2027-01-10 00:00'
 STOP_TIME='2027-01-10 02:00'
 STEP_SIZE='1 h'
@@ -49,7 +49,7 @@ Documented pseudocode, **not run**:
 ```python
 from astroquery.jplhorizons import Horizons
 q = Horizons(id='599', location={'lon': -52.71, 'lat': 47.56,
-                               'elevation': 0, 'body': 399},
+                               'elevation': 0.050, 'body': 399},
              epochs={'start': '2027-01-10 00:00',
                      'stop': '2027-01-10 02:00', 'step': '1h'})
 payload = q.ephemerides(quantities='4', refraction=False,

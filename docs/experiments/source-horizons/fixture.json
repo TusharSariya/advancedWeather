@@ -5,7 +5,7 @@
   "site": [
     -52.71,
     47.56,
-    0
+    0.05
   ],
   "required_times": [
     "2027-01-10T00:00:00Z",
@@ -21,7 +21,7 @@
       "site": [
         -52.71,
         47.56,
-        0
+        0.05
       ],
       "units": "deg",
       "apparent": "AIRLESS",
@@ -55,7 +55,7 @@
       "site": [
         -52.71,
         47.56,
-        0
+        0.05
       ],
       "units": "deg",
       "apparent": "AIRLESS",

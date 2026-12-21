@@ -1,0 +1,105 @@
+"""Deterministic synthetic replay. Imports upstream experiments read-only."""
+import contextlib
+import csv
+import importlib.util
+import io
+import json
+import socket
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+T = datetime(2027, 1, 10, tzinfo=timezone.utc)
+SITES = {'home': (47.56, -52.71), 'away': (47.42, -53.55)}
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, ROOT / path)
+    m = importlib.util.module_from_spec(spec)
+    with contextlib.redirect_stdout(io.StringIO()):
+        spec.loader.exec_module(m)
+    return m
+
+rules = module('rules', '19-event-windows/proof.py')
+horizon = module('horizon', '21-horizon-mask/prototype.py')
+access = module('access', '32-access-evidence/check.py')
+snapshot = module('snapshot', '16-snapshot-time/proof.py')
+paired = module('paired', '34-paired-outcomes/check.py')
+
+def at(minutes):
+    return (T + timedelta(minutes=minutes)).isoformat()
+
+def ensemble():
+    reader = module('reader', '15-ensemble-reader/reader.py')
+    with TemporaryDirectory() as temp:
+        path = Path(temp)/'ensemble'
+        reader.fixture(path)
+        # Reader decision is December 20 10:00, shifted to January 10 00:00.
+        original_cutoff = reader.BASE + timedelta(hours=10)
+        shift = T - original_cutoff
+        rows = reader.Reader(path).read(sites=SITES, as_of=original_cutoff,
+            valid_hours=[original_cutoff + timedelta(hours=h) for h in (1,2)], byte_limit=1000000)
+    for row in rows:
+        row['original_times'] = {k:row[k] for k in ('run','release','available','valid')}
+        for k in row['original_times']:
+            row[k] = (datetime.fromisoformat(row[k])+shift).isoformat()
+        row['received'] = row['available']
+    validate(rows)
+    return rows
+
+def validate(rows):
+    expected = {(s,m,v,q) for s in SITES for m in range(64) for v in (at(60),at(120))
+                for q in ('total_cloud_cover','low_cloud_cover','temperature_2m')}
+    keys = [(r['site'],r['sample'],r['valid'],r['quantity']) for r in rows]
+    if len(keys)!=len(expected) or set(keys)!=expected:
+        raise ValueError('site, member, date or quantity mismatch')
+    for r in rows:
+        if tuple(r['requested']) != SITES[r['site']] or r['units'] != ('K' if r['quantity']=='temperature_2m' else '1'):
+            raise ValueError('coordinates or units mismatch')
+        if not datetime.fromisoformat(r['release']) <= datetime.fromisoformat(r['received']) <= T:
+            raise ValueError('unavailable ensemble')
+
+def option(name, delay=0, deadline=270, state='open', missing=False):
+    away = name!='home'
+    depart = 15 if name=='later' else 0
+    ready = depart + (75+delay if away else 0) + 15
+    end = deadline -10 -(75 if away else 0)
+    record = access.BASE | dict(available=T, expires=T+timedelta(days=1),
+        arrival=T+timedelta(minutes=ready-15), exit=T+timedelta(minutes=max(ready,end)+10),
+        gate=T+timedelta(days=1), permission=None if state=='unknown' else True, closed=state=='closed')
+    status = access.decide(record,T)
+    tracks = list(csv.DictReader((ROOT/'18-jupiter-track/tracks.csv').open()))
+    site = 'whitbourne' if away else 'stjohns'
+    selected = [r for r in tracks if r['site']==site and at(90)<=r['utc']<=at(120)]
+    if len(selected)!=2: raise ValueError('track coverage')
+    visibility = [horizon.intersect(horizon.mask(float(r['azimuth_deg']),missing=missing),float(r['elevation_deg'])) for r in selected]
+    # Bounded synthetic assumption between the two half-hour ephemeris samples.
+    known = all(v=='clear' for v in visibility)
+    intervals = rules.union([[90,110]],[ready,end]) if known and status=='ACCESS_VERIFIED' else []
+    minutes = sum(b-a for a,b in intervals)
+    unknown = status not in ('ACCESS_VERIFIED','ACCESS_CLOSED') or 'unknown' in visibility
+    success = None if unknown else rules.duration(intervals,[ready,end],10,True)
+    return dict(option=name,site=site,departure=at(depart),ready=at(ready),latest_end=at(end),
+        usable_intervals=[[at(a),at(b)] for a,b in intervals],usable_minutes=None if unknown else minutes,
+        success=success,access=status,reason='confirmation_required' if unknown else ('closed' if status=='ACCESS_CLOSED' else 'goal_met' if success else 'insufficient_time'),
+        evidence='synthetic',track_samples=selected,horizon_results=visibility)
+
+def run():
+    with patch.object(socket.socket,'connect',side_effect=RuntimeError('offline only')):
+        rows=ensemble()
+        records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
+        selection=snapshot.select(records,at(0))
+        scenarios=list(csv.DictReader((ROOT/'34-paired-outcomes/paired.csv').open()))
+        return dict(synthetic=True,decision_utc=at(0),timezone='America/St_Johns',
+            clock_adapter='December 20 10:00 UTC maps to January 10 00:00 UTC; every timestamp shifted equally',
+            ensemble=rows,forecast_selection=selection,
+            conditions='Independent synthetic clear interval 01:30–01:50 UTC. Ensemble fractions do not establish minute visibility.',
+            options=[option(n) for n in ('home','now','later')],
+            cases={k:v for k,v in [('drive_delay',option('now',delay=15)),('early_return',option('now',deadline=175)),('closed',option('now',state='closed')),('unknown',option('now',state='unknown')),('missing_sightline',option('now',missing=True))]},
+            scoring=dict(independent_of_ensemble=True,scenarios=scenarios,counts=dict(both=43,rescues=24,losses=9,neither=24,away=67,home=52)),
+            travel_gain_minutes=0)
+
+if __name__=='__main__':
+    print(json.dumps(run(),sort_keys=True,indent=2))

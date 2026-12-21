@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "input_revision": "a8451f65d7cc35f3c4976ab581bdfa7497ed6623",
+  "inputs": [
+    "15-ensemble-reader/reader.py",
+    "16-snapshot-time/examples.json",
+    "18-jupiter-track/tracks.csv",
+    "19-event-windows/proof.py",
+    "21-horizon-mask/prototype.py",
+    "32-access-evidence/check.py",
+    "34-paired-outcomes/paired.csv"
+  ],
+  "decision_utc": "2027-01-10T00:00:00+00:00"
+}

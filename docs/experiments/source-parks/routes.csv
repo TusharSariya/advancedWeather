@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+parks,viewing,mutable HTML,manual context,anonymous,README dry formulas,limited,unknown,https://parks.canada.ca/pn-np/nl/terranova/nature/ciel-sky,2026-12-21,No verified closure API or complete archive
+parks,hours,mutable HTML,manual context,anonymous,README dry formulas,limited,unknown,https://parks.canada.ca/pn-np/nl/terranova/visit/heu-hou,2026-12-21,No verified closure API or complete archive
+parks,bulletins,mutable HTML,manual context,anonymous,README dry formulas,limited,unknown,https://parks.canada.ca/pn-np/nl/terranova/info/bul/4a528f4a-7b3f-4a9e-bfca-7228062555be,2026-12-21,No verified closure API or complete archive
+parks,local-record,synthetic A,offline replay,local,zero network; local disk CPU unknown,unsupported,limited,fixture.json,2026-12-21,Analyst sidecar; no native HTML parser

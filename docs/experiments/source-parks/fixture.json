@@ -1,0 +1,14 @@
+[
+  {
+    "facility": "Synthetic Pond",
+    "statement": "Invented closure for fixture only",
+    "evidence": "urn:synthetic:parks:closure",
+    "revision": "A",
+    "kind": "closure",
+    "allowed": false,
+    "published": null,
+    "received": "2027-01-09T23:00:00Z",
+    "start": "2027-01-10T01:00:00Z",
+    "end": "2027-01-10T03:00:00Z"
+  }
+]

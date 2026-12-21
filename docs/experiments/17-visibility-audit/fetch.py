@@ -1,0 +1,35 @@
+"""Explicit opt-in public audit: 13 requests, 3 MB/page, no raw retention."""
+import csv,json,urllib.request,concurrent.futures
+from datetime import datetime,timezone
+from pathlib import Path
+from proof import count,HERE
+
+def fetch(b):
+    receipt=datetime.now(timezone.utc).isoformat()
+    with urllib.request.urlopen(b['source_url'],timeout=30) as response:
+        raw=response.read(3000001)
+    if len(raw)>3000000: raise ValueError('byte bound')
+    d=json.loads(raw)
+    if any(l.get('rel')=='next' for l in d['links']):raise ValueError('pagination exceeds one-page budget')
+    if d['numberReturned']!=len(d['features']) or d['numberMatched']!=len(d['features']):raise ValueError('incomplete page')
+    rows=[];flags={};missing=[]
+    for item in d['features']:
+        p=item['properties']
+        if str(p['CLIMATE_IDENTIFIER'])!=b['climate_id']:raise ValueError('wrong station')
+        t=p['UTC_DATE']+'Z'
+        flag=json.dumps([p.get('VISIBILITY_FLAG'),p.get('FLAG')])
+        if '2026-11-01'<=t<'2026-12-01':flags[flag]=flags.get(flag,0)+1
+        rows.append(dict(station=b['climate_id'],utc=t,value=p['VISIBILITY'],flag='' if flag=='[null, null]' else flag))
+    result=count(rows)
+    from datetime import timedelta
+    observed={r['utc'] for r in rows}
+    start=datetime(2026,11,1)
+    missing=[(start+timedelta(hours=h)).isoformat()+'Z' for h in range(720) if (start+timedelta(hours=h)).isoformat()+'Z' not in observed]
+    return dict(climate_id=b['climate_id'],received=receipt,source_timestamp=d.get('timeStamp'),bytes=len(raw),flags=flags,missing_utc=missing,counts=result,source_url=b['source_url'],issued={'state':'unknown'},published={'state':'unknown'},revision={'state':'unknown'},role='retrospective_outcome_only')
+
+if __name__=='__main__':
+    baseline=list(csv.DictReader((HERE/'baseline-2026-12-21.csv').open()))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        results=list(pool.map(fetch,baseline))
+    (HERE/'fresh-derived.json').write_text(json.dumps(results,indent=2)+'\n')
+    print([(r['climate_id'],r['counts']) for r in results])

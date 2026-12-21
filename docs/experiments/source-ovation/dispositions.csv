@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+ovation,latest JSON,unverified or synthetic,public docs or local,Keep,near-term numerical context,Verify mode receipt and rights before collection,2026-12-21,availability.md
+ovation,rendered map,unverified or synthetic,public docs or local,Fallback,human context only,Require numeric values and metadata before numerical use,2026-12-21,availability.md
+ovation,retained snapshot,unverified or synthetic,public docs or local,Historical only,receipt-backed replay,Require retained complete grids and original receipt evidence,2026-12-21,availability.md
+ovation,local fixture,unverified or synthetic,public docs or local,Keep,offline policy checks,Expand when native metadata is verified,2026-12-21,availability.md

@@ -18,9 +18,28 @@ assert select([]) == []
 assert select([dict(rows[0], received=None)]) == []
 assert select([dict(rows[0], received='2027-01-10T00:10:00Z')]) == []
 assert len(select([dict(rows[0], received='2027-01-10T00:10:00Z')], '2027-01-10T00:20:00Z')) == 1
+def route(status, primary, cache, cutoff='2027-01-10T00:00:00Z'):
+    if status not in ('ok', 'outage', 'over_quota'):
+        raise ValueError('unknown route state')
+    selected = select(primary if status == 'ok' else cache, cutoff)
+    return dict(route=('primary' if status == 'ok' else 'cache') if selected else 'abstain',
+                reports=selected, missing='unknown')
+
+assert route('ok', rows, [])['route'] == 'primary'
 for unavailable in ('outage', 'over_quota'):
-    assert select(rows) == rows
-    assert select([]) == []
+    result = route(unavailable, rows, [])
+    assert result['route'] == 'abstain' and result['reports'] == []
+    result = route(unavailable, [], rows + rows)
+    assert result['route'] == 'cache' and len(result['reports']) == 2
+    assert [r['see_aurora'] for r in result['reports']] == [True, False]
+    for receipt in (None, '2027-01-10T00:10:00Z'):
+        assert route(unavailable, rows, [dict(rows[0], received=receipt)])['route'] == 'abstain'
+try:
+    route('unrecognized', rows, rows)
+except ValueError:
+    pass
+else:
+    raise AssertionError('unknown route state accepted')
 try:
     select([dict(rows[0], see_aurora='unknown')])
 except ValueError:

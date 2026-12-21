@@ -1,0 +1,11 @@
+[
+  {
+    "id": "synthetic-binary-placeholder",
+    "operationId": "getHrdpsFile",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "*/*",
+    "value": "GRIB2 BINARY PLACEHOLDER - NOT A PAYLOAD"
+  }
+]

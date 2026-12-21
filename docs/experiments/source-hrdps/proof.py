@@ -52,3 +52,36 @@ for status in ('unavailable', 'over_quota'):
     check(normalize(fallback(status, [b], [a], cutoff))['value'] == 2000)
 check(fallback('unavailable', [a], [{**a, 'kind': 'map'}], cutoff) is None)
 print('PASS: 12 synthetic checks')
+
+# Native examples are sidecars, not HTTP weather JSON.
+import importlib.util
+import tempfile
+root = Path(__file__).parent
+spec = importlib.util.spec_from_file_location('local_reader', root / 'local/reader.py')
+reader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(reader)
+wire = b'GRIB' + bytes([0, 0, 0, 2]) + (20).to_bytes(8, 'big') + b'7777'
+check(reader.envelope(wire) == wire)
+try:
+    reader.envelope(wire[:-1])
+except ValueError:
+    pass
+else:
+    raise RuntimeError('partial native message accepted')
+obj = reader.sidecar(root / 'local/sample.json')
+check(obj['values'] == [2000, None])
+with tempfile.TemporaryDirectory() as folder:
+    path = Path(folder) / 'bad.json'
+    path.write_text(json.dumps({**obj, 'Ni': 3}))
+    try:
+        reader.sidecar(path)
+    except ValueError:
+        pass
+    else:
+        raise RuntimeError('bad cell count accepted')
+api = json.loads((root / 'datamart/openapi.json').read_text())
+examples = json.loads((root / 'datamart/examples.json').read_text())
+op = next(iter(api['paths'].values()))['get']
+check(examples[0]['operationId'] == op['operationId'])
+check(examples[0]['method'] == 'get' and examples[0]['status'] == '200')
+print('PASS: native envelope, decoded sidecar, negative cases and operation binding')

@@ -1,0 +1,7 @@
+# Native GRIB and local sidecar
+
+[Landing](../README.md). No HTTP API, authentication or network cost applies. [Reader](reader.py) validates a single GRIB2 envelope and a synthetic decoded sidecar. GRIB starts with ASCII GRIB, edition byte 2 at offset 7, unsigned big-endian total length at 8:16, and ends with 7777. Section decoding is delegated to cfgrib/ecCodes in the [opt-in recipe](../datamart/recipes.py); envelope validation alone does not prove meteorological validity.
+
+[Sample](sample.json) is explicitly a synthetic ecCodes-style decoded metadata projection, not wire JSON. `Ni` and `Nj` are positive integers, `values` is a flattened numeric/null array with Ni*Nj cells; `gridType`, `shortName`, `units` are strings. `dataDate` and `dataTime` retain native integer reference-time representation; `forecastTime` is an integer lead in hours for this sample only. Missing bitmap cells become null, never zero. Actual production dimensions are larger; this illustrative two-cell sample is not coverage evidence. Optional provider keys remain absent, not guessed. UTC and rotated-grid interpretation must be checked against the actual message. Table identifiers and level ambiguity are unresolved as described in the research.
+
+The proof tests a structural envelope success, truncated envelope failure, decoded values success and length mismatch failure. No real GRIB decoder or field-value measurement is claimed.

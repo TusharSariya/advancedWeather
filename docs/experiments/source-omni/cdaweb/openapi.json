@@ -1,0 +1,224 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CDAWeb scoped OMNI subset",
+    "version": "2026-12-21",
+    "description": "Documentation-derived selected operation. XML internals and diagnostic encoding unverified."
+  },
+  "servers": [
+    {
+      "url": "https://cdaweb.gsfc.nasa.gov/WS/cdasr/1"
+    }
+  ],
+  "paths": {
+    "/dataviews/{dataview}/datasets/{dataset}/data/{start},{stop}/{variables}": {
+      "get": {
+        "operationId": "subsetOmni",
+        "parameters": [
+          {
+            "name": "dataview",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "dataset",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[0-9]{8}T[0-9]{6}Z$"
+            }
+          },
+          {
+            "name": "stop",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "pattern": "^[0-9]{8}T[0-9]{6}Z$"
+            }
+          },
+          {
+            "name": "variables",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cdf"
+              ]
+            }
+          },
+          {
+            "name": "If-Modified-Since",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "DataResult XML envelope, internal XSD unresolved",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^<DataResult(?:[ >])"
+                },
+                "examples": {
+                  "empty-result": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<DataResult xmlns=\"http://cdaweb.gsfc.nasa.gov/schema\"></DataResult>"
+                  }
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Use compatible retained representation"
+          },
+          "400": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "diagnostic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic diagnostic: invalid selection"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Documented error status. Diagnostic body format unverified.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Applicable for 429 and 503"
+              }
+            },
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

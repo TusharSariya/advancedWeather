@@ -41,11 +41,11 @@ def check(choose, stamp, record):
     validate(original, rows)
     validate(list(reversed(original)), list(reversed(rows)))
     bad = [rows[:-1], rows + [rows[0]]]
-    for index, field, value in [(0, 'disposition', 'Ready'), (0, 'evidence', ''),
-                                (2, 'purpose', 'historical numerical forecasts'),
-                                (2, 'disposition', 'Keep'), (0, 'disposition', 'Keep')]:
+    for route, field, value in [('HTTPS', 'disposition', 'Ready'), ('HTTPS', 'evidence', ''),
+                                ('display', 'purpose', 'historical numerical forecasts'),
+                                ('display', 'disposition', 'Keep'), ('HTTPS', 'disposition', 'Keep')]:
         altered = deepcopy(rows)
-        altered[index][field] = value
+        next(row for row in altered if row['route'] == route)[field] = value
         bad.append(altered)
     for table in bad:
         try:

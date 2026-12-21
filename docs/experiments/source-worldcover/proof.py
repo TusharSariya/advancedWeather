@@ -1,5 +1,6 @@
 """Synthetic local sidecar checks. No network or GeoTIFF parsing."""
 import json
+import runpy
 from pathlib import Path
 from datetime import datetime
 P=Path(__file__).parent
@@ -26,5 +27,6 @@ def main():
     assert interpret(r)==interpret(dict(r,site=[-53.55,47.42]))
     assert interpret(dict(r,first_received=None)) is None
     assert r['provider_published'] is None and r['quality'] is None
+    runpy.run_path(str(P/'availability_check.py'))['check'](interpret, r)
     print('PASS synthetic legend, epoch, nodata, height rejection, late/unknown receipt and cache fallback')
 if __name__=='__main__':main()

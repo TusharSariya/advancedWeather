@@ -1,0 +1,7 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+worldcover,public-map,v200 2021,anonymous,Keep,categorical static context,Verify native masks and newer editions,2026-12-21,https://esa-worldcover.org/en/data-access
+worldcover,terrascope,v200 2021,registered,Deferred,quality-aware static context,Establish collection identity and paired quality completeness,2026-12-21,https://esa-worldcover.org/en/data-access
+worldcover,viewer-wms,v200 2021,display,Rejected,numerical class ingestion,Require numeric classes with masks and provenance,2026-12-21,https://esa-worldcover.org/en/data-access
+worldcover,zenodo-esa,v200 2021,archive,Fallback,edition recovery,Verify archive files and bounded transfer size,2026-12-21,https://esa-worldcover.org/en/data-access
+worldcover,earth-engine,v200 2021,registered eligible free or paid,Deferred,hosted point extraction,Verify entitlement cost and retained asset provenance,2026-12-21,https://esa-worldcover.org/en/data-access
+worldcover,local-cache,v200 2021,local,Keep,strict static replay,Require retained bytes and complete receipt evidence,2026-12-21,availability.md

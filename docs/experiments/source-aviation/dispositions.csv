@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+aviation,station,unverified,public,Keep,airport observation and forecast context,Verify deployed endpoint and CYYT coverage before collection,2026-12-21,availability.md
+aviation,bulk,unverified,public,Fallback,bulk airport context,Demonstrate station route failure and equivalent timely XML coverage,2026-12-21,availability.md
+aviation,retained,synthetic-1,local,Keep,receipt evidenced replay,Require real acquisition evidence and retention rights,2026-12-21,availability.md

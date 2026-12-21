@@ -73,3 +73,7 @@ Run `python3 -B docs/experiments/source-aviation/proof.py`. [Fixture](fixture.js
 | Station METAR and TAF | [Reports API](reports/README.md), scoped OpenAPI, named response examples and opt-in SDK recipe |
 | Bulk cache | [Cache contracts](cache/README.md) describe XML/CSV downloads with local synthetic XML readers. Actual cache-to-XSD parity and CSV columns remain unverified |
 | Retained records | [Synthetic fixture](fixture.json) and root proof preserve the existing replay evidence |
+
+## Availability extension
+
+Keep airport context and receipt-evidenced replay, with bulk XML as fallback. The [availability review](availability.md) separates METAR observations, TAF validity and late amendments. [Route dispositions](dispositions.csv) preserve the original route inventory and identify reconsideration conditions.

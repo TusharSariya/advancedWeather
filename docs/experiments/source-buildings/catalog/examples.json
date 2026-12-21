@@ -1,0 +1,22 @@
+[
+  {
+    "id": "synthetic-catalog",
+    "operationId": "getCatalog",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "latest": "2026-12-16.0"
+    }
+  },
+  {
+    "id": "synthetic-opaque-error",
+    "operationId": "getCatalog",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response; not provider wording"
+  }
+]

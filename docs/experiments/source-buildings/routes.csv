@@ -1,0 +1,9 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+buildings,official-files,release directory; schema v2.0.0,source of record,anonymous,unknown local transfer compute storage,limited,limited,https://docs.overturemaps.org/getting-data/cloud-sources/,2026-12-21,coverage and physical epoch unverified
+buildings,python-bbox,unpinned client; resolved release,primary exploration,anonymous,range reads plus local compute unknown,limited,limited,https://docs.overturemaps.org/getting-data/overturemaps-py/,2026-12-21,stop automatic full scan; pin release for replay
+buildings,duckdb,explicit release paths,query alternative,anonymous remote or local,scan bytes and CPU unknown,limited,limited,https://docs.overturemaps.org/getting-data/duckdb/,2026-12-21,extensions and live query untested
+buildings,catalog,latest mutable JSON,discovery,anonymous,one GET per fetch plus unknown bytes,limited,unsupported,https://docs.overturemaps.org/getting-data/cloud-sources/,2026-12-21,latest is not history
+buildings,explorer,mutable displayed release,inspection,anonymous,browser transfer unknown,unsupported,unsupported,https://docs.overturemaps.org/getting-data/,2026-12-21,visible export and unstable tiles not complete records
+buildings,mirrors-free,partner release unknown,candidate,registered free allowance unverified,quota reset and billing eligibility unknown,unknown,unknown,https://docs.overturemaps.org/getting-data/data-mirrors/,2026-12-21,lag and native fields not verified
+buildings,mirrors-paid,partner release unknown,candidate,paid eligibility unverified,query compute egress storage unknown,unknown,unknown,https://docs.overturemaps.org/getting-data/data-mirrors/,2026-12-21,no paid API contract certified
+buildings,local-cache,synthetic-release-A,replay fallback,self-hosted local,zero network; local CPU disk unknown,limited,limited,fixture.json,2026-12-21,requires eligible complete receipt and retained provenance

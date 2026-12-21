@@ -1,0 +1,111 @@
+{
+  "synthetic": true,
+  "decision": "2027-01-10T00:00:00Z",
+  "target": "2027-01-10T02:00:00Z",
+  "sites": {
+    "st_johns": [
+      -52.71,
+      47.56
+    ],
+    "whitbourne": [
+      -53.55,
+      47.42
+    ]
+  },
+  "records": [
+    {
+      "release": "synthetic-release-A",
+      "received": "2027-01-09T23:50:00Z",
+      "published": null,
+      "complete": true,
+      "native": {
+        "id": "synthetic-building-1",
+        "theme": "buildings",
+        "type": "building",
+        "version": 1,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -52.71,
+                47.56
+              ],
+              [
+                -52.7099,
+                47.56
+              ],
+              [
+                -52.7099,
+                47.5601
+              ],
+              [
+                -52.71,
+                47.56
+              ]
+            ]
+          ]
+        },
+        "height": 8,
+        "num_floors": 2,
+        "has_parts": false,
+        "sources": [
+          {
+            "property": "/height",
+            "dataset": "Synthetic measured survey",
+            "record_id": "synthetic-survey-8m",
+            "update_time": null
+          }
+        ]
+      },
+      "measurement_evidence": "synthetic-survey-8m"
+    },
+    {
+      "release": "synthetic-release-B",
+      "received": "2027-01-10T00:10:00Z",
+      "published": null,
+      "complete": true,
+      "native": {
+        "id": "synthetic-building-1",
+        "theme": "buildings",
+        "type": "building",
+        "version": 2,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                -52.71,
+                47.56
+              ],
+              [
+                -52.7099,
+                47.56
+              ],
+              [
+                -52.7099,
+                47.5601
+              ],
+              [
+                -52.71,
+                47.56
+              ]
+            ]
+          ]
+        },
+        "height": 12,
+        "num_floors": 2,
+        "has_parts": false,
+        "sources": [
+          {
+            "property": "/height",
+            "dataset": "Synthetic measured survey",
+            "record_id": "synthetic-survey-8m",
+            "update_time": null
+          }
+        ]
+      },
+      "measurement_evidence": null
+    }
+  ]
+}

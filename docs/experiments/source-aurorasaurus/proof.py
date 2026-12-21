@@ -37,3 +37,6 @@ except ValueError:
     pass
 else:
     raise AssertionError('invalid record accepted')
+
+from availability_check import check
+check(rows)

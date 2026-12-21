@@ -32,3 +32,7 @@ For #16, native id plus edition identifies the report. Observation start/end sup
 Costs are dry formulas. For one retained CSV of B bytes, one download returns B bytes and requires local parsing CPU C. Thirty repeated downloads cost 30 requests, 30B transfer and 30C compute. Seven daily editions retain 7B plus metadata. Provider internal read bytes, auth requests, price/currency, egress, quota/reset and overage triggers are unknown. Public distribution does not establish zero total cost. No verified paid or trial route was found. A local retained edition needs no network but carries storage and processing cost. Stop on unknown entitlement, failed retrieval or incomplete coverage. A qualified cache may support historical analysis only. New documentation of an authorized live endpoint and consent-preserving fields could change this recommendation.
 
 [Zenodo archive discovery](zenodo/README.md) now supplies a scoped metadata GET contract and offline recipe. Live collaborator access remains unverified. The current CSV dictionary still needs a verified edition-specific transcription from the paper and notebooks before adoption.
+
+## Availability extension
+
+The [2026-12-21 availability review](availability.md) recommends historical observation use, defers automated live ingestion and limits a cache fallback to received context. The [dispositions](dispositions.csv) cover all four existing routes. No report route establishes a two-hour forecast. The extended offline proof checks route integrity, receipt revisions, site identity and inappropriate future use.

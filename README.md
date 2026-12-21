@@ -25,7 +25,7 @@ Read the [product requirements](docs/prd/0001-observing-trip.md) for the walkthr
 
 ## Working with agents
 
-Read [AGENTS.md](AGENTS.md) and the [orchestration runbook](docs/orchestration.md). The owner approves each issue before a worker starts and each PR revision before merge. The [read-only issue check](scripts/check_issue.py) can identify scheduling conflicts. It cannot grant permission.
+Read [AGENTS.md](AGENTS.md) and the [orchestration runbook](docs/orchestration.md). The owner approves each issue before a worker starts and each PR revision before merge. Each worker uses an isolated worktree and publishes findings in a single PR referencing its task. The orchestrator checks the evidence before requesting approval and handles issue closure after merge. The [read-only issue check](scripts/check_issue.py) can identify scheduling conflicts. It cannot grant permission.
 
 ## Contributing
 

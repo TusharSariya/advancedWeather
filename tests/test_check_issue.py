@@ -15,6 +15,7 @@ def candidate():
     return {
         "number": 16, "title": "Snapshot times", "state": "OPEN", "updatedAt": "sample",
         "labels": connection({"name": "task"}), "assignees": connection(),
+        "openPullRequests": connection(),
         "closedByPullRequestsReferences": connection(), "blockedBy": connection(),
         "projectItems": connection({
             "project": {"url": check.PROJECT}, "status": {"name": "Ready"},
@@ -51,8 +52,26 @@ class Preflight(unittest.TestCase):
             {"assignees": connection({})},
             {"closedByPullRequestsReferences": connection({})},
             {"blockedBy": {"nodes": [], "totalCount": 1}},
+            {"openPullRequests": {"nodes": [], "totalCount": 1}},
         ]:
             self.assertTrue(check.reasons_to_hold(dict(candidate(), **update)))
+
+    def test_open_pr_claims(self):
+        for branch, fork, body, hold in [
+            ("issue/16-snapshot-time", False, "", True),
+            ("experiment", False, "Refs #16\n\n## Evidence", True),
+            ("experiment", True, "Summary\r\nrefs #16 \r\n", True),
+            ("issue/160-other", False, "Refs #160", False),
+            ("issue/16-unrelated", True, "Parent #16", False),
+            ("docs/planning", False, "Use 'Refs #16' as an example.", False),
+        ]:
+            with self.subTest(branch=branch, body=body):
+                pr = {"number": 48, "headRefName": branch, "body": body,
+                      "isCrossRepository": fork}
+                reasons = check.reasons_to_hold(dict(candidate(), openPullRequests=connection(pr)))
+                self.assertEqual(bool(reasons), hold)
+                if hold:
+                    self.assertIn("#48", reasons[0])
 
     def test_status_and_project_identity(self):
         for change in [{"isArchived": True}, {"status": None},

@@ -31,7 +31,7 @@ labels: task
 
 ## Delegation boundaries
 
-<!-- Specify the allowed files, permitted data access, costs, publication scope and what requires a decision. This brief does not itself authorize a start, spending, deployment or merge. -->
+<!-- Specify the allowed files, permitted data access, costs and what requires a decision. Propose one isolated worktree, one task branch and one worker PR referencing this task, or specify local-only work. This brief does not itself authorize a start, spending, deployment or merge. -->
 
 ## Dependencies and handoff
 

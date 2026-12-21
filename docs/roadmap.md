@@ -44,7 +44,7 @@ P0 establishes the evidence and geometry for a first comparison. P1 tests the va
 
 **Research → Backlog → Ready → In Progress → Validation → Done**
 
-Research resolves a specific uncertainty. Backlog items need scope or prerequisites. Ready items have a clear test and no open blockers. Move work to Validation with reproducible evidence and close it after checking the result. Effort is relative to the task, from a bounded check (S) through one component (M) to integration or field work (L).
+Research resolves a specific uncertainty. Backlog items need scope or prerequisites. Ready items have a clear test and no open blockers. Move work to Validation with a PR and reproducible evidence. Follow the [review and closure steps](orchestration.md#review-merge-and-close) after validation. Effort is relative to the task, from a bounded check (S) through one component (M) to integration or field work (L).
 
 ## Open research questions
 

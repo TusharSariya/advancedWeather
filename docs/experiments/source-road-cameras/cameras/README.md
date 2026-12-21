@@ -1,0 +1,9 @@
+# Camera metadata contract
+
+Checked 2026-12-21 against the [endpoint documentation](https://prod-nl.ibi511.com/help/endpoint/cameras). [OpenAPI](openapi.json), [examples](examples.json) and [reader](recipes.py) cover JSON camera metadata. GET /api/v2/get/cameras?key=REDACTED&format=json has no request body. The key query parameter is required. The format parameter defaults to JSON. No cursor is documented.
+
+The response is a list of camera objects with integer IDs, location coordinates and nested Views. Each view has an integer Id and string Url, Status and Description. The provider sample includes Direction Unknown beyond the descriptive list, so the schema permits strings. Requiredness and nullability are undocumented. Fields remain optional in the wire schema, while the local reader requires identity and views. Unknown fields are retained. No documented frame timestamp exists in this response. Url must not be treated as a timestamp or automatically fetched. XML is documented but remains outside this selected JSON contract.
+
+Metadata coordinates use latitude/longitude degree fields. CRS, frame cadence, image age, archived versions, response headers and actual error status/body remain unverified. The linked view-field documentation was inaccessible, so nesting follows the main endpoint example. Synthetic examples cover one camera and an empty list. Actual empty-list meaning needs validation. A malformed view fails the local reader. Transport errors require bounded retry only after service policy confirmation, then a qualified cache or abstention. No provider-specific error body is fabricated.
+
+A future standard-library client can encode query parameters, open the URL, decode JSON and call read. No supported product SDK was found. The present recipe is local only and cannot test authentication, serialization or server fidelity.

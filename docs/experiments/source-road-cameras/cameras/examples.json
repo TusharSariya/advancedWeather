@@ -1,0 +1,40 @@
+[
+  {
+    "id": "synthetic-camera",
+    "operationId": "getCameras",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "Id": 9001,
+        "Source": "Synthetic",
+        "SourceId": "camera-A",
+        "Roadway": "Illustrative road",
+        "Direction": "Unknown",
+        "Latitude": 47.56,
+        "Longitude": -52.71,
+        "Location": "Illustrative site",
+        "SortOrder": 1,
+        "Views": [
+          {
+            "Id": 1,
+            "Url": "https://example.invalid/frame",
+            "Status": "Enabled",
+            "Description": "Synthetic view"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "empty",
+    "operationId": "getCameras",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": []
+  }
+]

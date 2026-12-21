@@ -1,0 +1,30 @@
+[
+  {
+    "id": "synthetic-record",
+    "operationId": "readRecord",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "id": 16783265,
+      "metadata": {
+        "title": "Synthetic archive metadata",
+        "version": "synthetic"
+      },
+      "files": []
+    }
+  },
+  {
+    "id": "missing-record",
+    "operationId": "readRecord",
+    "method": "get",
+    "direction": "response",
+    "status": "404",
+    "mediaType": "application/json",
+    "value": {
+      "status": 404,
+      "message": "Synthetic missing record"
+    }
+  }
+]

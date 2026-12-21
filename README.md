@@ -6,6 +6,12 @@ Advanced Weather is a proposed observing trip planner for eastern Newfoundland. 
 
 **Stage · Planning and research.** The examples illustrate the proposed model. There is no live prediction service or validated success percentage yet.
 
+## First milestone
+
+Replay a Jupiter trip from St. John's toward Whitbourne with illustrative travel times. Compare the same sky at both locations, show how setup changes the usable window and explain when the evidence cannot support a recommendation.
+
+Read the [product requirements](docs/prd/0001-observing-trip.md) for the walkthrough and the [technical proposal](docs/rfc/0001-replay.md) for the alternatives. Both are drafts. The [planning guide](docs/planning.md) explains how to move from an open question to a tested decision.
+
 ## Start here
 
 | To explore | Start with |
@@ -19,6 +25,6 @@ Advanced Weather is a proposed observing trip planner for eastern Newfoundland. 
 
 ## Contributing
 
-Pick an issue or open a discussion about a research question. Branch from `master`, link the issue in a pull request and explain how to reproduce the check. Resolve review conversations before squash merging.
+Pick an issue from the [first five investigations](docs/roadmap.md) or open a discussion about a research question. Use the [task](.github/ISSUE_TEMPLATE/task.md) or [epic](.github/ISSUE_TEMPLATE/epic.md) template for new work. Branch from `master`, link the issue in a pull request and explain how to reproduce the check. Resolve review conversations before squash merging.
 
 This is a public repository. Keep credentials, personal routes, precise private observing locations, raw imagery and restricted forecasts out of commits and issue attachments. Use placeholders in `.env.example` and a local `.env` for your own secrets.

@@ -4,6 +4,14 @@ Use a Discussion to compare options while the question is open. When a choice ch
 
 No implementation stack has been selected. The [architecture](../architecture.md) is a proposal. Current questions are linked from the [roadmap](../roadmap.md).
 
+## Index
+
+| Record | Scope | Status |
+|---|---|---|
+| [0001 · Preserve what was known at decision time](0001-forecast-availability.md) | Historical replay and leakage prevention | Established project rule, documented retrospectively |
+
+[Planning guide](../planning.md) · [Open technical proposal](../rfc/0001-replay.md)
+
 ## Record template
 
 Save as `NNNN-short-name.md`.

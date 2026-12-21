@@ -18,6 +18,10 @@ flowchart TD
   K --> L[Versioned calibration for future decisions]
 ```
 
+## What is settled
+
+[ADR 0001](decisions/0001-forecast-availability.md) records the existing decision-time constraint. [RFC 0001](rfc/0001-replay.md) proposes how to join the records below and test the resulting comparison. The proposed data model, simulation strategy and deployment choices remain reviewable against the [product requirements](prd/0001-observing-trip.md).
+
 ## Records that connect the components
 
 | Record | Minimum content | Invariant |

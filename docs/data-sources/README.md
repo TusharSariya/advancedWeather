@@ -9,6 +9,10 @@ The [searchable CSV on GitHub](../research/sources.csv) lists provider links, fi
 | Where should we look? | [Horizons, eclipse geometry and aurora guidance](../research/celestial.md) | Record observer altitude, time scale, refraction and forecast expiry. |
 | Can we get there and see the target? | [Elevation, night lights and travel](../research/landscape.md) | Check actual pixel coverage, local obstructions, current access and road restrictions. |
 
+## First handoffs
+
+The [time contract](https://github.com/TusharSariya/advancedWeather/issues/16) defines what a replay can use. The [read budget](https://github.com/TusharSariya/advancedWeather/issues/14) bounds the cost of a weather request. The [coverage audit](https://github.com/TusharSariya/advancedWeather/issues/20) distinguishes a mapped area from actual usable elevation. Start these independently. In the first combined run, record selected source versions, bytes expected and coverage gaps against the same two site aliases.
+
 ## Before adopting a feed
 
 1. Identify the provider, exact product and version, coverage, refresh cycle, archive and latency. Save a dated retrieval example with a redacted URL and expected response shape.

@@ -2,13 +2,23 @@
 
 Every epic links to its two GitHub sub-issues. The [public issue list](https://github.com/TusharSariya/advancedWeather/issues) tracks completion. The maintainer's [planning table](https://github.com/users/TusharSariya/projects/1/views/1), [task board](https://github.com/users/TusharSariya/projects/1/views/2) and [ready queue](https://github.com/users/TusharSariya/projects/1/views/4) require project access.
 
-## First three tasks
+## First five investigations
 
-1. [Define how to replay a departure decision](https://github.com/TusharSariya/advancedWeather/issues/16). Pin down which forecasts were available before departure.
-2. [Verify Jupiter's position](https://github.com/TusharSariya/advancedWeather/issues/18). Reproduce the two-site example across local midnight.
-3. [Define a successful observation](https://github.com/TusharSariya/advancedWeather/issues/34). Measure the benefit and risk of driving against the same future sky at home.
+Start with the [product walkthrough](prd/0001-observing-trip.md) and [proposed replay](rfc/0001-replay.md). These five work packages can proceed independently. The first three are ready specifications. The last two are research questions with bounded deliverables. Leave the deployment stack and spending decisions open.
 
-These checks can proceed independently with public or synthetic evidence. They define the inputs and expected outputs of the [first experiment](experiments/README.md).
+| Work package | Result to review | First failure to catch |
+|---|---|---|
+| [#16 · Snapshot time](https://github.com/TusharSariya/advancedWeather/issues/16) | A schema and decision-time examples | A revised forecast sneaks into an earlier replay |
+| [#18 · Jupiter geometry](https://github.com/TusharSariya/advancedWeather/issues/18) | A two-site reference across local midnight | Reversed longitude or a time-zone error changes where to look |
+| [#34 · Trip success](https://github.com/TusharSariya/advancedWeather/issues/34) | An outcome dictionary and paired comparison | Treating an unobserved alternative as a failure |
+| [#14 · Weather costs](https://github.com/TusharSariya/advancedWeather/issues/14) | A dry estimate for point and area reads | A small request crosses a chunk boundary or exceeds the example budget |
+| [#20 · Terrain coverage](https://github.com/TusharSariya/advancedWeather/issues/20) | Actual terrain and surface pixel evidence in two regions | A catalogue footprint masks missing data or an incompatible datum |
+
+### Review before assigning follow-ups
+
+1. Check that the two positions, coordinate order, UTC instants, height conventions and success rules agree. Keep public test locations separate from verified observing sites.
+2. Use the results to review the open [RFC](rfc/0001-replay.md). Assign a specific interface mismatch to the issue that owns it and record any durable decision in the [ADR index](decisions/README.md).
+3. Start a follow-up only when its required inputs exist, or use explicitly synthetic fixtures for independent parts. [#11](https://github.com/TusharSariya/advancedWeather/issues/11) owns the combined replay. An offline walkthrough can pass before the field study is ready. Keep the claim of measured skill open until independent evidence exists.
 
 ## Work by priority
 

@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+parks,viewing,mutable HTML,anonymous,Keep,candidate identification,Verified facility scope and retained version history become available,2026-12-21,https://parks.canada.ca/pn-np/nl/terranova/nature/ciel-sky
+parks,hours,mutable HTML,anonymous,Keep,facility schedule review,Verified facility scope and retained version history become available,2026-12-21,https://parks.canada.ca/pn-np/nl/terranova/visit/heu-hou
+parks,bulletins,mutable HTML,anonymous,Keep,scoped restriction review,Verified facility scope and retained version history become available,2026-12-21,https://parks.canada.ca/pn-np/nl/terranova/info/bul/4a528f4a-7b3f-4a9e-bfca-7228062555be
+parks,local-record,synthetic A,local,Fallback,offline retained evidence,Verified facility scope and retained version history become available,2026-12-21,fixture.json

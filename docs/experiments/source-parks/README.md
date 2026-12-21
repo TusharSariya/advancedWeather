@@ -38,3 +38,7 @@ Dry assumptions as of 2026-12-21, no provider calls or spending. One lookup revi
 Run `python3 -B docs/experiments/source-parks/proof.py` from repository root. All values in fixture.json are invented. At cutoff 2027-01-10T00:00:00Z and visit 02:00Z, a dated closure excludes Synthetic Pond. A designation alone and missing hours return unknown. A closure first received at 00:10 cannot change the earlier decision. An unavailable or over-quota primary route uses only eligible retained evidence, otherwise unknown. Missing receipt remains unknown. Wrong facility, expired closure and malformed timestamp cases are covered. Expected outcomes equal actual outcomes in the offline proof.
 
 Validate the sidecar with JSON Schema Draft 2020-12. Native HTML parsing, live notice completeness, licensing, SDK interoperability and real facility access remain unverified. No measured skill is asserted. Reverse the manual-route recommendation only after a documented source supplies facility scope, effective intervals, publication history and access rights.
+
+## Availability extension
+
+Keep manual access context and abstain on unknown nighttime entry. See the [dated forward coverage and archive review](availability.md) and [route dispositions](dispositions.csv). The extended offline proof checks route integrity and both comparison-site identities without claiming real access.

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+solar-wind,current JSON,unverified or synthetic-v1,observations,public docs or local,unknown host costs,limited,limited,https://github.com/Tabrigos/swpc-kit,2026-12-21,Schema and operational receipt require validation
+solar-wind,legacy windows,unverified or synthetic-v1,observations,public docs or local,unknown host costs,limited,limited,https://www.weather.gov/media/notification/pdf_2026/scn26-21_Data_Format_Changes_Impacting_SWPC_Products.pdf,2026-12-21,Schema and operational receipt require validation
+solar-wind,product display,unverified or synthetic-v1,visual context,public docs or local,unknown host costs,limited,limited,https://www.swpc.noaa.gov/products/real-time-solar-wind,2026-12-21,Schema and operational receipt require validation
+solar-wind,local fixture,unverified or synthetic-v1,synthetic,public docs or local,unknown host costs,unsupported,limited,fixture.json,2026-12-21,Schema and operational receipt require validation

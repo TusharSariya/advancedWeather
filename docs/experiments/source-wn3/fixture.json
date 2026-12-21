@@ -1,0 +1,8 @@
+{
+  "synthetic": true,
+  "specification": "One hypothetical member trajectory, not actual provider data. Network terms inapplicable.",
+  "run": "2027-01-09T23:00:00Z",
+  "cutoff": "2027-01-10T00:00:00Z",
+  "leads": [1, 2, 3],
+  "sites": {"St Johns": [-52.71, 47.56], "Whitbourne": [-53.55, 47.42]}
+}

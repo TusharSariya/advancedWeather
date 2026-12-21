@@ -1,0 +1,1525 @@
+{
+  "components": {
+    "schemas": {
+      "earthengine_ArrayValue": {
+        "description": "An array of ValueNodes. Elements are not guaranteed to be of the same type, so for example one of the values may have constant_value set, while another may have value_reference set.",
+        "properties": {
+          "values": {
+            "description": "The elements of the array.",
+            "items": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_BigQueryDestination": {
+        "description": "Configuration for a destination in BigQuery.",
+        "properties": {
+          "append": {
+            "description": "Specifies if the table data should be appended if the table already exists and has a compatible schema. The `overwrite` and `append` parameters cannot be `true` simultaneously.",
+            "type": "boolean"
+          },
+          "overwrite": {
+            "description": "Specifies if the table data should be overwritten if the table already exists and has a compatible schema. The `overwrite` and `append` parameters cannot be `true` simultaneously.",
+            "type": "boolean"
+          },
+          "table": {
+            "description": "Required. The BigQuery destination table reference in the following format: \"project_id.dataset_id.table_id\". If the referenced resource does not exist, new table will be created. This applies if \"append\" and \"overwrite\" parameters are both false as well. If the referenced resource does exist and has compatible schema, one of the \"overwrite\" and \"append\" parameters has to be true, otherwise the task will fail. If referenced resource exists and schema is not compatible with the existing one, task will also fail.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_BigQueryExportOptions": {
+        "description": "Options for exporting tabular data to BigQuery.",
+        "properties": {
+          "bigqueryDestination": {
+            "$ref": "#/components/schemas/earthengine_BigQueryDestination"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_CloudStorageDestination": {
+        "description": "Configuration for a destination in Google Cloud Storage.",
+        "properties": {
+          "bucket": {
+            "description": "The Google Cloud Storage destination bucket.",
+            "type": "string"
+          },
+          "bucketCorsUris": {
+            "description": "Optional list of URIs to whitelist for the CORS settings on the bucket. Used to enable websites to access exported files via JavaScript.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "filenamePrefix": {
+            "description": "The string used as the prefix for each output file. A trailing \"/\" indicates a path. The filenames of the exported files will be constructed from this prefix, the coordinates of each file in a mosaic (if any), and a file extension corresponding to the file format.",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "Specifies the permissions to set on the exported tiles. If unspecified, defaults to DEFAULT_OBJECT_ACL.",
+            "enum": [
+              "TILE_PERMISSIONS_UNSPECIFIED",
+              "PUBLIC",
+              "DEFAULT_OBJECT_ACL"
+            ],
+            "enumDescriptions": [
+              "Unspecified.",
+              "Write public tiles. Requires the caller to be an OWNER of the bucket.",
+              "Write tiles using the bucket's default object ACL."
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ComputeValueRequest": {
+        "description": "A request to compute the value of an arbitrary expression.",
+        "properties": {
+          "expression": {
+            "$ref": "#/components/schemas/earthengine_Expression"
+          },
+          "workloadTag": {
+            "description": "User supplied tag to track this computation.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "type": "object"
+      },
+      "earthengine_ComputeValueResponse": {
+        "description": "The results of an arbitrary computation.",
+        "properties": {
+          "result": {
+            "description": "The results of computing the value of the expression."
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_DictionaryValue": {
+        "description": "An unordered string-keyed dictionary of ValueNodes. Keys are unique and may contain an empty string. Values are not guaranteed to be of the same type, so for example one of the values may have constant_value set, while another may have value_reference set.",
+        "properties": {
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "The elements of the dictionary.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_DriveDestination": {
+        "description": "Configuration for a destination in Google Drive.",
+        "properties": {
+          "filenamePrefix": {
+            "description": "The string used as the prefix for each output filename. The filenames of the exported files will be constructed from this prefix, the coordinates of each file in a mosaic (if any), and a file extension corresponding to the file format.",
+            "type": "string"
+          },
+          "folder": {
+            "description": "The Google Drive destination folder.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_EarthEngineDestination": {
+        "description": "Configuration for a destination in Earth Engine.",
+        "properties": {
+          "name": {
+            "description": "The name of the asset to be created. `name` is of the format \"projects/*/assets/**\" (e.g. \"projects/earthengine-legacy/assets/users//\").",
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "Optional. Allows the asset to overwrite an existing asset with the same name.",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ExportTableRequest": {
+        "description": "Request message for EarthEngineService.ExportTable.",
+        "properties": {
+          "assetExportOptions": {
+            "$ref": "#/components/schemas/earthengine_TableAssetExportOptions"
+          },
+          "bigqueryExportOptions": {
+            "$ref": "#/components/schemas/earthengine_BigQueryExportOptions"
+          },
+          "description": {
+            "description": "A human-readable name of the task.",
+            "type": "string"
+          },
+          "expression": {
+            "$ref": "#/components/schemas/earthengine_Expression"
+          },
+          "featureViewExportOptions": {
+            "$ref": "#/components/schemas/earthengine_FeatureViewAssetExportOptions"
+          },
+          "fileExportOptions": {
+            "$ref": "#/components/schemas/earthengine_TableFileExportOptions"
+          },
+          "maxErrorMeters": {
+            "description": "The max allowed error in meters when transforming geometry between coordinate systems. If empty, the max error is 1 meter by default.",
+            "format": "double",
+            "type": "number"
+          },
+          "maxVertices": {
+            "description": "Max number of uncut vertices per geometry; geometries with more vertices will be cut into pieces smaller than this size.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "priority": {
+            "description": "Optional. The priority of the export task within the project. Higher priority tasks are scheduled sooner. Must be an integer between 0 and 9999. Defaults to 100 if not set.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "requestId": {
+            "description": "A unique string used to detect duplicated requests. If more than one request is made by the same user with the same non-empty `request_id`, only one of those requests may successfully start a long-running operation. `request_id` may contain the characters a..z, A..Z, 0-9, or '-'. `request_id` may be at most 60 characters long.",
+            "type": "string"
+          },
+          "selectors": {
+            "description": "An explicit list of columns to include in the result.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "workloadTag": {
+            "description": "User supplied label to track this computation.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expression"
+        ],
+        "type": "object"
+      },
+      "earthengine_Expression": {
+        "description": "Specifies an arbitrary expression, of an arbitrary type. The context in which it is used determines the type of the response.",
+        "properties": {
+          "result": {
+            "description": "Which of the ValueNodes in \"values\" is the final result of the computation.",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "All intermediate values in the computation. The directed graph these form must be acyclic.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FeatureViewAssetExportOptions": {
+        "description": "Options for saving tables or FeatureCollections as FeatureView maps.",
+        "properties": {
+          "featureViewDestination": {
+            "$ref": "#/components/schemas/earthengine_FeatureViewDestination"
+          },
+          "ingestionTimeParameters": {
+            "$ref": "#/components/schemas/earthengine_FeatureViewIngestionTimeParameters"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FeatureViewDestination": {
+        "description": "Configuration for an Earth Engine FeatureView destination.",
+        "properties": {
+          "assetVersion": {
+            "description": "The FeatureView asset version to create. Used for aliasing versions with assets. If not set, 0 will be used.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "description": "Required. The FeatureView asset ID. The server generates a map name from the ID.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FeatureViewIngestionTimeParameters": {
+        "description": "FeatureView ingestion time parameters. These parameters must be specified at ingestion time and cannot be updated on the fly for a FeatureView.",
+        "properties": {
+          "rankingOptions": {
+            "$ref": "#/components/schemas/earthengine_RankingOptions"
+          },
+          "thinningOptions": {
+            "$ref": "#/components/schemas/earthengine_ThinningOptions"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FunctionDefinition": {
+        "description": "A custom function definition.",
+        "properties": {
+          "argumentNames": {
+            "description": "The names of the arguments accepted by this function. These can be referred to by the \"argument_reference\" field of ValueNodes within the body.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "body": {
+            "description": "The function body itself, as a reference to one of the ValueNodes in the enclosing Expression.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_FunctionInvocation": {
+        "description": "An invocation of a function.",
+        "properties": {
+          "arguments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/earthengine_ValueNode"
+            },
+            "description": "Arguments to this invocation. Order is insignificant.",
+            "type": "object"
+          },
+          "functionName": {
+            "description": "A named function from the Earth Engine API.",
+            "type": "string"
+          },
+          "functionReference": {
+            "description": "A reference to a function-valued value. This is usually a direct reference to a FunctionDefinition value, but need not be: it could be a reference to a FunctionInvocation whose result is a function, or to a function-valued argument value.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_Operation": {
+        "description": "This resource represents a long-running operation that is the result of a network API call.",
+        "properties": {
+          "done": {
+            "description": "If the value is `false`, it means the operation is still in progress. If `true`, the operation is completed, and either `error` or `response` is available.",
+            "type": "boolean"
+          },
+          "error": {
+            "$ref": "#/components/schemas/earthengine_Status"
+          },
+          "metadata": {
+            "additionalProperties": {
+              "description": "Properties of the object. Contains field @type with type URL."
+            },
+            "description": "Service-specific metadata associated with the operation. It typically contains progress information and common metadata such as create time. Some services might not provide such metadata. Any method that returns a long-running operation should document the metadata type, if any.",
+            "type": "object"
+          },
+          "name": {
+            "description": "The server-assigned name, which is only unique within the same service that originally returns it. If you use the default HTTP mapping, the `name` should be a resource name ending with `operations/{unique_id}`.",
+            "type": "string"
+          },
+          "response": {
+            "additionalProperties": {
+              "description": "Properties of the object. Contains field @type with type URL."
+            },
+            "description": "The normal, successful response of the operation. If the original method returns no data on success, such as `Delete`, the response is `google.protobuf.Empty`. If the original method is standard `Get`/`Create`/`Update`, the response should be the resource. For other methods, the response should have the type `XxxResponse`, where `Xxx` is the original method name. For example, if the original method name is `TakeSnapshot()`, the inferred response type is `TakeSnapshotResponse`.",
+            "type": "object"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_RankByAttributeRule": {
+        "description": "Rank by feature attribute value.",
+        "properties": {
+          "attributeName": {
+            "description": "Rank by the value of the attribute with the given name. This is mostly the natural ordering of the values of the given type, with some subtleties and clarifications: - for integer attrs, lower values come before higher values - for double attrs, lower values come before higher values with NaN considered to be lower than all other values including minus infinity - for boolean attrs, false is considered to come before true - for date_time attrs, earlier values come before later ones - string attrs are ranked lexicographically - an attr whose value has not been set is considered to have the default value of the given type (0 for integer, false for boolean, etc.).",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_RankByGeometryTypeRule": {
+        "description": "Rank by geometry type. Precedence of types, high to low: polygon, polyline, point, none. In features with multiple types, the highest takes priority.",
+        "properties": {},
+        "type": "object"
+      },
+      "earthengine_RankByMinVisibleLodRule": {
+        "description": "Rank by the min lod at which the feature geometry is first visible. A feature with any points is always visible at all LODs.",
+        "properties": {},
+        "type": "object"
+      },
+      "earthengine_RankByMinZoomLevelRule": {
+        "description": "Rank by the min zoom level at which the feature geometry is first visible. A feature with any points is always visible at all LODs.",
+        "properties": {},
+        "type": "object"
+      },
+      "earthengine_RankByOneThingRule": {
+        "description": "An individual ranking rule to control rank for thinning and z-order.",
+        "properties": {
+          "direction": {
+            "description": "Whether the rank by this one thing should be ASCENDING (lower values first, i.e. more important) or DESCENDING (high values first, i.e. more important). In other words, ASCENDING means use directly the ordering described in the RankByAttributeRule (or other) submessage documentation below, and DESCENDING means reverse that ordering.",
+            "enum": [
+              "DIRECTION_UNSPECIFIED",
+              "ASCENDING",
+              "DESCENDING"
+            ],
+            "enumDescriptions": [
+              "No ranking direction specified.",
+              "Ascending order.",
+              "Descending order."
+            ],
+            "type": "string"
+          },
+          "rankByAttributeRule": {
+            "$ref": "#/components/schemas/earthengine_RankByAttributeRule"
+          },
+          "rankByGeometryTypeRule": {
+            "$ref": "#/components/schemas/earthengine_RankByGeometryTypeRule"
+          },
+          "rankByMinVisibleLodRule": {
+            "$ref": "#/components/schemas/earthengine_RankByMinVisibleLodRule"
+          },
+          "rankByMinZoomLevelRule": {
+            "$ref": "#/components/schemas/earthengine_RankByMinZoomLevelRule"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_RankingOptions": {
+        "description": "Ranking options for z-order and thinning.",
+        "properties": {
+          "thinningRankingRule": {
+            "$ref": "#/components/schemas/earthengine_RankingRule"
+          },
+          "zOrderRankingRule": {
+            "$ref": "#/components/schemas/earthengine_RankingRule"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_RankingRule": {
+        "description": "Ranking rules that control how features are ranked for thinning and z-order.",
+        "properties": {
+          "rankByOneThingRule": {
+            "description": "An ordered list of zero or more rank-by-one-thing (such as an attr) rules, which are used as primary, secondary, ... ranking keys for setting thinning_rank in each RankedFeature.",
+            "items": {
+              "$ref": "#/components/schemas/earthengine_RankByOneThingRule"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_Status": {
+        "description": "The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).",
+        "properties": {
+          "code": {
+            "description": "The status code, which should be an enum value of google.rpc.Code.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "details": {
+            "description": "A list of messages that carry the error details. There is a common set of message types for APIs to use.",
+            "items": {
+              "additionalProperties": {
+                "description": "Properties of the object. Contains field @type with type URL."
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "message": {
+            "description": "A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the google.rpc.Status.details field, or localized by the client.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_TableAssetExportOptions": {
+        "description": "Options for saving tables as Earth Engine assets.",
+        "properties": {
+          "earthEngineDestination": {
+            "$ref": "#/components/schemas/earthengine_EarthEngineDestination"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_TableFileExportOptions": {
+        "description": "Options for exporting tables as files outside Earth Engine.",
+        "properties": {
+          "cloudStorageDestination": {
+            "$ref": "#/components/schemas/earthengine_CloudStorageDestination"
+          },
+          "driveDestination": {
+            "$ref": "#/components/schemas/earthengine_DriveDestination"
+          },
+          "fileFormat": {
+            "description": "The file format in which to export the table(s).",
+            "enum": [
+              "TABLE_FILE_FORMAT_UNSPECIFIED",
+              "CSV",
+              "GEO_JSON",
+              "KML",
+              "KMZ",
+              "SHP",
+              "TF_RECORD_TABLE"
+            ],
+            "enumDescriptions": [
+              "Unspecified.",
+              "Comma-separated value format.",
+              "GeoJSON FeatureCollection format. See http://geojson.org/.",
+              "Keyhole Markup Language format.",
+              "Zip-compressed Keyhole Markup Language format.",
+              "Shapefile format.",
+              "TFRecord format."
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ThinningOptions": {
+        "description": "Thinning options that control the density at which features are displayed per tile.",
+        "properties": {
+          "maxFeaturesPerTile": {
+            "description": "The maximum number of feature bounding boxes that are allowed to intersect a tile. This number must be nonnegative.",
+            "format": "int32",
+            "type": "integer"
+          },
+          "thinningStrategy": {
+            "description": "The feature thinning strategy that should be used.",
+            "enum": [
+              "UNKNOWN_THINNING_STRATEGY",
+              "GLOBALLY_CONSISTENT",
+              "HIGHER_DENSITY"
+            ],
+            "enumDescriptions": [
+              "Unknown thinning strategy.",
+              "When thinning at a particular LOD, globally-consistent thinning means that if a feature is removed by thinning, then all other features with equal or worse thinning rank will also be removed.",
+              "When thinning, try to come as close as possible to the max_features_per_tile limit for each tile. We will prefer better-ranked features over worse-ranked features, but will sometimes discard better- ranked features if that helps us achieve higher feature density. We guarantee that the strategy is deterministic, and that the set of post-thinned features will be a superset of those generated by globally- consistent thinning."
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "earthengine_ValueNode": {
+        "description": "Represents a single value or object.",
+        "properties": {
+          "argumentReference": {
+            "description": "A reference to an argument of some enclosing FunctionDefinition. Only valid inside the subgraph rooted at the \"body\" field of a FunctionDefinition.",
+            "type": "string"
+          },
+          "arrayValue": {
+            "$ref": "#/components/schemas/earthengine_ArrayValue"
+          },
+          "bytesValue": {
+            "description": "An opaque series of bytes.",
+            "format": "byte",
+            "type": "string"
+          },
+          "constantValue": {
+            "description": "A constant value. This is allowed to be of arbitrary complexity (i.e., may contain Structs and ListValues)."
+          },
+          "dictionaryValue": {
+            "$ref": "#/components/schemas/earthengine_DictionaryValue"
+          },
+          "functionDefinitionValue": {
+            "$ref": "#/components/schemas/earthengine_FunctionDefinition"
+          },
+          "functionInvocationValue": {
+            "$ref": "#/components/schemas/earthengine_FunctionInvocation"
+          },
+          "integerValue": {
+            "description": "An integer value.",
+            "format": "int64",
+            "type": "string"
+          },
+          "valueReference": {
+            "description": "A reference to a named ValueNode, defined in the enclosing Expression's \"values\" field.",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "googleOAuth": {
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+            "scopes": {
+              "https://www.googleapis.com/auth/cloud-platform": "Service access; IAM and dataset entitlement are separate"
+            },
+            "tokenUrl": "https://oauth2.googleapis.com/token"
+          }
+        },
+        "type": "oauth2"
+      }
+    }
+  },
+  "info": {
+    "description": "Selected documented Google operations for WN3; not a dedicated weather API or live verification. See README.md.",
+    "title": "WeatherNext 3 via Google earthengine",
+    "version": "2026-12-21"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/projects/{projectId}/operations/{operationId}": {
+      "get": {
+        "description": "Gets the latest state of a long-running operation. Clients can use this method to poll the operation result at intervals as recommended by the API service.",
+        "operationId": "earthengine_projects_operations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[^/]+$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "operationId",
+            "required": true,
+            "schema": {
+              "pattern": "^[^/]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "earthengine_1": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "done": false,
+                      "name": "projects/example-project/operations/synthetic"
+                    }
+                  },
+                  "earthengine_2": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "done": true,
+                      "error": {
+                        "code": 7,
+                        "message": "Synthetic permission denial"
+                      },
+                      "name": "projects/example-project/operations/synthetic"
+                    }
+                  },
+                  "earthengine_3": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "done": true,
+                      "name": "projects/example-project/operations/synthetic",
+                      "response": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/earthengine_Operation"
+                }
+              }
+            },
+            "description": "Provider response; inspect completion and service-level error fields."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "errors": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
+          }
+        },
+        "security": [
+          {
+            "googleOAuth": [
+              "https://www.googleapis.com/auth/cloud-platform"
+            ]
+          }
+        ],
+        "servers": [
+          {
+            "url": "https://earthengine.googleapis.com"
+          }
+        ],
+        "summary": "earthengine.projects.operations.get",
+        "x-evidence": {
+          "checked_utc": "2026-12-21",
+          "revision": "20261215",
+          "url": "https://earthengine.googleapis.com/$discovery/rest?version=v1"
+        }
+      }
+    },
+    "/v1/projects/{projectId}/table:export": {
+      "post": {
+        "description": "Initiates a batch process that computes a table and writes the result to one of several destinations.",
+        "operationId": "earthengine_projects_table_export",
+        "parameters": [
+          {
+            "description": "Project ID without projects/ prefix.",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[^/]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "export_request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "description": "wn3_two_sites",
+                    "expression": {
+                      "result": "0",
+                      "values": {
+                        "0": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "collection": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "features": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "baseAlgorithm": {
+                                            "functionDefinitionValue": {
+                                              "argumentNames": [
+                                                "_MAPPING_VAR_1_0"
+                                              ],
+                                              "body": "1"
+                                            }
+                                          },
+                                          "dropNulls": {
+                                            "constantValue": false
+                                          },
+                                          "list": {
+                                            "functionInvocationValue": {
+                                              "arguments": {
+                                                "collection": {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "collection": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "collection": {
+                                                              "functionInvocationValue": {
+                                                                "arguments": {
+                                                                  "id": {
+                                                                    "constantValue": "projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg"
+                                                                  }
+                                                                },
+                                                                "functionName": "ImageCollection.load"
+                                                              }
+                                                            },
+                                                            "filter": {
+                                                              "functionInvocationValue": {
+                                                                "arguments": {
+                                                                  "leftField": {
+                                                                    "valueReference": "3"
+                                                                  },
+                                                                  "rightValue": {
+                                                                    "constantValue": "2026-08-26T00:00:00Z"
+                                                                  }
+                                                                },
+                                                                "functionName": "Filter.equals"
+                                                              }
+                                                            }
+                                                          },
+                                                          "functionName": "Collection.filter"
+                                                        }
+                                                      },
+                                                      "filter": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "leftValue": {
+                                                              "constantValue": [
+                                                                1,
+                                                                2,
+                                                                3
+                                                              ]
+                                                            },
+                                                            "rightField": {
+                                                              "valueReference": "4"
+                                                            }
+                                                          },
+                                                          "functionName": "Filter.listContains"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Collection.filter"
+                                                  }
+                                                },
+                                                "count": {
+                                                  "constantValue": 3
+                                                }
+                                              },
+                                              "functionName": "Collection.toList"
+                                            }
+                                          }
+                                        },
+                                        "functionName": "List.map"
+                                      }
+                                    }
+                                  },
+                                  "functionName": "Collection"
+                                }
+                              }
+                            },
+                            "functionName": "Collection.flatten"
+                          }
+                        },
+                        "1": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "baseAlgorithm": {
+                                "functionDefinitionValue": {
+                                  "argumentNames": [
+                                    "_MAPPING_VAR_0_0"
+                                  ],
+                                  "body": "2"
+                                }
+                              },
+                              "collection": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "collection": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "features": {
+                                            "arrayValue": {
+                                              "values": [
+                                                {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "geometry": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "coordinates": {
+                                                              "constantValue": [
+                                                                -52.71,
+                                                                47.56
+                                                              ]
+                                                            }
+                                                          },
+                                                          "functionName": "GeometryConstructors.Point"
+                                                        }
+                                                      },
+                                                      "metadata": {
+                                                        "constantValue": {
+                                                          "site": "St Johns"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Feature"
+                                                  }
+                                                },
+                                                {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "geometry": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "coordinates": {
+                                                              "constantValue": [
+                                                                -53.55,
+                                                                47.42
+                                                              ]
+                                                            }
+                                                          },
+                                                          "functionName": "GeometryConstructors.Point"
+                                                        }
+                                                      },
+                                                      "metadata": {
+                                                        "constantValue": {
+                                                          "site": "Whitbourne"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Feature"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "functionName": "Collection"
+                                      }
+                                    },
+                                    "image": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "bandSelectors": {
+                                            "valueReference": "5"
+                                          },
+                                          "input": {
+                                            "argumentReference": "_MAPPING_VAR_1_0"
+                                          }
+                                        },
+                                        "functionName": "Image.select"
+                                      }
+                                    },
+                                    "reducer": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "outputs": {
+                                            "valueReference": "5"
+                                          },
+                                          "reducer": {
+                                            "functionInvocationValue": {
+                                              "arguments": {},
+                                              "functionName": "Reducer.first"
+                                            }
+                                          }
+                                        },
+                                        "functionName": "Reducer.setOutputs"
+                                      }
+                                    },
+                                    "scale": {
+                                      "constantValue": 11132
+                                    }
+                                  },
+                                  "functionName": "Image.reduceRegions"
+                                }
+                              }
+                            },
+                            "functionName": "Collection.map"
+                          }
+                        },
+                        "2": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "object": {
+                                "argumentReference": "_MAPPING_VAR_0_0"
+                              },
+                              "properties": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "element": {
+                                      "argumentReference": "_MAPPING_VAR_1_0"
+                                    },
+                                    "properties": {
+                                      "arrayValue": {
+                                        "values": [
+                                          {
+                                            "valueReference": "3"
+                                          },
+                                          {
+                                            "constantValue": "end_time"
+                                          },
+                                          {
+                                            "valueReference": "4"
+                                          },
+                                          {
+                                            "constantValue": "ingestion_time_utc"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "functionName": "Element.toDictionary"
+                                }
+                              }
+                            },
+                            "functionName": "Element.setMulti"
+                          }
+                        },
+                        "3": {
+                          "constantValue": "start_time"
+                        },
+                        "4": {
+                          "constantValue": "forecast_hour"
+                        },
+                        "5": {
+                          "constantValue": [
+                            "total_cloud_cover_mean"
+                          ]
+                        }
+                      }
+                    },
+                    "fileExportOptions": {
+                      "cloudStorageDestination": {
+                        "bucket": "example-export-bucket",
+                        "filenamePrefix": "wn3/two_sites"
+                      },
+                      "fileFormat": "CSV"
+                    },
+                    "selectors": [
+                      "site",
+                      "total_cloud_cover_mean",
+                      "start_time",
+                      "end_time",
+                      "forecast_hour",
+                      "ingestion_time_utc"
+                    ]
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/earthengine_ExportTableRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "export_started": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "done": false,
+                      "name": "projects/example-project/operations/synthetic"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/earthengine_Operation"
+                }
+              }
+            },
+            "description": "Provider response; inspect completion and service-level error fields."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "errors": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
+          }
+        },
+        "security": [
+          {
+            "googleOAuth": [
+              "https://www.googleapis.com/auth/cloud-platform"
+            ]
+          }
+        ],
+        "servers": [
+          {
+            "url": "https://earthengine.googleapis.com"
+          }
+        ],
+        "summary": "earthengine.projects.table.export",
+        "x-evidence": {
+          "checked_utc": "2026-12-21",
+          "revision": "20261215",
+          "url": "https://earthengine.googleapis.com/$discovery/rest?version=v1"
+        }
+      }
+    },
+    "/v1/projects/{projectId}/value:compute": {
+      "post": {
+        "description": "Computes an arbitrary value. This will fail if the result of the Expression is not something that is expressible as a Value, or if its evaluation requires too many resources. While it is possible (and not an error) to compute any type of object here, in general any Expression producing results that are better suited to one of the other Compute* endpoints should use that endpoint instead (e.g., an Expression whose result is a set of features should use ComputeFeatures).",
+        "operationId": "earthengine_projects_value_compute",
+        "parameters": [
+          {
+            "description": "Project ID without projects/ prefix.",
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "pattern": "^[^/]+$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "compute_request": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "expression": {
+                      "result": "0",
+                      "values": {
+                        "0": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "collection": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "features": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "baseAlgorithm": {
+                                            "functionDefinitionValue": {
+                                              "argumentNames": [
+                                                "_MAPPING_VAR_1_0"
+                                              ],
+                                              "body": "1"
+                                            }
+                                          },
+                                          "dropNulls": {
+                                            "constantValue": false
+                                          },
+                                          "list": {
+                                            "functionInvocationValue": {
+                                              "arguments": {
+                                                "collection": {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "collection": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "collection": {
+                                                              "functionInvocationValue": {
+                                                                "arguments": {
+                                                                  "id": {
+                                                                    "constantValue": "projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg"
+                                                                  }
+                                                                },
+                                                                "functionName": "ImageCollection.load"
+                                                              }
+                                                            },
+                                                            "filter": {
+                                                              "functionInvocationValue": {
+                                                                "arguments": {
+                                                                  "leftField": {
+                                                                    "valueReference": "3"
+                                                                  },
+                                                                  "rightValue": {
+                                                                    "constantValue": "2026-08-26T00:00:00Z"
+                                                                  }
+                                                                },
+                                                                "functionName": "Filter.equals"
+                                                              }
+                                                            }
+                                                          },
+                                                          "functionName": "Collection.filter"
+                                                        }
+                                                      },
+                                                      "filter": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "leftValue": {
+                                                              "constantValue": [
+                                                                1,
+                                                                2,
+                                                                3
+                                                              ]
+                                                            },
+                                                            "rightField": {
+                                                              "valueReference": "4"
+                                                            }
+                                                          },
+                                                          "functionName": "Filter.listContains"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Collection.filter"
+                                                  }
+                                                },
+                                                "count": {
+                                                  "constantValue": 3
+                                                }
+                                              },
+                                              "functionName": "Collection.toList"
+                                            }
+                                          }
+                                        },
+                                        "functionName": "List.map"
+                                      }
+                                    }
+                                  },
+                                  "functionName": "Collection"
+                                }
+                              }
+                            },
+                            "functionName": "Collection.flatten"
+                          }
+                        },
+                        "1": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "baseAlgorithm": {
+                                "functionDefinitionValue": {
+                                  "argumentNames": [
+                                    "_MAPPING_VAR_0_0"
+                                  ],
+                                  "body": "2"
+                                }
+                              },
+                              "collection": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "collection": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "features": {
+                                            "arrayValue": {
+                                              "values": [
+                                                {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "geometry": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "coordinates": {
+                                                              "constantValue": [
+                                                                -52.71,
+                                                                47.56
+                                                              ]
+                                                            }
+                                                          },
+                                                          "functionName": "GeometryConstructors.Point"
+                                                        }
+                                                      },
+                                                      "metadata": {
+                                                        "constantValue": {
+                                                          "site": "St Johns"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Feature"
+                                                  }
+                                                },
+                                                {
+                                                  "functionInvocationValue": {
+                                                    "arguments": {
+                                                      "geometry": {
+                                                        "functionInvocationValue": {
+                                                          "arguments": {
+                                                            "coordinates": {
+                                                              "constantValue": [
+                                                                -53.55,
+                                                                47.42
+                                                              ]
+                                                            }
+                                                          },
+                                                          "functionName": "GeometryConstructors.Point"
+                                                        }
+                                                      },
+                                                      "metadata": {
+                                                        "constantValue": {
+                                                          "site": "Whitbourne"
+                                                        }
+                                                      }
+                                                    },
+                                                    "functionName": "Feature"
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        "functionName": "Collection"
+                                      }
+                                    },
+                                    "image": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "bandSelectors": {
+                                            "valueReference": "5"
+                                          },
+                                          "input": {
+                                            "argumentReference": "_MAPPING_VAR_1_0"
+                                          }
+                                        },
+                                        "functionName": "Image.select"
+                                      }
+                                    },
+                                    "reducer": {
+                                      "functionInvocationValue": {
+                                        "arguments": {
+                                          "outputs": {
+                                            "valueReference": "5"
+                                          },
+                                          "reducer": {
+                                            "functionInvocationValue": {
+                                              "arguments": {},
+                                              "functionName": "Reducer.first"
+                                            }
+                                          }
+                                        },
+                                        "functionName": "Reducer.setOutputs"
+                                      }
+                                    },
+                                    "scale": {
+                                      "constantValue": 11132
+                                    }
+                                  },
+                                  "functionName": "Image.reduceRegions"
+                                }
+                              }
+                            },
+                            "functionName": "Collection.map"
+                          }
+                        },
+                        "2": {
+                          "functionInvocationValue": {
+                            "arguments": {
+                              "object": {
+                                "argumentReference": "_MAPPING_VAR_0_0"
+                              },
+                              "properties": {
+                                "functionInvocationValue": {
+                                  "arguments": {
+                                    "element": {
+                                      "argumentReference": "_MAPPING_VAR_1_0"
+                                    },
+                                    "properties": {
+                                      "arrayValue": {
+                                        "values": [
+                                          {
+                                            "valueReference": "3"
+                                          },
+                                          {
+                                            "constantValue": "end_time"
+                                          },
+                                          {
+                                            "valueReference": "4"
+                                          },
+                                          {
+                                            "constantValue": "ingestion_time_utc"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "functionName": "Element.toDictionary"
+                                }
+                              }
+                            },
+                            "functionName": "Element.setMulti"
+                          }
+                        },
+                        "3": {
+                          "constantValue": "start_time"
+                        },
+                        "4": {
+                          "constantValue": "forecast_hour"
+                        },
+                        "5": {
+                          "constantValue": [
+                            "total_cloud_cover_mean"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/earthengine_ComputeValueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "earthengine_0": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "result": {
+                        "features": [
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T01:00:00Z",
+                              "forecast_hour": 1,
+                              "site": "St Johns",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          },
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T02:00:00Z",
+                              "forecast_hour": 2,
+                              "site": "St Johns",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          },
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T03:00:00Z",
+                              "forecast_hour": 3,
+                              "site": "St Johns",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          },
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T01:00:00Z",
+                              "forecast_hour": 1,
+                              "site": "Whitbourne",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          },
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T02:00:00Z",
+                              "forecast_hour": 2,
+                              "site": "Whitbourne",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          },
+                          {
+                            "geometry": null,
+                            "properties": {
+                              "end_time": "2026-08-26T03:00:00Z",
+                              "forecast_hour": 3,
+                              "site": "Whitbourne",
+                              "start_time": "2026-08-26T00:00:00Z",
+                              "total_cloud_cover_mean": 0.25
+                            },
+                            "type": "Feature"
+                          }
+                        ],
+                        "type": "FeatureCollection"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/earthengine_ComputeValueResponse"
+                }
+              }
+            },
+            "description": "Provider response; inspect completion and service-level error fields."
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "http_permission_denied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 403,
+                        "message": "Synthetic permission denial",
+                        "status": "PERMISSION_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "properties": {
+                    "error": {
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "errors": {
+                          "items": {
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
+          }
+        },
+        "security": [
+          {
+            "googleOAuth": [
+              "https://www.googleapis.com/auth/cloud-platform"
+            ]
+          }
+        ],
+        "servers": [
+          {
+            "url": "https://earthengine.googleapis.com"
+          }
+        ],
+        "summary": "earthengine.projects.value.compute",
+        "x-evidence": {
+          "checked_utc": "2026-12-21",
+          "revision": "20261215",
+          "url": "https://earthengine.googleapis.com/$discovery/rest?version=v1"
+        }
+      }
+    }
+  }
+}

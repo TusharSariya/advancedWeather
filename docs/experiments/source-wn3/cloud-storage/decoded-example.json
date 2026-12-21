@@ -1,0 +1,65 @@
+{
+  "synthetic": true,
+  "representation": "Decoded illustration, not HTTP or Zarr metadata",
+  "coords": {
+    "init_time": "2026-08-26T00:00:00Z",
+    "lead_time_hours": [
+      1,
+      2,
+      3
+    ],
+    "site": [
+      "St Johns",
+      "Whitbourne"
+    ],
+    "requested_lat": [
+      47.56,
+      47.42
+    ],
+    "requested_lon": [
+      307.29,
+      306.45
+    ]
+  },
+  "ensemble": {
+    "sample": 7,
+    "variable": "total_cloud_cover",
+    "units": "1",
+    "dimensions": [
+      "site",
+      "lead_time"
+    ],
+    "values": [
+      [
+        0.25,
+        0.25,
+        0.25
+      ],
+      [
+        0.25,
+        0.25,
+        0.25
+      ]
+    ]
+  },
+  "statistics": {
+    "variable": "total_cloud_cover_mean",
+    "units": "1",
+    "dimensions": [
+      "site",
+      "lead_time"
+    ],
+    "values": [
+      [
+        0.25,
+        0.25,
+        0.25
+      ],
+      [
+        0.25,
+        0.25,
+        0.25
+      ]
+    ]
+  }
+}

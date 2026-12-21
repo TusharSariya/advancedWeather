@@ -49,3 +49,55 @@ The original replay proof remains the acceptance baseline. Shared OpenAPI valida
 ## Availability review
 
 Keep both bulletins for their distinct regional and advance-planning purposes. Use NCEI only for historical edition study. The [availability review](availability.md) distinguishes forward horizons, issuance, unknown delivery lag and historical forecast coverage. The [route dispositions](dispositions.csv) preserve the original route matrix. The extended proof exercises synthetic target containment and receipt cutoffs.
+
+## Review completion, 2026-12-21
+
+The following expands the initial audit. Documentation was rechecked without retrieving bulletins or installing clients. The earlier uncertainty statements remain historical observations.
+
+| Candidate and language | Maintainer, maintenance and licence evidence | Authentication and cost | Route coverage and recommendation |
+|---|---|---|---|
+| space_weather_data_mcp, Python | JimFlannery [repository](https://github.com/JimFlannery/space_weather_data_mcp) displays MIT licence and two commits. No dated release was exposed in the inspected release section. Ongoing maintenance commitment remains unknown | README describes direct SWPC access. No provider key documented for text retrieval. Local MCP configuration and dependency costs remain deployment-specific. MIT supplies no service allowance | `get_forecast` can retrieve several texts, but per-bulletin receipt and error preservation remain untested. Conditional candidate only |
+| spaceweather, Python | Stefan Bender, [registry](https://pypi.org/project/spaceweather/) lists 0.4.2 released 2026-07-01 and GPLv2, with [source](https://github.com/st-bender/pyspaceweather) and documentation links | Local library has no usage fee. Upstream authentication and transfer costs depend on its index sources. No authenticated SWPC bulletin method established | CelesTrak/GFZ/OMNI indices. Exclude as a substitute for SWPC bulletin retrieval |
+| urllib.request, Python 3.13 | Python core, maintained versioned [documentation](https://docs.python.org/3.13/library/urllib.request.html), [CPython source](https://github.com/python/cpython/tree/3.13/Lib/urllib), PSF licence linked above | Anonymous requests for documented text routes. No library fee. Network, execution and storage costs remain separate | `urlopen` handles transport with timeout and status/error inspection. No native bulletin parser. Simplest conditional acquisition path |
+| pathlib, Python 3.13 | Python core, [documentation](https://docs.python.org/3.13/library/pathlib.html), [source](https://github.com/python/cpython/tree/3.13/Lib/pathlib), PSF licence | Local filesystem permissions, no service account or network fee | `Path.read_bytes()` preserves retained bulletin bytes for either live-route cache or NCEI edition. It does not acquire archives or establish prior receipt |
+
+The bounded search inspected the SWPC three-day and 27-day product references, NCEI archive guidance, both candidate repositories and the spaceweather registry. No supported provider SDK or published OpenAPI generator input was established there. This is a negative result for these sources, not an exhaustive package census. The local OpenAPI contract describes the proposed download subset and does not establish provider endorsement. The [local recipe](bulletins/recipes.py) and [contract explanation](bulletins/README.md) trace documented file operations and synthetic readback. Generic transport errors and malformed dates must retain separate failure reasons. Community client equivalence requires an additional preservation test before adoption.
+
+### Comparable dry budget
+
+All monetary inputs are unknown USD rates assessed 2026-12-21. B3, B27 and A denote complete returned payload bytes. L is archive discovery bytes and q its request count. R denotes provider bytes scanned, which response length cannot establish. Metadata size M and measured CPU duration t must be added. No paid, registered-free or trial tier was verified for these routes. They cannot be assigned invented allowances.
+
+| Route/tier | One lookup requests and read/returned bytes | Thirty daily lookups | Seven-day retained raw bytes | Compute, billing and overage disposition |
+|---|---|---|---|---|
+| Three-day anonymous text | 1, provider R unknown, returned B3 | 30 requests, 30B3 returned | 7B3 | O(B3) parsing, t unmeasured. Provider fee, quota/reset and overage tariff unknown. Stop on quota/error |
+| 27-day anonymous text | 1, provider R unknown, returned B27 | 30 requests, 30B27 returned even when weekly edition repeats | 7B27 upper bound without deduplication | O(B27), t unknown. Same unverified provider limits, no local-alert fallback |
+| NCEI public archive candidate | q+1, provider R unknown, returned L+A | 30(q+1), 30(L+A) without index cache | 7A plus retained index metadata | O(A) read/parse and discovery work. Edition availability, rate limits and charges unknown. Abstain when no equivalent dated edition exists |
+| Retained synthetic local fixture | 0 service requests, local read F bytes, network terms inapplicable | 30F local read bytes | F once, or 7F for distinct daily fixtures | Local CPU only, no provider billing, quota or overage. Attribution is [fixture specification](fixture.json) |
+
+Thirty-day infrastructure cost is `requests × request_rate + transferred_GB × egress_rate + CPU_seconds × compute_rate + average_retained_GB × monthly_storage_rate`. Use observed transfer including protocol overhead for billing, and document whose egress is charged. Seven-day rolling payload retention is distinct from 30 days of downloads. No numerical rates, server-side scans or cache savings were measured. Metadata retention and rights must be resolved before collecting real payloads.
+
+### Complete snapshot dispositions
+
+This table covers every field in the [#16 logical schema](../16-snapshot-time/README.md). It specifies future adapter responsibilities, not a completed ingestion record.
+
+| Contract field | Native evidence or required disposition |
+|---|---|
+| schema_version, policy_version | Adapter-generated immutable schema and cutoff-policy identifiers |
+| snapshot_id | Adapter-generated unique immutable ID for normalized edition and metadata |
+| kind | Forecast for both outlooks. Daily/three-hour semantics require explicit variable identity |
+| provider, product, product_version | NOAA SWPC and named bulletin. Preserve edition header, unknown formal product version |
+| grid | Regional/global context with explicit unknown footprint details. Spatial grid, vertical datum and observer height inapplicable to bulletin indices |
+| run | Initialization and model run unknown. Bulletin issuance cannot establish initialization |
+| member | Deterministic product designation requires explicit adapter convention. No ensemble identity supplied |
+| variable, units | Native Kp/A identifiers and validated index units. Radio-flux native unit remains unverified, do not guess |
+| valid | Parsed dated UTC interval for Kp or daily period for outlook, preserve original text and scale. Reject ambiguous dates |
+| issued, published, received | Issue header TimeEvidence. Publication unknown. Receipt generated only after complete successful acquisition, original receipt immutable |
+| revision | Provider ordering unknown unless explicit correction evidence establishes it. Hash ordering is invalid |
+| content_id, checksum | Adapter-generated content identity and digest over exact retained byte representation, subject to rights |
+| flags | Adapter-generated malformed header, truncated, unknown publication, missing units, clock conflict and unresolved revision flags |
+| rights | Evidence reference, checked date, permitted uses and redistribution status. Current exact payload rights remain unknown |
+| retention | Payload deadline and metadata rule remain unknown until rights resolved. Seven-day workload assumption is not a licence grant |
+| receipt_event | Adapter-generated immutable event ID, receipt UTC and snapshot reference. Append subsequent downloads |
+| decision | Adapter-generated ID, cutoff, requested slots, policy version, selected IDs, exclusions, evidence mode, manifest ID and software revision |
+
+Every TimeEvidence record must retain original text, scale, supplied offset, applicable zone, conversion method/version and evidence reference. Missing fields remain missing, uncertain interpretation remains unknown. Historical archive discovery cannot reconstruct a lost decision manifest or original receipt event.

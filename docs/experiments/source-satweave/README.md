@@ -6,9 +6,9 @@ Checked 2026-12-21 UTC for #63, parent #50, handoff #24 and #25. Recommend the p
 
 | Route | Identifier and shape | Limits |
 |---|---|---|
-| Historical archive | gs://satweave_1/zarr/2016_to_2025/mosaic.zarr | Named variables on time, latitude, longitude |
-| Hourly objects | gs://satweave_1/zarr/2026_to_present/DATE/mosaic.zarr | One timestamp per store, preserve date and band |
-| Local cache | Retained store or subset with manifest | Requires receipt history and matching schema |
+| [Historical archive](cloud-storage/README.md) | gs://satweave_1/zarr/2016_to_2025/mosaic.zarr | Named variables on time, latitude, longitude |
+| [Hourly objects](cloud-storage/README.md) | gs://satweave_1/zarr/2026_to_present/DATE/mosaic.zarr | One timestamp per store, preserve date and band |
+| [Local cache reader](cloud-storage/recipes.py) | Retained store or subset with manifest | Requires receipt history and matching schema |
 
 No Earth Engine, BigQuery or point API is established by the guide. No anonymous access guarantee, numerical quota or free allowance was verified. Catalogue discovery remains a documentation gap. Retain original variable names rather than positional channel indexes. A missing band, NaN or incomplete chunk yields unknown. Do not fabricate intermediate samples.
 
@@ -41,3 +41,5 @@ Map dataset identity and object path to product/version and content identity, na
 [Fixture](fixture.json) and [proof](proof.py) use invented records. Run python3 -B docs/experiments/source-satweave/proof.py from the root. Checks preserve separate half-hours and channel identity, reject hourly substitution, missing bands, unknown receipts and late revisions, and require an eligible cache on failure. Current-year half-hour expectations deliberately fail. No real provider request, weather skill or SDK execution was validated.
 
 #24 should verify native quality fields, local sensor coverage and actual chunk layout. #25 should separate cadence regimes and retain receipt evidence. Full rights, billing and client compatibility remain adoption gates.
+
+The [service contract](cloud-storage/README.md) adds native layouts, OpenAPI, bound examples and opt-in client recipes. The original research and cadence fixture remain the evidence baseline.

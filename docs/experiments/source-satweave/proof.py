@@ -30,3 +30,23 @@ for status in ('unavailable', 'over_quota'):
     assert fallback(status, rows, f['cutoff']) == rows
     assert not fallback(status, [], f['cutoff'])
 print('PASS cadence, bands, cutoff, unknown receipts and fallback')
+import runpy
+import tempfile
+native_dir = Path(__file__).parent / 'cloud-storage'
+reader = runpy.run_path(str(native_dir / 'recipes.py'))['read_local']
+native = reader(native_dir / 'native.json')
+assert native['variables']['mosaic_11200_nm']['data'][0][0][0] == 250
+bad = json.loads(json.dumps(native))
+bad['variables']['mosaic_11200_nm']['units'] = 'percent'
+with tempfile.TemporaryDirectory() as tmp:
+    file = Path(tmp) / 'bad.json'
+    file.write_text(json.dumps(bad))
+    try:
+        reader(file)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('Wrong unit accepted')
+spec = json.loads((native_dir / 'openapi.json').read_text())
+assert spec['paths']['/storage/v1/b/{bucket}/o/{object}']['get']['operationId'] == 'getObject'
+print('PASS native reader and malformed unit rejection')

@@ -32,6 +32,10 @@ The product owner resolves user-visible trade-offs in the PRD. The person propos
 - **Issue** · Copy the necessary constraints and examples into the body. A link is useful for provenance. An assignee should be able to explain the job without opening it. Update affected tickets when a decision changes.
 - **Experiment** · Record failed hypotheses, missing inputs and negative results. Link evidence back to the issue before closing it. Keep an unverified field requirement open or explicitly rescope it with the owner.
 
+## Owner approval for delegated work
+
+An accepted design describes what should be built. The [orchestrator](orchestration.md) still needs a separate start decision for each issue and a separate merge decision for the reviewed commit. Scope increases, spending and deployments have their own decisions. Keep the owner conversation private. Track evidence and blockers in GitHub.
+
 ## Handoff test
 
 Give the issue alone to someone unfamiliar with the conversation. They should be able to identify the observer's problem, choose a first input, name the output, predict at least one correct and one unacceptable result, and explain when they must stop. If any answer depends on private chat history, add it to the ticket.

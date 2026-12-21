@@ -23,6 +23,10 @@ Read the [product requirements](docs/prd/0001-observing-trip.md) for the walkthr
 | What to work on | [Public roadmap](docs/roadmap.md) · [Issues](https://github.com/TusharSariya/advancedWeather/issues) |
 | How to test an idea | [Experiment plan](docs/experiments/README.md) · [Discussions](https://github.com/TusharSariya/advancedWeather/discussions) |
 
+## Working with agents
+
+Read [AGENTS.md](AGENTS.md) and the [orchestration runbook](docs/orchestration.md). The owner approves each issue before a worker starts and each PR revision before merge. The [read-only issue check](scripts/check_issue.py) can identify scheduling conflicts. It cannot grant permission.
+
 ## Contributing
 
 Pick an issue from the [first five investigations](docs/roadmap.md) or open a discussion about a research question. Use the [task](.github/ISSUE_TEMPLATE/task.md) or [epic](.github/ISSUE_TEMPLATE/epic.md) template for new work. Branch from `master`, link the issue in a pull request and explain how to reproduce the check. Resolve review conversations before squash merging.

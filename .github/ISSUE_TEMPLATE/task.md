@@ -29,6 +29,10 @@ labels: task
 - [ ] Replace with a counterexample or failure case and expected behaviour.
 - [ ] Replace with the rerun instructions and evidence needed for review, separating simulated and measured results.
 
+## Delegation boundaries
+
+<!-- Specify the allowed files, permitted data access, costs, publication scope and what requires a decision. This brief does not itself authorize a start, spending, deployment or merge. -->
+
 ## Dependencies and handoff
 
 <!-- Link blockers and related PRD requirement, RFC, ADR or source where relevant. Explain what can start independently, what must wait and what the PR must demonstrate. -->

@@ -1,0 +1,12 @@
+{
+  "ra_hours": 2,
+  "dec": 20,
+  "frame": "ICRS",
+  "epoch": "J2000.0",
+  "pmra": null,
+  "pmdec": null,
+  "ids": [
+    "synthetic"
+  ],
+  "received": "2027-01-09T23:50:00Z"
+}

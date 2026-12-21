@@ -52,3 +52,7 @@ Run python3 -B docs/experiments/source-geps/proof.py. Expected and actual PASS c
 | Catalogue and probability imagery | Discovery/display only. Member retrieval remains unsupported. |
 
 The GeoMet operation is a reviewed subset with synthetic XML bodies. Download paths and AMQP topics remain unverified, so the native-format package records the gap. Validate body contracts with `python -B scripts/source_contracts/validate.py docs/experiments/source-geps/geomet` using the shared tools available on master. The root proof runs offline on this branch. JSON Schema validation of the decoded native sample requires jsonschema. XML structure and opt-in behavior are tested by the root proof.
+
+## Availability extension
+
+Keep GEPS as a candidate member benchmark through AMQP with GRIB2 fallback. The [availability review](availability.md) distinguishes rolling retention from paid historical retrieval and records the two-site cutoff limits. [Dispositions](dispositions.csv) prune WMS from member trajectories while retaining discovery and synthetic testing. Earlier unresolved file and retention statements above are qualified by this dated documentation review, not by live retrieval.

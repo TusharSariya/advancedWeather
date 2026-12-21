@@ -21,9 +21,9 @@ def main():
             task=ee.batch.Export.table.toCloudStorage(collection=rows,description='wn3_two_sites',bucket='example-export-bucket',fileNamePrefix='wn3/two_sites',fileFormat='CSV',selectors=['site','total_cloud_cover_mean','start_time','end_time','forecast_hour','ingestion_time_utc'])
             export=dict(task.config)
             export['expression']=ee.serializer.encode(export['expression'],for_cloud_api=True)
-            path=ROOT/'earthengine.examples.json'
-            examples=[e for e in json.loads(path.read_text()) if e['schema'] not in ['earthengine_ComputeValueRequest','earthengine_ExportTableRequest']]
-            examples += [{'schema':'earthengine_ComputeValueRequest','value':{'expression':expression}},{'schema':'earthengine_ExportTableRequest','value':export}]
+            path=ROOT/'examples.json'
+            examples=[e for e in json.loads(path.read_text()) if e['direction'] != 'request']
+            examples += [{'id':'compute_request','operationId':'earthengine_projects_value_compute','method':'post','direction':'request','mediaType':'application/json','value':{'expression':expression}},{'id':'export_request','operationId':'earthengine_projects_table_export','method':'post','direction':'request','mediaType':'application/json','value':export}]
             path.write_text(json.dumps(examples,indent=2,sort_keys=True)+'\n')
             print('PASS offline EE expression generation',ee.__version__)
         finally:case.tearDown()

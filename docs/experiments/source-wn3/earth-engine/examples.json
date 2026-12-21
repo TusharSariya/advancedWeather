@@ -1,6 +1,11 @@
 [
   {
-    "schema": "earthengine_ComputeValueResponse",
+    "direction": "response",
+    "id": "earthengine_0",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "earthengine_projects_value_compute",
+    "status": "200",
     "value": {
       "result": {
         "features": [
@@ -76,14 +81,24 @@
     }
   },
   {
-    "schema": "earthengine_Operation",
+    "direction": "response",
+    "id": "earthengine_1",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "earthengine_projects_operations_get",
+    "status": "200",
     "value": {
       "done": false,
       "name": "projects/example-project/operations/synthetic"
     }
   },
   {
-    "schema": "earthengine_Operation",
+    "direction": "response",
+    "id": "earthengine_2",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "earthengine_projects_operations_get",
+    "status": "200",
     "value": {
       "done": true,
       "error": {
@@ -94,7 +109,12 @@
     }
   },
   {
-    "schema": "earthengine_Operation",
+    "direction": "response",
+    "id": "earthengine_3",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "earthengine_projects_operations_get",
+    "status": "200",
     "value": {
       "done": true,
       "name": "projects/example-project/operations/synthetic",
@@ -102,7 +122,38 @@
     }
   },
   {
-    "schema": "earthengine_ComputeValueRequest",
+    "direction": "response",
+    "id": "export_started",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "earthengine_projects_table_export",
+    "status": "200",
+    "value": {
+      "done": false,
+      "name": "projects/example-project/operations/synthetic"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "http_permission_denied",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "earthengine_projects_value_compute",
+    "status": "default",
+    "value": {
+      "error": {
+        "code": 403,
+        "message": "Synthetic permission denial",
+        "status": "PERMISSION_DENIED"
+      }
+    }
+  },
+  {
+    "direction": "request",
+    "id": "compute_request",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "earthengine_projects_value_compute",
     "value": {
       "expression": {
         "result": "0",
@@ -374,7 +425,11 @@
     }
   },
   {
-    "schema": "earthengine_ExportTableRequest",
+    "direction": "request",
+    "id": "export_request",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "earthengine_projects_table_export",
     "value": {
       "description": "wn3_two_sites",
       "expression": {

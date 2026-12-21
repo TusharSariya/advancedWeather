@@ -6258,7 +6258,7 @@
           "authorizationCode": {
             "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
             "scopes": {
-              "https://www.googleapis.com/auth/cloud-platform": "Google Cloud service access; IAM and WeatherNext entitlement still required"
+              "https://www.googleapis.com/auth/cloud-platform": "Service access; IAM and dataset entitlement are separate"
             },
             "tokenUrl": "https://oauth2.googleapis.com/token"
           }
@@ -6268,7 +6268,7 @@
     }
   },
   "info": {
-    "description": "Documented Google HTTP operations; not a WeatherNext API. Discovery-derived native schemas, not a normalized forecast contract. Optional provider fields remain optional. Examples are synthetic. See API.md for workflow and guards.",
+    "description": "Selected documented Google operations for WN3; not a dedicated weather API or live verification. See README.md.",
     "title": "WeatherNext 3 via Google bigquery",
     "version": "2026-12-21"
   },
@@ -6295,7 +6295,8 @@
           "content": {
             "application/json": {
               "examples": {
-                "synthetic_0": {
+                "bigquery_3": {
+                  "summary": "Synthetic; no provider request",
                   "value": {
                     "configuration": {
                       "dryRun": true,
@@ -6318,33 +6319,36 @@
                       }
                     }
                   }
-                },
-                "synthetic_1": {
-                  "value": {
-                    "jobReference": {
-                      "jobId": "synthetic-job",
-                      "location": "US",
-                      "projectId": "example-project"
-                    },
-                    "status": {
-                      "state": "RUNNING"
-                    }
-                  }
-                },
-                "synthetic_2": {
-                  "value": {
-                    "status": {
-                      "errorResult": {
-                        "message": "Synthetic denial",
-                        "reason": "accessDenied"
-                      },
-                      "state": "DONE"
-                    }
-                  }
                 }
               },
               "schema": {
-                "$ref": "#/components/schemas/bigquery_Job"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/bigquery_Job"
+                  },
+                  {
+                    "properties": {
+                      "configuration": {
+                        "properties": {
+                          "query": {
+                            "required": [
+                              "query"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "query"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "configuration"
+                    ],
+                    "type": "object"
+                  }
+                ]
               }
             }
           },
@@ -6355,31 +6359,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
-                    "value": {
-                      "configuration": {
-                        "dryRun": true,
-                        "query": {
-                          "maximumBytesBilled": "10485760",
-                          "parameterMode": "NAMED",
-                          "query": "WITH sites AS (\n      SELECT 'St Johns' site, ST_GEOGPOINT(-52.71,47.56) point UNION ALL\n      SELECT 'Whitbourne', ST_GEOGPOINT(-53.55,47.42))\n    SELECT s.site,t.init_time,ST_ASTEXT(t.geography) geography,\n           f.time,f.hours,f.total_cloud_cover_mean\n    FROM `example-project.linked_weather.weathernext_3_0_0_0p1deg` t\n    JOIN sites s ON ST_DWITHIN(t.geography,s.point,15000)\n    CROSS JOIN UNNEST(t.forecast) f\n    WHERE t.init_time=@run AND f.hours IN (1,2,3)\n    QUALIFY ROW_NUMBER() OVER(PARTITION BY s.site,f.hours\n      ORDER BY ST_DISTANCE(t.geography,s.point),ST_ASTEXT(t.geography))=1\n    ORDER BY site,hours",
-                          "queryParameters": [
-                            {
-                              "name": "run",
-                              "parameterType": {
-                                "type": "TIMESTAMP"
-                              },
-                              "parameterValue": {
-                                "value": "2026-08-26T00:00:00Z"
-                              }
-                            }
-                          ],
-                          "useLegacySql": false
-                        }
-                      }
-                    }
-                  },
-                  "synthetic_1": {
+                  "job_submitted": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "jobReference": {
                         "jobId": "synthetic-job",
@@ -6387,18 +6368,7 @@
                         "projectId": "example-project"
                       },
                       "status": {
-                        "state": "RUNNING"
-                      }
-                    }
-                  },
-                  "synthetic_2": {
-                    "value": {
-                      "status": {
-                        "errorResult": {
-                          "message": "Synthetic denial",
-                          "reason": "accessDenied"
-                        },
-                        "state": "DONE"
+                        "state": "PENDING"
                       }
                     }
                   }
@@ -6408,7 +6378,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -6440,7 +6410,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -6506,31 +6476,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
-                    "value": {
-                      "configuration": {
-                        "dryRun": true,
-                        "query": {
-                          "maximumBytesBilled": "10485760",
-                          "parameterMode": "NAMED",
-                          "query": "WITH sites AS (\n      SELECT 'St Johns' site, ST_GEOGPOINT(-52.71,47.56) point UNION ALL\n      SELECT 'Whitbourne', ST_GEOGPOINT(-53.55,47.42))\n    SELECT s.site,t.init_time,ST_ASTEXT(t.geography) geography,\n           f.time,f.hours,f.total_cloud_cover_mean\n    FROM `example-project.linked_weather.weathernext_3_0_0_0p1deg` t\n    JOIN sites s ON ST_DWITHIN(t.geography,s.point,15000)\n    CROSS JOIN UNNEST(t.forecast) f\n    WHERE t.init_time=@run AND f.hours IN (1,2,3)\n    QUALIFY ROW_NUMBER() OVER(PARTITION BY s.site,f.hours\n      ORDER BY ST_DISTANCE(t.geography,s.point),ST_ASTEXT(t.geography))=1\n    ORDER BY site,hours",
-                          "queryParameters": [
-                            {
-                              "name": "run",
-                              "parameterType": {
-                                "type": "TIMESTAMP"
-                              },
-                              "parameterValue": {
-                                "value": "2026-08-26T00:00:00Z"
-                              }
-                            }
-                          ],
-                          "useLegacySql": false
-                        }
-                      }
-                    }
-                  },
-                  "synthetic_1": {
+                  "bigquery_4": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "jobReference": {
                         "jobId": "synthetic-job",
@@ -6542,7 +6489,8 @@
                       }
                     }
                   },
-                  "synthetic_2": {
+                  "bigquery_5": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "status": {
                         "errorResult": {
@@ -6559,7 +6507,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -6591,7 +6539,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -6635,7 +6583,8 @@
           "content": {
             "application/json": {
               "examples": {
-                "synthetic_0": {
+                "bigquery_2": {
+                  "summary": "Synthetic; no provider request",
                   "value": {
                     "dryRun": true,
                     "maximumBytesBilled": "10485760",
@@ -6668,7 +6617,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "bigquery_0": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "jobComplete": true,
                       "rows": [
@@ -6848,11 +6798,23 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
               "application/json": {
+                "examples": {
+                  "http_permission_denied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 403,
+                        "message": "Synthetic permission denial",
+                        "status": "PERMISSION_DENIED"
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "properties": {
                     "error": {
@@ -6880,7 +6842,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -7021,7 +6983,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "bigquery_1": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "jobComplete": false,
                       "jobReference": {
@@ -7037,7 +7000,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -7069,7 +7032,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [

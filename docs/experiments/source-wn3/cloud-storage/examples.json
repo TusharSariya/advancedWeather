@@ -1,0 +1,95 @@
+[
+  {
+    "direction": "response",
+    "id": "storage_0",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_get",
+    "status": "200",
+    "value": {
+      "bucket": "weathernext_3_0_0_ensembles",
+      "contentType": "application/json",
+      "generation": "1",
+      "name": "zarr/predictions.zarr/zarr.json",
+      "size": "1024"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "storage_1",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_list",
+    "status": "200",
+    "value": {
+      "items": [
+        {
+          "generation": "1",
+          "name": "zarr/predictions.zarr/zarr.json",
+          "size": "1024"
+        }
+      ],
+      "nextPageToken": "synthetic-next"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "storage_2",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_get",
+    "status": "200",
+    "value": {
+      "bucket": "weathernext_3_0_0_statistics",
+      "contentType": "application/json",
+      "generation": "1",
+      "name": "zarr/predictions.zarr/zarr.json",
+      "size": "1024"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "storage_3",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_get",
+    "status": "200",
+    "value": {
+      "bucket": "weathernext3_spatial",
+      "contentType": "application/json",
+      "generation": "1",
+      "name": "weathernext_3_0_0/zarr/2026_to_present/20260826_00hr_01_preds/predictions.zarr/zarr.json",
+      "size": "1024"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "storage_4",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_get",
+    "status": "200",
+    "value": {
+      "bucket": "weathernext3_statistics_spatial",
+      "contentType": "application/json",
+      "generation": "1",
+      "name": "weathernext_3_0_0_statistics/zarr/2026_to_present/20260826_00hr_01_preds/predictions.zarr/zarr.json",
+      "size": "1024"
+    }
+  },
+  {
+    "direction": "response",
+    "id": "http_permission_denied",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "storage_objects_get",
+    "status": "default",
+    "value": {
+      "error": {
+        "code": 403,
+        "message": "Synthetic permission denial",
+        "status": "PERMISSION_DENIED"
+      }
+    }
+  }
+]

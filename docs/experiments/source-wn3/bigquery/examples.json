@@ -1,6 +1,11 @@
 [
   {
-    "schema": "bigquery_QueryResponse",
+    "direction": "response",
+    "id": "bigquery_0",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "bigquery_jobs_query",
+    "status": "200",
     "value": {
       "jobComplete": true,
       "rows": [
@@ -175,7 +180,12 @@
     }
   },
   {
-    "schema": "bigquery_GetQueryResultsResponse",
+    "direction": "response",
+    "id": "bigquery_1",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "bigquery_jobs_getQueryResults",
+    "status": "200",
     "value": {
       "jobComplete": false,
       "jobReference": {
@@ -186,7 +196,11 @@
     }
   },
   {
-    "schema": "bigquery_QueryRequest",
+    "direction": "request",
+    "id": "bigquery_2",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "bigquery_jobs_query",
     "value": {
       "dryRun": true,
       "maximumBytesBilled": "10485760",
@@ -207,7 +221,11 @@
     }
   },
   {
-    "schema": "bigquery_Job",
+    "direction": "request",
+    "id": "bigquery_3",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "bigquery_jobs_insert",
     "value": {
       "configuration": {
         "dryRun": true,
@@ -232,7 +250,12 @@
     }
   },
   {
-    "schema": "bigquery_Job",
+    "direction": "response",
+    "id": "bigquery_4",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "bigquery_jobs_get",
+    "status": "200",
     "value": {
       "jobReference": {
         "jobId": "synthetic-job",
@@ -245,7 +268,12 @@
     }
   },
   {
-    "schema": "bigquery_Job",
+    "direction": "response",
+    "id": "bigquery_5",
+    "mediaType": "application/json",
+    "method": "get",
+    "operationId": "bigquery_jobs_get",
+    "status": "200",
     "value": {
       "status": {
         "errorResult": {
@@ -253,6 +281,39 @@
           "reason": "accessDenied"
         },
         "state": "DONE"
+      }
+    }
+  },
+  {
+    "direction": "response",
+    "id": "job_submitted",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "bigquery_jobs_insert",
+    "status": "200",
+    "value": {
+      "jobReference": {
+        "jobId": "synthetic-job",
+        "location": "US",
+        "projectId": "example-project"
+      },
+      "status": {
+        "state": "PENDING"
+      }
+    }
+  },
+  {
+    "direction": "response",
+    "id": "http_permission_denied",
+    "mediaType": "application/json",
+    "method": "post",
+    "operationId": "bigquery_jobs_query",
+    "status": "default",
+    "value": {
+      "error": {
+        "code": 403,
+        "message": "Synthetic permission denial",
+        "status": "PERMISSION_DENIED"
       }
     }
   }

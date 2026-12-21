@@ -360,7 +360,7 @@
           "authorizationCode": {
             "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
             "scopes": {
-              "https://www.googleapis.com/auth/cloud-platform": "Google Cloud service access; IAM and WeatherNext entitlement still required"
+              "https://www.googleapis.com/auth/cloud-platform": "Service access; IAM and dataset entitlement are separate"
             },
             "tokenUrl": "https://oauth2.googleapis.com/token"
           }
@@ -370,7 +370,7 @@
     }
   },
   "info": {
-    "description": "Documented Google HTTP operations; not a WeatherNext API. Discovery-derived native schemas, not a normalized forecast contract. Optional provider fields remain optional. Examples are synthetic. See API.md for workflow and guards.",
+    "description": "Selected documented Google operations for WN3; not a dedicated weather API or live verification. See README.md.",
     "title": "WeatherNext 3 via Google storage",
     "version": "2026-12-21"
   },
@@ -547,7 +547,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "storage_1": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "items": [
                         {
@@ -565,7 +566,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -597,7 +598,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -761,7 +762,7 @@
             }
           },
           {
-            "description": "Single byte range, media only; inclusive offsets. Never interpret as geographic subset.",
+            "description": "Inclusive byte range, not geographic selection.",
             "in": "header",
             "name": "Range",
             "schema": {
@@ -775,7 +776,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "storage_0": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "bucket": "weathernext_3_0_0_ensembles",
                       "contentType": "application/json",
@@ -784,7 +786,8 @@
                       "size": "1024"
                     }
                   },
-                  "synthetic_1": {
+                  "storage_2": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "bucket": "weathernext_3_0_0_statistics",
                       "contentType": "application/json",
@@ -793,7 +796,8 @@
                       "size": "1024"
                     }
                   },
-                  "synthetic_2": {
+                  "storage_3": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "bucket": "weathernext3_spatial",
                       "contentType": "application/json",
@@ -802,7 +806,8 @@
                       "size": "1024"
                     }
                   },
-                  "synthetic_3": {
+                  "storage_4": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "bucket": "weathernext3_statistics_spatial",
                       "contentType": "application/json",
@@ -823,7 +828,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "206": {
             "content": {
@@ -834,7 +839,7 @@
                 }
               }
             },
-            "description": "Partial media bytes",
+            "description": "Partial media bytes.",
             "headers": {
               "Content-Range": {
                 "schema": {
@@ -844,11 +849,23 @@
             }
           },
           "416": {
-            "description": "Range not satisfiable; stop and reconcile object generation/size."
+            "description": "Range not satisfiable; reconcile object generation and size."
           },
           "default": {
             "content": {
               "application/json": {
+                "examples": {
+                  "http_permission_denied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 403,
+                        "message": "Synthetic permission denial",
+                        "status": "PERMISSION_DENIED"
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "properties": {
                     "error": {
@@ -876,7 +893,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [

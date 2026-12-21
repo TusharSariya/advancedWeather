@@ -546,7 +546,7 @@
           "authorizationCode": {
             "authorizationUrl": "https://accounts.google.com/o/oauth2/v2/auth",
             "scopes": {
-              "https://www.googleapis.com/auth/cloud-platform": "Google Cloud service access; IAM and WeatherNext entitlement still required"
+              "https://www.googleapis.com/auth/cloud-platform": "Service access; IAM and dataset entitlement are separate"
             },
             "tokenUrl": "https://oauth2.googleapis.com/token"
           }
@@ -556,7 +556,7 @@
     }
   },
   "info": {
-    "description": "Documented Google HTTP operations; not a WeatherNext API. Discovery-derived native schemas, not a normalized forecast contract. Optional provider fields remain optional. Examples are synthetic. See API.md for workflow and guards.",
+    "description": "Selected documented Google operations for WN3; not a dedicated weather API or live verification. See README.md.",
     "title": "WeatherNext 3 via Google earthengine",
     "version": "2026-12-21"
   },
@@ -591,13 +591,15 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "earthengine_1": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "done": false,
                       "name": "projects/example-project/operations/synthetic"
                     }
                   },
-                  "synthetic_1": {
+                  "earthengine_2": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "done": true,
                       "error": {
@@ -607,7 +609,8 @@
                       "name": "projects/example-project/operations/synthetic"
                     }
                   },
-                  "synthetic_2": {
+                  "earthengine_3": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "done": true,
                       "name": "projects/example-project/operations/synthetic",
@@ -620,7 +623,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -652,7 +655,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -681,7 +684,7 @@
         "operationId": "earthengine_projects_table_export",
         "parameters": [
           {
-            "description": "Project ID or number without projects/ prefix.",
+            "description": "Project ID without projects/ prefix.",
             "in": "path",
             "name": "projectId",
             "required": true,
@@ -695,7 +698,8 @@
           "content": {
             "application/json": {
               "examples": {
-                "synthetic_0": {
+                "export_request": {
+                  "summary": "Synthetic; no provider request",
                   "value": {
                     "description": "wn3_two_sites",
                     "expression": {
@@ -995,27 +999,11 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "export_started": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "done": false,
                       "name": "projects/example-project/operations/synthetic"
-                    }
-                  },
-                  "synthetic_1": {
-                    "value": {
-                      "done": true,
-                      "error": {
-                        "code": 7,
-                        "message": "Synthetic permission denial"
-                      },
-                      "name": "projects/example-project/operations/synthetic"
-                    }
-                  },
-                  "synthetic_2": {
-                    "value": {
-                      "done": true,
-                      "name": "projects/example-project/operations/synthetic",
-                      "response": {}
                     }
                   }
                 },
@@ -1024,7 +1012,7 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
@@ -1056,7 +1044,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [
@@ -1085,7 +1073,7 @@
         "operationId": "earthengine_projects_value_compute",
         "parameters": [
           {
-            "description": "Project ID or number without projects/ prefix.",
+            "description": "Project ID without projects/ prefix.",
             "in": "path",
             "name": "projectId",
             "required": true,
@@ -1099,7 +1087,8 @@
           "content": {
             "application/json": {
               "examples": {
-                "synthetic_0": {
+                "compute_request": {
+                  "summary": "Synthetic; no provider request",
                   "value": {
                     "expression": {
                       "result": "0",
@@ -1383,7 +1372,8 @@
             "content": {
               "application/json": {
                 "examples": {
-                  "synthetic_0": {
+                  "earthengine_0": {
+                    "summary": "Synthetic; no provider request",
                     "value": {
                       "result": {
                         "features": [
@@ -1464,11 +1454,23 @@
                 }
               }
             },
-            "description": "Provider response; inspect service-level completion and error fields."
+            "description": "Provider response; inspect completion and service-level error fields."
           },
           "default": {
             "content": {
               "application/json": {
+                "examples": {
+                  "http_permission_denied": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 403,
+                        "message": "Synthetic permission denial",
+                        "status": "PERMISSION_DENIED"
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "properties": {
                     "error": {
@@ -1496,7 +1498,7 @@
                 }
               }
             },
-            "description": "HTTP failure; 400 invalid input, 401 authentication, 403 entitlement/IAM/quota, 404 missing resource, 429 quota, 5xx transient. Preserve provider body."
+            "description": "HTTP error. Inspect reason: invalid input, auth, entitlement, quota or transient failure."
           }
         },
         "security": [

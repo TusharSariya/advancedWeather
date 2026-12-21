@@ -1,0 +1,353 @@
+[
+  {
+    "simulated": true,
+    "route": "zarr",
+    "kind": "summary",
+    "run": "2027-01-09T12:00:00Z",
+    "source_release": null,
+    "received": "2027-01-09T19:50:00Z",
+    "native": {
+      "decoded_selection": [
+        {
+          "site": "st-johns",
+          "hour": 12,
+          "lat": 47.6,
+          "lon": -52.7,
+          "valid": "2027-01-10T00:00:00Z",
+          "mean": 0.0,
+          "p50": 0.0
+        },
+        {
+          "site": "st-johns",
+          "hour": 13,
+          "lat": 47.6,
+          "lon": -52.7,
+          "valid": "2027-01-10T01:00:00Z",
+          "mean": 0.1,
+          "p50": 0.05
+        },
+        {
+          "site": "st-johns",
+          "hour": 14,
+          "lat": 47.6,
+          "lon": -52.7,
+          "valid": "2027-01-10T02:00:00Z",
+          "mean": 0.2,
+          "p50": 0.1
+        },
+        {
+          "site": "whitbourne",
+          "hour": 12,
+          "lat": 47.4,
+          "lon": -53.6,
+          "valid": "2027-01-10T00:00:00Z",
+          "mean": 0.0,
+          "p50": 0.0
+        },
+        {
+          "site": "whitbourne",
+          "hour": 13,
+          "lat": 47.4,
+          "lon": -53.6,
+          "valid": "2027-01-10T01:00:00Z",
+          "mean": 0.1,
+          "p50": 0.05
+        },
+        {
+          "site": "whitbourne",
+          "hour": 14,
+          "lat": 47.4,
+          "lon": -53.6,
+          "valid": "2027-01-10T02:00:00Z",
+          "mean": null,
+          "p50": 0.1
+        }
+      ],
+      "units": "1",
+      "group": "res_0p1",
+      "is_processed": true
+    }
+  },
+  {
+    "simulated": true,
+    "route": "bigquery",
+    "kind": "summary",
+    "run": "2027-01-09T12:00:00Z",
+    "source_release": null,
+    "received": "2027-01-09T20:20:00Z",
+    "native": {
+      "jobComplete": true,
+      "schema": {
+        "fields": [
+          {
+            "name": "site",
+            "type": "STRING"
+          },
+          {
+            "name": "hour",
+            "type": "STRING"
+          },
+          {
+            "name": "lat",
+            "type": "STRING"
+          },
+          {
+            "name": "lon",
+            "type": "STRING"
+          },
+          {
+            "name": "valid",
+            "type": "STRING"
+          },
+          {
+            "name": "mean",
+            "type": "STRING"
+          },
+          {
+            "name": "p50",
+            "type": "STRING"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "f": [
+            {
+              "v": "st-johns"
+            },
+            {
+              "v": "12"
+            },
+            {
+              "v": "47.6"
+            },
+            {
+              "v": "-52.7"
+            },
+            {
+              "v": "2027-01-10T00:00:00Z"
+            },
+            {
+              "v": "0.0"
+            },
+            {
+              "v": "0.0"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "st-johns"
+            },
+            {
+              "v": "13"
+            },
+            {
+              "v": "47.6"
+            },
+            {
+              "v": "-52.7"
+            },
+            {
+              "v": "2027-01-10T01:00:00Z"
+            },
+            {
+              "v": "0.1"
+            },
+            {
+              "v": "0.05"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "st-johns"
+            },
+            {
+              "v": "14"
+            },
+            {
+              "v": "47.6"
+            },
+            {
+              "v": "-52.7"
+            },
+            {
+              "v": "2027-01-10T02:00:00Z"
+            },
+            {
+              "v": "0.2"
+            },
+            {
+              "v": "0.1"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "whitbourne"
+            },
+            {
+              "v": "12"
+            },
+            {
+              "v": "47.4"
+            },
+            {
+              "v": "-53.6"
+            },
+            {
+              "v": "2027-01-10T00:00:00Z"
+            },
+            {
+              "v": "0.0"
+            },
+            {
+              "v": "0.0"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "whitbourne"
+            },
+            {
+              "v": "13"
+            },
+            {
+              "v": "47.4"
+            },
+            {
+              "v": "-53.6"
+            },
+            {
+              "v": "2027-01-10T01:00:00Z"
+            },
+            {
+              "v": "0.1"
+            },
+            {
+              "v": "0.05"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "whitbourne"
+            },
+            {
+              "v": "14"
+            },
+            {
+              "v": "47.4"
+            },
+            {
+              "v": "-53.6"
+            },
+            {
+              "v": "2027-01-10T02:00:00Z"
+            },
+            {
+              "v": null
+            },
+            {
+              "v": "0.1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "simulated": true,
+    "route": "earth-engine",
+    "kind": "summary",
+    "run": "2027-01-09T12:00:00Z",
+    "source_release": null,
+    "received": "2027-01-09T20:25:00Z",
+    "native": {
+      "result": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "st-johns",
+              "hour": 12,
+              "lat": 47.6,
+              "lon": -52.7,
+              "valid": "2027-01-10T00:00:00Z",
+              "mean": 0.0,
+              "p50": 0.0
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "st-johns",
+              "hour": 13,
+              "lat": 47.6,
+              "lon": -52.7,
+              "valid": "2027-01-10T01:00:00Z",
+              "mean": 0.1,
+              "p50": 0.05
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "st-johns",
+              "hour": 14,
+              "lat": 47.6,
+              "lon": -52.7,
+              "valid": "2027-01-10T02:00:00Z",
+              "mean": 0.2,
+              "p50": 0.1
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "whitbourne",
+              "hour": 12,
+              "lat": 47.4,
+              "lon": -53.6,
+              "valid": "2027-01-10T00:00:00Z",
+              "mean": 0.0,
+              "p50": 0.0
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "whitbourne",
+              "hour": 13,
+              "lat": 47.4,
+              "lon": -53.6,
+              "valid": "2027-01-10T01:00:00Z",
+              "mean": 0.1,
+              "p50": 0.05
+            }
+          },
+          {
+            "type": "Feature",
+            "properties": {
+              "site": "whitbourne",
+              "hour": 14,
+              "lat": 47.4,
+              "lon": -53.6,
+              "valid": "2027-01-10T02:00:00Z",
+              "mean": null,
+              "p50": 0.1
+            }
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+simbad,object-client,mutable catalogue,anonymous,Keep,target catalogue context,Revisit when edition availability or astrometric requirements change,2026-12-21,availability.md
+simbad,tap-sync,mutable catalogue,anonymous,Keep,target catalogue context,Revisit when edition availability or astrometric requirements change,2026-12-21,availability.md
+simbad,harvard-mirror,mutable catalogue,anonymous,Deferred,target catalogue context,Verify mirror synchronization and metadata parity,2026-12-21,availability.md
+simbad,local-cache,mutable catalogue,local,Keep,target catalogue context,Revisit when edition availability or astrometric requirements change,2026-12-21,availability.md

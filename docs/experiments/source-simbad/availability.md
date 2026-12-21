@@ -1,0 +1,34 @@
+# SIMBAD availability review
+
+Keep SIMBAD for target identification and coordinate context for #19. Prune it from weather forecasting, nowcasting and event prediction. It supplies no verified future observing probability or target trajectory. Checked 2026-12-21 using public documentation only. No provider query, payload, SDK installation or field validation occurred.
+
+## Routes and useful coverage
+
+| Route | Recommendation and purpose | Retrieval and time limits |
+|---|---|---|
+| object-client, anonymous | Keep for named-object identification | Astroquery `Simbad.query_object` returns an Astropy table. Explicitly select metadata and resolve aliases before accepting one identity. Current catalogue only, historical snapshot retrieval unverified. |
+| tap-sync, anonymous | Keep for explicit coordinate and bibliography selection | `Simbad.query_tap` uses bounded ADQL over TAP and VOTable. Preserve FIELD units and masks, reject overflow. Same underlying catalogue as lookup, not independent evidence. |
+| harvard-mirror, anonymous | Deferred for outage substitution | Client server selection is documented, but synchronization, equivalent fields and receipt provenance are unverified. Promote to fallback only after parity and timing checks. |
+| local-cache, local | Keep for immutable decision evidence | Retrieve the exact retained query result and receipt manifest by local snapshot identifier. A fresh query cannot backfill a missing historical version. Rights must allow retention. |
+
+The [client guide](https://docs.astropy.org/projects/astroquery/en/latest/simbad/simbad.html) documents lookup, TAP, selectable fields and server choice. It warns of temporary blocking for excessive requests. The [client evolution guide](https://docs.astropy.org/projects/astroquery/en/latest/simbad/simbad_evolution.html) documents the transition to TAP in version 0.4.8 and changes in columns and coordinate representation. Pin the client version and query schema. Both pages were checked 2026-12-21 and have no verified publication date in this review. They are primary client documentation, not a provider delivery guarantee.
+
+The [CDS introduction](https://simbad.cds.unistra.fr/guide/intro.htx), [coordinate guide](https://simbad.cds.unistra.fr/guide/chap3.htx) and [service home](https://simbad.cds.unistra.fr/simbad/) were inaccessible through the documentation browser on 2026-12-21. Their publication dates and current provider claims could not be verified. This limits conclusions about update cadence and history. The [existing TAP contract](tap/README.md) retains the exact request layout and local decoder limits.
+
+## Time, epoch and archive boundaries
+
+No forecast initialization, lead horizon, scheduled valid-time grid or nowcast cadence applies to these catalogue routes. Future geometry requires a separate propagation and observing-site calculation. RA and declination need frame, reference epoch, units and uncertainties. Proper motion needs units, convention and its reference epoch. Missing motion cannot imply zero motion. Photometric values need band, uncertainty and bibliography and cannot imply brightness on the target night. Literature measurements and bibliography dates describe historical evidence, not catalogue publication or first receipt.
+
+No provider release cadence, delivery SLA, measured latency, immutable edition series, earliest or latest retrievable historical snapshot, retention duration or gap inventory was established. These remain unknown for both primary and mirror. There is no verified exact historical backfill endpoint or historical forecast vintage. Current lookup or TAP can reconstruct context using today's knowledge, but revised coordinates and later literature may leak into past decisions. Local retention begins with our first recorded complete snapshot and ends according to a separately authorized storage policy. Neither date is established by this synthetic study. An old coordinate epoch is not proof of stale delivery, and a recent retrieval does not make an old or incomplete astrometric solution suitable for propagation.
+
+For each snapshot retain canonical object identity and aliases, query and selected columns, server, client version, raw result or permitted immutable representation, content identifier, schema, frame, epoch and time scale, units, masks, uncertainties and bibliography. Record provider edition, issue and publication only when supplied, otherwise unknown. Record actual first complete receipt in UTC separately from request start and parsing time. Append revisions without overwriting earlier results. Store transformation provenance and intended target time. Site and ensemble member are inapplicable to catalogue rows. Downstream geometry must attach each site's coordinates and calculation version without inventing site-specific catalogue observations.
+
+Anonymous access has no verified enhanced entitlement or price schedule here. Client licensing does not establish catalogue redistribution rights. Local compute and storage remain costs, and retention rights need confirmation before collection. The [original cost formulas](README.md) remain the dry estimate. No recurring refresh interval is justified by this review. Revisit cadence once provider update semantics and a target-specific accuracy tolerance are established.
+
+## Synthetic decision and handoff
+
+At 2027-01-10 00:00 UTC, compare St. John's and Whitbourne for 02:00 UTC. These are Jan 9 20:30 and 22:30 in America/St_Johns. Both sites use the same synthetic object context received at 23:50 UTC. RA of 2 hours becomes 30 degrees in ICRS while retaining J2000.0. The [fixture](fixture.json) has unknown proper motion, so it supports identification context only and cannot supply a propagated position for either site.
+
+The [offline availability checks](availability_check.py), called by [proof.py](proof.py), retain that known timely version when a revision arrives at 00:10. A later decision can see that revision. Missing receipt, late-only receipt, a different canonical identity, ambiguous matches and missing epoch cannot supply strict replay context. A missing motion component prevents future-position eligibility even with a recent receipt. This eligibility check performs no astrometric calculation and establishes no accuracy or sky visibility.
+
+The [four route dispositions](dispositions.csv) retain three routes and defer the mirror. No route is rejected merely because provider documentation is inaccessible. #19 and #50 receive this bounded recommendation and the existing contract. Reconsider mirror deferral after documented synchronization and equivalent metadata are verified. Reconsider replay when immutable historical editions and availability evidence exist. Operational collection, astrometric propagation, licence verification and field skill remain separate work.

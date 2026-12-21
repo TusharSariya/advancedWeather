@@ -2,7 +2,9 @@
 
 Checked 2026-12-21 UTC for #65, parent #50 and consumers #23/#27. Documentation and synthetic tests only. No data retrieval, dependencies or spending.
 
-Prefer Sarracenia for ongoing delivery and a validated GRIB decoder for numeric fields. A cached matching field with receipt evidence can support replay. A smoke map cannot replace surface concentration or column extinction. Adoption depends on validating the exact parameter, level and temporal statistic.
+**Current recommendation is historical-only research for standalone FireWork, which merged into RAQDPS in June 2024.** See the [availability review](availability.md) and [route dispositions](dispositions.csv). The earlier recommendation below is retained as audit history and is superseded for live use.
+
+Earlier recommendation, now superseded, was to prefer Sarracenia for ongoing delivery and a validated GRIB decoder for numeric fields. A cached matching field with receipt evidence can support replay. A smoke map cannot replace surface concentration or column extinction. Adoption depends on validating the exact parameter, level and temporal statistic.
 
 ## Routes and evidence
 
@@ -42,6 +44,6 @@ Map provider/product and deterministic run separately from member ensembles. Fil
 
 Run `python3 -B docs/experiments/source-firework/proof.py`. Expected and actual PASS covers height/statistic preservation, display rejection, optical-depth rejection, missing timestamp, late revision and unavailable/over-quota fallback. CSV and relative links checked. #23/#27 must verify actual field encodings, licence, SDK behavior and column versus surface relevance before use. No observed forecast skill was tested.
 
-## Native interface package
+## Legacy interface package for historical use
 
 The [Datamart folder](datamart/README.md) contains the standalone file-operation OpenAPI contract, matched examples, native sidecar schema and SDK recipes. AMQP delivery remains a documented messaging candidate with unverified native message shape. Display routes remain a numerical API gap. Existing synthetic replay checks are preserved.

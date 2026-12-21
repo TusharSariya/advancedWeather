@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+firework,HTTPS,RAQDPS-FW version unverified,public documentation,Historical only,historical numerical forecasts,Confirm original vintage and archive coverage,2026-12-21,availability.md
+firework,AMQP,RAQDPS-FW version unverified,public documentation,Deferred,new FireWork delivery,Verify supported current product identity,2026-12-21,availability.md
+firework,display,RAQDPS-FW version unverified,public documentation,Rejected,numeric concentration from display colours,Validate a separate numerical WCS field contract,2026-12-21,availability.md
+firework,local,RAQDPS-FW version unverified,local only,Fallback,synthetic offline replay,Obtain compatible native fields and receipt manifests,2026-12-21,availability.md

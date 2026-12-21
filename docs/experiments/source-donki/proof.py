@@ -24,3 +24,13 @@ print('PASS one event/two estimates, late revision, unknown receipt, fallback an
 
 import runpy
 runpy.run_path(str(p/'availability_check.py'))['check'](select, r, b)
+
+reader = runpy.run_path(str(p/'events/recipes.py'))['read']
+assert reader(json.dumps(f['event'])) == f['event']
+try:
+    reader('{bad')
+except ValueError:
+    pass
+else:
+    raise AssertionError('local reader accepted malformed JSON')
+print('PASS named local reader preserves nested event and rejects malformed JSON')

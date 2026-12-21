@@ -40,3 +40,5 @@ else:
     raise AssertionError("Opt-in gate failed")
 assert 0<=int(request["path"].split("/")[-2])<=72
 print("PASS native request, sidecar and opt-in checks")
+availability = runpy.run_path(str(Path(__file__).with_name('availability_check.py')))
+availability['check'](choose, stamp, a)

@@ -44,3 +44,17 @@ for bad in [[],[{}]]:
     except ValueError: pass
     else: raise AssertionError('invalid data accepted')
 print('PASS: native examples and missing station failures')
+import gzip
+import importlib.util
+cache=Path(__file__).parent/'cache'
+module_spec=importlib.util.spec_from_file_location('cache_reader',cache/'recipes.py')
+reader=importlib.util.module_from_spec(module_spec)
+module_spec.loader.exec_module(reader)
+for kind in ('METAR','TAF'):
+    raw=(cache/(kind.lower()+'.xml')).read_bytes()
+    assert reader.read_xml(gzip.compress(raw),kind)[0].findtext('station_id')=='CYYT'
+    for bad in (b'not gzip',gzip.compress(raw.replace(b'num_results="1"',b'num_results="2"')),gzip.compress(raw.replace(b'<station_id>CYYT</station_id>',b''))):
+        try: reader.read_xml(bad,kind)
+        except (ValueError,OSError): pass
+        else: raise AssertionError('bad cache accepted')
+print('PASS: metar-roundtrip, taf-roundtrip and six cache failure cases')

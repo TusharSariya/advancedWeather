@@ -2,6 +2,10 @@
 
 Research for #55, parent #50, handoff to #20. Checked 2026-12-21 UTC. Public documentation and synthetic fixtures only; no provider data calls, installations, expenditure or measured forecast skill. Historical source audits remain unchanged.
 
+## Availability recommendation
+
+Keep paired raster access for static context and an identical retained cache as fallback. Defer catalogue and WCS investigation and reject rendered maps for numeric subtraction. The [availability review](availability.md) and [route dispositions](dispositions.csv) explain historical edition limits and the synthetic two-site receipt checks.
+
 ## Native service contracts
 
 | Route | Contract and coverage |

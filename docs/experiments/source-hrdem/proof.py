@@ -92,3 +92,91 @@ for sample in samples:
     embedded = operation['responses'][sample['status']]['content'][sample['mediaType']]['examples']
     assert embedded[sample['id']]['value'] == sample['value']
 print('PASS: STAC native shapes, malformed input, example bindings and offline SDK default')
+
+# Availability extension uses the existing selector and arithmetic policy.
+HEADER = 'source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence'.split(',')
+KEY = ('source', 'route', 'product_version', 'access')
+def validate_dispositions(original, proposed):
+    def keys(items):
+        result = [tuple(r[k] for k in KEY) for r in items]
+        if len(result) != len(set(result)):
+            raise ValueError('duplicate route')
+        return set(result)
+    if keys(original) != keys(proposed):
+        raise ValueError('route coverage')
+    purposes = {'catalogue': 'project discovery', 'stac': 'project discovery',
+                'download': 'numeric terrain', 'cog-window': 'numeric terrain',
+                'viewer-wms': 'numeric obstruction subtraction',
+                'wcs': 'numeric terrain', 'local-cache': 'retained terrain'}
+    for r in proposed:
+        if list(r) != HEADER or not all(isinstance(v, str) and v.strip() for v in r.values()):
+            raise ValueError('missing evidence or invalid header')
+        if r['disposition'] not in {'Keep', 'Historical only', 'Fallback', 'Deferred', 'Rejected'}:
+            raise ValueError('disposition')
+        if r['purpose'] != purposes[r['route']]:
+            raise ValueError('wrong purpose')
+        if r['route'] == 'viewer-wms' and r['disposition'] != 'Rejected':
+            raise ValueError('rendered map cannot support subtraction')
+        datetime.strptime(r['checked_utc'], '%Y-%m-%d')
+with (ROOT / 'dispositions.csv').open() as stream:
+    recommendations = list(csv.DictReader(stream))
+validate_dispositions(rows, recommendations)
+validate_dispositions(list(reversed(rows)), list(reversed(recommendations)))
+invalid = [recommendations[:-1], recommendations + [recommendations[0]]]
+for field, value in [('evidence', ''), ('disposition', 'Ready'), ('purpose', 'forecast'), ('checked_utc', 'unknown')]:
+    altered = copy.deepcopy(recommendations)
+    altered[0][field] = value
+    invalid.append(altered)
+altered = copy.deepcopy(recommendations)
+next(r for r in altered if r['route'] == 'viewer-wms')['disposition'] = 'Keep'
+invalid.append(altered)
+for bad in invalid:
+    try:
+        validate_dispositions(rows, bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid recommendation accepted')
+try:
+    validate_dispositions(rows + [rows[0]], recommendations)
+except ValueError:
+    pass
+else:
+    raise AssertionError('duplicate original accepted')
+
+def compare_sites(candidates, cutoff):
+    result = {}
+    for site in ('St Johns', 'Whitbourne'):
+        selected = choose([r for r in candidates if r['site'] == site], cutoff)
+        if selected is None or not selected['suitable']:
+            return None
+        value = difference(selected['pair'])
+        if not isinstance(value, (int, float)):
+            return None
+        result[site] = value
+    return result
+
+early = [dict(copy.deepcopy(records[0]), site=site, suitable=True)
+         for site in ('St Johns', 'Whitbourne')]
+late = copy.deepcopy(early)
+for r in late:
+    r.update(id='B', revision=2, received=records[1]['received'])
+    r['pair']['surface'] = 60
+expected = {'St Johns': 8, 'Whitbourne': 8}
+assert compare_sites(early, F['cutoff']) == expected
+assert compare_sites(early + late, F['cutoff']) == expected
+assert compare_sites(list(reversed(early + late)), F['cutoff']) == expected
+assert compare_sites(early + late, records[1]['received']) == {'St Johns': 10, 'Whitbourne': 10}
+for field, value in [('received', None), ('received', records[1]['received']),
+                     ('site', 'wrong site'), ('suitable', False)]:
+    bad = copy.deepcopy(early)
+    bad[1][field] = value
+    assert compare_sites(bad, F['cutoff']) is None
+for field in ('surface', 'datum'):
+    bad = copy.deepcopy(early)
+    bad[1]['pair'][field] = None
+    assert compare_sites(bad, F['cutoff']) is None
+for link in re.findall(r'\]\(([^)]+)\)', (ROOT / 'availability.md').read_text()):
+    if '://' not in link:
+        assert (ROOT / link.split('#')[0]).exists(), link
+print('PASS: availability table negative cases, two-site identity, suitability and immutable cutoff replay')

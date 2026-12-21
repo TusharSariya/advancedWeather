@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+ifs,ECMWF index and ranges,IFS grid and cycle required,member forecast,anonymous,no access fee; local costs unknown,limited,limited,https://github.com/ecmwf/ecmwf-opendata,2026-12-21,Receipt history and exact availability unverified
+ifs,AWS mirror,IFS grid and cycle required,member forecast,public terms to verify,egress and request cost unknown,limited,limited,https://github.com/ecmwf/ecmwf-opendata,2026-12-21,Receipt history and exact availability unverified
+ifs,Azure mirror,IFS grid and cycle required,member forecast,public terms to verify,egress and request cost unknown,limited,limited,https://github.com/ecmwf/ecmwf-opendata,2026-12-21,Receipt history and exact availability unverified
+ifs,Google mirror,IFS grid and cycle required,member forecast,public terms to verify,egress and request cost unknown,limited,limited,https://github.com/ecmwf/ecmwf-opendata,2026-12-21,Receipt history and exact availability unverified
+ifs,historical archive,IFS grid and cycle required,member forecast,registered entitled,quote and entitlement required,limited,limited,https://github.com/ecmwf/ecmwf-api-client,2026-12-21,Receipt history and exact availability unverified

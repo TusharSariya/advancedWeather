@@ -45,3 +45,7 @@ Native epoch maps to valid time at the declared reference location, not spacecra
 ## Evidence
 
 Run python3 -B docs/experiments/source-omni/proof.py from the repo root. Expected and actual PASS covers GSM Bz at one-minute cadence, rejection of live use and double shifting, missing metadata, late revision, equality and outage/quota fallback. Fixture values and revision order are invented. Current field schema, SDK execution, rights and historical coverage remain unverified. #28 must use live solar wind separately. #35 can use OMNI as retrospective context with its timing provenance.
+
+## Availability recommendation
+
+Keep OMNI for retrospective context and exclude it from future forecasts. The [availability review](availability.md) separates HRO and LRO coverage, batch publication and actual receipt. The [route dispositions](dispositions.csv) retain three historical routes and one local fallback. Forward horizon is inapplicable.

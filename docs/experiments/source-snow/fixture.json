@@ -1,0 +1,11 @@
+{
+  "synthetic": true,
+  "product": "MOD10C1",
+  "collection": "007",
+  "acquired": "2027-01-09",
+  "received": "2027-01-09T23:00:00Z",
+  "Day_CMG_Snow_Cover": 40,
+  "Day_CMG_Cloud_Obscured": 0,
+  "Snow_Spatial_QA": 0,
+  "gap_filled": false
+}

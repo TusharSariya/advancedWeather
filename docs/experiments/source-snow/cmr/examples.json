@@ -1,0 +1,45 @@
+[
+  {
+    "id": "empty-search",
+    "operationId": "findSnowGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "feed": {
+        "entry": []
+      }
+    }
+  },
+  {
+    "id": "synthetic-match",
+    "operationId": "findSnowGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "feed": {
+        "entry": [
+          {
+            "id": "G-SYNTHETIC",
+            "title": "Synthetic MOD10C1 granule",
+            "time_start": "2027-01-09T00:00:00Z",
+            "time_end": "2027-01-09T23:59:59Z",
+            "links": []
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "synthetic-error",
+    "operationId": "findSnowGranules",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic failure; preserve original server message"
+  }
+]

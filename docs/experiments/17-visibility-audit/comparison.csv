@@ -1,0 +1,14 @@
+climate_id,station,possible_hours,baseline_visibility,baseline_weather_description,missing_record_hours,fresh_nonempty,fresh_qc_usable,horizontal_fog_eligibility,directional_label
+8400104,ARGENTIA (AUT),720,0,0,0,0,0,unobserved,unobserved
+8400601,BONAVISTA,720,0,0,0,0,0,unobserved,unobserved
+8401000,CAPE RACE (AUT),720,0,0,0,0,0,unobserved,unobserved
+8401705,GANDER AIRPORT CS,720,0,0,0,0,0,unobserved,unobserved
+8401703,GANDER INT'L,720,718,410,2,718,718,candidate_threshold_and_instrument_review_pending,unobserved
+840B053,GRATES COVE,720,0,0,55,0,0,unobserved,unobserved
+840KN90,MARTICOT ISLAND,720,0,0,0,0,0,unobserved,unobserved
+840BR7C,POOLS ISLAND,720,0,0,7,0,0,unobserved,unobserved
+8403603,ST JOHNS WEST CLIMATE,720,0,0,2,0,0,unobserved,unobserved
+8403619,ST LAWRENCE,720,0,0,0,0,0,unobserved,unobserved
+8403505,ST. JOHN'S INT'L,720,719,381,1,719,719,candidate_threshold_and_instrument_review_pending,unobserved
+8403851,TERRA NOVA NAT PARK CS,720,0,0,7,0,0,unobserved,unobserved
+8404242,WINTERLAND BRANCH HILL,720,0,0,0,0,0,unobserved,unobserved

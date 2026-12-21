@@ -1,0 +1,520 @@
+[
+  {
+    "climate_id": "8400104",
+    "source_timestamp": "2026-12-21T19:18:12.449452Z",
+    "bytes": 793709,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8400104&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647170+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8400601",
+    "source_timestamp": "2026-12-21T19:18:12.453089Z",
+    "bytes": 787026,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8400601&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647438+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8401000",
+    "source_timestamp": "2026-12-21T19:18:12.475597Z",
+    "bytes": 774541,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8401000&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647534+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8401705",
+    "source_timestamp": "2026-12-21T19:18:12.478420Z",
+    "bytes": 794392,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8401705&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647603+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8401703",
+    "source_timestamp": "2026-12-21T19:18:14.167761Z",
+    "bytes": 800148,
+    "flags": {
+      "[null, null]": 718
+    },
+    "missing_utc": [
+      "2026-11-05T16:00:00Z",
+      "2026-11-23T05:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 718,
+      "nonempty": 718,
+      "qc_usable": 718,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8401703&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.139603+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    },
+    "visibility_gaps": {
+      "missing_observation_utc": [
+        "2026-11-05T16:00:00Z",
+        "2026-11-23T05:00:00Z"
+      ],
+      "present_but_unusable_visibility_utc": [],
+      "all_unusable_visibility_utc": [
+        "2026-11-05T16:00:00Z",
+        "2026-11-23T05:00:00Z"
+      ],
+      "evidence": "inferred from equal unique-hour and QC-usable counts, zero conflicts, and retained missing-hour list"
+    }
+  },
+  {
+    "climate_id": "840B053",
+    "source_timestamp": "2026-12-21T19:18:14.159564Z",
+    "bytes": 735430,
+    "flags": {
+      "[null, null]": 665
+    },
+    "missing_utc": [
+      "2026-11-03T02:00:00Z",
+      "2026-11-03T03:00:00Z",
+      "2026-11-03T04:00:00Z",
+      "2026-11-03T05:00:00Z",
+      "2026-11-03T06:00:00Z",
+      "2026-11-03T07:00:00Z",
+      "2026-11-03T08:00:00Z",
+      "2026-11-03T09:00:00Z",
+      "2026-11-03T10:00:00Z",
+      "2026-11-03T11:00:00Z",
+      "2026-11-03T12:00:00Z",
+      "2026-11-03T13:00:00Z",
+      "2026-11-03T14:00:00Z",
+      "2026-11-03T15:00:00Z",
+      "2026-11-03T23:00:00Z",
+      "2026-11-04T00:00:00Z",
+      "2026-11-04T01:00:00Z",
+      "2026-11-04T02:00:00Z",
+      "2026-11-04T03:00:00Z",
+      "2026-11-04T04:00:00Z",
+      "2026-11-04T05:00:00Z",
+      "2026-11-04T06:00:00Z",
+      "2026-11-04T07:00:00Z",
+      "2026-11-04T08:00:00Z",
+      "2026-11-04T09:00:00Z",
+      "2026-11-04T10:00:00Z",
+      "2026-11-04T11:00:00Z",
+      "2026-11-04T12:00:00Z",
+      "2026-11-04T13:00:00Z",
+      "2026-11-04T14:00:00Z",
+      "2026-11-04T15:00:00Z",
+      "2026-11-04T16:00:00Z",
+      "2026-11-04T17:00:00Z",
+      "2026-11-04T18:00:00Z",
+      "2026-11-04T19:00:00Z",
+      "2026-11-04T20:00:00Z",
+      "2026-11-04T21:00:00Z",
+      "2026-11-04T22:00:00Z",
+      "2026-11-04T23:00:00Z",
+      "2026-11-05T00:00:00Z",
+      "2026-11-05T01:00:00Z",
+      "2026-11-05T02:00:00Z",
+      "2026-11-05T03:00:00Z",
+      "2026-11-05T04:00:00Z",
+      "2026-11-05T05:00:00Z",
+      "2026-11-05T06:00:00Z",
+      "2026-11-05T07:00:00Z",
+      "2026-11-05T08:00:00Z",
+      "2026-11-05T09:00:00Z",
+      "2026-11-05T10:00:00Z",
+      "2026-11-05T11:00:00Z",
+      "2026-11-05T12:00:00Z",
+      "2026-11-05T13:00:00Z",
+      "2026-11-05T14:00:00Z",
+      "2026-11-05T15:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 665,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=840B053&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.147170+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "840KN90",
+    "source_timestamp": "2026-12-21T19:18:14.239902Z",
+    "bytes": 797600,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=840KN90&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.154562+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "840BR7C",
+    "source_timestamp": "2026-12-21T19:18:14.173482Z",
+    "bytes": 784136,
+    "flags": {
+      "[null, null]": 713
+    },
+    "missing_utc": [
+      "2026-11-26T13:00:00Z",
+      "2026-11-26T14:00:00Z",
+      "2026-11-26T15:00:00Z",
+      "2026-11-26T16:00:00Z",
+      "2026-11-26T17:00:00Z",
+      "2026-11-26T18:00:00Z",
+      "2026-11-26T19:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 713,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=840BR7C&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.161420+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8403603",
+    "source_timestamp": "2026-12-21T19:18:14.983529Z",
+    "bytes": 795136,
+    "flags": {
+      "[null, null]": 718
+    },
+    "missing_utc": [
+      "2026-11-25T14:00:00Z",
+      "2026-11-25T15:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 718,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8403603&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.527484+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8403619",
+    "source_timestamp": "2026-12-21T19:18:14.947676Z",
+    "bytes": 789781,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8403619&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.533864+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8403505",
+    "source_timestamp": "2026-12-21T19:18:14.998957Z",
+    "bytes": 789634,
+    "flags": {
+      "[null, null]": 719
+    },
+    "missing_utc": [
+      "2026-11-26T19:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 719,
+      "nonempty": 719,
+      "qc_usable": 719,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8403505&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.540590+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    },
+    "visibility_gaps": {
+      "missing_observation_utc": [
+        "2026-11-26T19:00:00Z"
+      ],
+      "present_but_unusable_visibility_utc": [],
+      "all_unusable_visibility_utc": [
+        "2026-11-26T19:00:00Z"
+      ],
+      "evidence": "inferred from equal unique-hour and QC-usable counts, zero conflicts, and retained missing-hour list"
+    }
+  },
+  {
+    "climate_id": "8403851",
+    "source_timestamp": "2026-12-21T19:18:15.395926Z",
+    "bytes": 789532,
+    "flags": {
+      "[null, null]": 713
+    },
+    "missing_utc": [
+      "2026-11-24T17:00:00Z",
+      "2026-11-24T18:00:00Z",
+      "2026-11-25T14:00:00Z",
+      "2026-11-25T15:00:00Z",
+      "2026-11-25T16:00:00Z",
+      "2026-11-25T17:00:00Z",
+      "2026-11-25T18:00:00Z"
+    ],
+    "counts": {
+      "unique_hours": 713,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8403851&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.918527+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  },
+  {
+    "climate_id": "8404242",
+    "source_timestamp": "2026-12-21T19:18:15.892590Z",
+    "bytes": 798572,
+    "flags": {
+      "[null, null]": 720
+    },
+    "missing_utc": [],
+    "counts": {
+      "unique_hours": 720,
+      "nonempty": 0,
+      "qc_usable": 0,
+      "conflicts": 0,
+      "possible_hours": 720
+    },
+    "source_url": "https://api.weather.gc.ca/collections/climate-hourly/items?CLIMATE_IDENTIFIER=8404242&datetime=2026-10-31T00:00:00Z/2026-12-02T00:00:00Z&limit=1000&f=json",
+    "issued": {
+      "state": "unknown"
+    },
+    "published": {
+      "state": "unknown"
+    },
+    "revision": {
+      "state": "unknown"
+    },
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:15.239133+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
+  }
+]

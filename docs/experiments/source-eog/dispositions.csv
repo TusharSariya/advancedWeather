@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+eog,monthly,v1,registered,Keep,monthly context,Verify rights grids and two-site counts,2026-12-21,https://eogdata.mines.edu/products/vnl/
+eog,annual,v2.2,registered,Fallback,annual context,Reconsider when seasonal monthly context is available,2026-12-21,https://eogdata.mines.edu/products/vnl/
+eog,programmatic,OAuth2,paid subscriber,Deferred,automated context,Require price entitlement and object listing,2026-12-21,https://eogdata.mines.edu/products/vnl/
+eog,query,unknown,unknown,Deferred,point context,Require endpoint counts edition and receipt contract,2026-12-21,https://eogdata.mines.edu/products/vnl/

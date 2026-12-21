@@ -1,0 +1,27 @@
+[
+  {
+    "id": "synthetic-form",
+    "operationId": "token",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/x-www-form-urlencoded",
+    "value": {
+      "client_id": "REDACTED",
+      "client_secret": "REDACTED",
+      "username": "REDACTED",
+      "password": "REDACTED",
+      "grant_type": "password"
+    }
+  },
+  {
+    "id": "synthetic-token",
+    "operationId": "token",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "access_token": "SYNTHETIC-NONFUNCTIONAL"
+    }
+  }
+]

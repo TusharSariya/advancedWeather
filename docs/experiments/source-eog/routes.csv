@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+eog,monthly,v1,context,registered,unknown,limited,limited,https://eogdata.mines.edu/products/vnl/,2026-12-21,Counts required; file path not verified
+eog,annual,v2.2,context,registered,unknown,limited,limited,https://eogdata.mines.edu/products/vnl/,2026-12-21,Static annual context only
+eog,programmatic,OAuth2,context,paid subscriber,unknown,limited,limited,https://eogdata.mines.edu/products/vnl/,2026-12-21,Price and download path unknown
+eog,query,unknown,context,unknown,unknown,unknown,limited,https://eogdata.mines.edu/products/vnl/,2026-12-21,No documented point query verified

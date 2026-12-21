@@ -1,0 +1,161 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Horizons file-api selected observer contract",
+    "version": "1.0",
+    "description": "Checked 2026-12-21; selected JSON profile, not full provider specification."
+  },
+  "servers": [
+    {
+      "url": "https://ssd.jpl.nasa.gov"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/horizons_file.api": {
+      "post": {
+        "operationId": "submitObserverFile",
+        "description": "Selected observer profile. Examples synthetic. Inspect embedded errors and complete ephemeris rows even on HTTP 200.",
+        "responses": {
+          "200": {
+            "description": "JSON output including possible Horizons error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signature": {
+                      "type": "object",
+                      "required": [
+                        "version",
+                        "source"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "result"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "error"
+                      ]
+                    }
+                  ]
+                },
+                "examples": {
+                  "observer-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "signature": {
+                        "version": "1.0",
+                        "source": "NASA/JPL Horizons API"
+                      },
+                      "result": "Synthetic reduced observer output; not a provider download\nDate__(UT)__HR:MN,Azimuth,Elevation,\n$$SOE\n2027-Jan-10 00:00,79.3,9.0,\n2027-Jan-10 01:00,90.0,20.0,\n2027-Jan-10 02:00,100.0,30.0,\n$$EOE\n"
+                    }
+                  },
+                  "empty-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "signature": {
+                        "version": "1.0",
+                        "source": "NASA/JPL Horizons API"
+                      },
+                      "result": "Target description only"
+                    }
+                  },
+                  "embedded-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": "Synthetic invalid observer setting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid API request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "bad-request": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": "Synthetic invalid API parameter"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other transport failure; body unspecified"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "description": "File content; multipart file part, filename input.txt"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "json"
+                    ],
+                    "default": "json"
+                  }
+                }
+              },
+              "examples": {
+                "observer-file": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "input": "!$$SOF\nCOMMAND='599'\nTABLE_TYPE='OBSERVER'\nCENTER='coord@399'\nCOORD_TYPE='GEODETIC'\nSITE_COORD='-52.71,47.56,0.050'\nSTART_TIME='2027-01-10 00:00'\nSTOP_TIME='2027-01-10 02:00'\nSTEP_SIZE='1 h'\nQUANTITIES='4'\nAPPARENT='AIRLESS'\nTIME_TYPE='UT'\nCSV_FORMAT='YES'\n",
+                    "format": "json"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

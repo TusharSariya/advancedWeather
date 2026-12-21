@@ -1,0 +1,247 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Horizons query-api selected observer contract",
+    "version": "1.3",
+    "description": "Checked 2026-12-21; selected JSON profile, not full provider specification."
+  },
+  "servers": [
+    {
+      "url": "https://ssd.jpl.nasa.gov"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/api/horizons.api": {
+      "get": {
+        "operationId": "queryObserver",
+        "description": "Selected observer profile. Examples synthetic. Inspect embedded errors and complete ephemeris rows even on HTTP 200.",
+        "responses": {
+          "200": {
+            "description": "JSON output including possible Horizons error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signature": {
+                      "type": "object",
+                      "required": [
+                        "version",
+                        "source"
+                      ],
+                      "properties": {
+                        "version": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    },
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "result"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "error"
+                      ]
+                    }
+                  ]
+                },
+                "examples": {
+                  "observer-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "signature": {
+                        "version": "1.3",
+                        "source": "NASA/JPL Horizons API"
+                      },
+                      "result": "Synthetic reduced observer output; not a provider download\nDate__(UT)__HR:MN,Azimuth,Elevation,\n$$SOE\n2027-Jan-10 00:00,79.3,9.0,\n2027-Jan-10 01:00,90.0,20.0,\n2027-Jan-10 02:00,100.0,30.0,\n$$EOE\n"
+                    }
+                  },
+                  "empty-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "signature": {
+                        "version": "1.3",
+                        "source": "NASA/JPL Horizons API"
+                      },
+                      "result": "Target description only"
+                    }
+                  },
+                  "embedded-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": "Synthetic invalid observer setting"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid API request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "bad-request": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": "Synthetic invalid API parameter"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Other transport failure; body unspecified"
+          }
+        },
+        "parameters": [
+          {
+            "name": "COMMAND",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'599'"
+          },
+          {
+            "name": "EPHEM_TYPE",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'OBSERVER'"
+          },
+          {
+            "name": "CENTER",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'coord@399'"
+          },
+          {
+            "name": "COORD_TYPE",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'GEODETIC'"
+          },
+          {
+            "name": "SITE_COORD",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'-52.71,47.56,0.050'"
+          },
+          {
+            "name": "START_TIME",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'2027-01-10 00:00'"
+          },
+          {
+            "name": "STOP_TIME",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'2027-01-10 02:00'"
+          },
+          {
+            "name": "STEP_SIZE",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'1 h'"
+          },
+          {
+            "name": "QUANTITIES",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'4'"
+          },
+          {
+            "name": "APPARENT",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'AIRLESS'"
+          },
+          {
+            "name": "TIME_TYPE",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'UT'"
+          },
+          {
+            "name": "CSV_FORMAT",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "'YES'"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json"
+              ]
+            },
+            "example": "json"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -28,6 +28,10 @@ class Checks(unittest.TestCase):
         self.assertLess(mask(45,leaf=False)['elevation_deg'],mask(45)['elevation_deg'])
     def test_datum_and_units(self):
         with self.assertRaises(ValueError): mask(0,datum='ellipsoid')
+        for absent in (None, '', 'unknown'):
+            with self.subTest(datum=absent):
+                with self.assertRaises(ValueError):
+                    mask(0, datum=absent, ground_datum=absent)
         with self.assertRaises(ValueError): angle(10,0)
         with self.assertRaises(ValueError): intersect(mask(0),5,-1)
     def test_uncertainty_disk_curvature(self):

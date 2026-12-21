@@ -22,8 +22,9 @@ def angle(height, distance, curved=False):
 
 def mask(bearing, observer=(0, 0), leaf=True, missing=False,
          datum='synthetic-level', ground_datum='synthetic-level', curved=False):
-    if datum != ground_datum:
-        raise ValueError('vertical datum mismatch; conversion required upstream')
+    known_datums = {'synthetic-level'}
+    if datum not in known_datums or ground_datum not in known_datums or datum != ground_datum:
+        raise ValueError('unknown or mismatched vertical datum; conversion required upstream')
     bearing %= 360
     # Analytic finite-width objects ensure rays cannot skip narrow ridges.
     # x east, y north. Heights already relative to instrument.

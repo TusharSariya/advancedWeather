@@ -58,3 +58,5 @@ for kind in ('METAR','TAF'):
         except (ValueError,OSError): pass
         else: raise AssertionError('bad cache accepted')
 print('PASS: metar-roundtrip, taf-roundtrip and six cache failure cases')
+import runpy
+runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check'](choose, rows)

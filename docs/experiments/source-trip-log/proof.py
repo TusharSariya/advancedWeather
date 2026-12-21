@@ -22,3 +22,5 @@ try:read(json.dumps(x))
 except ValueError:pass
 else:raise AssertionError('nested location accepted')
 print('PASS ready time, skipped outcome, cutoff, unknown receipt, fallback and public field rejection')
+from availability_check import check
+check(r, select, ready)

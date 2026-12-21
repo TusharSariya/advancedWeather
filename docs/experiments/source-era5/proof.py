@@ -46,3 +46,5 @@ else:
 assert native['retrieve']({}, 'synthetic.grib')['request'] == {}
 assert {x['operationId'] for x in samples} == {'submit','monitor','results'}
 print('PASS native results reader and offline SDK plan')
+availability = runpy.run_path(str(Path(__file__).parent / 'availability_check.py'))
+availability['check'](select)

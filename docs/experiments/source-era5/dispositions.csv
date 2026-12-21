@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+era5,CDS point,ERA5 or ERA5T,registered CDS or unverified mirror,Historical only,maintained historical context backfill,Verified point cloud fields and grid parity,2026-12-21,https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-timeseries
+era5,CDS grid,ERA5 or ERA5T,registered CDS or unverified mirror,Historical only,maintained historical context backfill,Verified field extraction and bounded costs,2026-12-21,https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels
+era5,NCAR mirror,ERA5 or ERA5T,registered CDS or unverified mirror,Deferred,maintained historical context backfill,Dated object coverage revision parity and costs,2026-12-21,https://registry.opendata.aws/nsf-ncar-era5/
+era5,legacy mirror,ERA5 or ERA5T,registered CDS or unverified mirror,Rejected,maintained historical context backfill,Documented restoration of maintained delivery,2026-12-21,https://registry.opendata.aws/ecmwf-era5/

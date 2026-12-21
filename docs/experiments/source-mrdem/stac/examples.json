@@ -1,0 +1,60 @@
+[
+  {
+    "id": "synthetic-success",
+    "operationId": "searchMrdem",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/geo+json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "stac_version": "1.0.0",
+          "id": "synthetic-mrdem",
+          "collection": "mrdem-30",
+          "geometry": null,
+          "properties": {
+            "datetime": null,
+            "start_datetime": "2011-01-01T00:00:00Z",
+            "end_datetime": "2015-12-31T23:59:59Z"
+          },
+          "links": [],
+          "assets": {
+            "synthetic-dtm": {
+              "href": "https://example.invalid/synthetic.tif",
+              "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+              "roles": [
+                "data"
+              ]
+            }
+          }
+        }
+      ],
+      "links": []
+    }
+  },
+  {
+    "id": "synthetic-empty",
+    "operationId": "searchMrdem",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/geo+json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [],
+      "links": []
+    }
+  },
+  {
+    "id": "synthetic-unavailable",
+    "operationId": "searchMrdem",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic upstream unavailable; not a verified provider error body"
+  }
+]

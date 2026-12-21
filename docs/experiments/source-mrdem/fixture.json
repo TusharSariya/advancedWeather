@@ -1,0 +1,1 @@
+{"synthetic":true,"cutoff":"2027-01-10T00:00:00Z","target":"2027-01-10T02:00:00Z","records":[{"id":"A","revision":1,"received":"2027-01-09T23:50:00Z","published":null,"height_m":52,"resolution_m":30,"source":1,"label":"coarse_fallback"},{"id":"B","revision":2,"received":"2027-01-10T00:10:00Z","published":null,"height_m":54,"resolution_m":30,"source":5,"label":"coarse_fallback"}]}

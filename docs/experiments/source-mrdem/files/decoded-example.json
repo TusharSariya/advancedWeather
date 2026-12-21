@@ -1,0 +1,1 @@
+{"synthetic":true,"width":2,"height":2,"count":1,"dtype":"float32","crs":"EPSG:3979","vertical_datum":"CGVD2013","transform":[30,0,0,0,-30,60],"nodata":-32767,"units":"m","values":[[52,-32767],[54,55]],"source":[[1,0],[5,10]]}

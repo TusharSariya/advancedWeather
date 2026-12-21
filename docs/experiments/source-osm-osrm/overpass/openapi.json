@@ -1,0 +1,163 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "overpass selected native operations",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://overpass-api.de"
+    }
+  ],
+  "paths": {
+    "/api/interpreter": {
+      "post": {
+        "operationId": "query",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              },
+              "examples": {
+                "query": {
+                  "summary": "Synthetic; no provider request",
+                  "value": "[out:json][timeout:25];way[highway](47.42,-53.55,47.56,-52.71);out meta;"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Query output. Inspect remark for partial failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "number"
+                    },
+                    "generator": {
+                      "type": "string"
+                    },
+                    "osm3s": {
+                      "type": "object",
+                      "properties": {
+                        "timestamp_osm_base": {
+                          "type": "string"
+                        },
+                        "copyright": {
+                          "type": "string"
+                        }
+                      },
+                      "required": []
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "node",
+                              "way",
+                              "relation"
+                            ]
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "lat": {
+                            "type": "number"
+                          },
+                          "lon": {
+                            "type": "number"
+                          },
+                          "nodes": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer"
+                            }
+                          },
+                          "tags": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "members": {
+                            "type": "array",
+                            "items": {
+                              "type": "object"
+                            }
+                          },
+                          "timestamp": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "id"
+                        ]
+                      }
+                    },
+                    "remark": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "elements"
+                  ]
+                },
+                "examples": {
+                  "result": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "version": 0.6,
+                      "elements": [
+                        {
+                          "type": "way",
+                          "id": 1,
+                          "nodes": [
+                            2,
+                            3
+                          ],
+                          "tags": {
+                            "highway": "service",
+                            "access": "private"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited. Error body format unverified.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "limited": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic rate limit"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

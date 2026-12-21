@@ -1,0 +1,182 @@
+[
+  {
+    "id": "route-success",
+    "operationId": "route",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "code": "Ok",
+      "routes": [
+        {
+          "duration": 4500,
+          "distance": 85000,
+          "legs": [
+            {
+              "distance": 85000,
+              "duration": 4500,
+              "weight": 4500,
+              "summary": "Synthetic road",
+              "steps": [
+                {
+                  "distance": 85000,
+                  "duration": 4500,
+                  "weight": 4500,
+                  "geometry": {
+                    "type": "LineString",
+                    "coordinates": [
+                      [
+                        -52.71,
+                        47.56
+                      ],
+                      [
+                        -53.55,
+                        47.42
+                      ]
+                    ]
+                  },
+                  "name": "Synthetic road",
+                  "mode": "driving",
+                  "maneuver": {
+                    "location": [
+                      -52.71,
+                      47.56
+                    ],
+                    "bearing_before": 0,
+                    "bearing_after": 260,
+                    "type": "depart"
+                  },
+                  "intersections": [
+                    {
+                      "location": [
+                        -52.71,
+                        47.56
+                      ],
+                      "bearings": [
+                        260
+                      ],
+                      "entry": [
+                        true
+                      ],
+                      "out": 0
+                    }
+                  ],
+                  "driving_side": "right"
+                }
+              ]
+            }
+          ],
+          "geometry": {
+            "type": "LineString",
+            "coordinates": [
+              [
+                -52.71,
+                47.56
+              ],
+              [
+                -53.55,
+                47.42
+              ]
+            ]
+          },
+          "weight": 4500,
+          "weight_name": "routability"
+        }
+      ],
+      "waypoints": [
+        {
+          "location": [
+            -52.71,
+            47.56
+          ],
+          "name": "Synthetic A"
+        },
+        {
+          "location": [
+            -53.55,
+            47.42
+          ],
+          "name": "Synthetic B"
+        }
+      ]
+    }
+  },
+  {
+    "id": "route-error",
+    "operationId": "route",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "application/json",
+    "value": {
+      "code": "NoRoute",
+      "message": "Synthetic unavailable route"
+    }
+  },
+  {
+    "id": "table-success",
+    "operationId": "table",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "code": "Ok",
+      "durations": [
+        [
+          0,
+          4500
+        ],
+        [
+          null,
+          0
+        ]
+      ],
+      "sources": [
+        {
+          "location": [
+            -52.71,
+            47.56
+          ],
+          "name": "Synthetic A"
+        },
+        {
+          "location": [
+            -53.55,
+            47.42
+          ],
+          "name": "Synthetic B"
+        }
+      ],
+      "destinations": [
+        {
+          "location": [
+            -52.71,
+            47.56
+          ],
+          "name": "Synthetic A"
+        },
+        {
+          "location": [
+            -53.55,
+            47.42
+          ],
+          "name": "Synthetic B"
+        }
+      ]
+    }
+  },
+  {
+    "id": "table-error",
+    "operationId": "table",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "application/json",
+    "value": {
+      "code": "NoTable",
+      "message": "Synthetic unavailable route"
+    }
+  }
+]

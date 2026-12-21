@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+osm-osrm,osrm-demo,v1 protocol 5.24 documentation,routing context,anonymous,see README,limited,limited,https://project-osrm.org/docs/v5.24.0/api/,2026-12-21,graph vintage and service policy unknown
+osm-osrm,osrm-local,pinned graph and profile,routing context,self-hosted,see README,limited,limited,https://project-osrm.org/docs/v5.24.0/api/,2026-12-21,build compute unknown
+osm-osrm,overpass,instance version unknown,routing context,anonymous,see README,limited,limited,https://dev.overpass-api.de/overpass-doc/en/preface/commons.html,2026-12-21,quota and partial results
+osm-osrm,extract,OSM PBF,routing context,anonymous,see README,limited,limited,https://download.geofabrik.de/north-america/canada/newfoundland-and-labrador.html,2026-12-21,PBF runtime parser and headers unverified
+osm-osrm,commercial,unselected provider,routing context,paid,see README,unknown,limited,https://project-osrm.org/docs/v5.24.0/api/,2026-12-21,no paid provider assessed

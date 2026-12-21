@@ -1,0 +1,44 @@
+[
+  {
+    "id": "metar-synthetic",
+    "operationId": "metar",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "icaoId": "CYYT",
+        "rawOb": "CYYT 100000Z 27005KT P6SM SCT020 00/M02 A3000",
+        "obsTime": 1799539200
+      }
+    ]
+  },
+  {
+    "id": "taf-synthetic",
+    "operationId": "taf",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": [
+      {
+        "icaoId": "CYYT",
+        "rawTAF": "TAF CYYT 092330Z 1000/1100 27005KT P6SM SCT020",
+        "validTimeFrom": 1799539200,
+        "validTimeTo": 1799625600
+      }
+    ]
+  },
+  {
+    "id": "invalid-request",
+    "operationId": "metar",
+    "method": "get",
+    "direction": "response",
+    "status": "400",
+    "mediaType": "application/json",
+    "value": {
+      "error": "Synthetic invalid station"
+    }
+  }
+]

@@ -1,0 +1,4 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+aviation,station,unverified,observation and forecast,public,dry formula in README,limited,limited,https://aviationweather.gov/data/api/,2026-12-21,SDK integration and rights unverified
+aviation,bulk,unverified,observation and forecast,public,dry formula in README,limited,limited,https://aviationweather.gov/data/api/,2026-12-21,SDK integration and rights unverified
+aviation,retained,synthetic-1,snapshot,local,dry formula in README,limited,limited,fixture.json,2026-12-21,requires receipt evidence

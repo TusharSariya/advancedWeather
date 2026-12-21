@@ -1,0 +1,44 @@
+[
+  {
+    "id": "T1",
+    "station": "CYYT",
+    "role": "forecast",
+    "received": "2027-01-09T23:50:00Z",
+    "valid": "2027-01-10T02:00:00Z",
+    "revision": 1,
+    "visibility": {
+      "value": 6,
+      "unit": "SM",
+      "comparison": ">"
+    },
+    "ceiling": null
+  },
+  {
+    "id": "T2",
+    "station": "CYYT",
+    "role": "forecast",
+    "received": "2027-01-10T00:10:00Z",
+    "valid": "2027-01-10T02:00:00Z",
+    "revision": 2,
+    "visibility": {
+      "value": 6,
+      "unit": "SM",
+      "comparison": ">"
+    },
+    "ceiling": null
+  },
+  {
+    "id": "M1",
+    "station": "CYYT",
+    "role": "observation",
+    "received": "2027-01-09T23:50:00Z",
+    "valid": "2027-01-10T02:00:00Z",
+    "revision": 1,
+    "visibility": {
+      "value": 6,
+      "unit": "SM",
+      "comparison": ">"
+    },
+    "ceiling": null
+  }
+]

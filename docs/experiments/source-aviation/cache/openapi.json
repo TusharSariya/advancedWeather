@@ -1,0 +1,80 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AWC documented cache downloads",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://aviationweather.gov"
+    }
+  ],
+  "paths": {
+    "/data/cache/metars.cache.xml.gz": {
+      "get": {
+        "operationId": "metars_xml",
+        "description": "Documented gzip file. Actual Content-Type header unverified. Binary body requires local sidecar tests.",
+        "responses": {
+          "200": {
+            "description": "Gzip-compressed text",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified server error representation. Reject non-200 or invalid gzip."
+          }
+        }
+      }
+    },
+    "/data/cache/tafs.cache.xml.gz": {
+      "get": {
+        "operationId": "tafs_xml",
+        "description": "Documented gzip file. Actual Content-Type header unverified. Binary body requires local sidecar tests.",
+        "responses": {
+          "200": {
+            "description": "Gzip-compressed text",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified server error representation. Reject non-200 or invalid gzip."
+          }
+        }
+      }
+    },
+    "/data/cache/metars.cache.csv.gz": {
+      "get": {
+        "operationId": "metars_csv",
+        "description": "Documented gzip file. Actual Content-Type header unverified. Binary body requires local sidecar tests.",
+        "responses": {
+          "200": {
+            "description": "Gzip-compressed text",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unverified server error representation. Reject non-200 or invalid gzip."
+          }
+        }
+      }
+    }
+  }
+}

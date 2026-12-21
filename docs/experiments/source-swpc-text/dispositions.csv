@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+swpc-text,three-day,edition must be retained,public documentation,Keep,regional geomagnetic context,Verify native grammar rights and receipt evidence,2026-12-21,https://www.swpc.noaa.gov/products/3-day-forecast
+swpc-text,27-day,edition must be retained,public documentation,Keep,advance planning,Verify native grammar rights and receipt evidence,2026-12-21,https://www.swpc.noaa.gov/products/27-day-outlook-107-cm-radio-flux-and-geomagnetic-indices
+swpc-text,NCEI archive,edition must be retained,public documentation,Historical only,historical edition study,Verify original edition identity and contemporaneous receipt,2026-12-21,https://www.ncei.noaa.gov/products/space-weather/partners/swpc-products-and-data

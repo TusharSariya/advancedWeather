@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+omni,OMNIWeb,HRO or synthetic-v1,public or local,Historical only,retrospective solar-wind context,Require compatible metadata and proven complete receipt history,2026-12-21,availability.md
+omni,archive,HRO or synthetic-v1,public or local,Historical only,retrospective solar-wind context,Require compatible metadata and proven complete receipt history,2026-12-21,availability.md
+omni,CDAWeb,HRO or synthetic-v1,public or local,Historical only,retrospective solar-wind context,Require compatible metadata and proven complete receipt history,2026-12-21,availability.md
+omni,local,HRO or synthetic-v1,public or local,Fallback,preserved retrospective context,Require compatible metadata and proven complete receipt history,2026-12-21,availability.md

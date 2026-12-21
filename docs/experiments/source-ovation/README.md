@@ -42,3 +42,7 @@ Map Observation Time to source-input time, Forecast Time to valid instant and co
 ## Native service contract
 
 The [SWPC service folder](swpc/README.md) provides OpenAPI 3.1.0, method/status-bound examples and opt-in SDK recipes. It covers numerical file access. Map, archive and local routes retain their documented limitations. Synthetic examples do not verify native grid completeness, error bodies or SDK behavior.
+
+## Availability extension
+
+Keep OVATION for near-term context and abstain for a two-hour forecast. The [availability review](availability.md) separates five-minute cadence, variable forecast lead and remaining time at setup. [Route dispositions](dispositions.csv) and [offline checks](availability_check.py) cover all existing routes without claiming live validation.

@@ -43,3 +43,4 @@ try: reader['fetch']()
 except RuntimeError: pass
 else: raise AssertionError('network enabled')
 print('PASS native reader and default network refusal')
+runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check'](select,r,c,ready)

@@ -1,0 +1,11 @@
+{
+  "edition": "synthetic-2027-A",
+  "shower": "Quadrantids",
+  "start": "2027-01-09T23:30:00Z",
+  "end": "2027-01-10T00:30:00Z",
+  "time_scale": "UTC",
+  "solar_longitude_deg": 280,
+  "radiant_epoch": null,
+  "zhr": 50,
+  "received": "2027-01-09T20:00:00Z"
+}

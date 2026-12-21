@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+imo,web,2026/2027,calendar context,anonymous,dry formulas in README,limited,limited,https://www.imo.net/calendar/,2026-12-21,mutable HTML
+imo,pdf,2027,calendar context,anonymous,dry formulas in README,limited,limited,https://www.imo.net/files/data/calendar/cal2027.pdf,2026-12-21,manual extraction and corrections
+imo,structured,unverified,calendar context,unknown,dry formulas in README,unknown,unknown,https://www.imo.net/resources/databases/,2026-12-21,no calendar export established
+imo,local,synthetic-2027-A,calendar context,local,dry formulas in README,limited,limited,fixture.json,2026-12-21,reviewed sidecar only

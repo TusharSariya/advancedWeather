@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+gaia,sync,DR3,anonymous,Keep,bounded DR3 stellar context,query limits prevent complete bounded selections,2026-12-21,availability.md
+gaia,async,DR3,registered,Deferred,large DR3 stellar selections,validated job lifecycle and demonstrated large query need,2026-12-21,availability.md
+gaia,bulk,DR3,anonymous,Deferred,full DR3 catalogue backfill,verified partitions rights and bounded storage cost,2026-12-21,availability.md
+gaia,mirrors,DR3,unknown,Deferred,DR3 outage substitution,named mirror field identity and null parity verified,2026-12-21,availability.md
+gaia,cache,DR3,local,Fallback,retained DR3 decision replay,receipt completeness or identity evidence missing,2026-12-21,availability.md

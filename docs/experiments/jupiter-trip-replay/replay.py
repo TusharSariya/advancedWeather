@@ -72,6 +72,8 @@ def validate(rows):
             raise ValueError('finite value required')
         if r['value'] is not None and r['units']=='1' and not 0<=r['value']<=1:
             raise ValueError('cloud fraction domain')
+        if not isinstance(r.get('original_times'),dict) or set(r['original_times'])!={'run','release','available','valid'}:
+            raise ValueError('complete original timestamps required')
         for k,v in r['original_times'].items():
             original=datetime.fromisoformat(v)
             if original.utcoffset()!=timedelta(0) or (original+shift).isoformat()!=r[k]:

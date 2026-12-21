@@ -19,7 +19,7 @@ assert a['cases']['missing_sightline']['usable_minutes'] is None
 records=json.loads((ROOT/'16-snapshot-time/examples.json').read_text())
 records[1]['content_id']='changed after cutoff'
 assert snapshot.select(records,at(0))==a['forecast_selection']
-for key,value in [('sample',99),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other'),('run',at(20)),('available',at(-1)),('received',at(-1)),('selected',[0,0]),('value',float('nan')),('provider','other'),('lead',99)]:
+for key,value in [('sample',99),('units','percent'),('valid',at(180)),('requested',[0,0]),('site','other'),('run',at(20)),('available',at(-1)),('received',at(-1)),('selected',[0,0]),('value',float('nan')),('provider','other'),('lead',99),('original_times',{}),('original_times',{'run':at(0)}),('original_times',dict(a['ensemble'][0]['original_times'],extra=at(0)))]:
     bad=copy.deepcopy(a['ensemble']); bad[0][key]=value
     try: validate(bad)
     except ValueError: pass
@@ -29,3 +29,16 @@ assert paired.score(scenarios)[0]==tuple(Fraction(n,100) for n in (67,52,15,24,9
 assert paired.score(scenarios)==paired.score([(w/2,x,y) for w,x,y in scenarios for _ in range(2)])
 assert paired.score([(Fraction(1),None,1)])[2]==(-1,0)
 print('PASS deterministic replay, 768 keyed member rows, 20/20/5 minutes, access and deadline failures, late revision, invalid joins, paired counts and unknowns')
+
+# The actual adapter crosses December/January and preserves elapsed time exactly.
+from datetime import datetime, timedelta
+shift=datetime.fromisoformat(at(0))-datetime.fromisoformat('2026-12-20T10:00:00+00:00')
+for row in a['ensemble']:
+    for key in ('run','release','available','valid'):
+        assert datetime.fromisoformat(row[key])-datetime.fromisoformat(row['original_times'][key])==shift
+# This frozen clock has no leap day. Reject a different-month original date.
+bad=copy.deepcopy(a['ensemble'])
+bad[0]['original_times']['valid']='2026-11-20T11:00:00+00:00'
+try: validate(bad)
+except ValueError: pass
+else: raise AssertionError('wrong original month accepted')

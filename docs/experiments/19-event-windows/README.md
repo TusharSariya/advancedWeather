@@ -50,3 +50,17 @@ git diff --check
 Expected and observed on 2026-12-21: inside pass (81.0 km), outside fail:outside_totality (95.8 km), followed by PASS for duration, overlap, clipping, contacts, planet, missing inputs, counts and late availability. Two six-minute runs separated by two minutes fail 600 continuous seconds and pass 600 accumulated seconds. Duplicate/overlapping exposures cannot inflate the union. Exact endpoint and blocked-limb negatives pass. A detectable blurred planet passes detection and fails detail; absent sharpness remains unknown. Counts deduplicate IDs and exclude events exactly at session end. These are synthetic semantic results, not observations or calibration evidence.
 
 For #3, horizon work consumes target/limb directions and returns clearance evidence; routing supplies accessible intervals; calibration consumes method-specific outcome labels and reason arrays with unknowns separate. Missing inputs are local eclipse contacts/partial eligibility, validated instantaneous shadow decoding, real access/horizon masks, instrument thresholds and observations, weather cadence/error bounds and historical availability. No field sample, fitted baseline or held-out forecast result exists here. No paid requests, credentials, cloud operations, deployment or data collection were used. The proof performs zero network requests; documentation browsing was anonymous public access.
+
+## Instantaneous shadow retrieval attempt
+
+A bounded follow-up on 2026-12-21 at approximately 19:20 UTC attempted the actual time-specific polygon product. The primary SVS 5123 page still links `https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005123/2024eclipse_shapefiles.zip`. HEAD returned HTTP 301 to `https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a005100/a005123/2024eclipse_shapefiles.zip`; HEAD at that destination returned HTTP 404. A redirect-following GET with range 0-1023, a 65,536-byte maximum and 30-second timeout confirmed HTTP 404 with a 297-byte error body. No archive was received or retained.
+
+The alternative primary [SVS 5073 map/data page](https://science.nasa.gov/svs/the-2023-and-2024-solar-eclipses-map-and-data/) documents the same ten-second global low-resolution umbra layer and links a KML ZIP at `https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005073/2024eclipse_kml.zip`. The same bounded GET followed its redirect to the corresponding assets.science.nasa.gov path and also returned HTTP 404, 297 bytes. Thus both tested native format routes are currently unavailable; archive size, native time fields and format integrity cannot be established from these responses. No bulk archive, third-party mirror, accounts or paid source was used. The timed path comparison above remains reproducible; the instantaneous-shadow acceptance check is explicitly **blocked by unavailable primary assets**, not passed by substituting that path.
+
+To repeat the non-bulk availability check intentionally (the normal proof stays offline):
+
+```sh
+curl -sS -L --max-time 30 --max-filesize 65536 -r 0-1023 -o /dev/null -w 'status=%{http_code} bytes=%{size_download} url=%{url_effective}\n' https://svs.gsfc.nasa.gov/vis/a000000/a005100/a005123/2024eclipse_shapefiles.zip
+```
+
+Stop if the server ignores the range or exceeds the cap. A restored primary asset still needs a bounded extraction and verification of its CRS, polygon timestamp and source rights before the missing test can be completed.

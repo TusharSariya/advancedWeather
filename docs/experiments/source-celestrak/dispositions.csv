@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+celestrak,single-json-csv,GP documented 2026-12-21,anonymous,Keep,identified-object geometry,Identity and receipt capture fail,2026-12-21,availability.md
+celestrak,group-json-csv,GP documented 2026-12-21,anonymous,Keep,multi-object geometry,Single object fulfills coverage,2026-12-21,availability.md
+celestrak,legacy-tle,GP documented 2026-12-21,anonymous,Rejected,identifiers above 99999,Separate five-digit compatibility need,2026-12-21,availability.md
+celestrak,first-last,GP documented 2026-12-21,anonymous,Historical only,boundary element context,Documented full vintage series,2026-12-21,availability.md
+celestrak,local-cache,GP documented 2026-12-21,local,Fallback,receipt-backed element replay,Missing rights or complete provenance,2026-12-21,availability.md

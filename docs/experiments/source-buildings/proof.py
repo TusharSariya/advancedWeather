@@ -1,6 +1,7 @@
 """Synthetic static-context availability proof; standard library, no network."""
 import copy
 import json
+import runpy
 from datetime import datetime
 from pathlib import Path
 
@@ -66,6 +67,7 @@ def main():
         pass
     else:
         raise AssertionError('unit failure accepted')
+    runpy.run_path(str(ROOT / 'availability_check.py'))['check'](select, fixture)
     print('PASS measured source/release; floors/null/missing; late/unknown/incomplete; outage/quota cache and abstention; malformed height')
 
 if __name__ == '__main__':

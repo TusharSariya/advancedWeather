@@ -3,9 +3,9 @@
     "requests": 100,
     "bytes": 500000000
   },
-  "requests": 23,
-  "received_body_bytes": 23200546,
-  "reserved_bytes": 230000000,
+  "requests": 25,
+  "received_body_bytes": 24662039,
+  "reserved_bytes": 250000000,
   "method": "Sequential Python urllib GET with redirects and retries disabled, reserve 10 MB per request before opening, read at most reservation. No provider imagery committed.",
   "records": [
     {
@@ -166,6 +166,19 @@
       "utc": "2026-12-21T20:27:10.186001+00:00",
       "reserved": 10000000,
       "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%28way%5B%22natural%22%3D%22coastline%22%5D%2847.50%2C-52.72%2C47.60%2C-52.60%29%3Bnode%5B%22natural%22%3D%22peak%22%5D%2847.50%2C-52.72%2C47.60%2C-52.60%29%3B%29%3Bout+geom%3B",
+      "utc": "2026-12-21T20:28:08.592221+00:00",
+      "reserved": 10000000,
+      "error": "The read operation timed out"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-52.70,47.52,-52.65,47.55",
+      "utc": "2026-12-21T20:28:42.883495+00:00",
+      "status": 200,
+      "bytes": 1461493,
+      "reserved": 10000000
     }
   ],
   "local_file_sha256": {

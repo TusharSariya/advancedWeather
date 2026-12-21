@@ -21,7 +21,7 @@ assert select(r,r[1]['received'],ready)['id']=='B'
 assert select([dict(r[0],received=None)],c,ready) is None
 assert select([dict(r[0],kind='image')],c,ready) is None
 assert select([dict(r[0],mode=None)],c,ready) is None
-assert (307.29+180)%360-180 == -52.710000000000036
+assert abs((307.29+180)%360-180 - (-52.71)) < 1e-9
 for status in (429,503):
     assert fallback(status,r,c,ready)['id']=='A'
     assert fallback(status,r,c,late) is None

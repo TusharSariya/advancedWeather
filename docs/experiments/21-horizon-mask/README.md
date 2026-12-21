@@ -1,12 +1,13 @@
 # Synthetic 360-degree horizon prototype
 
-Dated 2026-12-21. Refs #21, parent #4. This is an independent fixture experiment, not a verified mask for an eastern Newfoundland site. #20 and #3 remain open: aligned surface/ground windows and site-specific target tracks are missing. Final integration and real field validation are pending. #193 and #194 are merged context; they do not supply those missing inputs. Source evaluation belongs to #199 and is not attempted here.
+Dated 2026-12-21. Refs #21, parent #4. This is an independent fixture experiment, not a verified mask for an eastern Newfoundland site. #20 and #3 remain open: continuous terrain along bearings and an aligned panorama are missing. Final integration and real field validation are pending. #193 and #194 supply real site-specific computed Jupiter tracks and independently masked, aligned elevation windows, respectively. Source evaluation belongs to #199 and is not attempted here.
 
 Run from the repository root, using Python 3.9 or newer and no dependencies:
 
 ```sh
 python3 -B docs/experiments/21-horizon-mask/prototype.py
 python3 -B docs/experiments/21-horizon-mask/checks.py
+python3 -B docs/experiments/21-horizon-mask/upstream.py
 ```
 
 The first command deterministically regenerates [mask.csv](mask.csv) and [intersections.csv](intersections.csv) from [prototype.py](prototype.py) and [targets.csv](targets.csv). The second runs nine test groups including rejection cases. Cost: zero service requests, downloads, or cloud spend; fixtures are committed indefinitely. No coordinates identify real observing sites, and no imagery or access claims are included.
@@ -42,8 +43,14 @@ The tracks are invented geometric samples, not calculated celestial positions or
 
 ## Handoff and panorama protocol
 
-For #10 and #7, consume the nominal angle, lower/upper envelope, controlling source/distance and coverage flag only as an experimental interface. For #4 integration, obtain #20's aligned windows with acquisition provenance, water masks, nodata and vertical reference; obtain #3's site-specific geometric/apparent target convention and tracks. Re-run over actual instrument positions with data resolution and coverage budgets recorded. These synthetic checks do not complete either dependency or authorize closing #21.
+For #10 and #7, consume the nominal angle, lower/upper envelope, controlling source/distance and coverage flag only as an experimental interface. For #4 integration, extend #20's existing aligned windows to continuous bearing coverage with verified water classification; integrate #18's existing site tracks and convention into the full #3 geometry handoff. Re-run over actual instrument positions with data resolution and coverage budgets recorded. These synthetic checks do not complete either dependency or authorize closing #21.
 
 A future permitted panorama comparison must record capture date/time, instrument position and height, seasonal canopy state, projection/lens calibration, true-north alignment method and alignment uncertainty. Extract observed horizon angle by bearing and report residual = predicted minus observed, with coverage and uncertainty for each bearing; summarize count, bias and absolute residual quantiles separately for terrain and canopy. No residual values are invented here. Real panoramas and private locations remain outside version control unless explicitly cleared.
 
 Context: [landscape research](../../research/landscape.md) and [orchestration runbook](../../orchestration.md). This experiment introduces no provider and makes no source-coverage claims.
+
+## Existing upstream evidence (offline integration illustration)
+
+[upstream.py](upstream.py) reads [#18 tracks](../18-jupiter-track/tracks.csv), preserving every site, UTC, azimuth, elevation and AIRLESS convention in [upstream-intersections.csv](upstream-intersections.csv). These are actual computed site-specific Jupiter tracks from the merged experiment, not field observations. Each is intersected with the same explicitly synthetic mask as an interface demonstration. Results do not establish actual visibility at either site. The original synthetic targets remain separate.
+
+The same script reads [#20 observed windows](../20-elevation-coverage/observed.json), checks paired CRS and full/window transforms, then requires both independent masks at each position. It confirms 363 paired-valid and 1452 unresolved positions across 15 paired windows. This validates stored window structure and mask evidence only, not accuracy or continuous bearing coverage. The sampled western alternative is not Whitbourne and is never assigned to the Whitbourne target track. Product datum and acquisition interpretation remain as documented in [#20 report](../20-elevation-coverage/README.md). Real terrain-to-track integration still requires matching observer coordinates and continuous rays; an aligned permitted panorama remains unavailable.

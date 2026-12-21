@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+imo,web,2026/2027,anonymous,Fallback,human event discovery,Revisit when immutable page revisions and full field parity are documented,2026-12-21,https://www.imo.net/calendar/
+imo,pdf,2027,anonymous,Keep,edition-pinned event context,Revisit if edition or correction provenance cannot be retained,2026-12-21,https://www.imo.net/files/data/calendar/cal2027.pdf
+imo,structured,unverified,unknown,Deferred,machine calendar extraction,Require documented export preserving calendar edition and time scale,2026-12-21,https://www.imo.net/resources/databases/
+imo,local,synthetic-2027-A,local,Keep,offline contract verification,Replace only with approved reviewed evidence retaining receipt provenance,2026-12-21,fixture.json

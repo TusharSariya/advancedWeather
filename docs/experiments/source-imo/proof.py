@@ -30,3 +30,5 @@ if __name__ == '__main__':
     except ValueError: pass
     else: raise AssertionError('invalid interval')
     print('PASS midnight, identity, reference rate, unknown scale/receipt, late correction, fallback and invalid interval')
+    import runpy
+    runpy.run_path(str(Path(__file__).with_name('availability_check.py')))['check'](read, r)

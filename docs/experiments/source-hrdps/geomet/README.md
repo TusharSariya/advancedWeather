@@ -1,0 +1,5 @@
+# GeoMet coverage gap
+
+[Landing](../README.md). Checked 2026-12-21: [official catalogue](https://open.canada.ca/data/dataset/5b401fa0-6c29-57f0-b3d5-749f301d829d) identifies WMS temperature display; [release notice](https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/geomet-info%40comm.collab.science.gc.ca/thread/O2GSNCPVOEWAMTBUALTCBHH2A6TTOT7N/) records WCS failures for some datasets. No verified low-cloud/visibility coverage ID, native response schema or preserved cycle contract was found. Therefore no usable numeric API is asserted or fabricated here.
+
+OWSLib is the candidate protocol client, with maintenance/licence evidence in [research](../research.md). A future verified WMS operation yields image bytes, not a JSON cloud record. PNG palette, transparency and fill pixels cannot prove zero cloud. A WCS GetCoverage contract needs exact identifiers, CRS, dimensions, format, units and missing values before specification. The root proof rejects a synthetic rendered-map input and stops map-only fallback. Catalogue metadata is a portal reference, not a forecast receipt. This negative result does not claim these services lack all useful APIs.

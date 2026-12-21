@@ -1,0 +1,80 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HRDPS documented Datamart file retrieval subset",
+    "version": "2026-12-21",
+    "description": "Synthetic documentation. Binary placeholder is not GRIB data; no live validation."
+  },
+  "servers": [
+    {
+      "url": "https://dd.weather.gc.ca"
+    }
+  ],
+  "paths": {
+    "/{date}/WXO-DD/model_hrdps/continental/2.5km/{cycle}/{lead}/{filename}": {
+      "get": {
+        "operationId": "getHrdpsFile",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{8}$"
+            }
+          },
+          {
+            "name": "cycle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(00|06|12|18)$"
+            }
+          },
+          {
+            "name": "lead",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0([0-3][0-9]|4[0-8])$"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.-]+[.]grib2$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whole GRIB2 file; exact MIME unverified",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "examples": {
+                  "synthetic-binary-placeholder": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "GRIB2 BINARY PLACEHOLDER - NOT A PAYLOAD"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error body unspecified; do not admit a record"
+          }
+        }
+      }
+    }
+  }
+}

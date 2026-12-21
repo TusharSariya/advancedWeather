@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+igra,inventory,2.2,discovery,public distribution,hosting and transfer unknown,limited,limited,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive,2026-12-21,Native flags and receipt history unverified
+igra,recent station,2.2,observation,public distribution,hosting and transfer unknown,limited,limited,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive,2026-12-21,Native flags and receipt history unverified
+igra,full station,2.2,archive,public distribution,hosting and transfer unknown,limited,limited,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive,2026-12-21,Native flags and receipt history unverified
+igra,monthly and derived,2.2,context,public distribution,hosting and transfer unknown,limited,limited,https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive,2026-12-21,Native flags and receipt history unverified
+igra,local fixture,synthetic-v1,test,local,zero network,unsupported,supported,fixture.json,2026-12-21,No provider validation

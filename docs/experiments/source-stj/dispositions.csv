@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+stj,FDSN,unverified or synthetic-v1,public documentation,Keep,station magnetic context,Validate metadata rights and actual delivery,2026-12-21,https://www.spaceweather.gc.ca/data-donnee/geomag/sd-en.php
+stj,hourly archive,unverified or synthetic-v1,public documentation,Historical only,provisional hourly covariates,Verify native framing rights and live latency,2026-12-21,https://www.spaceweather.gc.ca/data-donnee/geomag/indices/si-hrinfo-en.php
+stj,review forecast,unverified or synthetic-v1,public documentation,Deferred,future magnetic guidance,Verify issuance schema and vintage preservation,2026-12-21,https://spaceweather.gc.ca/forecast-prevision/short-court/sfst-6-en.php?obs=STJ
+stj,local JSON,unverified or synthetic-v1,local only,Keep,offline regression,Extend when a verified native contract changes,2026-12-21,fixture.json

@@ -48,3 +48,7 @@ Run python3 -B docs/experiments/source-stj/proof.py from the root. Expected and 
 | Original synthetic selection | [Proof](proof.py) | Cutoff, correction, fallback and roles |
 
 Run the source proof from the repository root. Generate with generate.py PATH_TO_SHARED_TOOLS in an environment with validator dependencies, then validate the fdsn folder with scripts/source_contracts/validate.py. No requests occur during generation, import or default recipe execution. Examples are synthetic and actual SDK/wire compatibility remains untested.
+
+## Availability extension
+
+Keep STJ for magnetic context and offline testing. Use hourly archives for retrospective covariates and defer automated forecast scoring. The [availability review](availability.md) separates the documented 24-hour hourly forecast from past observations, unknown issuance cadence and missing vintage evidence. See [route recommendations](dispositions.csv) and the [offline checks](availability_check.py).

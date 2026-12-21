@@ -49,3 +49,4 @@ try:recipe()
 except RuntimeError:pass
 else:raise AssertionError("network guard")
 print('PASS native hourly schema, midnight, nulls, XML, operation bindings and network guard')
+runpy.run_path(str(root/'availability_check.py'))['check'](select, stamp, a, b, cut)

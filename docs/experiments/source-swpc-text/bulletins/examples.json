@@ -1,0 +1,38 @@
+[
+  {
+    "id": "threeDaySuccess",
+    "operationId": "threeDay",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": ":Product: 3-Day Forecast\n:Issued: 2027 Jan 09 1230 UTC\n# Synthetic partial illustration\nNOAA Kp index forecast\n            Jan 10\n00-03UT       4.00\n"
+  },
+  {
+    "id": "threeDayError",
+    "operationId": "threeDay",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic service unavailable"
+  },
+  {
+    "id": "outlook27Success",
+    "operationId": "outlook27",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/plain",
+    "value": ":Product: 27-day Space Weather Outlook Table\n:Issued: 2027 Jan 04 1500 UTC\n# Synthetic partial illustration\nDate       Radio Flux  A index  Largest K\n2027 Jan 10    150         15        4\n"
+  },
+  {
+    "id": "outlook27Error",
+    "operationId": "outlook27",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic service unavailable"
+  }
+]

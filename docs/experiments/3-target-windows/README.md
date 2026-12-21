@@ -20,9 +20,10 @@ The common session is 2027-01-10 01:30–02:00 UTC, Jan 9 22:00–22:30 in Ameri
 | Adjacent six-minute intervals | Pass continuous | Pass |
 | Missing ephemeris or session boundary sample | Unknown | Unknown |
 | Missing quality evidence | Unknown | Unknown |
+| Null, malformed, nonfinite or out-of-range trajectory angles | Unknown | Unknown |
 | Known empty accepted intervals | Fail | Fail |
 
-The final output is `PASS: two sites, unchanged UTC geometry, 720 accumulated / 360 continuous seconds, missing evidence unknown`. The proof checks equal UTC sampling at both sites and verifies that rule evaluation never mutates their trajectories. Upstream proofs retain the reversed-longitude, absent ephemeris, local-midnight, overlap, contact and instrument-quality cases.
+The final output is `PASS: two sites, unchanged UTC geometry, 720 accumulated / 360 continuous seconds, missing evidence unknown`. Trajectory validation requires UTC timestamp keys and finite numeric azimuth/elevation pairs within [0, 360) and [-90, 90] degrees. Invalid geometry returns `unknown` with `invalid_ephemeris` before duration evaluation. Null boundary values, malformed pairs, strings, booleans, nonfinite values and out-of-range angles are tested under both rules. The proof checks equal UTC sampling at both sites and verifies that rule evaluation never mutates their trajectories. Upstream proofs retain the reversed-longitude, absent ephemeris, local-midnight, overlap, contact and instrument-quality cases.
 
 The consumer reads `trajectory` for geometry and selects `continuous` or `accumulated` for the goal. #4 can apply a horizon to the true-north-clockwise, topocentric AIRLESS angles. #10 and #11 must intersect their accessible session and quality intervals before applying the rule. Missing input produces an explicit unknown result. The example is restricted to Jupiter 599 and the retained illustrative sites with assumed 50 m ellipsoid height. Other targets, heights and sessions require their own validated input. Contacts are explicitly inapplicable for this duration goal. #19 supplies contact semantics for event-specific consumers.
 

@@ -2,6 +2,7 @@
 import copy
 import importlib.util
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -27,6 +28,14 @@ def evaluate(site, trajectory, intervals, continuous):
         raise ValueError('unsupported fixture site')
     if not trajectory or START not in trajectory or END not in trajectory:
         return {'status': 'unknown', 'reason': 'missing_ephemeris'}
+    for instant, angles in trajectory.items():
+        if (not isinstance(instant, datetime) or instant.tzinfo is None
+                or instant.utcoffset() != timezone.utc.utcoffset(instant)
+                or not isinstance(angles, (tuple, list)) or len(angles) != 2
+                or any(type(value) not in (int, float) or not math.isfinite(value)
+                       for value in angles)
+                or not 0 <= angles[0] < 360 or not -90 <= angles[1] <= 90):
+            return {'status': 'unknown', 'reason': 'invalid_ephemeris'}
     if intervals is None:
         return {'status': 'unknown', 'reason': 'missing_quality_intervals'}
     spans = rules.union(intervals, [0, 1800])
@@ -83,6 +92,15 @@ def main():
         assert evaluate(site['site'], trajectory, [[0,360],[0,360]], False)['status'] == 'fail'
         assert evaluate(site['site'], trajectory, [[0,360],[360,720]], True)['status'] == 'pass'
         assert evaluate(site['site'], trajectory, [], False)['status'] == 'fail'
+        for instant in [START, END]:
+            for invalid in [None, (), (1,), (1, 2, 3), (None, 10),
+                            ('95', 24), (True, 24), (float('nan'), 24),
+                            (95, float('inf')), (-1, 24), (360, 24), (95, 91)]:
+                malformed = copy.deepcopy(trajectory)
+                malformed[instant] = invalid
+                for continuous in [False, True]:
+                    assert evaluate(site['site'], malformed, RUNS, continuous) == {
+                        'status': 'unknown', 'reason': 'invalid_ephemeris'}
         del trajectory[END]
         assert evaluate(site['site'], trajectory, RUNS, False)['status'] == 'unknown'
     print('PASS: two sites, unchanged UTC geometry, 720 accumulated / 360 continuous seconds, missing evidence unknown')

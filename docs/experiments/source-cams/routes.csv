@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+cams,ADS web,model cycle required,numeric,registered,dry formulas in README,limited,limited,https://ads.atmosphere.copernicus.eu/how-to-api,2026-12-21,rights and latency unverified
+cams,cdsapi,model cycle required,numeric,registered,dry formulas in README,limited,limited,https://ads.atmosphere.copernicus.eu/how-to-api,2026-12-21,rights and latency unverified
+cams,advanced client,model cycle required,numeric,registered,dry formulas in README,limited,limited,https://ads.atmosphere.copernicus.eu/how-to-api,2026-12-21,rights and latency unverified
+cams,charts,model cycle required,display,local or public,dry formulas in README,limited,unsupported,README.md,2026-12-21,rights and latency unverified
+cams,retained file,model cycle required,cache,local or public,dry formulas in README,limited,limited,README.md,2026-12-21,rights and latency unverified

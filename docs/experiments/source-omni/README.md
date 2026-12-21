@@ -2,6 +2,14 @@
 
 Checked 2026-12-21 UTC for #81, parent #50, handoff #28 and #35. Prefer NASA's cdasws for a bounded historical subset after dataset and field verification. Retain the native files and metadata. A compatible archived copy received before cutoff is the fallback. No provider data requests, installations or spending occurred.
 
+## Native contracts
+
+| Service or route | Contract and example coverage |
+|---|---|
+| CDAWeb subset | [Selected GET, OpenAPI, examples and opt-in SDK recipe](cdaweb/README.md) |
+| Archive files and OMNIWeb | [LRO record layout and tested reader, HRO and portal gaps](native-files/README.md) |
+| Local replay | [Original synthetic fixture](fixture.json) and [proof](proof.py) |
+
 ## Routes and meaning
 
 [OMNI documentation](https://omniweb.gsfc.nasa.gov/html/HROdocum.html) describes one- and five-minute products shifted to the bow shock. Their time tags describe arrival at that reference location. Spacecraft selection and averaging affect the series. Preserve frame, cadence, spacecraft identity, shift convention and quality. Repeating the shift would misplace the data in time. A retrospective record cannot supply live L1 lead time.

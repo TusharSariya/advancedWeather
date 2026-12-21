@@ -1,0 +1,82 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Documented marine SWOB file transfer subset",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "https://dd.meteo.gc.ca"
+    }
+  ],
+  "paths": {
+    "/today/observations/swob-ml/marine/moored-buoys/{date}/{station}/{file}": {
+      "get": {
+        "operationId": "downloadMarineSwob",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{8}$"
+            }
+          },
+          {
+            "name": "station",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^([0-9]{5}|[0-9]{7})$"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9-]+-AUTO-swob[.]xml$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Opaque XML; platform envelope unverified",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-transfer": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "<synthetic-example>opaque XML transfer fixture</synthetic-example>"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Opaque failure; actual status and media unverified",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Unavailable synthetic transfer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "id": "synthetic-transfer",
+    "operationId": "downloadMarineSwob",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "*/*",
+    "value": "<synthetic-example>opaque XML transfer fixture</synthetic-example>"
+  },
+  {
+    "id": "synthetic-error",
+    "operationId": "downloadMarineSwob",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "*/*",
+    "value": "Unavailable synthetic transfer"
+  }
+]

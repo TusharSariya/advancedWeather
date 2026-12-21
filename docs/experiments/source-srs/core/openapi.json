@@ -1,0 +1,745 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SRS selected distribution and preview operations",
+    "version": "1.100.0",
+    "description": "Derived from provider OpenAPI on 2026-12-21. Synthetic examples. Binary preview content remains stream dependent."
+  },
+  "servers": [
+    {
+      "url": "https://api.phys.ucalgary.ca"
+    }
+  ],
+  "paths": {
+    "/api/v1/data_distribution/datasets": {
+      "get": {
+        "tags": [
+          "Data Distribution"
+        ],
+        "summary": "Retrieve available datasets",
+        "description": "Retrieve information about available datasets. Filter based on parameters supplied.\n\nNotes:\n  - filtering is case insensitive\n  - data level description: https://www.earthdata.nasa.gov/engage/open-data-services-and-software/data-information-policy/data-levels",
+        "operationId": "retrieve_datasets_api_v1_data_distribution_datasets_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "L0",
+                "L1",
+                "L1A",
+                "L2",
+                "L3"
+              ],
+              "title": "Level"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dataset information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Dataset"
+                      },
+                      {
+                        "$ref": "#/components/schemas/DatasetLegacy1"
+                      },
+                      {
+                        "$ref": "#/components/schemas/DatasetLegacy2"
+                      }
+                    ]
+                  },
+                  "title": "Response Retrieve Datasets Api V1 Data Distribution Datasets Get"
+                },
+                "examples": {
+                  "sample-0": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "name": "SYNTHETIC_RAW",
+                        "short_description": "Synthetic fixture",
+                        "long_description": "Invented dataset for structural validation",
+                        "data_tree_url": "https://example.invalid/files/",
+                        "file_listing_supported": true,
+                        "level": "L0",
+                        "file_time_resolution": "1min",
+                        "supported_libraries": [
+                          "pyaurorax"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "sample-1": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "detail": []
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/data_distribution/urls": {
+      "get": {
+        "tags": [
+          "Data Distribution"
+        ],
+        "summary": "Retrieve list of URLs for a given dataset",
+        "description": "Retrieve list of URLs for a given dataset and timeframe.\n\nNotes:\n  - start and end times are inclusive\n  - start and end time format is YYYY-mm-ddTHH:MM:SS. Excluding values from the right to \n    the left result in default values being used (eg. YYYY-mm-ddTHH results in YYYY-mm-ddTHH:00:00)\n  - dataset matching is case insensitive\n  - site_uid is expected to be the 4-letter site code, and is case insensitive\n  - device_uid is expected to be the instrument identifier such as \"themis02\", \"rego-657\", or \"rgb-07\",\n    and is case insensitive",
+        "operationId": "retrieve_urls_api_v1_data_distribution_urls_get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Start"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "End"
+            }
+          },
+          {
+            "name": "site_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Site Uid"
+            }
+          },
+          {
+            "name": "device_uid",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device Uid"
+            }
+          },
+          {
+            "name": "include_total_bytes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Total Bytes"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileListingResponse"
+                },
+                "examples": {
+                  "sample-2": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "urls": [
+                        "https://example.invalid/frame.pgm"
+                      ],
+                      "path_prefix": "https://example.invalid/",
+                      "count": 1,
+                      "total_bytes": 100,
+                      "dataset": {
+                        "name": "SYNTHETIC_RAW",
+                        "short_description": "Synthetic fixture",
+                        "long_description": "Invented dataset for structural validation",
+                        "data_tree_url": "https://example.invalid/files/",
+                        "file_listing_supported": true,
+                        "level": "L0",
+                        "file_time_resolution": "1min",
+                        "supported_libraries": [
+                          "pyaurorax"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dataset not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                },
+                "examples": {
+                  "sample-3": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "detail": "Synthetic missing dataset"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Data retrieval error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/rt/{id}/latest": {
+      "get": {
+        "tags": [
+          "Real-Time Data"
+        ],
+        "summary": "Retrieve latest data for a real-time stream",
+        "description": "Retrieve the latest data for a given real-time data stream.\n\nNotes:\n  - The `id` can be determined by using the stream listing endpoint.\n  - The response content type depends on the stream's mimetype (e.g., image/jpeg).\n  - Data is sourced from the database, populated by the RT ingester services.\n  - The response includes an `x-rt-stream-last-updated-utc` header with the ISO 8601 UTC timestamp of when the stream data was last updated.",
+        "operationId": "get_rt_stream_latest_api_v1_rt__id__latest_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          },
+          {
+            "name": "countdown_clock",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Show countdown clock when not imaging",
+              "default": false,
+              "title": "Countdown Clock"
+            },
+            "description": "Show countdown clock when not imaging"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Latest stream data"
+          },
+          "404": {
+            "description": "Stream ID not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                },
+                "examples": {
+                  "sample-4": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "detail": "Synthetic missing stream"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "No data available or failed to retrieve from data source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Dataset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_description": {
+            "type": "string",
+            "title": "Short Description"
+          },
+          "long_description": {
+            "type": "string",
+            "title": "Long Description"
+          },
+          "data_tree_url": {
+            "type": "string",
+            "title": "Data Tree Url"
+          },
+          "file_listing_supported": {
+            "type": "boolean",
+            "title": "File Listing Supported"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "doi_details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi Details"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "supported_libraries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "pyaurorax",
+                "pyucrio",
+                "idl-aurorax",
+                "idl-ucrio",
+                "pyucalgarysrs"
+              ]
+            },
+            "type": "array",
+            "title": "Supported Libraries",
+            "default": []
+          },
+          "file_time_resolution": {
+            "type": "string",
+            "enum": [
+              "1min",
+              "1hr",
+              "1day",
+              "not_applicable"
+            ],
+            "title": "File Time Resolution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "short_description",
+          "long_description",
+          "data_tree_url",
+          "file_listing_supported",
+          "level",
+          "file_time_resolution"
+        ],
+        "title": "Dataset"
+      },
+      "ErrorMessage": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorMessage"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "DatasetLegacy1": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_description": {
+            "type": "string",
+            "title": "Short Description"
+          },
+          "long_description": {
+            "type": "string",
+            "title": "Long Description"
+          },
+          "data_tree_url": {
+            "type": "string",
+            "title": "Data Tree Url"
+          },
+          "file_listing_supported": {
+            "type": "boolean",
+            "title": "File Listing Supported"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "doi_details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi Details"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "short_description",
+          "long_description",
+          "data_tree_url",
+          "file_listing_supported",
+          "level"
+        ],
+        "title": "DatasetLegacy1",
+        "description": "Dataset object for queries from PyAuroraX v1.3.3 or earlier"
+      },
+      "DatasetLegacy2": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "short_description": {
+            "type": "string",
+            "title": "Short Description"
+          },
+          "long_description": {
+            "type": "string",
+            "title": "Long Description"
+          },
+          "data_tree_url": {
+            "type": "string",
+            "title": "Data Tree Url"
+          },
+          "file_listing_supported": {
+            "type": "boolean",
+            "title": "File Listing Supported"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "doi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi"
+          },
+          "doi_details": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doi Details"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "supported_libraries": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "pyaurorax",
+                "pyucrio",
+                "idl-aurorax",
+                "idl-ucrio",
+                "pyucalgarysrs"
+              ]
+            },
+            "type": "array",
+            "title": "Supported Libraries",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "short_description",
+          "long_description",
+          "data_tree_url",
+          "file_listing_supported",
+          "level"
+        ],
+        "title": "DatasetLegacy2",
+        "description": "Dataset object for queries from PyAuroraX v1.3.3 or earlier"
+      },
+      "FileListingResponse": {
+        "properties": {
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Urls"
+          },
+          "path_prefix": {
+            "type": "string",
+            "title": "Path Prefix"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes"
+          },
+          "dataset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Dataset"
+              },
+              {
+                "$ref": "#/components/schemas/DatasetLegacy1"
+              },
+              {
+                "$ref": "#/components/schemas/DatasetLegacy2"
+              }
+            ],
+            "title": "Dataset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "urls",
+          "path_prefix",
+          "count",
+          "total_bytes",
+          "dataset"
+        ],
+        "title": "FileListingResponse"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+hrdem,catalogue,dataset-957782bf,anonymous,Deferred,project discovery,Verify catalogue access and edition rights,2026-12-21,https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995
+hrdem,stac,hrdem-lidar,anonymous,Keep,project discovery,Verify paired assets and actual site coverage,2026-12-21,https://nrcan.github.io/CanElevation/stac-dem-mosaics/
+hrdem,download,project edition unresolved,anonymous,Keep,numeric terrain,Verify immutable editions and retention rights,2026-12-21,https://nrcan.github.io/CanElevation/stac-dem-mosaics/
+hrdem,cog-window,project edition unresolved,anonymous,Keep,numeric terrain,Measure blocks and validate paired pixels,2026-12-21,https://nrcan.github.io/CanElevation/stac-dem-mosaics/
+hrdem,viewer-wms,HRDEM mosaic,anonymous,Rejected,numeric obstruction subtraction,Reconsider only for separate visual browsing,2026-12-21,https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/HRDEMmosaic_mosaiqueMNEHR/MNEHR_Mosaique_WCS-WMS_instructions_FR.pdf
+hrdem,wcs,HRDEM mosaic,anonymous,Deferred,numeric terrain,Verify service continuity and a gap COG cannot fill,2026-12-21,https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/HRDEMmosaic_mosaiqueMNEHR/MNEHR_Mosaique_WCS-WMS_instructions_FR.pdf
+hrdem,local-cache,synthetic-v1,self-hosted,Fallback,retained terrain,Verify identical retained pair and receipt,2026-12-21,README.md

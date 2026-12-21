@@ -18,3 +18,5 @@ for text in [ex[2]['value'],ex[1]['value'].replace('value="OK"','value="OVERFLOW
     except (ValueError,Exception):pass
     else:raise AssertionError('invalid result accepted')
 print('PASS hours, epoch, ambiguity, unknown motion, late/missing receipt, outage and XML cases')
+
+runpy.run_path(str(P/'availability_check.py'))['check'](r)

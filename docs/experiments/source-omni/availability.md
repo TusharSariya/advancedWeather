@@ -1,6 +1,6 @@
 # OMNI availability review
 
-Keep OMNI for historical context and prune it from the live forecast path. Checked 2026-12-21 for #81 and handoff to #28 and #35. The [recommendations](dispositions.csv) cover every unchanged [route](routes.csv). No dataset requests or measured forecast skill support this review.
+Keep OMNI for historical context and prune it from the live forecast path. Checked 2026-12-21 for #81 and handoff to #28 and #35. The [recommendations](dispositions.csv) cover every [route](routes.csv), with external HRO access and the synthetic local fallback recorded separately. No dataset requests or measured forecast skill support this review.
 
 ## Future and historical coverage
 

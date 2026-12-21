@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+snow,CMR discovery,MOD10C1 007,anonymous,Keep,Discover dated original granules,Version filters or original links fail,2026-12-21,availability.md
+snow,NSIDC distribution,MOD10C1 007,registered,Keep,Dated snow context with QA,Verify authenticated delivery and native decoding,2026-12-21,availability.md
+snow,Hosted subset,MOD10C1 007,unknown,Deferred,Subset snow context retaining QA,Document compatible service and preserved provenance,2026-12-21,availability.md
+snow,Legacy collection,MOD10C1 061,registered,Historical only,Versioned retrospective snow comparisons,Verify ongoing coverage and separate decoder,2026-12-21,availability.md

@@ -23,3 +23,5 @@ if __name__ == '__main__':
     except ValueError: pass
     else: raise AssertionError('invalid uint8 accepted')
     print('PASS 40 percent, cloud, stale fill, unknown receipt, late receipt, outage and invalid code')
+    import runpy
+    runpy.run_path(str(P/'availability_check.py'))['check'](read_cell, r)

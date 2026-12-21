@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+goes,cloud,GOES19 ABI native,anonymous,Keep,native observation context,Verify footprint quality and latency before operational use,2026-12-21,https://registry.opendata.aws/noaa-goes/
+goes,ncei,ABI archive,registered subscription or public order,Historical only,retrospective observation comparison,Reconsider departure use after subscription latency evidence,2026-12-21,https://www.ncei.noaa.gov/products/goes-terrestrial-weather-abi-glm
+goes,star,G19 day night composite,anonymous,Keep,human image inspection,Reconsider numerical use only with a native product contract,2026-12-21,https://www.star.nesdis.noaa.gov/goes/
+goes,mirror,ABI version to verify,unknown,Deferred,unverified duplicate transport,Verify exact inventory identity terms and cost,2026-12-21,https://www.ncei.noaa.gov/products/goes-terrestrial-weather-abi-glm

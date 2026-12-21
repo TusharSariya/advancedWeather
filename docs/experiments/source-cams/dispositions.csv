@@ -1,0 +1,6 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+cams,ADS web,model cycle required,registered,Fallback,manual column AOD,automation unavailable,2026-12-21,availability.md
+cams,cdsapi,model cycle required,registered,Keep,forecast column AOD,rights or useful delivery fail,2026-12-21,availability.md
+cams,advanced client,model cycle required,registered,Deferred,advanced job control,measured orchestration need,2026-12-21,availability.md
+cams,charts,model cycle required,local or public,Rejected,numerical column AOD,documented numerical export,2026-12-21,availability.md
+cams,retained file,model cycle required,local or public,Fallback,retained forecast replay,retention rights or completeness fail,2026-12-21,availability.md

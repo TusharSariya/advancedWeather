@@ -1,0 +1,24 @@
+[
+  {
+    "id": "request",
+    "operationId": "query",
+    "method": "post",
+    "direction": "request",
+    "mediaType": "application/x-www-form-urlencoded",
+    "value": {
+      "REQUEST": "doQuery",
+      "LANG": "ADQL",
+      "FORMAT": "csv",
+      "QUERY": "SELECT TOP 2 source_id,ref_epoch,ra,dec,pmra,pmdec,phot_g_mean_mag,bp_rp FROM gaiadr3.gaia_source ORDER BY source_id"
+    }
+  },
+  {
+    "id": "success",
+    "operationId": "query",
+    "method": "post",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "text/csv",
+    "value": "source_id,ref_epoch,ra,dec,pmra,pmdec,phot_g_mean_mag,bp_rp\n123456789012345678,2016.0,10.0,20.0,7.2,-3.1,12.5,\n"
+  }
+]

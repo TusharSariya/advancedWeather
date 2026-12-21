@@ -1,0 +1,9 @@
+# Selected synchronous TAP operation
+
+Checked 2026-12-21 against the [Astroquery Gaia guide](https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html) and [ESA programmatic guidance](https://www.cosmos.esa.int/web/gaia-users/archive/programmatic-access). The latter direct page failed in the research browser. Indexed ESA examples corroborated the endpoint and form parameters. [OpenAPI](openapi.json), [examples](examples.json) and [SDK recipe](recipes.py) cover a bounded DR3 projection.
+
+POST the form REQUEST=doQuery, LANG=ADQL, FORMAT=csv and QUERY from recipes.py to /tap-server/tap/sync. Public catalogue queries need no credential in this profile. Form encoding escapes SQL. The matched synthetic CSV has a header then one row, comma delimiters, empty colour and decimal values. CSV is the wire body. Astroquery get_results returns an Astropy table whose masks, units and integer precision must be checked before adoption. The local reader retains integer source IDs and maps empty selected numeric cells to None.
+
+The schema intentionally exposes CSV as text. Root proof validates the selected native columns. A successful HTTP status alone cannot establish query completeness. TOP 2 bounds this example and deliberately selects a subset. No cursor pagination is defined here. Large jobs should use the documented async client after its lifecycle has a complete contract. Query limits, exact response MIME and error envelope remain unverified. The spec default failure has no fabricated body. Timeout, 429 and service failure require bounded retry or qualified cache, with no silent result reuse across releases. Preserve query text, release, retrieval time and the original result.
+
+The request example and success are synthetic. Native CSV empty-field handling, SDK masks, service headers, full quality columns and authenticated behavior have not been exercised. No live call runs on import or default execution.

@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+gaia,sync,DR3,static context,anonymous,unknown compute transfer storage,limited,limited,https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html,2026-12-21,selected projection only
+gaia,async,DR3,static context,registered,unknown compute transfer storage,limited,limited,https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html,2026-12-21,lifecycle contract unverified
+gaia,bulk,DR3,static context,anonymous,unknown compute transfer storage,limited,limited,https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html,2026-12-21,partitions unverified
+gaia,mirrors,DR3,static context,unknown,unknown compute transfer storage,limited,limited,https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html,2026-12-21,parity unverified
+gaia,cache,DR3,static context,local,unknown compute transfer storage,limited,limited,https://docs.astropy.org/projects/astroquery/en/latest/gaia/gaia.html,2026-12-21,requires receipt

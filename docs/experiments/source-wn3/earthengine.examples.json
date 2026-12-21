@@ -1,0 +1,664 @@
+[
+  {
+    "schema": "earthengine_ComputeValueResponse",
+    "value": {
+      "result": {
+        "features": [
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T01:00:00Z",
+              "forecast_hour": 1,
+              "site": "St Johns",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T02:00:00Z",
+              "forecast_hour": 2,
+              "site": "St Johns",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T03:00:00Z",
+              "forecast_hour": 3,
+              "site": "St Johns",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T01:00:00Z",
+              "forecast_hour": 1,
+              "site": "Whitbourne",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T02:00:00Z",
+              "forecast_hour": 2,
+              "site": "Whitbourne",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          },
+          {
+            "geometry": null,
+            "properties": {
+              "end_time": "2026-08-26T03:00:00Z",
+              "forecast_hour": 3,
+              "site": "Whitbourne",
+              "start_time": "2026-08-26T00:00:00Z",
+              "total_cloud_cover_mean": 0.25
+            },
+            "type": "Feature"
+          }
+        ],
+        "type": "FeatureCollection"
+      }
+    }
+  },
+  {
+    "schema": "earthengine_Operation",
+    "value": {
+      "done": false,
+      "name": "projects/example-project/operations/synthetic"
+    }
+  },
+  {
+    "schema": "earthengine_Operation",
+    "value": {
+      "done": true,
+      "error": {
+        "code": 7,
+        "message": "Synthetic permission denial"
+      },
+      "name": "projects/example-project/operations/synthetic"
+    }
+  },
+  {
+    "schema": "earthengine_Operation",
+    "value": {
+      "done": true,
+      "name": "projects/example-project/operations/synthetic",
+      "response": {}
+    }
+  },
+  {
+    "schema": "earthengine_ComputeValueRequest",
+    "value": {
+      "expression": {
+        "result": "0",
+        "values": {
+          "0": {
+            "functionInvocationValue": {
+              "arguments": {
+                "collection": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "features": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "baseAlgorithm": {
+                              "functionDefinitionValue": {
+                                "argumentNames": [
+                                  "_MAPPING_VAR_1_0"
+                                ],
+                                "body": "1"
+                              }
+                            },
+                            "dropNulls": {
+                              "constantValue": false
+                            },
+                            "list": {
+                              "functionInvocationValue": {
+                                "arguments": {
+                                  "collection": {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "collection": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "collection": {
+                                                "functionInvocationValue": {
+                                                  "arguments": {
+                                                    "id": {
+                                                      "constantValue": "projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg"
+                                                    }
+                                                  },
+                                                  "functionName": "ImageCollection.load"
+                                                }
+                                              },
+                                              "filter": {
+                                                "functionInvocationValue": {
+                                                  "arguments": {
+                                                    "leftField": {
+                                                      "valueReference": "3"
+                                                    },
+                                                    "rightValue": {
+                                                      "constantValue": "2026-08-26T00:00:00Z"
+                                                    }
+                                                  },
+                                                  "functionName": "Filter.equals"
+                                                }
+                                              }
+                                            },
+                                            "functionName": "Collection.filter"
+                                          }
+                                        },
+                                        "filter": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "leftValue": {
+                                                "constantValue": [
+                                                  1,
+                                                  2,
+                                                  3
+                                                ]
+                                              },
+                                              "rightField": {
+                                                "valueReference": "4"
+                                              }
+                                            },
+                                            "functionName": "Filter.listContains"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Collection.filter"
+                                    }
+                                  },
+                                  "count": {
+                                    "constantValue": 3
+                                  }
+                                },
+                                "functionName": "Collection.toList"
+                              }
+                            }
+                          },
+                          "functionName": "List.map"
+                        }
+                      }
+                    },
+                    "functionName": "Collection"
+                  }
+                }
+              },
+              "functionName": "Collection.flatten"
+            }
+          },
+          "1": {
+            "functionInvocationValue": {
+              "arguments": {
+                "baseAlgorithm": {
+                  "functionDefinitionValue": {
+                    "argumentNames": [
+                      "_MAPPING_VAR_0_0"
+                    ],
+                    "body": "2"
+                  }
+                },
+                "collection": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "collection": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "features": {
+                              "arrayValue": {
+                                "values": [
+                                  {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "geometry": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "coordinates": {
+                                                "constantValue": [
+                                                  -52.71,
+                                                  47.56
+                                                ]
+                                              }
+                                            },
+                                            "functionName": "GeometryConstructors.Point"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "constantValue": {
+                                            "site": "St Johns"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Feature"
+                                    }
+                                  },
+                                  {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "geometry": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "coordinates": {
+                                                "constantValue": [
+                                                  -53.55,
+                                                  47.42
+                                                ]
+                                              }
+                                            },
+                                            "functionName": "GeometryConstructors.Point"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "constantValue": {
+                                            "site": "Whitbourne"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Feature"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "functionName": "Collection"
+                        }
+                      },
+                      "image": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "bandSelectors": {
+                              "valueReference": "5"
+                            },
+                            "input": {
+                              "argumentReference": "_MAPPING_VAR_1_0"
+                            }
+                          },
+                          "functionName": "Image.select"
+                        }
+                      },
+                      "reducer": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "outputs": {
+                              "valueReference": "5"
+                            },
+                            "reducer": {
+                              "functionInvocationValue": {
+                                "arguments": {},
+                                "functionName": "Reducer.first"
+                              }
+                            }
+                          },
+                          "functionName": "Reducer.setOutputs"
+                        }
+                      },
+                      "scale": {
+                        "constantValue": 11132
+                      }
+                    },
+                    "functionName": "Image.reduceRegions"
+                  }
+                }
+              },
+              "functionName": "Collection.map"
+            }
+          },
+          "2": {
+            "functionInvocationValue": {
+              "arguments": {
+                "object": {
+                  "argumentReference": "_MAPPING_VAR_0_0"
+                },
+                "properties": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "element": {
+                        "argumentReference": "_MAPPING_VAR_1_0"
+                      },
+                      "properties": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "valueReference": "3"
+                            },
+                            {
+                              "constantValue": "end_time"
+                            },
+                            {
+                              "valueReference": "4"
+                            },
+                            {
+                              "constantValue": "ingestion_time_utc"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "functionName": "Element.toDictionary"
+                  }
+                }
+              },
+              "functionName": "Element.setMulti"
+            }
+          },
+          "3": {
+            "constantValue": "start_time"
+          },
+          "4": {
+            "constantValue": "forecast_hour"
+          },
+          "5": {
+            "constantValue": [
+              "total_cloud_cover_mean"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "schema": "earthengine_ExportTableRequest",
+    "value": {
+      "description": "wn3_two_sites",
+      "expression": {
+        "result": "0",
+        "values": {
+          "0": {
+            "functionInvocationValue": {
+              "arguments": {
+                "collection": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "features": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "baseAlgorithm": {
+                              "functionDefinitionValue": {
+                                "argumentNames": [
+                                  "_MAPPING_VAR_1_0"
+                                ],
+                                "body": "1"
+                              }
+                            },
+                            "dropNulls": {
+                              "constantValue": false
+                            },
+                            "list": {
+                              "functionInvocationValue": {
+                                "arguments": {
+                                  "collection": {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "collection": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "collection": {
+                                                "functionInvocationValue": {
+                                                  "arguments": {
+                                                    "id": {
+                                                      "constantValue": "projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg"
+                                                    }
+                                                  },
+                                                  "functionName": "ImageCollection.load"
+                                                }
+                                              },
+                                              "filter": {
+                                                "functionInvocationValue": {
+                                                  "arguments": {
+                                                    "leftField": {
+                                                      "valueReference": "3"
+                                                    },
+                                                    "rightValue": {
+                                                      "constantValue": "2026-08-26T00:00:00Z"
+                                                    }
+                                                  },
+                                                  "functionName": "Filter.equals"
+                                                }
+                                              }
+                                            },
+                                            "functionName": "Collection.filter"
+                                          }
+                                        },
+                                        "filter": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "leftValue": {
+                                                "constantValue": [
+                                                  1,
+                                                  2,
+                                                  3
+                                                ]
+                                              },
+                                              "rightField": {
+                                                "valueReference": "4"
+                                              }
+                                            },
+                                            "functionName": "Filter.listContains"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Collection.filter"
+                                    }
+                                  },
+                                  "count": {
+                                    "constantValue": 3
+                                  }
+                                },
+                                "functionName": "Collection.toList"
+                              }
+                            }
+                          },
+                          "functionName": "List.map"
+                        }
+                      }
+                    },
+                    "functionName": "Collection"
+                  }
+                }
+              },
+              "functionName": "Collection.flatten"
+            }
+          },
+          "1": {
+            "functionInvocationValue": {
+              "arguments": {
+                "baseAlgorithm": {
+                  "functionDefinitionValue": {
+                    "argumentNames": [
+                      "_MAPPING_VAR_0_0"
+                    ],
+                    "body": "2"
+                  }
+                },
+                "collection": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "collection": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "features": {
+                              "arrayValue": {
+                                "values": [
+                                  {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "geometry": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "coordinates": {
+                                                "constantValue": [
+                                                  -52.71,
+                                                  47.56
+                                                ]
+                                              }
+                                            },
+                                            "functionName": "GeometryConstructors.Point"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "constantValue": {
+                                            "site": "St Johns"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Feature"
+                                    }
+                                  },
+                                  {
+                                    "functionInvocationValue": {
+                                      "arguments": {
+                                        "geometry": {
+                                          "functionInvocationValue": {
+                                            "arguments": {
+                                              "coordinates": {
+                                                "constantValue": [
+                                                  -53.55,
+                                                  47.42
+                                                ]
+                                              }
+                                            },
+                                            "functionName": "GeometryConstructors.Point"
+                                          }
+                                        },
+                                        "metadata": {
+                                          "constantValue": {
+                                            "site": "Whitbourne"
+                                          }
+                                        }
+                                      },
+                                      "functionName": "Feature"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "functionName": "Collection"
+                        }
+                      },
+                      "image": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "bandSelectors": {
+                              "valueReference": "5"
+                            },
+                            "input": {
+                              "argumentReference": "_MAPPING_VAR_1_0"
+                            }
+                          },
+                          "functionName": "Image.select"
+                        }
+                      },
+                      "reducer": {
+                        "functionInvocationValue": {
+                          "arguments": {
+                            "outputs": {
+                              "valueReference": "5"
+                            },
+                            "reducer": {
+                              "functionInvocationValue": {
+                                "arguments": {},
+                                "functionName": "Reducer.first"
+                              }
+                            }
+                          },
+                          "functionName": "Reducer.setOutputs"
+                        }
+                      },
+                      "scale": {
+                        "constantValue": 11132
+                      }
+                    },
+                    "functionName": "Image.reduceRegions"
+                  }
+                }
+              },
+              "functionName": "Collection.map"
+            }
+          },
+          "2": {
+            "functionInvocationValue": {
+              "arguments": {
+                "object": {
+                  "argumentReference": "_MAPPING_VAR_0_0"
+                },
+                "properties": {
+                  "functionInvocationValue": {
+                    "arguments": {
+                      "element": {
+                        "argumentReference": "_MAPPING_VAR_1_0"
+                      },
+                      "properties": {
+                        "arrayValue": {
+                          "values": [
+                            {
+                              "valueReference": "3"
+                            },
+                            {
+                              "constantValue": "end_time"
+                            },
+                            {
+                              "valueReference": "4"
+                            },
+                            {
+                              "constantValue": "ingestion_time_utc"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "functionName": "Element.toDictionary"
+                  }
+                }
+              },
+              "functionName": "Element.setMulti"
+            }
+          },
+          "3": {
+            "constantValue": "start_time"
+          },
+          "4": {
+            "constantValue": "forecast_hour"
+          },
+          "5": {
+            "constantValue": [
+              "total_cloud_cover_mean"
+            ]
+          }
+        }
+      },
+      "fileExportOptions": {
+        "cloudStorageDestination": {
+          "bucket": "example-export-bucket",
+          "filenamePrefix": "wn3/two_sites"
+        },
+        "fileFormat": "CSV"
+      },
+      "selectors": [
+        "site",
+        "total_cloud_cover_mean",
+        "start_time",
+        "end_time",
+        "forecast_hour",
+        "ingestion_time_utc"
+      ]
+    }
+  }
+]

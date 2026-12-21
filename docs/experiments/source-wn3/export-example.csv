@@ -1,0 +1,7 @@
+site,total_cloud_cover_mean,start_time,end_time,forecast_hour,ingestion_time_utc
+St Johns,0.25,2026-08-26T00:00:00Z,2026-08-26T01:00:00Z,1,
+St Johns,0.25,2026-08-26T00:00:00Z,2026-08-26T02:00:00Z,2,
+St Johns,0.25,2026-08-26T00:00:00Z,2026-08-26T03:00:00Z,3,
+Whitbourne,0.25,2026-08-26T00:00:00Z,2026-08-26T01:00:00Z,1,
+Whitbourne,0.25,2026-08-26T00:00:00Z,2026-08-26T02:00:00Z,2,
+Whitbourne,0.25,2026-08-26T00:00:00Z,2026-08-26T03:00:00Z,3,

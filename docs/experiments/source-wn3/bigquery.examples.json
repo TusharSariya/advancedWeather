@@ -1,0 +1,259 @@
+[
+  {
+    "schema": "bigquery_QueryResponse",
+    "value": {
+      "jobComplete": true,
+      "rows": [
+        {
+          "f": [
+            {
+              "v": "St Johns"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-52.71 47.56)"
+            },
+            {
+              "v": "1787706000"
+            },
+            {
+              "v": "1"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "St Johns"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-52.71 47.56)"
+            },
+            {
+              "v": "1787709600"
+            },
+            {
+              "v": "2"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "St Johns"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-52.71 47.56)"
+            },
+            {
+              "v": "1787713200"
+            },
+            {
+              "v": "3"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "Whitbourne"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-53.55 47.42)"
+            },
+            {
+              "v": "1787706000"
+            },
+            {
+              "v": "1"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "Whitbourne"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-53.55 47.42)"
+            },
+            {
+              "v": "1787709600"
+            },
+            {
+              "v": "2"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        },
+        {
+          "f": [
+            {
+              "v": "Whitbourne"
+            },
+            {
+              "v": "1787702400"
+            },
+            {
+              "v": "POINT(-53.55 47.42)"
+            },
+            {
+              "v": "1787713200"
+            },
+            {
+              "v": "3"
+            },
+            {
+              "v": "0.25"
+            }
+          ]
+        }
+      ],
+      "schema": {
+        "fields": [
+          {
+            "mode": "NULLABLE",
+            "name": "site",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "init_time",
+            "type": "TIMESTAMP"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "geography",
+            "type": "STRING"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "time",
+            "type": "TIMESTAMP"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "hours",
+            "type": "INTEGER"
+          },
+          {
+            "mode": "NULLABLE",
+            "name": "total_cloud_cover_mean",
+            "type": "FLOAT"
+          }
+        ]
+      },
+      "totalRows": "6"
+    }
+  },
+  {
+    "schema": "bigquery_GetQueryResultsResponse",
+    "value": {
+      "jobComplete": false,
+      "jobReference": {
+        "jobId": "synthetic-job",
+        "location": "US",
+        "projectId": "example-project"
+      }
+    }
+  },
+  {
+    "schema": "bigquery_QueryRequest",
+    "value": {
+      "dryRun": true,
+      "maximumBytesBilled": "10485760",
+      "parameterMode": "NAMED",
+      "query": "WITH sites AS (\n      SELECT 'St Johns' site, ST_GEOGPOINT(-52.71,47.56) point UNION ALL\n      SELECT 'Whitbourne', ST_GEOGPOINT(-53.55,47.42))\n    SELECT s.site,t.init_time,ST_ASTEXT(t.geography) geography,\n           f.time,f.hours,f.total_cloud_cover_mean\n    FROM `example-project.linked_weather.weathernext_3_0_0_0p1deg` t\n    JOIN sites s ON ST_DWITHIN(t.geography,s.point,15000)\n    CROSS JOIN UNNEST(t.forecast) f\n    WHERE t.init_time=@run AND f.hours IN (1,2,3)\n    QUALIFY ROW_NUMBER() OVER(PARTITION BY s.site,f.hours\n      ORDER BY ST_DISTANCE(t.geography,s.point),ST_ASTEXT(t.geography))=1\n    ORDER BY site,hours",
+      "queryParameters": [
+        {
+          "name": "run",
+          "parameterType": {
+            "type": "TIMESTAMP"
+          },
+          "parameterValue": {
+            "value": "2026-08-26T00:00:00Z"
+          }
+        }
+      ],
+      "useLegacySql": false
+    }
+  },
+  {
+    "schema": "bigquery_Job",
+    "value": {
+      "configuration": {
+        "dryRun": true,
+        "query": {
+          "maximumBytesBilled": "10485760",
+          "parameterMode": "NAMED",
+          "query": "WITH sites AS (\n      SELECT 'St Johns' site, ST_GEOGPOINT(-52.71,47.56) point UNION ALL\n      SELECT 'Whitbourne', ST_GEOGPOINT(-53.55,47.42))\n    SELECT s.site,t.init_time,ST_ASTEXT(t.geography) geography,\n           f.time,f.hours,f.total_cloud_cover_mean\n    FROM `example-project.linked_weather.weathernext_3_0_0_0p1deg` t\n    JOIN sites s ON ST_DWITHIN(t.geography,s.point,15000)\n    CROSS JOIN UNNEST(t.forecast) f\n    WHERE t.init_time=@run AND f.hours IN (1,2,3)\n    QUALIFY ROW_NUMBER() OVER(PARTITION BY s.site,f.hours\n      ORDER BY ST_DISTANCE(t.geography,s.point),ST_ASTEXT(t.geography))=1\n    ORDER BY site,hours",
+          "queryParameters": [
+            {
+              "name": "run",
+              "parameterType": {
+                "type": "TIMESTAMP"
+              },
+              "parameterValue": {
+                "value": "2026-08-26T00:00:00Z"
+              }
+            }
+          ],
+          "useLegacySql": false
+        }
+      }
+    }
+  },
+  {
+    "schema": "bigquery_Job",
+    "value": {
+      "jobReference": {
+        "jobId": "synthetic-job",
+        "location": "US",
+        "projectId": "example-project"
+      },
+      "status": {
+        "state": "RUNNING"
+      }
+    }
+  },
+  {
+    "schema": "bigquery_Job",
+    "value": {
+      "status": {
+        "errorResult": {
+          "message": "Synthetic denial",
+          "reason": "accessDenied"
+        },
+        "state": "DONE"
+      }
+    }
+  }
+]

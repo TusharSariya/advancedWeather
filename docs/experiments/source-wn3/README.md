@@ -1,5 +1,7 @@
 # WeatherNext 3 access comparison
 
+Start with the [provider request handbook](API.md): route matrix, quickstart, [service specifications](index.md), [SDK recipes](recipes.py), [native arrays](arrays.md) and [service examples](index.md). The initial research below is retained; time-contract mapping is background only.
+
 Research for #51, parent #50; checked 2026-12-21 UTC. Documentation findings and synthetic results only; no provider calls, installation, spending or measured forecast skill. Consumers: #14 (read budget), #15 (member-preserving access). [Routes](routes.csv), [fixture](fixture.json), [proof](proof.py).
 
 ## Route choice and evidence

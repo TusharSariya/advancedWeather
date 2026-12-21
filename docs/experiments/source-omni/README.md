@@ -49,3 +49,23 @@ Run python3 -B docs/experiments/source-omni/proof.py from the repo root. Expecte
 ## Availability recommendation
 
 Keep OMNI for retrospective context and exclude it from future forecasts. The [availability review](availability.md) separates HRO and LRO coverage, batch publication and actual receipt. The [route dispositions](dispositions.csv) retain three historical routes and one local fallback. Forward horizon is inapplicable.
+
+
+## Route accounting correction, 2026-12-21
+
+The route table now scopes the three external routes to the candidate one-minute HRO workload. Their exact native editions remain unverified. The hourly LRO reader is a separate format demonstration in [native-files](native-files/README.md) and is excluded from this one-minute route recommendation. It cannot satisfy the one-minute fallback contract. No route identifier implies that a provider supplied the synthetic fixture.
+
+The local row identifies `synthetic-v1` and cites [fixture.json](fixture.json) as its specification. It exercises a proposed retained-record fallback with invented values and receipt history. Network authentication, billing account, quota, reset period, transfer fees and service overage are inapplicable to this offline route. Local CPU and disk use remain host-dependent. The external rows describe anonymous documented routes, whose retrieval has not been executed here. No registered, trial or paid tier was established in the retained primary documentation. This correction changes route identities and attribution, preserving the original audit and availability dates.
+
+The following comparable budget expands the existing symbolic workload. Each lookup requests one hour, repeated 30 times with seven daily versions retained. R denotes returned transfer bytes, D provider bytes read, C local CPU time, and P local processing bytes. All are unknown until measured. This is a dry estimate, with no requests performed.
+
+| Route | One lookup and returned bytes | Thirty lookups and seven-day storage | Read, compute and cost limits |
+|---|---|---|---|
+| OMNIWeb HRO | Q form/page/result requests, R bytes, both unknown | 30Q requests, 30R transfer, 7R retained | D unknown. Parse P bytes in C time. Browser overhead and provider quota unknown. No advertised API fee identified, host rates unknown |
+| HRO archive | K files plus Q discovery requests, F file bytes plus O discovery bytes | 30(K+Q) requests, 30(F+O) transfer, 7F retained plus retained provenance | D unknown. Read F locally in C time, preserve attributes and flags. Download granularity and caching can alter totals. Host rates and quota unknown |
+| CDAWeb HRO | M metadata calls, one subset call, G generated-file requests, B total returned bytes | 30(M+1+G) calls, 30B transfer, 7B retained | D unknown. Decode P bytes in C time. SDK can add calls and files. Host rates and service quota unknown |
+| Local synthetic fallback | Zero requests and zero network bytes. Read L fixture bytes | Zero network transfer, seven retained copies at most 7L bytes before deduplication | Local read L and CPU C. Network charges and overage inapplicable. Local storage and CPU rates unspecified |
+
+For each external row, provider-side reads can exceed returned bytes. No entitlement or quota reset period was verified. Do not translate these unknowns into a zero-price claim. The existing USD price basis and checked date remain 2026-12-21. Host cost can be estimated as transfer bytes times its egress rate, CPU time times its compute rate, and retained byte-days times its storage rate once the host is selected. No hosting purchase is required for this local proof. If a provider rejects or limits a request, the fixture demonstrates compatible timely cache selection or abstention. Paid upgrades are outside this route recommendation.
+
+Verification reproduces all three proof groups after updating matching disposition identities. External retrieval, native client parity, exact costs, original availability and payload rights remain unverified.

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 
@@ -9,6 +10,10 @@ PROJECT = "https://github.com/users/TusharSariya/projects/1"
 QUERY = """
 query($number: Int!) {
   repository(owner: "TusharSariya", name: "advancedWeather") {
+    openPullRequests: pullRequests(first: 100, states: [OPEN]) {
+      totalCount
+      nodes { number headRefName isCrossRepository body }
+    }
     issue(number: $number) {
       number title state updatedAt
       labels(first: 25) { totalCount nodes { name } }
@@ -44,15 +49,16 @@ def fetch_issue(number):
     response = json.loads(result.stdout)
     if response.get("errors"):
         raise ValueError("Incomplete GitHub response")
-    issue = response["data"]["repository"]["issue"]
+    repository = response["data"]["repository"]
+    issue = repository["issue"]
     if not issue or issue["number"] != number:
         raise ValueError("Issue unavailable")
-    return issue
+    return dict(issue, openPullRequests=repository["openPullRequests"])
 
 
 def reasons_to_hold(issue):
     reasons = []
-    for key in ("labels", "blockedBy", "projectItems"):
+    for key in ("labels", "blockedBy", "projectItems", "openPullRequests"):
         group = issue[key]
         if group["totalCount"] != len(group["nodes"]):
             reasons.append(f"Incomplete {key} list. Check it manually.")
@@ -64,6 +70,15 @@ def reasons_to_hold(issue):
         reasons.append("Existing assignee. Confirm ownership before creating another worker.")
     if issue["closedByPullRequestsReferences"]["totalCount"]:
         reasons.append("An open PR already references this issue for closure.")
+
+    # A draft can have the task branch before the worker fills in the PR body.
+    number = issue["number"]
+    reference = re.compile(rf"^[ \t]*Refs[ \t]+#{number}[ \t]*\r?$", re.I | re.M)
+    for pr in issue["openPullRequests"]["nodes"]:
+        task_branch = (not pr["isCrossRepository"]
+                       and pr["headRefName"].startswith(f"issue/{number}-"))
+        if task_branch or reference.search(pr["body"]):
+            reasons.append(f"Open PR #{pr['number']} may already cover this task. Check ownership.")
 
     for item in issue["blockedBy"]["nodes"]:
         if item["state"] != "CLOSED" or item["stateReason"] != "COMPLETED":

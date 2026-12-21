@@ -18,7 +18,7 @@
 ## Prepare one issue for a decision
 
 1. Confirm that this is a work package with a testable deliverable. Read the evidence linked by completed blockers. A closed dependency marked discontinued or missing the required artifact needs reconciliation. Break an epic into task proposals before scheduling it.
-2. Run `python3 -B scripts/check_issue.py 16` with the candidate number. It needs Python 3 and a GitHub CLI login with repository and project read access. The script reads one issue and its project metadata. It never writes anything.
+2. Run `python3 -B scripts/check_issue.py 16` with the candidate number. It needs Python 3 and a GitHub CLI login with repository and project read access. The script reads the issue, project metadata and up to 100 open PRs, including drafts. It flags closing links, a standalone `Refs #16` line or a same-repo branch starting with `issue/16-` for this example. A truncated list requires manual review. It never writes anything.
 3. Review the issue's inputs, example, failure test, constraints and report location. Check ongoing agent sessions, worktrees, assignments and open PRs, including PRs that only mention the issue. Confirm that no other worker owns its files. Serialize shared changes to the same contract or document.
 4. Give Tushar a separate decision for each issue. Include whether the proposed work includes creating a branch, pushing it, opening a public PR and moving the board item. If the request is local only, keep results local. Record the approved scope and remaining holds in the private session handoff.
 
@@ -35,7 +35,7 @@ The check is advisory. It cannot detect all conflicting branches, verify scienti
 The following examples illustrate the format only. **None of them authorizes any work.**
 
 > **Start request for #16**
-> Define forecast availability and replay an example where a revision arrives late. One worker will produce the schema, example records and replay checks in `docs/experiments/16-snapshot-time/`. It will use synthetic cases only, with zero cloud spend. The orchestrator will update the project and open a public review PR. No deployment, data collection or merge. May I start #16 under these limits?
+> Define forecast availability and replay an example where a revision arrives late. One worker will produce the schema, example records and replay checks in `docs/experiments/16-snapshot-time/`. It will use synthetic cases only, with zero cloud spend. The worker will push its own task branch and open a public draft PR against `master`. The orchestrator will update the project and mark the PR ready after validation. No deployment, data collection or merge. May I start #16 under these limits?
 
 A direct instruction such as “Start #16 on those terms” authorizes that work. A question about the ticket, “the plan looks good”, selection of a priority or consent to a different task does not. Never convert permission to research into permission to implement. If only #16 is approved, leave #14, #18, #20 and #34 unassigned.
 
@@ -50,11 +50,11 @@ A reply can answer a clearly identified request without repeating a hash. Ask fo
 
 ## Run the approved assignment
 
-The orchestrator owns planning, delegation, tracking, integration and communication with the owner. Workers own their issue's investigation, implementation, tests and local commits. Use a maximum of five simultaneous workers, including reviewers. Five slots are a ceiling, not a target.
+The orchestrator owns planning, delegation, tracking, integration and communication with the owner. Workers own their issue's investigation, implementation, tests, commits and authorized PR updates. Use a maximum of five simultaneous workers, including reviewers. Five slots are a ceiling, not a target.
 
-1. Fetch the latest protected base and record its commit. Prepare a sibling worktree for each approved task. For example, after approval for #16, run `git fetch origin` and `git worktree add -b issue/16-snapshot-time ../advancedWeather-16 origin/master` from the primary checkout. If a branch or path exists, inspect ownership before reusing it.
-2. Give the worker the absolute path and branch. Require it to read the approved issue, `AGENTS.md` and any applicable local instructions, then report conflicting instructions before proceeding. Have it confirm `pwd`, `git rev-parse --show-toplevel`, `git branch --show-current` and the base commit before editing. A shared runtime may start workers in the primary checkout. Set the working directory explicitly on each command. A worktree isolates files, not credentials.
-3. Assign one ticket with the handoff below. Limit files to its report, fixtures and agreed code. Move the item from Ready or Research to In Progress only when the approved worker starts and tracking was authorized. If it stalls, record the blocker and leave the item open. Avoid concurrent edits to shared configuration or dependency files.
+1. Run `git fetch origin` and record `git rev-parse origin/master`. Reserve a distinct path, branch and file list per approved task. Check `git worktree list`, `git branch -a` and existing PRs before dispatch. If any claim overlaps, reconcile ownership first. Serialize edits to shared files. For a new assignment such as #16, create the sibling worktree from the primary checkout with `git worktree add --no-track -b issue/16-snapshot-time ../advancedWeather-16 origin/master`.
+2. Give the worker the absolute path and branch. Require it to read the approved issue, `AGENTS.md` and any applicable local instructions, then report conflicting instructions before proceeding. Have it confirm `pwd`, `git rev-parse --show-toplevel`, `git branch --show-current` and the base commit before editing. A shared runtime may start workers in the primary checkout. Set the working directory explicitly on each command. Worktrees share credentials, refs and repository configuration. Never switch another checkout, modify shared settings or stash another worker's changes.
+3. Assign one ticket with the handoff below. Limit files to its report, fixtures and agreed code. Move the item from Ready or Research to In Progress only when the approved worker starts and tracking was authorized. If it stalls, record the blocker and leave the item open.
 4. On a conflict, unavailable input or change in cost, suspend the affected work and return the evidence and smallest decision required. Do not substitute a different ticket. If the owner withdraws permission, stop the worker promptly and preserve work for inspection.
 
 ### Worker handoff
@@ -65,28 +65,40 @@ Goal | Observing decision and exact acceptance cases
 Assignment | Absolute checkout, branch, base SHA, allowed files
 Boundaries | Approved actions, sources, limits, prohibited side effects
 Inputs | Fixture, time conventions, blockers and evidence already checked
-Return | Commit, files, commands, expected vs actual, gaps and risks
-Stop | No nested agents, pushes, GitHub writes, spending, deployment or merge
+Publication | Own branch and draft PR to master, or local only
+Return | Issue, PR URL if published, head SHA, files, commands, results, gaps and risks
+Stop | No other GitHub writes, nested agents, approvals, merge or issue closure
+Escalate | Conflicts, scope changes, spending and deployment
 ```
 
-## Validate, publish and stop at the merge gate
+## Worker publication
 
-- Review the diff against the recorded base. Map each acceptance check to an actual result. Independently rerun relevant checks, including a negative case. Inspect the complete staged or committed change for secrets, private locations, restricted data and unexpected files. Verify local Markdown links, CSV shape and `git diff --check`. For the preflight run `python3 -B -m unittest discover -s tests -v`.
-- Return corrections to the same worker within scope. Report unsupported claims as unverified. A synthetic pass cannot close a required field observation. If public publication was authorized, push only the task branch and open a PR against `master` with the evidence, limitations and a non-closing issue reference such as `Refs #16`.
-- Move the authorized work to Validation. Show Tushar the exact head and the merge request described above. **Wait.** No administrator override, auto-merge, guessed approval or resolving a reviewer's objection without addressing it.
-- After approval, re-read the open PR, base, current head, checks, blockers and unresolved threads. If the head changed, obtain fresh approval. If the base changed, repeat the integration checks and flag any material impact. Use the GitHub MCP squash operation with `expectedHeadSha` or `gh pr merge NUMBER --squash --match-head-commit SHA`. A mismatch stops the merge.
-- Verify the merged commit on `master` and sync the primary checkout only if clean and fast-forwardable. Close the linked issue and verify Done only when accepted evidence and authorization cover closure. Never start the next task automatically. Keep incomplete work open. Verify board status, stop the worker and remove only its clean merged worktree. Leave unrelated branches and edits untouched.
+For a local-only assignment, return the local commit and evidence privately after step 2. For an approved public assignment, the worker owns one PR through review, including when the result is a negative research finding.
+
+1. Save the deliverable in the agreed path. For research, commit a dated report with sources, findings, reproducible steps, limitations and unanswered questions. Distinguish synthetic examples from measurements. Map each acceptance check to a result or a named blocker.
+2. Run the issue checks and a failure case. Stage only agreed paths with `git add -- <paths>`. Inspect `git diff --cached` and `git diff --cached --check` before committing. Review **all** outgoing commits with `git log -p <base-sha>..HEAD` for private data, secrets, restricted inputs, closing keywords and unrelated changes. Stop on any unsafe content, even if a later commit removed it.
+3. Recheck the absolute path, branch, `git remote get-url --push origin` and `git rev-parse HEAD`. Confirm the remote branch is still unclaimed or at the last published head for this assignment. Push only the assigned branch, for example `git push --set-upstream origin HEAD:refs/heads/issue/16-snapshot-time`. Never force-push. Stop on unexpected remote changes or a rejected push.
+4. Look up the PR by head branch. Open a draft against `master` with GitHub MCP or update the existing PR. Fill in the [PR template](../.github/PULL_REQUEST_TEMPLATE.md) with the report link, findings, evidence and remaining gaps. Put the actual task number on a standalone line, for example `Refs #16`. Mention the parent separately. Avoid closing keywords in the title, description and commits. Skip Development sidebar links because [GitHub can close a linked issue on merge](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue).
+5. Read back the PR URL, body, base, head branch and SHA. Return these with the evidence to the orchestrator. Handle authorized corrections on the same branch and refresh the PR evidence after each push. If publication fails, report the exact last successful step, branch, SHA and any PR URL. Check what reached GitHub before retrying.
+
+## Review, merge and close
+
+1. **Orchestrator review.** Confirm the task link resolves and the issue timeline points back to the PR. If missing, have the worker correct the reference. Verify the PR has no automatic closing links, for example with `gh pr view NUMBER --json closingIssuesReferences`. Resolve any unexpected links before requesting approval. Review the complete diff from the recorded base. Independently rerun the relevant checks including a negative case. Check relative Markdown links, CSV shape and `git diff --check <base-sha>..HEAD`. For the preflight run `python3 -B -m unittest discover -s tests -v`. Return corrections to the original worker.
+2. **Owner review.** When the evidence is ready, mark the PR ready for review and move the task to Validation within the tracking grant. Show Tushar the exact head and the merge request below. **Wait.** No administrator override, auto-merge, guessed approval or resolving a reviewer's objection without addressing it.
+3. **Merge.** After approval, re-read the open PR, base, current head, checks, closing links, blockers and unresolved threads. If the head changed, obtain fresh approval. If the base changed, repeat the integration checks and flag any material impact. Use the GitHub MCP squash operation with `expectedHeadSha` or `gh pr merge NUMBER --squash --match-head-commit SHA`. A mismatch stops the merge.
+4. **Reconcile the task.** Verify the merged commit on `master`. Only with approval for closure and evidence for every acceptance check, close the task as completed with a link to the merged PR, evidence and check results. Verify the issue is closed and the board shows Done. If the PR was closed unmerged, evidence is incomplete or closure was not authorized, leave the task open and report what remains. A fixture cannot satisfy a required field observation. Never close a parent epic as a side effect.
+5. **Clean up.** Stop the worker. Remove only its clean, verified merged worktree. Sync the primary checkout only if on `master`, clean and fast-forwardable. Leave unrelated branches and edits untouched. Never start the next task automatically.
 
 ### Example merge request
 
 > **Merge request for PR `<number>` at `<full head SHA>` into master**
-> The proposed change delivers `<result>` for issue `<number>`. I independently ran `<checks>` and found `<outcomes>`. Remaining limits are `<gaps>`. Risk and rollback are `<details>`. I propose to squash this revision and `<close the issue with evidence / leave it open>`. Do you approve that merge?
+> The proposed change delivers `<result>` for issue `<number>`. I independently ran `<checks>` and found `<outcomes>`. Remaining limits are `<gaps>`. Risk and rollback are `<details>`. I propose to squash this revision and `<close the issue with evidence / leave it open>`. Do you approve this merge and the proposed action on the issue?
 
 If the owner wants to review on GitHub first, leave the PR open. Do not infer a merge grant from a review, a closed conversation or a passed check.
 
 ## Resume after interruption
 
-Keep a private handoff with issue number, grant and limits, current phase, worker, worktree, branch, base, head, PR, evidence, unresolved blockers and next owner decision. Record no raw credentials or private chat transcripts in the repo. On resume, reconcile that handoff with live GitHub and local Git state. If approval cannot be verified, return to owner review. If the worker disappeared, inspect its uncommitted files before considering a replacement.
+Keep a private handoff with issue number, grant and limits, current phase, worker, worktree, branch, base, head, PR, evidence, unresolved blockers and next owner decision. Record no raw credentials or private chat transcripts in the repo. On resume, reconcile that handoff with live GitHub and local Git state. If approval cannot be verified, return to owner review. If the worker disappeared, inspect its uncommitted files before considering a replacement. Confirm the original worker has stopped before transferring ownership of its worktree, branch and PR.
 
 ## What actually enforces these rules
 

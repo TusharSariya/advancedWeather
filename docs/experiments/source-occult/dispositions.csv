@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+occult,My Events,audit 2026-12-21,registered,Keep,announced-station timing,Verify revision identity and authorized receipt capture,2026-12-21,availability.md
+occult,Desktop feeds,audit 2026-12-21,free desktop,Deferred,automated feed ingestion,Verify feed formats and selected prediction provenance,2026-12-21,availability.md
+occult,Occult export,audit 2026-12-21,local,Deferred,local path calculation,Validate element semantics and parser version,2026-12-21,availability.md
+occult,published lists,audit 2026-12-21,public,Keep,event discovery,Verify dated regional coverage before precise site timing,2026-12-21,availability.md

@@ -1,0 +1,97 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EOG token exchange subset",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://eogauth.mines.edu"
+    }
+  ],
+  "paths": {
+    "/realms/eog/protocol/openid-connect/token": {
+      "post": {
+        "operationId": "token",
+        "responses": {
+          "200": {
+            "description": "Documented token response subset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "access_token"
+                  ],
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-token": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "access_token": "SYNTHETIC-NONFUNCTIONAL"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error body and status unverified"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "client_id",
+                  "client_secret",
+                  "username",
+                  "password",
+                  "grant_type"
+                ],
+                "properties": {
+                  "client_id": {
+                    "type": "string"
+                  },
+                  "client_secret": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "grant_type": {
+                    "type": "string",
+                    "const": "password"
+                  }
+                }
+              },
+              "examples": {
+                "synthetic-form": {
+                  "summary": "Synthetic; no provider request",
+                  "value": {
+                    "client_id": "REDACTED",
+                    "client_secret": "REDACTED",
+                    "username": "REDACTED",
+                    "password": "REDACTED",
+                    "grant_type": "password"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "edition": 2,
+  "dataDate": 20270109,
+  "dataTime": 1800,
+  "step": 8,
+  "gridType": "regular_ll",
+  "units": "m/s",
+  "values": [
+    5.0
+  ]
+}

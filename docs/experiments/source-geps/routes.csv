@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+geps,Datamart GRIB2,unverified current edition,members,public documentation only,provider and host charges unverified,limited,unknown,README.md,2026-12-21T00:00:00Z,member fidelity and historical receipt require validation
+geps,AMQP via Sarracenia,unverified current edition,members,public documentation only,provider and host charges unverified,limited,unknown,README.md,2026-12-21T00:00:00Z,member fidelity and historical receipt require validation
+geps,GeoMet WMS,unverified current edition,probability display,public documentation only,provider and host charges unverified,limited,unsupported,README.md,2026-12-21T00:00:00Z,member fidelity and historical receipt require validation
+geps,Catalogue,unverified current edition,discovery,public documentation only,provider and host charges unverified,unsupported,unsupported,README.md,2026-12-21T00:00:00Z,member fidelity and historical receipt require validation
+geps,Local fixture,unverified current edition,synthetic member,public documentation only,provider and host charges unverified,unsupported,supported,README.md,2026-12-21T00:00:00Z,member fidelity and historical receipt require validation

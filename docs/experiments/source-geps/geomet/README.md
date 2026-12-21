@@ -1,0 +1,9 @@
+# GeoMet capability contract
+
+Checked 2026-12-21 UTC. [ECCC catalogue](https://open.canada.ca/data/en/dataset/6d9dd2f8-202e-58cb-a110-e2168832aacb) advertises WMS and the probability layer GEPS.DIAG.24_PRMM.ERGE1. [OWSLib documentation](https://owslib.readthedocs.io/en/latest/usage.html) demonstrates the GeoMet endpoint and version 1.3.0. This scoped API describes GetCapabilities discovery only. Numeric member extraction is unsupported. GetMap remains deferred until advertised formats, times, styles and CRS are inspected.
+
+GET /geomet accepts required SERVICE=WMS and REQUEST=GetCapabilities, optional VERSION=1.3.0. No request body or credentials. Accept application/xml is a client preference. Response body is XML text, with nested Capability/Layer/Name and optional dimensions. Synthetic documents are deliberately small subsets. Error XML can arrive with HTTP 200, so parse its root before using layers. Transport error statuses and response Content-Type variations remain unverified. There is no pagination. Retry limits and quota are unknown, and no automatic retry is implemented.
+
+The standalone OpenAPI body schema checks string type. XML nesting is tested by the local reader. SDK construction returns WebMapService metadata, whereas the wire body is XML. Python OWSLib remains a conditional client, with package release and licence gaps recorded in the landing report. The opt-in function makes a capability request only when explicitly called with allow_network=True. Default execution parses the synthetic success and error bodies.
+
+Anonymous discovery has no verified service tariff or SLA. Host costs and retention rights require review. A missing GEPS layer or exception yields no usable product. Capability time ranges do not establish forecast receipt or model member identity.

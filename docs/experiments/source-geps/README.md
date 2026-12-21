@@ -42,3 +42,13 @@ Map provider/product to ECCC/GEPS, model version from provenance, grid from GRIB
 The #16 forecast role applies, but numeric revision ordering cannot be assumed from filenames. This proof uses invented revision numbers. Model upgrades may require separate slots. Historical replay needs archived receipts and exact payloads, which public current directories do not establish.
 
 Run python3 -B docs/experiments/source-geps/proof.py. Expected and actual PASS covers 5 m/s member preservation, probability/notice rejection, missing receipt, late update, equality, changed grid and unavailable/over-quota fallback. [Fixture](fixture.json) is synthetic and [routes](routes.csv) records known gaps. #23 should verify fields and local performance. #35 needs retained historical inputs. No forecast skill or actual coverage has been established.
+
+## Native contract package
+
+| Route | Contract |
+|---|---|
+| GeoMet capability discovery | [XML operation, examples and OWSLib recipe](geomet/README.md) |
+| GRIB2 files and AMQP notifications | [Native layout, decoded key schema and local reader](files/README.md) |
+| Catalogue and probability imagery | Discovery/display only. Member retrieval remains unsupported. |
+
+The GeoMet operation is a reviewed subset with synthetic XML bodies. Download paths and AMQP topics remain unverified, so the native-format package records the gap. Validate body contracts with `python -B scripts/source_contracts/validate.py docs/experiments/source-geps/geomet` using the shared tools available on master. The root proof runs offline on this branch. JSON Schema validation of the decoded native sample requires jsonschema. XML structure and opt-in behavior are tested by the root proof.

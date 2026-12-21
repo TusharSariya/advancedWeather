@@ -27,3 +27,23 @@ for status in ("unavailable","over_quota"):
     assert fallback(status,[b],cut) is None
 assert a["published"] is None
 print("PASS member, provenance, probability, notice, grid, cutoff, missing and fallback")
+import runpy
+root=Path(__file__).parent
+w=runpy.run_path(str(root/"geomet/recipes.py"))
+samples=json.loads((root/"geomet/examples.json").read_text())
+assert w["layers"](samples[0]["value"])==["GEPS.DIAG.24_PRMM.ERGE1"]
+try:
+    w["layers"](samples[1]["value"])
+except ValueError: pass
+else: raise AssertionError("exception accepted")
+reader=runpy.run_path(str(root/"files/recipes.py"))
+assert reader["read_decoded"](root/"files/success.json")["values"]==[5.0]
+try:
+    reader["read_decoded"](root/"files/missing-member.json")
+except ValueError: pass
+else: raise AssertionError("missing member accepted")
+for func in (w["discover"],lambda: reader["decode_grib"]("unused.grib2")):
+    try:func()
+    except RuntimeError:pass
+    else:raise AssertionError("opt-in absent")
+print("PASS XML shape, native key subset, errors and opt-in")

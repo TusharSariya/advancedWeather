@@ -1,0 +1,9 @@
+# Native GEPS files and notification gap
+
+Checked 2026-12-21 UTC. The official catalogue links GRIB2 and AMQP. Direct retrieval of the provider file documentation failed again during this revision. The report preserves that limitation. No verified exact current file path is available to encode as an HTTP operation. AMQP is a messaging protocol and has no invented HTTP OpenAPI path here. Sarracenia is the preferred retrieval candidate once topic and file layout are verified. Catalogue HTML remains a discovery route.
+
+A native GRIB2 message contains indicator section 0 (GRIB marker, edition 2, total message length), identification section 1 (centre, reference time), grid section 3, product section 4 (parameter, level, step, ensemble information), representation section 5, bitmap section 6 and packed values section 7, ending in 7777. Local parameter tables and missing codes require decoder validation. Model version, grid and member belong to each field, and publication is generally additional evidence.
+
+The example is a synthetic decoded ecCodes key subset, not a GRIB wire body. Required keys for this test are edition, perturbationNumber, dataDate, dataTime, step, gridType, units and values. Their types are integers, strings and a numeric array as encoded in schema.json. Latitude/longitude arrays and all actual projection parameters remain a downstream requirement. The same gridType alone cannot prove identical grids. The invalid example omits member identity.
+
+Use read_decoded for the local JSON demonstration. decode_grib is an opt-in local cfgrib recipe preserving extra keys. It requires an already-authorized local file and installed decoder; it never downloads. Error surfaces include missing file, unsupported Canadian keys and incompatible hypercubes. Never treat a decoder exception as a clear value. Real bytes, table fidelity, quotas, data rights and archived receipt remain unverified. Existing landing cost formulas apply.

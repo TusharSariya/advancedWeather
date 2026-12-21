@@ -1,0 +1,20 @@
+[
+  {
+    "id": "success",
+    "operationId": "getCapabilities",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/xml",
+    "value": "<WMS_Capabilities version=\"1.3.0\"><Capability><Layer><Name>GEPS.DIAG.24_PRMM.ERGE1</Name></Layer></Capability></WMS_Capabilities>"
+  },
+  {
+    "id": "error",
+    "operationId": "getCapabilities",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/xml",
+    "value": "<ServiceExceptionReport><ServiceException code=\"InvalidParameterValue\">Invalid version</ServiceException></ServiceExceptionReport>"
+  }
+]

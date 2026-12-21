@@ -65,6 +65,8 @@ def distance(p,a,b):
     a = ((a[0]-p[0])*111.2*scale, (a[1]-p[1])*111.2)
     b = ((b[0]-p[0])*111.2*scale, (b[1]-p[1])*111.2)
     dx,dy = b[0]-a[0],b[1]-a[1]
+    if dx == 0 and dy == 0:
+        return math.hypot(*a)
     f = max(0,min(1,-(a[0]*dx+a[1]*dy)/(dx*dx+dy*dy)))
     return math.hypot(a[0]+f*dx,a[1]+f*dy)
 

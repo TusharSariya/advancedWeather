@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+aurorasaurus,website,mutable,public or local,Deferred,automated recent context,Require stable authorized interface and publication clocks,2026-12-21,https://www.aurorasaurus.org/
+aurorasaurus,collaborator-api,unknown,unknown,Deferred,authorized report ingestion,Require entitlement schema quotas and privacy contract,2026-12-21,https://blog.aurorasaurus.org/?page_id=1064
+aurorasaurus,curated-csv,2014-2025,public or local,Historical only,retrospective observation labels,Verify pinned edition rights coverage and cleaning policy,2026-12-21,https://zenodo.org/records/16783265
+aurorasaurus,local-cache,synthetic,public or local,Fallback,received observation replay,Require eligible receipt edition identity and retention evidence,2026-12-21,fixture.json

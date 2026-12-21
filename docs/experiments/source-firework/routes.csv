@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+firework,HTTPS,RAQDPS-FW version unverified,numeric,public documentation,unknown,limited,limited,https://eccc-msc.github.io/open-data/msc-data/nwp_raqdps-fw/readme_raqdps-fw-datamart_en/,2026-12-21,Field and rights validation outstanding
+firework,AMQP,RAQDPS-FW version unverified,delivery,public documentation,unknown,limited,limited,https://github.com/MetPX/sarracenia,2026-12-21,Field and rights validation outstanding
+firework,display,RAQDPS-FW version unverified,image,public documentation,unknown,unknown,limited,https://eccc-msc.github.io/open-data/msc-data/nwp_raqdps-fw/readme_raqdps-fw_en/,2026-12-21,Field and rights validation outstanding
+firework,local,RAQDPS-FW version unverified,synthetic,local only,network inapplicable,limited,limited,fixture.json,2026-12-21,Field and rights validation outstanding

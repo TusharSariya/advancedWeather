@@ -59,3 +59,5 @@ try: reader['retrieve']()
 except RuntimeError: pass
 else: raise AssertionError('default allowed network')
 print('PASS native index reader, malformed byte ranges and offline default')
+availability = runpy.run_path(str(Path(__file__).with_name('availability_check.py')))
+availability['check'](select, stamp)

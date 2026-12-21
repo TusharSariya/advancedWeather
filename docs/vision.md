@@ -6,6 +6,8 @@ A recommendation should explain when the observer will be ready, where to look, 
 
 ## First comparison
 
+[PRD 0001](prd/0001-observing-trip.md) turns this goal into acceptance cases and defines what remains out of scope. [RFC 0001](rfc/0001-replay.md) compares possible implementations. Changes to user-visible expectations belong in the PRD.
+
 Compare a bright planet from two representative locations, one near St. John's and one inland. Use the [Jupiter example](research/README.md) for a reproducible geometry test. Keep the target, equipment and wall-clock deadline fixed. Charge each option its actual setup time. Consider departing later. Exclude inaccessible sites and keep unknown access visible.
 
 1. A successful observation requires a chosen continuous interval of detectable views. A sharp planetary image has a separate quality test.

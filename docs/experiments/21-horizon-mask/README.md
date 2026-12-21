@@ -1,6 +1,6 @@
 # Synthetic 360-degree horizon prototype
 
-Dated 2026-12-21. Refs #21, parent #4. This is an independent fixture experiment, not a verified mask for an eastern Newfoundland site. #20 and #3 remain open: continuous terrain along bearings and an aligned panorama are missing. Final integration and real field validation are pending. #193 and #194 supply real site-specific computed Jupiter tracks and independently masked, aligned elevation windows, respectively. Source evaluation belongs to #199 and is not attempted here.
+Dated 2026-12-21. Refs #21, parent #4. This is an independent fixture experiment, not a verified mask for an eastern Newfoundland site. #20 is complete and #3 integration remains pending: continuous terrain along bearings and an aligned panorama are missing. Final integration and real field validation are pending. #193 and #194 supply real site-specific computed Jupiter tracks and independently masked, aligned elevation windows, respectively. Source evaluation belongs to #199 and is not attempted here.
 
 Run from the repository root, using Python 3.9 or newer and no dependencies:
 
@@ -37,7 +37,7 @@ For extended targets, a disk clears only if its lower limb exceeds the upper hor
 | Datum consistency and invalid input | Mismatched datum, nonpositive distance, negative sea height/disk radius rejected | Pass |
 | Angular uncertainty and extended disk | 5.71° center with 0.27° radius is partial-or-uncertain | Pass |
 | Distinct site/time tracks | Two synthetic positions, three UTC timestamps; six explicit results | Pass as synthetic interface example |
-| Oriented panorama angular residuals | No permitted panorama, capture date or true-north calibration available | Field validation pending |
+| Oriented panorama angular residuals | Permitted dated candidates found, independent camera position and true-north calibration unresolved | Field validation pending |
 
 The tracks are invented geometric samples, not calculated celestial positions or site-independent copies claimed as real tracks. Both sites share the same UTC comparison window, with a 3 m position difference. UTC timestamps are authoritative; local presentation would use America/St_Johns (these samples span 16:30–16:32 local). The example does not score travel feasibility or camera, visual or telescope success. No weather/cloud obstruction is included.
 
@@ -53,4 +53,8 @@ Context: [landscape research](../../research/landscape.md) and [orchestration ru
 
 [upstream.py](upstream.py) reads [#18 tracks](../18-jupiter-track/tracks.csv), preserving every site, UTC, azimuth, elevation and AIRLESS convention in [upstream-intersections.csv](upstream-intersections.csv). These are actual computed site-specific Jupiter tracks from the merged experiment, not field observations. Each is intersected with the same explicitly synthetic mask as an interface demonstration. Results do not establish actual visibility at either site. The original synthetic targets remain separate.
 
-The same script reads [#20 observed windows](../20-elevation-coverage/observed.json), checks paired CRS and full/window transforms, then requires both independent masks at each position. It confirms 363 paired-valid and 1452 unresolved positions across 15 paired windows. This validates stored window structure and mask evidence only, not accuracy or continuous bearing coverage. The sampled western alternative is not Whitbourne and is never assigned to the Whitbourne target track. Product datum and acquisition interpretation remain as documented in [#20 report](../20-elevation-coverage/README.md). Real terrain-to-track integration still requires matching observer coordinates and continuous rays; an aligned permitted panorama remains unavailable.
+The same script reads [#20 observed windows](../20-elevation-coverage/observed.json), checks paired CRS and full/window transforms, then requires both independent masks at each position. It confirms 363 paired-valid and 1452 unresolved positions across 15 paired windows. This validates stored window structure and mask evidence only, not accuracy or continuous bearing coverage. The sampled western alternative is not Whitbourne and is never assigned to the Whitbourne target track. Product datum and acquisition interpretation remain as documented in [#20 report](../20-elevation-coverage/README.md). Real terrain-to-track integration still requires matching observer coordinates and continuous rays; an independently aligned panorama remains unavailable. See the [dated candidate investigation](panorama.md) and [retrieval record](panorama-retrieval.json).
+
+## Exact-site coarse geometry
+
+The [coarse terrain comparison](coarse.md) now joins both exact demonstration coordinates to #18 tracks. It preserves unresolved local clearance, observer-height compatibility and access. The owner deferred panorama validation beyond M1. Its absence no longer blocks that release, while actual field validation remains pending. The synthetic mask above remains the simulated local-obstruction input.

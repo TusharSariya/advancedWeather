@@ -1,0 +1,15 @@
+{
+  "geometry_request": {
+    "url": "https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=47.42&lon=-53.55&outputformat=json",
+    "utc": "2026-12-21T20:31:51.524188+00:00",
+    "reserved": 10000000,
+    "status": 200,
+    "bytes": 5832
+  },
+  "round_requests": 26,
+  "round_received_body_bytes": 24667871,
+  "round_reserved_bytes": 260000000,
+  "request_limit": 100,
+  "byte_limit": 500000000,
+  "cost": "free anonymous PVGIS read, no cloud spend"
+}

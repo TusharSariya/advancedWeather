@@ -1,0 +1,5 @@
+name,osm_node,latitude,longitude,bearing_deg,distance_m,image_correspondence,elevation_m
+Swiles Head,9364855162,47.5380069,-52.6808435,54.536,690.7,unverified,unknown
+Small Point,9364855163,47.5440689,-52.6741755,44.6819,1511.8,unverified,unknown
+Peggys Leg,9364855164,47.5365945,-52.6735318,77.629,1137.9,unverified,unknown
+Cliff Point,9364855165,47.5304880,-52.6635808,103.1728,1909.0,unverified,unknown

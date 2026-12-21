@@ -1,0 +1,196 @@
+{
+  "limits": {
+    "requests": 100,
+    "bytes": 500000000
+  },
+  "requests": 25,
+  "received_body_bytes": 24662039,
+  "reserved_bytes": 250000000,
+  "method": "Python urllib GET with redirects and retries disabled, reserve 10 MB per request before opening, read at most reservation. No provider imagery committed.",
+  "records": [
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:View_from_Sunset_Rock_360%C2%B0_-_Lark_Harbour,_Newfoundland_2019-08-18.jpg",
+      "utc": "2026-12-21T20:23:35.709824+00:00",
+      "status": 200,
+      "bytes": 96780,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/Category:Panoramics_in_Newfoundland_and_Labrador",
+      "utc": "2026-12-21T20:23:53.755501+00:00",
+      "status": 200,
+      "bytes": 220579,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:Cape_St._Mary%27s_Ecological_Reserve_360%C2%B0_-_Newfoundland_2019-08-10.jpg",
+      "utc": "2026-12-21T20:24:02.648226+00:00",
+      "status": 200,
+      "bytes": 107337,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/wiki/File:St._John%27s_Panoramic.jpg",
+      "utc": "2026-12-21T20:24:03.491831+00:00",
+      "status": 200,
+      "bytes": 106647,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/View_from_Sunset_Rock_360%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg/3840px-View_from_Sunset_Rock_360%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+      "utc": "2026-12-21T20:24:16.669196+00:00",
+      "status": 200,
+      "bytes": 350525,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Cape_St._Mary%27s_Ecological_Reserve_360%C2%B0_-_Newfoundland_2019-08-10.jpg/3840px-Cape_St._Mary%27s_Ecological_Reserve_360%C2%B0_-_Newfoundland_2019-08-10.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+      "utc": "2026-12-21T20:24:17.509638+00:00",
+      "status": 200,
+      "bytes": 246378,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata%7Cmetadata%7Curl&titles=File%3AAtlantic_Puffin_%28Fratercula_arctica%29_Colony_-_Bonavista%2C_Newfoundland.jpg%7CFile%3ABay_Roberts_-_Newfoundland_2019-08-12_%2802%29.jpg%7CFile%3ABlackhead_Bay_-_King%27s_Cove%2C_Newfoundland_2019-08-13.jpg%7CFile%3ABonne_Bay_-_Woody_Point%2C_Newfoundland_2019-08-17_%2801%29.jpg%7CFile%3ABonne_Bay_-_Woody_Point%2C_Newfoundland_2019-08-17_%2802%29.jpg%7CFile%3ABonne_Bay_-_Woody_Point%2C_Newfoundland_2019-08-17_%2804%29.jpg%7CFile%3ABottle_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2803%29.jpg%7CFile%3ABottle_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2805%29.jpg%7CFile%3ABottle_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2807%29.jpg%7CFile%3ABottle_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2809%29.jpg%7CFile%3ABottle_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2810%29.jpg%7CFile%3ABottle_Cove_180%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3ABrook_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2801%29.jpg%7CFile%3ACCPanoOct2012.jpg%7CFile%3ACape_Bonavista_-_Bonavista%2C_Newfoundland_2019-08-13_%2801%29.jpg%7CFile%3ACape_Bonavista_-_Bonavista%2C_Newfoundland_2019-08-13_%2802%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2801%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2803%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2804%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2805%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2806%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_-_Newfoundland_2019-08-10_%2808%29.jpg%7CFile%3ACape_St._Mary%27s_Ecological_Reserve_360%C2%B0_-_Newfoundland_2019-08-10.jpg%7CFile%3AChevrolet_Silverado_at_L%27Anse_aux_Meadows%2C_Newfoundland_and_Labrador%2C_Canada.jpg%7CFile%3ACliff_at_Sleepy_Cove_-_Crow_Head%2C_Newfoundland_2019-08-15.jpg%7CFile%3AClouds_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3ACoast_and_Trails_in_Crow_Head_-_Newfoundland_2019-08-15_%2801%29.jpg%7CFile%3ACoast_and_Trails_in_Crow_Head_-_Newfoundland_2019-08-15_%2802%29.jpg%7CFile%3ACobb%27s_Pond_-_Gander%2C_Newfoundland_2019-08-21_%2801%29.jpg%7CFile%3ACobb%27s_Pond_-_Gander%2C_Newfoundland_2019-08-21_%2802%29.jpg%7CFile%3ACobb%27s_Pond_-_Gander%2C_Newfoundland_2019-08-21_%2802%29_%28cropped%29.jpg%7CFile%3ACove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2801%29.jpg%7CFile%3ACrow_Head_-_Newfoundland_2019-08-15_%2801%29.jpg%7CFile%3ACrow_Head_-_Newfoundland_2019-08-15_%2802%29.jpg%7CFile%3AEastport_Bay_-_Eastport%2C_Newfoundland_2019-08-14_%2802%29.jpg%7CFile%3AEastport_Bay_-_Eastport%2C_Newfoundland_2019-08-14_%2802%29_%28cropped%29.jpg%7CFile%3AElliston_Puffin_Colony_-_Elliston%2C_Newfoundland_2019-08-13.jpg%7CFile%3AForest_-_St._John%27s%2C_Newfoundland_2019-08-11.jpg%7CFile%3AForest_along_Skerwink_Trail_-_Port_Rexton%2C_Newfoundland_2019-08-14_%2801%29.jpg%7CFile%3AFreshwater_Bay%2C_Newfoundland.jpg",
+      "utc": "2026-12-21T20:25:16.796245+00:00",
+      "status": 200,
+      "bytes": 143479,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata%7Cmetadata%7Curl&titles=File%3AGeorges_Pond_-_St._John%27s%2C_Newfoundland_2019-08-08_%2801%29.jpg%7CFile%3AGooseberry_Cove_Provincial_Park_-_Newfoundland_2019-08-10_%2801%29.jpg%7CFile%3AGooseberry_Cove_Provincial_Park_-_Newfoundland_2019-08-10_%2802%29.jpg%7CFile%3AGreen_Point_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2811%29.jpg%7CFile%3AGreen_Point_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2812%29.jpg%7CFile%3AGreen_Point_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2818%29.jpg%7CFile%3AGreen_Point_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2821%29.jpg%7CFile%3AGros_Morne_and_Old_Crow_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2801%29.jpg%7CFile%3AGros_Morne_and_Old_Crow_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2802%29.jpg%7CFile%3AGulls_%28Laridae%29_-_Bonavista%2C_Newfoundland_2019-08-13.jpg%7CFile%3AHills_in_Bauline_-_Newfoundland_2019-08-11.jpg%7CFile%3AIndian_Brook_Arm_-_Springdale%2C_Newfoundland_2019-08-16_%2802%29.jpg%7CFile%3AIndian_Brook_Arm_360%C2%B0_-_Springdale%2C_Newfoundland_2019-08-16.jpg%7CFile%3AIndian_River_-_Springdale%2C_Newfoundland_2019-08-16_%2802%29.jpg%7CFile%3AIndian_River_-_Springdale%2C_Newfoundland_2019-08-16_%2803%29.jpg%7CFile%3AIndian_River_-_Springdale%2C_Newfoundland_2019-08-16_%2807%29.jpg%7CFile%3AIngornachoix_Bay_-_Port_au_Choix%2C_Newfoundland_2019-08-19_%2801%29.jpg%7CFile%3AInlet_-_Port_Rexton%2C_Newfoundland_2019-08-14.jpg%7CFile%3AJerry%27s_Pond_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2801%29.jpg%7CFile%3AJerry%27s_Pond_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2803%29.jpg%7CFile%3AKing%27s_Cove_Head_360%C2%B0_-_King%27s_Cove%2C_Newfoundland_2019-08-13.jpg%7CFile%3ALance_Cove_-_Bonavista%2C_Newfoundland_2019-08-13_%2802%29.jpg%7CFile%3ALance_Cove_-_Bonavista%2C_Newfoundland_2019-08-13_%2804%29.jpg%7CFile%3ALance_Cove_-_Bonavista%2C_Newfoundland_2019-08-13_%2805%29.jpg%7CFile%3ALong_Range_Mountains_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17.jpg%7CFile%3AMiddle_Cove_-_Logy_Bay-Middle_Cove-Outer_Cove%2C_Newfoundland_2019-08-11_%2802%29.jpg%7CFile%3AMiranda_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2802%29.jpg%7CFile%3AMiranda_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2807%29.jpg%7CFile%3AMiranda_Cove_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2809%29.jpg%7CFile%3AMiranda_Cove_180%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2801%29.jpg%7CFile%3AMiranda_Cove_180%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2802%29.jpg%7CFile%3AMiranda_Cove_360%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3AMobile_Bay_-_Mobile%2C_Newfoundland_2019-08-12_%2801%29.jpg%7CFile%3ANLW_BonneBay1_tango7174.jpg%7CFile%3ANLW_BonneBay4_tango7174.jpg%7CFile%3AOffshore_panorama_of_Makkovik%2C_Labrador.jpg%7CFile%3AOffshore_panorama_of_Makkovik%2C_Labrador_2.jpg%7CFile%3AOuter_Cove_-_Logy_Bay-Middle_Cove-Outer_Cove%2C_Newfoundland_2019-08-11_%2801%29.jpg%7CFile%3APanorama_of_Kamutik_W_docked_at_Nain%2C_Labrador%2C_July_2023.jpg%7CFile%3APanorama_of_view_from_back_of_Torngat_Mountains_National_Park_Administration_and_Visitor_Reception_Centre%2C_Nain%2C_Labrador%2C_July_2023.jpg",
+      "utc": "2026-12-21T20:25:17.800650+00:00",
+      "status": 200,
+      "bytes": 147183,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata%7Cmetadata%7Curl&titles=File%3APond_-_Newfoundland_2019-08-14_%2803%29.jpg%7CFile%3APort_de_Grave_viewed_across_Bay_Roberts_-_Bay_Roberts%2C_Newfoundland_2019-08-12_%2802%29.jpg%7CFile%3ARagged_Cove_-_Witless_Bay%2C_Newfoundland_2019-08-12_%2804%29.jpg%7CFile%3ARencontre_Scenery.jpg%7CFile%3ASandy_Cove_-_Elliston%2C_Newfoundland_2019-08-13_%2801%29.jpg%7CFile%3ASandy_Cove_-_Newfoundland_2019-08-14_%2801%29.jpg%7CFile%3ASandy_Cove_-_Newfoundland_2019-08-14_%2802%29.jpg%7CFile%3AShoe_Cove_Pond_-_Pouch_Cove%2C_Newfoundland_2019-08-11_%2802%29.jpg%7CFile%3AShore_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2802%29.jpg%7CFile%3AShore_and_Seaside_Pea_%28Lathyrus_japonicus%29_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3ASkerwink_Trail_-_Newfoundland_2019-08-14.jpg%7CFile%3ASleepy_Cove_-_Crow_Head%2C_Newfoundland_2019-08-15_%2801%29.jpg%7CFile%3ASleepy_Cove_-_Crow_Head%2C_Newfoundland_2019-08-15_%2802%29.jpg%7CFile%3ASt._John%27s_Harbour_-_St._John%27s%2C_Newfoundland_2019-08-22_%2801%29.jpg%7CFile%3ASt._John%27s_Panoramic.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2801%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2803%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2811%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2816%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2823%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2824%29.jpg%7CFile%3ATablelands_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2828%29.jpg%7CFile%3ATablelands_180%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2801%29.jpg%7CFile%3ATablelands_180%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2802%29.jpg%7CFile%3ATablelands_360%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17.jpg%7CFile%3ATerra_Nova_National_Park_-_Newfoundland_2019-08-21_%2802%29.jpg%7CFile%3AThe_Arches_Provincial_Park_-_Newfoundland_2019-08-19_%2804%29.jpg%7CFile%3AThe_Arches_Provincial_Park_-_Newfoundland_2019-08-19_%2805%29.jpg%7CFile%3AThe_Dungeon_-_Bonavista%2C_Newfoundland_2019-08-13_%2802%29.jpg%7CFile%3ATrails_in_Crow_Head_-_Newfoundland_2019-08-15.jpg%7CFile%3ATrout_River_Bay_-_Trout_River%2C_Newfoundland_2019-08-17_%2801%29.jpg%7CFile%3ATrout_River_Bay_-_Trout_River%2C_Newfoundland_2019-08-17_%2802%29.jpg%7CFile%3AView_across_The_Narrows_-_St._John%27s%2C_Newfoundland_2019-08-22.jpg%7CFile%3AView_from_Blow_Me_Down_Nature_Trail_-_Humber_Arm_South%2C_Newfoundland_2019-08-18_%2801%29.jpg%7CFile%3AView_from_Ladie%27s_Lookout_Trail_-_St._John%27s%2C_Newfoundland_2019-08-08_%2802%29.jpg%7CFile%3AView_from_Ladie%27s_Lookout_Trail_-_St._John%27s%2C_Newfoundland_2019-08-08_%2804%29.jpg%7CFile%3AView_from_Seven_Island_Lookout_-_Placentia%2C_Newfoundland_2019-08-10_%2801%29.jpg%7CFile%3AView_from_Seven_Island_Lookout_-_Placentia%2C_Newfoundland_2019-08-10_%2801%29_%28cropped%29.jpg%7CFile%3AView_from_Seven_Island_Lookout_-_Placentia%2C_Newfoundland_2019-08-10_%2802%29.jpg%7CFile%3AView_from_Seven_Island_Lookout_-_Placentia%2C_Newfoundland_2019-08-10_%2804%29.jpg",
+      "utc": "2026-12-21T20:25:18.932024+00:00",
+      "status": 200,
+      "bytes": 150629,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata%7Cmetadata%7Curl&titles=File%3AView_from_Skerwink_Trail_-_Newfoundland_2019-08-14_%2803%29.jpg%7CFile%3AView_from_Sunset_Rock_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2801%29.jpg%7CFile%3AView_from_Sunset_Rock_-_Lark_Harbour%2C_Newfoundland_2019-08-18_%2803%29.jpg%7CFile%3AView_from_Sunset_Rock_180%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3AView_from_Sunset_Rock_360%C2%B0_-_Lark_Harbour%2C_Newfoundland_2019-08-18.jpg%7CFile%3AWatering_Cove_-_Bay_Roberts%2C_Newfoundland_2019-08-12.jpg%7CFile%3AWestern_Brook_Pond_Trail_180%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2801%29.jpg%7CFile%3AWestern_Brook_Pond_Trail_180%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20_%2802%29.jpg%7CFile%3AWestern_Brook_Pond_Trail_360%C2%B0_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-20.jpg%7CFile%3AWinter_House_Brook_-_Gros_Morne_National_Park%2C_Newfoundland_2019-08-17_%2803%29.jpg%7CFile%3AWitless_Bay_-_Newfoundland_2019-08-12.jpg",
+      "utc": "2026-12-21T20:25:20.279778+00:00",
+      "status": 200,
+      "bytes": 40454,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Freshwater_Bay%2C_Newfoundland.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "utc": "2026-12-21T20:25:36.214989+00:00",
+      "status": 200,
+      "bytes": 826568,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/1c/NLW_BonneBay1_tango7174.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "utc": "2026-12-21T20:25:37.303190+00:00",
+      "status": 200,
+      "bytes": 504308,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/09/NLW_BonneBay4_tango7174.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "utc": "2026-12-21T20:25:38.319763+00:00",
+      "reserved": 10000000,
+      "error": "HTTP Error 429: Too many requests (f061ab2)"
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Newfoundland+360&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=metadata%7Cextmetadata%7Curl",
+      "utc": "2026-12-21T20:25:56.529289+00:00",
+      "status": 200,
+      "bytes": 10000000,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Gros+Morne+panorama&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=metadata%7Cextmetadata%7Curl",
+      "utc": "2026-12-21T20:26:01.383163+00:00",
+      "status": 200,
+      "bytes": 433,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Newfoundland+lighthouse+panorama&gsrnamespace=6&gsrlimit=30&prop=imageinfo&iiprop=metadata%7Cextmetadata%7Curl",
+      "utc": "2026-12-21T20:26:02.382630+00:00",
+      "status": 200,
+      "bytes": 10000000,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Newfoundland+360+filetype%3Abitmap&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=extmetadata%7Csize%7Curl",
+      "utc": "2026-12-21T20:26:21.648302+00:00",
+      "status": 200,
+      "bytes": 66589,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Gros+Morne+panorama+filetype%3Abitmap&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=extmetadata%7Csize%7Curl",
+      "utc": "2026-12-21T20:26:22.507507+00:00",
+      "status": 200,
+      "bytes": 433,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch=Newfoundland+lighthouse+panorama+filetype%3Abitmap&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=extmetadata%7Csize%7Curl",
+      "utc": "2026-12-21T20:26:23.272447+00:00",
+      "status": 200,
+      "bytes": 433,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://www.google.com/search?q=Newfoundland+equirectangular+panorama+geotag",
+      "utc": "2026-12-21T20:26:51.818865+00:00",
+      "status": 200,
+      "bytes": 93240,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://www.google.com/search?q=Gros+Morne+360+panorama+coordinates",
+      "utc": "2026-12-21T20:26:52.392286+00:00",
+      "status": 200,
+      "bytes": 93610,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://www.bing.com/search?q=Newfoundland+360+panorama+Gros+Morne&format=rss",
+      "utc": "2026-12-21T20:27:00.545882+00:00",
+      "status": 200,
+      "bytes": 4941,
+      "reserved": 10000000
+    },
+    {
+      "url": "https://www.360cities.net/search/@tags-newfoundland",
+      "utc": "2026-12-21T20:27:10.186001+00:00",
+      "reserved": 10000000,
+      "error": "HTTP Error 403: Forbidden"
+    },
+    {
+      "url": "https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3B%28way%5B%22natural%22%3D%22coastline%22%5D%2847.50%2C-52.72%2C47.60%2C-52.60%29%3Bnode%5B%22natural%22%3D%22peak%22%5D%2847.50%2C-52.72%2C47.60%2C-52.60%29%3B%29%3Bout+geom%3B",
+      "utc": "2026-12-21T20:28:08.592221+00:00",
+      "reserved": 10000000,
+      "error": "The read operation timed out"
+    },
+    {
+      "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-52.70,47.52,-52.65,47.55",
+      "utc": "2026-12-21T20:28:42.883495+00:00",
+      "status": 200,
+      "bytes": 1461493,
+      "reserved": 10000000
+    }
+  ],
+  "local_file_sha256": {
+    "15269527.jpg": "3a47ee47e91d2e5da4d19d6afd8bcbc4a645613a40dfbaae7d05e933253f19ad",
+    "cape.html": "219227e12f1c49d969a090bcbeaa33cd7a6092a901f990dd164da4ddb6c42a51",
+    "gpspan.html": "998fcab17d72ac4846253cc48ef8e028b061fc48f1e727066e19f9436a4e0495",
+    "7975741.jpg": "6031d4c3700a1bc61e1559f2710767f168b3758ed7d6fdfb10ba61378c80bc6f",
+    "johns.html": "3ecd93bfbb5b88598ac124e9140c7a220d239aece670a7763eb0f0d9dd03a059",
+    "category.html": "e72f58245b525afb33076944119f3c1c4fe4bf6f2b4a14f080915015665729c8",
+    "sunset.html": "299906d5e997a46c8ce9f49aaeb8ad454e3b6d3120bc9bab0e705284bcff87d2",
+    "cape.jpg": "5b4cf0f5ad6f529f87460d04b91826d41f3860ffcb195e7376cd4bb2233fea47",
+    "fullsphere.html": "7742229aec58a97a4471081aab215f1901fc9811e3ac7d1988843c83dc74d2d2",
+    "sunset.jpg": "ac81ecd9a668e15b269c41e21ee12e65122a6f92d656cdeaaa2ccd9897edfd29"
+  }
+}

@@ -1,0 +1,5 @@
+scenario_id,weight,away,home
+both,43,1,1
+away_only,24,1,0
+home_only,9,0,1
+neither,24,0,0

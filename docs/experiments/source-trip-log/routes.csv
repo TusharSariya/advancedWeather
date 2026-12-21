@@ -1,0 +1,4 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+trip-log,manual,synthetic-1,baseline,local,local CPU and storage unknown,limited,limited,README.md,2026-12-21,Human timing accuracy unverified
+trip-log,device-export,GPX 1.1 candidate,corroboration,local,local CPU and storage unknown,limited,limited,README.md,2026-12-21,No selected device or tested parser
+trip-log,retained-record,synthetic-1,fallback,local,local CPU and storage unknown,limited,limited,README.md,2026-12-21,Requires receipt and consent

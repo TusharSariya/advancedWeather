@@ -1,0 +1,9 @@
+{
+  "synthetic": true,
+  "filename": "20200521T00Z_MSC_RAQDPS-FW_PM2.5-Diff-RAQDPS_EAtm_RLatLon0.09_PT003H.grib2",
+  "level": "EAtm",
+  "grid": "RLatLon0.09",
+  "lead_hours": 3,
+  "units": "unknown",
+  "statistic": "unknown"
+}

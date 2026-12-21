@@ -1,0 +1,87 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FireWork documented file retrieval",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://dd.weather.gc.ca"
+    }
+  ],
+  "paths": {
+    "/model_raqdps-fw/10km/grib2/{cycle}/{lead}/{filename}": {
+      "get": {
+        "operationId": "downloadFireWork",
+        "description": "Documented file endpoint. Binary MIME and error body are conservative local contract assumptions requiring live verification.",
+        "parameters": [
+          {
+            "name": "cycle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "00",
+                "12"
+              ]
+            }
+          },
+          {
+            "name": "lead",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0[0-7][0-9]$"
+            }
+          },
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": ".*\\.grib2$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Native GRIB2 bytes, never JSON. Illustrative marker only.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                },
+                "examples": {
+                  "synthetic-binary-marker": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "GRIB...synthetic marker only...7777"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unspecified error body and status, abstain.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic unavailable file"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

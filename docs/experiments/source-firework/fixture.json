@@ -1,0 +1,1 @@
+{"synthetic":true,"cutoff":"2027-01-10T00:00:00Z","record":{"id":"A","role":"numeric","variable":"surface_pm25","value":12,"units":"µg/m³","level":"surface","statistic":"1h_mean","valid":"2027-01-10T02:00:00Z","received":"2027-01-09T23:50:00Z","revision":1,"published":null}}

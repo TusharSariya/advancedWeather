@@ -1,0 +1,40 @@
+{
+  "historical_path": {
+    "source": "https://eclipse.gsfc.nasa.gov/SEpath/SEpath2001/SE2024Apr08Tpath.html",
+    "checked_on": "2026-12-21",
+    "event_date": "2024-04-08",
+    "original_scale": "Universal Time",
+    "crs": "WGS84",
+    "rows": [
+      {"ut": "19:42", "north_lon_lat": [-57.6416666667,48.87], "south_lon_lat": [-58.4,47.2566666667]},
+      {"ut": "19:44", "north_lon_lat": [-54.5266666667,49.2166666667], "south_lon_lat": [-55.535,47.6233333333]},
+      {"ut": "19:46", "north_lon_lat": [-51.005,49.51], "south_lon_lat": [-52.3233333333,47.9483333333]},
+      {"ut": "19:48", "north_lon_lat": [-46.925,49.725], "south_lon_lat": [-48.6466666667,48.2116666667]}
+    ],
+    "points": [
+      {"id": "inside", "lon_lat": [-55.065,48.4183333333], "totality": true, "expected": "pass"},
+      {"id": "outside_south", "lon_lat": [-55.065,46.8], "totality": false, "expected": "fail:outside_totality"}
+    ]
+  },
+  "runs_seconds": [[0,360],[480,840]],
+  "schema_example": {
+    "kind": "synthetic",
+    "rule_id": "jupiter_detail_v1",
+    "target_id": "599",
+    "site_id": "stjohns",
+    "track_ref": "../18-jupiter-track/tracks.csv",
+    "angles": "degrees; azimuth clockwise from true north; AIRLESS",
+    "method": "telescope_camera",
+    "instrument": {"aperture_mm": 150, "pixel_scale_arcsec": 0.5},
+    "decision_at": "2027-01-10T00:00:00+00:00",
+    "released_at": null,
+    "available_at": "2027-01-10T00:10:00+00:00",
+    "valid_interval": ["2027-01-10T00:00:00+00:00", "2027-01-10T00:30:00+00:00"],
+    "session": {"setup_complete": "2027-01-10T00:00:00+00:00", "latest_end": "2027-01-10T00:30:00+00:00"},
+    "operator": "continuous",
+    "required_seconds": 600,
+    "quality": {"feature": "two belts", "sharpness_evidence": null},
+    "scenario": {"model": "synthetic", "run": "fixture", "member": "1"},
+    "result": {"status": "unknown", "reasons": ["late_availability", "missing_sharpness"]}
+  }
+}

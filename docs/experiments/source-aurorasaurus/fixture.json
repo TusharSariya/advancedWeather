@@ -1,0 +1,22 @@
+[
+  {
+    "id": "synthetic-A",
+    "see_aurora": true,
+    "time_start": "2027-01-09T23:30:00Z",
+    "time_end": "2027-01-09T23:40:00Z",
+    "st_x": -52.71,
+    "st_y": 47.56,
+    "received": "2027-01-09T23:50:00Z",
+    "edition": "synthetic"
+  },
+  {
+    "id": "synthetic-B",
+    "see_aurora": false,
+    "time_start": "2027-01-09T23:30:00Z",
+    "time_end": "2027-01-09T23:40:00Z",
+    "st_x": -53.55,
+    "st_y": 47.42,
+    "received": "2027-01-09T23:50:00Z",
+    "edition": "synthetic"
+  }
+]

@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+aurorasaurus,website,mutable,observation,public or local,See dry formulas,unknown,limited,https://www.aurorasaurus.org/,2026-12-21,Contract or coverage incomplete
+aurorasaurus,collaborator-api,unknown,observation,unknown,See dry formulas,unknown,limited,https://blog.aurorasaurus.org/?page_id=1064,2026-12-21,Contract or coverage incomplete
+aurorasaurus,curated-csv,2014-2025,observation,public or local,See dry formulas,unknown,limited,https://zenodo.org/records/16783265,2026-12-21,Contract or coverage incomplete
+aurorasaurus,local-cache,synthetic,observation,public or local,See dry formulas,unknown,limited,fixture.json,2026-12-21,Contract or coverage incomplete

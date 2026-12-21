@@ -5,6 +5,9 @@ import importlib.util
 import io
 import json
 import socket
+import math
+import hashlib
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -55,11 +58,33 @@ def validate(rows):
     keys = [(r['site'],r['sample'],r['valid'],r['quantity']) for r in rows]
     if len(keys)!=len(expected) or set(keys)!=expected:
         raise ValueError('site, member, date or quantity mismatch')
+    shift = T - datetime(2026,12,20,10,tzinfo=timezone.utc)
     for r in rows:
         if tuple(r['requested']) != SITES[r['site']] or r['units'] != ('K' if r['quantity']=='temperature_2m' else '1'):
             raise ValueError('coordinates or units mismatch')
-        if not datetime.fromisoformat(r['release']) <= datetime.fromisoformat(r['received']) <= T:
+        selected = [48.0,307.0] if r['site']=='home' else [47.0,306.0]
+        if r['selected'] != selected or r['provider']!='synthetic-wn3':
+            raise ValueError('provider or selected grid mismatch')
+        if r['missing'] is not (r['value'] is None):
+            raise ValueError('explicit missingness required')
+        if r['value'] is not None and (isinstance(r['value'],bool) or not isinstance(r['value'],(int,float)) or not math.isfinite(r['value'])):
+            raise ValueError('finite value required')
+        if r['value'] is not None and r['units']=='1' and not 0<=r['value']<=1:
+            raise ValueError('cloud fraction domain')
+        for k,v in r['original_times'].items():
+            original=datetime.fromisoformat(v)
+            if original.utcoffset()!=timedelta(0) or (original+shift).isoformat()!=r[k]:
+                raise ValueError('clock mapping mismatch')
+        run=datetime.fromisoformat(r['run'])
+        release=datetime.fromisoformat(r['release'])
+        received=datetime.fromisoformat(r['received'])
+        if r['available']!=r['received'] or not run<=release<=received<=T:
             raise ValueError('unavailable ensemble')
+        if r['run']!=at(-240) or r['release']!=at(-180) or r['received']!=at(-120):
+            raise ValueError('incoherent run provenance')
+        if (datetime.fromisoformat(r['valid'])-run).total_seconds()!=r['lead']*3600:
+            raise ValueError('lead mismatch')
+
 
 def option(name, delay=0, deadline=270, state='open', missing=False):
     away = name!='home'
@@ -102,4 +127,6 @@ def run():
             travel_gain_minutes=0)
 
 if __name__=='__main__':
-    print(json.dumps(run(),sort_keys=True,indent=2))
+    result=run()
+    print('Synthetic Jupiter comparison. Home 20 minutes, leave now 20, leave later 5. Travel gain 0 minutes. Delayed drive 5 minutes. Early return loses away opportunity. Unknown evidence requires confirmation. No measured forecast skill.',file=sys.stderr)
+    print(json.dumps(result,sort_keys=True,indent=2))

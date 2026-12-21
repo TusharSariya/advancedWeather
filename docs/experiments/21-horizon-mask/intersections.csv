@@ -1,0 +1,7 @@
+site,utc,east_m,bearing_deg,altitude_deg,radius_deg,leaf,coverage,result
+synthetic-A,2026-12-21T20:00:00Z,0,0,5,0,on,complete,hidden
+synthetic-A,2026-12-21T20:01:00Z,0,0,7,0,on,complete,clear
+synthetic-B,2026-12-21T20:00:00Z,3,45,5,0,on,complete,clear
+synthetic-B,2026-12-21T20:01:00Z,3,45,7,0,on,complete,clear
+synthetic-A,2026-12-21T20:02:00Z,0,0,5.71,0.27,on,complete,partial-or-uncertain
+synthetic-B,2026-12-21T20:02:00Z,3,90,7,0,on,unknown,unknown

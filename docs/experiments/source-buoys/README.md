@@ -52,3 +52,7 @@ Map provider/platform and station identifiers explicitly. Observation time is va
 ## Offline checks
 
 Run `python3 -B docs/experiments/source-buoys/proof.py`. The fixture is invented. Expected and actual checks preserve 4 °C sea and 6 °C air, reject stale position or absent sea temperature, exclude late and unknown receipts, accept boundary equality and abstain when compatible fallback evidence is absent. The one-hour position age is a fixture assumption awaiting a scientifically justified threshold. CSV and relative links checked. #23 must verify real station coverage, instruments, licences and SDK parity before operational use.
+
+## Availability extension
+
+[Availability review](availability.md) recommends keeping buoy context while deferring automated contrasts until winter coverage and native fields are verified. [Route dispositions](dispositions.csv) preserve all four existing route identities. The extended proof tests station identity, observation age and route recommendation integrity alongside the original receipt and position checks.

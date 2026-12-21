@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+buoys,marine summary,unverified or synthetic-v1,documentation or local only,Fallback,human context,Require machine schema and retained display versions before automated use,2026-12-21,availability.md
+buoys,GeoMet candidate,unverified or synthetic-v1,documentation or local only,Deferred,machine coast contrast,Verify measurement collection sea temperature and receipt history,2026-12-21,availability.md
+buoys,SWOB marine download,documented dated file naming,documentation or local only,Deferred,machine coast contrast,Verify winter station coverage native fields rights and revision handling,2026-12-21,availability.md
+buoys,local fixture,unverified or synthetic-v1,documentation or local only,Keep,offline contract testing,Replace synthetic assumptions only with separately validated observations,2026-12-21,availability.md

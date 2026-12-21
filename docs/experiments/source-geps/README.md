@@ -18,12 +18,15 @@ For GRIB2 retain centre/subcentre, generating process, reference time, forecast 
 
 Dated review of provider documentation, official catalogue and client repositories found these candidates. No dedicated GEPS SDK was verified.
 
-| Route | Client, maintenance and licence | Coverage |
-|---|---|---|
-| AMQP and files | Python [MetPX Sarracenia](https://github.com/MetPX/sarracenia), maintained repository with tests and development activity, GPL-2.0 as displayed | Retrieves files following notifications. Topic and filter configuration must be confirmed before operation. No library purchase identified. |
-| Local GRIB2 | Python [ECMWF cfgrib](https://github.com/ecmwf/cfgrib), tests and release history, Apache-2.0 | Decoder backed by ecCodes. Reads local fields and permits extra keys. It does not retrieve GEPS or prove Canadian table support. |
-| GeoMet WMS | Python [OWSLib documentation](https://geopython.github.io/OWSLib/), now redirects to ReadTheDocs | Standard client candidate. Exact release/licence and GEPS layer coverage were not verified here. No recommendation for member retrieval. |
-| Saved fixture | Python standard library json | Offline reader only. Synthetic network terms inapplicable. |
+| Route | Client, maintenance and licence | Authentication and cost | Coverage |
+|---|---|---|---|
+| AMQP and Datamart files | Python [MetPX Sarracenia](https://github.com/MetPX/sarracenia), provider project with tests and development activity, GPL-2.0 as displayed | Public broker connection configuration and any broker credentials must be verified from the current subscription example. HTTP file access is public. No package purchase identified. Notification traffic, file transfer and local storage incur host costs. Service quotas and reset periods remain unknown. | Retrieves files following notifications. Confirm topic and filter configuration before operation. |
+| Local GRIB2 from either delivery route | Python [ECMWF cfgrib](https://github.com/ecmwf/cfgrib), tests and release history, Apache-2.0 | Local decoding needs no service account or credential. No package charge identified. CPU, disk and ecCodes installation are local costs. Provider tariffs apply separately to acquisition. | Decoder backed by ecCodes. Extra keys can be retained. Canadian table support remains untested. |
+| GeoMet WMS | Python [OWSLib](https://github.com/geopython/OWSLib), GeoPython community, BSD-3-Clause. Repository has tests, CI workflows and a documented release procedure. [Development documentation](https://owslib.readthedocs.io/en/latest/usage.html) identifies 0.37.dev0 on this review date. An exact latest stable release was not established. | Anonymous for the documented GeoMet capability example, no key in the recipe. No package charge identified. Provider quota and service price remain unverified. Host request, transfer and parse costs apply. | Standard WMS discovery and imagery. No member retrieval. |
+| Catalogue | Standard browser for discovery, no dedicated GEPS catalogue SDK verified | Public documentation without account. No verified provider tariff or quota. Host metadata transfer costs apply. | No numeric member data. |
+| Saved fixture | Python standard library json, Python core maintainers, [PSF licence](https://docs.python.org/3/license.html), bundled with maintained Python releases | Local file access only. Network authentication, provider pricing, quota and overage are inapplicable. Local CPU/storage only. | Offline reader of the [synthetic specification](fixture.json). |
+
+This SDK follow-up was checked on 2026-12-21 UTC. The named provider catalogue, Datamart documentation, MetPX repository, ECMWF repository and GeoPython documentation were searched for route coverage. No dedicated GEPS SDK or generated member client was established. The OWSLib repository supplies licence and maintenance evidence, but no live GEPS compatibility test was conducted. An attempted opening of the provider AMQP documentation failed in this follow-up, so exact broker authentication stays explicitly unverified. This does not block the offline recommendation. Before acquisition, verify that connection configuration and any account requirements match the selected broker.
 
 Pseudocode for a later authorized integration is to configure Sarracenia's subscription for verified GEPS member file topics, wait for a complete local file, then call cfgrib.open_datasets(local_path, backend_kwargs={"read_keys": ["perturbationNumber", "dataDate", "dataTime"]}). Inspect every returned group, units, grid and step. Reject absent requested member or incomplete leads. Preserve the original file and decoder version. The method is documented by cfgrib but Canadian field fidelity and error propagation are untested. Use the standard client before introducing custom transport. An HTTP fallback needs a separate justified plan if Sarracenia cannot retrieve a required archive.
 
@@ -56,3 +59,9 @@ The GeoMet operation is a reviewed subset with synthetic XML bodies. Download pa
 ## Availability extension
 
 Keep GEPS as a candidate member benchmark through AMQP with GRIB2 fallback. The [availability review](availability.md) distinguishes rolling retention from paid historical retrieval and records the two-site cutoff limits. [Dispositions](dispositions.csv) prune WMS from member trajectories while retaining discovery and synthetic testing. Earlier unresolved file and retention statements above are qualified by this dated documentation review, not by live retrieval.
+
+## Remediation verification
+
+On 2026-12-21 UTC the SDK comparison gained route-specific authentication and cost treatment plus OWSLib licence and maintenance evidence. The local route now cites its invented JSON specification, uses a synthetic version, and marks all network terms inapplicable. The matching disposition identity was updated with it. Existing historical audit dates remain intact.
+
+Expected and actual results from the offline proof are three PASS lines covering member provenance and cutoff/fallback, native shapes and errors, and route integrity with immutable earlier replay. CSV widths, relative file links and `git diff --check` also pass. Live decoding, exact broker configuration, archived receipt completeness and measured forecast skill remain unverified.

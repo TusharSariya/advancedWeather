@@ -1,0 +1,5 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+ovation,latest JSON,unverified or synthetic,numerical,public docs or local,unknown host costs or local only,limited,unknown,https://www.spaceweather.gov/products/aurora-30-minute-forecast,2026-12-21,Native metadata and rights unverified
+ovation,rendered map,unverified or synthetic,display,public docs or local,unknown host costs or local only,limited,unsupported,https://www.spaceweather.gov/products/aurora-30-minute-forecast,2026-12-21,Native metadata and rights unverified
+ovation,retained snapshot,unverified or synthetic,archive,public docs or local,unknown host costs or local only,unsupported,limited,README.md,2026-12-21,Native metadata and rights unverified
+ovation,local fixture,unverified or synthetic,synthetic,public docs or local,unknown host costs or local only,unsupported,limited,fixture.json,2026-12-21,Native metadata and rights unverified

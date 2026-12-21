@@ -1,0 +1,1186 @@
+{
+  "status": "offline geometry integration; field validation deferred",
+  "event_geometry": {
+    "target_id": "599",
+    "method": "visual_detection",
+    "quality_evidence": "synthetic accepted intervals",
+    "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+    "session_utc": [
+      "2027-01-10T01:30:00+00:00",
+      "2027-01-10T02:00:00+00:00"
+    ],
+    "interval_seconds_from_session_start": [
+      [
+        0,
+        360
+      ],
+      [
+        540,
+        900
+      ]
+    ],
+    "contacts": {
+      "status": "not_applicable",
+      "reason": "Jupiter duration goal"
+    },
+    "sites": [
+      {
+        "site": "stjohns",
+        "longitude_deg_east": -52.71,
+        "latitude_deg": 47.56,
+        "observer_ellipsoid_height_m": 50,
+        "height_evidence": "assumed",
+        "trajectory": [
+          {
+            "utc": "2027-01-10T01:30:00+00:00",
+            "azimuth_deg": 95.842014759,
+            "elevation_deg": 24.141019814
+          },
+          {
+            "utc": "2027-01-10T02:00:00+00:00",
+            "azimuth_deg": 101.786873405,
+            "elevation_deg": 29.155879619
+          }
+        ],
+        "continuous": {
+          "status": "fail",
+          "usable_seconds": 720,
+          "longest_continuous_seconds": 360,
+          "required_seconds": 600,
+          "rule": "continuous"
+        },
+        "accumulated": {
+          "status": "pass",
+          "usable_seconds": 720,
+          "longest_continuous_seconds": 360,
+          "required_seconds": 600,
+          "rule": "accumulated"
+        },
+        "missing_ephemeris": {
+          "status": "unknown",
+          "reason": "missing_ephemeris"
+        },
+        "missing_quality": {
+          "status": "unknown",
+          "reason": "missing_quality_intervals"
+        }
+      },
+      {
+        "site": "whitbourne",
+        "longitude_deg_east": -53.55,
+        "latitude_deg": 47.42,
+        "observer_ellipsoid_height_m": 50,
+        "height_evidence": "assumed",
+        "trajectory": [
+          {
+            "utc": "2027-01-10T01:30:00+00:00",
+            "azimuth_deg": 95.137116929,
+            "elevation_deg": 23.589411041
+          },
+          {
+            "utc": "2027-01-10T02:00:00+00:00",
+            "azimuth_deg": 101.02996438,
+            "elevation_deg": 28.627180159
+          }
+        ],
+        "continuous": {
+          "status": "fail",
+          "usable_seconds": 720,
+          "longest_continuous_seconds": 360,
+          "required_seconds": 600,
+          "rule": "continuous"
+        },
+        "accumulated": {
+          "status": "pass",
+          "usable_seconds": 720,
+          "longest_continuous_seconds": 360,
+          "required_seconds": 600,
+          "rule": "accumulated"
+        },
+        "missing_ephemeris": {
+          "status": "unknown",
+          "reason": "missing_ephemeris"
+        },
+        "missing_quality": {
+          "status": "unknown",
+          "reason": "missing_quality_intervals"
+        }
+      }
+    ]
+  },
+  "coarse_terrain_geometry": {
+    "kind": "computed coarse geometry, unverified local clearance",
+    "rows": [
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T00:00:00+00:00",
+        "azimuth_deg": "79.284264452",
+        "elevation_deg": "8.978522989",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 75.0,
+        "bracket_right_deg": 82.5,
+        "left_horizon_deg": 6.1,
+        "right_horizon_deg": 6.1,
+        "interpolated_terrain_deg": 6.1,
+        "centre_margin_deg": 2.8785229890000004,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T00:30:00+00:00",
+        "azimuth_deg": "84.694868777",
+        "elevation_deg": "14.003744579",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 82.5,
+        "bracket_right_deg": 90.0,
+        "left_horizon_deg": 6.1,
+        "right_horizon_deg": 6.9,
+        "interpolated_terrain_deg": 6.334119336213333,
+        "centre_margin_deg": 7.669625242786666,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T01:00:00+00:00",
+        "azimuth_deg": "90.18191867",
+        "elevation_deg": "19.073347098",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 90.0,
+        "bracket_right_deg": 97.5,
+        "left_horizon_deg": 6.9,
+        "right_horizon_deg": 8.0,
+        "interpolated_terrain_deg": 6.926681404933334,
+        "centre_margin_deg": 12.146665693066666,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T01:30:00+00:00",
+        "azimuth_deg": "95.842014759",
+        "elevation_deg": "24.141019814",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 90.0,
+        "bracket_right_deg": 97.5,
+        "left_horizon_deg": 6.9,
+        "right_horizon_deg": 8.0,
+        "interpolated_terrain_deg": 7.756828831319999,
+        "centre_margin_deg": 16.38419098268,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T02:00:00+00:00",
+        "azimuth_deg": "101.786873405",
+        "elevation_deg": "29.155879619",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 97.5,
+        "bracket_right_deg": 105.0,
+        "left_horizon_deg": 8.0,
+        "right_horizon_deg": 8.4,
+        "interpolated_terrain_deg": 8.228633248266666,
+        "centre_margin_deg": 20.927246370733336,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T02:30:00+00:00",
+        "azimuth_deg": "108.148284211",
+        "elevation_deg": "34.058754183",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 105.0,
+        "bracket_right_deg": 112.5,
+        "left_horizon_deg": 8.4,
+        "right_horizon_deg": 9.2,
+        "interpolated_terrain_deg": 8.735816982506666,
+        "centre_margin_deg": 25.32293720049333,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T03:00:00+00:00",
+        "azimuth_deg": "115.082630111",
+        "elevation_deg": "38.777398494",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 112.5,
+        "bracket_right_deg": 120.0,
+        "left_horizon_deg": 9.2,
+        "right_horizon_deg": 9.5,
+        "interpolated_terrain_deg": 9.303305204439999,
+        "centre_margin_deg": 29.474093289560003,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T03:30:00+00:00",
+        "azimuth_deg": "122.772041531",
+        "elevation_deg": "43.220501479",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 120.0,
+        "bracket_right_deg": 127.5,
+        "left_horizon_deg": 9.5,
+        "right_horizon_deg": 9.5,
+        "interpolated_terrain_deg": 9.5,
+        "centre_margin_deg": 33.720501479,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T04:00:00+00:00",
+        "azimuth_deg": "131.415578567",
+        "elevation_deg": "47.270937438",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 127.5,
+        "bracket_right_deg": 135.0,
+        "left_horizon_deg": 9.5,
+        "right_horizon_deg": 9.5,
+        "interpolated_terrain_deg": 9.5,
+        "centre_margin_deg": 37.770937438,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T04:30:00+00:00",
+        "azimuth_deg": "141.198171325",
+        "elevation_deg": "50.780363804",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 135.0,
+        "bracket_right_deg": 142.5,
+        "left_horizon_deg": 9.5,
+        "right_horizon_deg": 9.2,
+        "interpolated_terrain_deg": 9.252073146999999,
+        "centre_margin_deg": 41.528290657,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "stjohns",
+        "utc": "2027-01-10T05:00:00+00:00",
+        "azimuth_deg": "152.221692564",
+        "elevation_deg": "53.570568527",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 150.0,
+        "bracket_right_deg": 157.5,
+        "left_horizon_deg": 8.8,
+        "right_horizon_deg": 7.3,
+        "interpolated_terrain_deg": 8.3556614872,
+        "centre_margin_deg": 45.214907039799996,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T00:00:00+00:00",
+        "azimuth_deg": "78.660637858",
+        "elevation_deg": "8.394622205",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 75.0,
+        "bracket_right_deg": 82.5,
+        "left_horizon_deg": 0.8,
+        "right_horizon_deg": 0.8,
+        "interpolated_terrain_deg": 0.8,
+        "centre_margin_deg": 7.594622204999999,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T00:30:00+00:00",
+        "azimuth_deg": "84.055224386",
+        "elevation_deg": "13.425152477",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 82.5,
+        "bracket_right_deg": 90.0,
+        "left_horizon_deg": 0.8,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.7170546994133331,
+        "centre_margin_deg": 12.708097777586666,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T01:00:00+00:00",
+        "azimuth_deg": "89.515577024",
+        "elevation_deg": "18.505375573",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 82.5,
+        "bracket_right_deg": 90.0,
+        "left_horizon_deg": 0.8,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4258358920533336,
+        "centre_margin_deg": 18.079539680946667,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T01:30:00+00:00",
+        "azimuth_deg": "95.137116929",
+        "elevation_deg": "23.589411041",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 90.0,
+        "bracket_right_deg": 97.5,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 23.189411041000003,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T02:00:00+00:00",
+        "azimuth_deg": "101.02996438",
+        "elevation_deg": "28.627180159",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 97.5,
+        "bracket_right_deg": 105.0,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 28.227180159000003,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T02:30:00+00:00",
+        "azimuth_deg": "107.323964402",
+        "elevation_deg": "33.560773591",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 105.0,
+        "bracket_right_deg": 112.5,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 33.160773591,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T03:00:00+00:00",
+        "azimuth_deg": "114.173522149",
+        "elevation_deg": "38.319764605",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 112.5,
+        "bracket_right_deg": 120.0,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 37.919764605000005,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T03:30:00+00:00",
+        "azimuth_deg": "121.759611363",
+        "elevation_deg": "42.815278336",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 120.0,
+        "bracket_right_deg": 127.5,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 42.415278336,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T04:00:00+00:00",
+        "azimuth_deg": "130.282834126",
+        "elevation_deg": "46.933144011",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 127.5,
+        "bracket_right_deg": 135.0,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 46.533144011000005,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T04:30:00+00:00",
+        "azimuth_deg": "139.935725515",
+        "elevation_deg": "50.527957555",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 135.0,
+        "bracket_right_deg": 142.5,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 50.127957555,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      },
+      {
+        "site": "whitbourne",
+        "utc": "2027-01-10T05:00:00+00:00",
+        "azimuth_deg": "150.838045074",
+        "elevation_deg": "53.423052778",
+        "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+        "bracket_left_deg": 150.0,
+        "bracket_right_deg": 157.5,
+        "left_horizon_deg": 0.4,
+        "right_horizon_deg": 0.4,
+        "interpolated_terrain_deg": 0.4,
+        "centre_margin_deg": 53.023052778,
+        "local_obstruction": "unknown",
+        "actual_clearance": "unknown",
+        "observer_height_compatibility": "unverified",
+        "access": "unknown"
+      }
+    ]
+  },
+  "angle_convention": "degrees; true north clockwise; geometric unrefracted",
+  "window_evidence": {
+    "paired_valid": 363,
+    "unresolved": 1452,
+    "use": "retained sample coverage only; no terrain-to-track join"
+  },
+  "synthetic_low_target": [
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:00:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 0,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 0,
+        "elevation_deg": 5.710593137499642,
+        "low_deg": 5.373397739593899,
+        "high_deg": 6.054191894114834,
+        "source": "ridge",
+        "distance_m": 100.0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:00:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 0,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 0,
+        "elevation_deg": 5.708042065723994,
+        "low_deg": 5.371019250171779,
+        "high_deg": 6.051462267727574,
+        "source": "ridge",
+        "distance_m": 100.04498987955368,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:01:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 180,
+      "target_altitude_deg": -0.02,
+      "horizon": {
+        "bearing_deg": 180,
+        "elevation_deg": -0.04539925945366017,
+        "low_deg": -0.04539925945366017,
+        "high_deg": -0.04539925945366017,
+        "source": "synthetic-sea",
+        "distance_m": null,
+        "coverage": "synthetic-water",
+        "observer_height_m": 2
+      },
+      "point_result": "clear",
+      "disk_result": "partial-or-uncertain"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:01:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 180,
+      "target_altitude_deg": -0.02,
+      "horizon": {
+        "bearing_deg": 180,
+        "elevation_deg": -0.04539925945366017,
+        "low_deg": -0.04539925945366017,
+        "high_deg": -0.04539925945366017,
+        "source": "synthetic-sea",
+        "distance_m": null,
+        "coverage": "synthetic-water",
+        "observer_height_m": 2
+      },
+      "point_result": "clear",
+      "disk_result": "partial-or-uncertain"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:02:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 90,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 90,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "point_result": "unknown",
+      "disk_result": "unknown"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:02:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 90,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 90,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "point_result": "unknown",
+      "disk_result": "unknown"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:03:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 45,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 45,
+        "elevation_deg": 15.793169048263962,
+        "low_deg": 14.365260999440173,
+        "high_deg": 17.30362903767589,
+        "source": "tree",
+        "distance_m": 28.284271247461902,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "coastal-fixture",
+      "utc": "2027-01-10T00:03:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 45,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 45,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "clear",
+      "disk_result": "clear"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:00:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 0,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 0,
+        "elevation_deg": 5.710593137499642,
+        "low_deg": 5.373397739593899,
+        "high_deg": 6.054191894114834,
+        "source": "ridge",
+        "distance_m": 100.0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:00:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 0,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 0,
+        "elevation_deg": 5.708042065723994,
+        "low_deg": 5.371019250171779,
+        "high_deg": 6.051462267727574,
+        "source": "ridge",
+        "distance_m": 100.04498987955368,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:01:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 180,
+      "target_altitude_deg": -0.02,
+      "horizon": {
+        "bearing_deg": 180,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "partial-or-uncertain"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:01:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 180,
+      "target_altitude_deg": -0.02,
+      "horizon": {
+        "bearing_deg": 180,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "partial-or-uncertain"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:02:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 90,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 90,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "point_result": "unknown",
+      "disk_result": "unknown"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:02:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 90,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 90,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "point_result": "unknown",
+      "disk_result": "unknown"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:03:00Z",
+      "east_shift_m": 0,
+      "target_bearing_deg": 45,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 45,
+        "elevation_deg": 15.793169048263962,
+        "low_deg": 14.365260999440173,
+        "high_deg": 17.30362903767589,
+        "source": "tree",
+        "distance_m": 28.284271247461902,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "hidden",
+      "disk_result": "hidden"
+    },
+    {
+      "site": "inland-fixture",
+      "utc": "2027-01-10T00:03:00Z",
+      "east_shift_m": 3,
+      "target_bearing_deg": 45,
+      "target_altitude_deg": 5,
+      "horizon": {
+        "bearing_deg": 45,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "point_result": "clear",
+      "disk_result": "clear"
+    }
+  ],
+  "computed_jupiter_with_synthetic_horizons": [
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T00:00:00+00:00",
+      "azimuth_deg": "79.284264452",
+      "elevation_deg": "8.978522989",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 79.284264452,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T00:30:00+00:00",
+      "azimuth_deg": "84.694868777",
+      "elevation_deg": "14.003744579",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 84.694868777,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T01:00:00+00:00",
+      "azimuth_deg": "90.18191867",
+      "elevation_deg": "19.073347098",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 90.18191867,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T01:30:00+00:00",
+      "azimuth_deg": "95.842014759",
+      "elevation_deg": "24.141019814",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 95.842014759,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T02:00:00+00:00",
+      "azimuth_deg": "101.786873405",
+      "elevation_deg": "29.155879619",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 101.786873405,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T02:30:00+00:00",
+      "azimuth_deg": "108.148284211",
+      "elevation_deg": "34.058754183",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 108.148284211,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T03:00:00+00:00",
+      "azimuth_deg": "115.082630111",
+      "elevation_deg": "38.777398494",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 115.082630111,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T03:30:00+00:00",
+      "azimuth_deg": "122.772041531",
+      "elevation_deg": "43.220501479",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 122.772041531,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T04:00:00+00:00",
+      "azimuth_deg": "131.415578567",
+      "elevation_deg": "47.270937438",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 131.415578567,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T04:30:00+00:00",
+      "azimuth_deg": "141.198171325",
+      "elevation_deg": "50.780363804",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 141.198171325,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "stjohns",
+      "utc": "2027-01-10T05:00:00+00:00",
+      "azimuth_deg": "152.221692564",
+      "elevation_deg": "53.570568527",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 152.221692564,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T00:00:00+00:00",
+      "azimuth_deg": "78.660637858",
+      "elevation_deg": "8.394622205",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 78.660637858,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T00:30:00+00:00",
+      "azimuth_deg": "84.055224386",
+      "elevation_deg": "13.425152477",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 84.055224386,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T01:00:00+00:00",
+      "azimuth_deg": "89.515577024",
+      "elevation_deg": "18.505375573",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 89.515577024,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T01:30:00+00:00",
+      "azimuth_deg": "95.137116929",
+      "elevation_deg": "23.589411041",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 95.137116929,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "unknown"
+      },
+      "result": "unknown"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T02:00:00+00:00",
+      "azimuth_deg": "101.02996438",
+      "elevation_deg": "28.627180159",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 101.02996438,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T02:30:00+00:00",
+      "azimuth_deg": "107.323964402",
+      "elevation_deg": "33.560773591",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 107.323964402,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T03:00:00+00:00",
+      "azimuth_deg": "114.173522149",
+      "elevation_deg": "38.319764605",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 114.173522149,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T03:30:00+00:00",
+      "azimuth_deg": "121.759611363",
+      "elevation_deg": "42.815278336",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 121.759611363,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T04:00:00+00:00",
+      "azimuth_deg": "130.282834126",
+      "elevation_deg": "46.933144011",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 130.282834126,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T04:30:00+00:00",
+      "azimuth_deg": "139.935725515",
+      "elevation_deg": "50.527957555",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 139.935725515,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    },
+    {
+      "site": "whitbourne",
+      "utc": "2027-01-10T05:00:00+00:00",
+      "azimuth_deg": "150.838045074",
+      "elevation_deg": "53.423052778",
+      "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+      "horizon_kind": "synthetic scenario overlay",
+      "horizon": {
+        "bearing_deg": 150.838045074,
+        "elevation_deg": 0.0,
+        "low_deg": 0.0,
+        "high_deg": 0.0,
+        "source": "ground",
+        "distance_m": 0,
+        "coverage": "synthetic-complete"
+      },
+      "result": "clear"
+    }
+  ]
+}

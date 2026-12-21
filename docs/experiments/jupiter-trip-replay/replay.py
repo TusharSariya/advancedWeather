@@ -98,7 +98,7 @@ def run():
             conditions='Independent synthetic clear interval 01:30–01:50 UTC. Ensemble fractions do not establish minute visibility.',
             options=[option(n) for n in ('home','now','later')],
             cases={k:v for k,v in [('drive_delay',option('now',delay=15)),('early_return',option('now',deadline=175)),('closed',option('now',state='closed')),('unknown',option('now',state='unknown')),('missing_sightline',option('now',missing=True))]},
-            scoring=dict(independent_of_ensemble=True,scenarios=scenarios,counts=dict(both=43,rescues=24,losses=9,neither=24,away=67,home=52)),
+            scoring=dict(independent_of_ensemble=True,scenarios=scenarios,counts={name:sum(int(r['weight']) for r in scenarios if predicate(int(r['away']),int(r['home']))) for name,predicate in dict(both=lambda a,h:a and h,rescues=lambda a,h:a and not h,losses=lambda a,h:h and not a,neither=lambda a,h:not a and not h,away=lambda a,h:a,home=lambda a,h:h).items()}),
             travel_gain_minutes=0)
 
 if __name__=='__main__':

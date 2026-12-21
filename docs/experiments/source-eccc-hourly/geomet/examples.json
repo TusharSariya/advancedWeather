@@ -1,0 +1,78 @@
+[
+  {
+    "id": "stations-success",
+    "operationId": "climateStations",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/geo+json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -52.7524,
+              47.6186
+            ]
+          },
+          "properties": {
+            "CLIMATE_IDENTIFIER": "8403505"
+          }
+        }
+      ],
+      "numberReturned": 1,
+      "links": []
+    }
+  },
+  {
+    "id": "stations-error",
+    "operationId": "climateStations",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response; exact provider error format unknown"
+  },
+  {
+    "id": "hourly-success",
+    "operationId": "climateHourly",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/geo+json",
+    "value": {
+      "type": "FeatureCollection",
+      "features": [
+        {
+          "type": "Feature",
+          "geometry": {
+            "type": "Point",
+            "coordinates": [
+              -52.7524,
+              47.6186
+            ]
+          },
+          "properties": {
+            "CLIMATE_IDENTIFIER": "8403505",
+            "UTC_DATE": "2026-11-01 00:00:00",
+            "VISIBILITY": null
+          }
+        }
+      ],
+      "numberReturned": 1,
+      "links": []
+    }
+  },
+  {
+    "id": "hourly-error",
+    "operationId": "climateHourly",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "text/plain",
+    "value": "Synthetic unavailable response; exact provider error format unknown"
+  }
+]

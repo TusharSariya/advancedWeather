@@ -21,6 +21,26 @@ def route(primary_status, cache, cutoff):
 def main():
     if not __debug__:
         raise RuntimeError('Run without -O')
+    import importlib.util
+    import io
+    reader_spec = importlib.util.spec_from_file_location('bulk_reader', HERE / 'bulk-files/reader.py')
+    reader = importlib.util.module_from_spec(reader_spec)
+    reader_spec.loader.exec_module(reader)
+    with (HERE / 'bulk-files/sample.csv').open() as stream:
+        parsed = reader.read(stream)
+    assert parsed[0][1] == 10 and parsed[1][1] is None
+    try:
+        reader.read(io.StringIO('wrong\nvalue\n'))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('missing headers accepted')
+    samples = json.loads((HERE / 'geomet/examples.json').read_text())
+    assert len(samples) == 4
+    for sample in samples:
+        assert sample['method'] == 'get' and sample['direction'] == 'response'
+        if sample['status'] == '200':
+            assert sample['value']['type'] == 'FeatureCollection'
     fixture = json.loads((HERE / 'fixture.json').read_text())
     audit = list(csv.DictReader((HERE / '../../research/station-audit.csv').resolve().open()))
     assert int(next(r for r in audit if r['climate_id'] == '8403505')['visibility']) == 719

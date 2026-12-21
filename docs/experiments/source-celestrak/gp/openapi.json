@@ -1,0 +1,205 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CelesTrak selected GP query",
+    "version": "2026-12-21",
+    "description": "Documentation-derived subset. Select exactly one query parameter. MIME and live errors remain unverified."
+  },
+  "servers": [
+    {
+      "url": "https://celestrak.org"
+    }
+  ],
+  "paths": {
+    "/NORAD/elements/gp.php": {
+      "get": {
+        "operationId": "queryGP",
+        "parameters": [
+          {
+            "name": "CATNR",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "One to nine digit identifier"
+          },
+          {
+            "name": "INTDES",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Launch yyyy-nnn"
+          },
+          {
+            "name": "GROUP",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Provider group name"
+          },
+          {
+            "name": "NAME",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Name substring"
+          },
+          {
+            "name": "SPECIAL",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "GPZ, GPZ-PLUS or DECAYING"
+          },
+          {
+            "name": "FORMAT",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "JSON",
+                "JSON-PRETTY",
+                "CSV",
+                "TLE",
+                "3LE",
+                "2LE",
+                "XML",
+                "KVN"
+              ],
+              "default": "CSV"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Selected JSON or CSV representation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "OBJECT_NAME": {
+                        "type": "string"
+                      },
+                      "OBJECT_ID": {
+                        "type": "string"
+                      },
+                      "EPOCH": {
+                        "type": "string"
+                      },
+                      "NORAD_CAT_ID": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 999999999
+                      },
+                      "MEAN_MOTION": {
+                        "type": "number"
+                      },
+                      "ECCENTRICITY": {
+                        "type": "number"
+                      },
+                      "INCLINATION": {
+                        "type": "number"
+                      },
+                      "RA_OF_ASC_NODE": {
+                        "type": "number"
+                      },
+                      "ARG_OF_PERICENTER": {
+                        "type": "number"
+                      },
+                      "MEAN_ANOMALY": {
+                        "type": "number"
+                      },
+                      "EPHEMERIS_TYPE": {
+                        "type": "integer"
+                      },
+                      "CLASSIFICATION_TYPE": {
+                        "type": "string"
+                      },
+                      "ELEMENT_SET_NO": {
+                        "type": "integer"
+                      },
+                      "REV_AT_EPOCH": {
+                        "type": "integer"
+                      },
+                      "BSTAR": {
+                        "type": "number"
+                      },
+                      "MEAN_MOTION_DOT": {
+                        "type": "number"
+                      },
+                      "MEAN_MOTION_DDOT": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "EPOCH",
+                      "NORAD_CAT_ID",
+                      "MEAN_MOTION"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "examples": {
+                  "json-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": [
+                      {
+                        "OBJECT_NAME": "SYNTHETIC",
+                        "OBJECT_ID": "2026-001A",
+                        "EPOCH": "2027-01-09T12:00:00",
+                        "NORAD_CAT_ID": 100123,
+                        "MEAN_MOTION": 15.1,
+                        "ECCENTRICITY": 0.001,
+                        "INCLINATION": 50.0,
+                        "RA_OF_ASC_NODE": 20.0,
+                        "ARG_OF_PERICENTER": 30.0,
+                        "MEAN_ANOMALY": 40.0,
+                        "EPHEMERIS_TYPE": 0,
+                        "CLASSIFICATION_TYPE": "U",
+                        "ELEMENT_SET_NO": 1,
+                        "REV_AT_EPOCH": 10,
+                        "BSTAR": 0.0001,
+                        "MEAN_MOTION_DOT": 1e-05,
+                        "MEAN_MOTION_DDOT": 0.0
+                      }
+                    ]
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "csv-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "OBJECT_NAME,OBJECT_ID,EPOCH,NORAD_CAT_ID,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT\r\nSYNTHETIC,2026-001A,2027-01-09T12:00:00,100123,15.1,0.001,50.0,20.0,30.0,40.0,0,U,1,10,0.0001,1e-05,0.0\r\n"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Provider usage block. Body shape unverified."
+          },
+          "default": {
+            "description": "Failure or unavailable response, body unverified"
+          }
+        }
+      }
+    }
+  }
+}

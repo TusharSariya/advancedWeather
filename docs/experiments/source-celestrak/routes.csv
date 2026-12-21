@@ -1,0 +1,6 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+celestrak,single-json-csv,GP documented 2026-12-21,element source,anonymous,B transfer and CPU storage unknown,limited,limited,https://celestrak.org/NORAD/documentation/gp-data-formats.php,2026-12-21,No verified historical receipt or propagation
+celestrak,group-json-csv,GP documented 2026-12-21,element source,anonymous,B transfer and CPU storage unknown,limited,limited,https://celestrak.org/NORAD/documentation/gp-data-formats.php,2026-12-21,No verified historical receipt or propagation
+celestrak,legacy-tle,GP documented 2026-12-21,element source,anonymous,B transfer and CPU storage unknown,limited,limited,https://celestrak.org/NORAD/documentation/gp-data-formats.php,2026-12-21,No verified historical receipt or propagation
+celestrak,first-last,GP documented 2026-12-21,element source,anonymous,B transfer and CPU storage unknown,limited,limited,https://celestrak.org/NORAD/documentation/gp-data-formats.php,2026-12-21,No verified historical receipt or propagation
+celestrak,local-cache,GP documented 2026-12-21,element source,local,B transfer and CPU storage unknown,limited,limited,fixture.json,2026-12-21,No verified historical receipt or propagation

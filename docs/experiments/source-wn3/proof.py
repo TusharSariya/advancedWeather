@@ -65,6 +65,8 @@ def main():
             assert None not in row and all(v for v in row.values())
             assert row['live'] in ('supported', 'limited', 'unsupported', 'unknown')
             assert row['replay'] in ('supported', 'limited', 'unsupported', 'unknown')
+    from availability_check import check
+    check(select)
     print('PASS: identity, completeness, summary rejection, deduplication, cutoff, unknown, fallback, time and CSV')
 
 if __name__ == '__main__':

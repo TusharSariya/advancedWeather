@@ -4,8 +4,22 @@ from datetime import datetime,timezone
 from pathlib import Path
 from proof import count,HERE
 
+def visibility_gaps(rows):
+    from datetime import timedelta
+    start=datetime(2026,11,1)
+    missing=[];unusable=[]
+    for h in range(720):
+        t=(start+timedelta(hours=h)).isoformat()+'Z'
+        slot=[r for r in rows if r['utc']==t]
+        if not slot:
+            missing.append(t)
+        elif count(slot)['qc_usable']==0:
+            unusable.append(t)
+    return dict(missing_observation_utc=missing, present_but_unusable_visibility_utc=unusable,
+                all_unusable_visibility_utc=sorted(missing+unusable))
+
 def fetch(b):
-    receipt=datetime.now(timezone.utc).isoformat()
+    request_started=datetime.now(timezone.utc).isoformat()
     with urllib.request.urlopen(b['source_url'],timeout=30) as response:
         raw=response.read(3000001)
     if len(raw)>3000000: raise ValueError('byte bound')
@@ -25,7 +39,9 @@ def fetch(b):
     observed={r['utc'] for r in rows}
     start=datetime(2026,11,1)
     missing=[(start+timedelta(hours=h)).isoformat()+'Z' for h in range(720) if (start+timedelta(hours=h)).isoformat()+'Z' not in observed]
-    return dict(climate_id=b['climate_id'],received=receipt,source_timestamp=d.get('timeStamp'),bytes=len(raw),flags=flags,missing_utc=missing,counts=result,source_url=b['source_url'],issued={'state':'unknown'},published={'state':'unknown'},revision={'state':'unknown'},role='retrospective_outcome_only')
+    gaps=visibility_gaps(rows)
+    receipt=datetime.now(timezone.utc).isoformat()
+    return dict(climate_id=b['climate_id'],request_started=request_started,received={'state':'known','utc':receipt,'evidence':'complete response read and validated by fetch.py; this retrieval only'},visibility_gaps=gaps,source_timestamp=d.get('timeStamp'),bytes=len(raw),flags=flags,missing_utc=missing,counts=result,source_url=b['source_url'],issued={'state':'unknown'},published={'state':'unknown'},revision={'state':'unknown'},role='retrospective_outcome_only')
 
 if __name__=='__main__':
     baseline=list(csv.DictReader((HERE/'baseline-2026-12-21.csv').open()))

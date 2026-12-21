@@ -1,7 +1,6 @@
 [
   {
     "climate_id": "8400104",
-    "received": "2026-12-21T19:18:11.647170+00:00",
     "source_timestamp": "2026-12-21T19:18:12.449452Z",
     "bytes": 793709,
     "flags": {
@@ -25,11 +24,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647170+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8400601",
-    "received": "2026-12-21T19:18:11.647438+00:00",
     "source_timestamp": "2026-12-21T19:18:12.453089Z",
     "bytes": 787026,
     "flags": {
@@ -53,11 +56,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647438+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8401000",
-    "received": "2026-12-21T19:18:11.647534+00:00",
     "source_timestamp": "2026-12-21T19:18:12.475597Z",
     "bytes": 774541,
     "flags": {
@@ -81,11 +88,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647534+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8401705",
-    "received": "2026-12-21T19:18:11.647603+00:00",
     "source_timestamp": "2026-12-21T19:18:12.478420Z",
     "bytes": 794392,
     "flags": {
@@ -109,11 +120,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:11.647603+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8401703",
-    "received": "2026-12-21T19:18:13.139603+00:00",
     "source_timestamp": "2026-12-21T19:18:14.167761Z",
     "bytes": 800148,
     "flags": {
@@ -140,11 +155,27 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.139603+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    },
+    "visibility_gaps": {
+      "missing_observation_utc": [
+        "2026-11-05T16:00:00Z",
+        "2026-11-23T05:00:00Z"
+      ],
+      "present_but_unusable_visibility_utc": [],
+      "all_unusable_visibility_utc": [
+        "2026-11-05T16:00:00Z",
+        "2026-11-23T05:00:00Z"
+      ],
+      "evidence": "inferred from equal unique-hour and QC-usable counts, zero conflicts, and retained missing-hour list"
+    }
   },
   {
     "climate_id": "840B053",
-    "received": "2026-12-21T19:18:13.147170+00:00",
     "source_timestamp": "2026-12-21T19:18:14.159564Z",
     "bytes": 735430,
     "flags": {
@@ -224,11 +255,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.147170+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "840KN90",
-    "received": "2026-12-21T19:18:13.154562+00:00",
     "source_timestamp": "2026-12-21T19:18:14.239902Z",
     "bytes": 797600,
     "flags": {
@@ -252,11 +287,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.154562+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "840BR7C",
-    "received": "2026-12-21T19:18:13.161420+00:00",
     "source_timestamp": "2026-12-21T19:18:14.173482Z",
     "bytes": 784136,
     "flags": {
@@ -288,11 +327,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:13.161420+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8403603",
-    "received": "2026-12-21T19:18:14.527484+00:00",
     "source_timestamp": "2026-12-21T19:18:14.983529Z",
     "bytes": 795136,
     "flags": {
@@ -319,11 +362,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.527484+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8403619",
-    "received": "2026-12-21T19:18:14.533864+00:00",
     "source_timestamp": "2026-12-21T19:18:14.947676Z",
     "bytes": 789781,
     "flags": {
@@ -347,11 +394,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.533864+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8403505",
-    "received": "2026-12-21T19:18:14.540590+00:00",
     "source_timestamp": "2026-12-21T19:18:14.998957Z",
     "bytes": 789634,
     "flags": {
@@ -377,11 +428,25 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.540590+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    },
+    "visibility_gaps": {
+      "missing_observation_utc": [
+        "2026-11-26T19:00:00Z"
+      ],
+      "present_but_unusable_visibility_utc": [],
+      "all_unusable_visibility_utc": [
+        "2026-11-26T19:00:00Z"
+      ],
+      "evidence": "inferred from equal unique-hour and QC-usable counts, zero conflicts, and retained missing-hour list"
+    }
   },
   {
     "climate_id": "8403851",
-    "received": "2026-12-21T19:18:14.918527+00:00",
     "source_timestamp": "2026-12-21T19:18:15.395926Z",
     "bytes": 789532,
     "flags": {
@@ -413,11 +478,15 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:14.918527+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   },
   {
     "climate_id": "8404242",
-    "received": "2026-12-21T19:18:15.239133+00:00",
     "source_timestamp": "2026-12-21T19:18:15.892590Z",
     "bytes": 798572,
     "flags": {
@@ -441,6 +510,11 @@
     "revision": {
       "state": "unknown"
     },
-    "role": "retrospective_outcome_only"
+    "role": "retrospective_outcome_only",
+    "request_started": "2026-12-21T19:18:15.239133+00:00",
+    "received": {
+      "state": "unknown",
+      "reason": "complete receipt was not recorded; request start cannot establish receipt"
+    }
   }
 ]

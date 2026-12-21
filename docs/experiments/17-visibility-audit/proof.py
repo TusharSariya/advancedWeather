@@ -79,6 +79,37 @@ def main():
         assert int(c['baseline_visibility']) == int(b['visibility'])
         assert int(c['missing_record_hours']) == 720 - int(b['utc_hours'])
         assert int(c['fresh_qc_usable']) == int(b['visibility'])
+    from fetch import visibility_gaps, fetch
+    from unittest.mock import patch, MagicMock
+    gaps=visibility_gaps(rows)
+    assert len(gaps['missing_observation_utc']) == 712
+    assert len(gaps['present_but_unusable_visibility_utc']) == 6
+    fresh=json.loads((HERE / 'fresh-derived.json').read_text())
+    for record in fresh:
+        assert record['received']['state']=='unknown'
+        assert record['request_started']
+        if record['climate_id'] in ('8403505','8401703'):
+            assert record['visibility_gaps']['present_but_unusable_visibility_utc']==[]
+            assert len(record['visibility_gaps']['all_unusable_visibility_utc'])==720-record['counts']['qc_usable']
+    events=[]
+    class Clock:
+        @staticmethod
+        def now(zone):
+            events.append('clock')
+            return datetime.fromisoformat('2026-12-21T00:00:00+00:00')
+    response=MagicMock()
+    def read(limit):
+        events.append('read')
+        return json.dumps(dict(features=[],links=[],numberReturned=0,numberMatched=0)).encode()
+    response.__enter__.return_value.read.side_effect=read
+    with patch('fetch.urllib.request.urlopen',return_value=response), patch('fetch.datetime',Clock):
+        # Gap computation uses datetime construction, so preserve its tested real implementation.
+        with patch('fetch.visibility_gaps',return_value={}):
+            # fetch's missing-hour calculation also constructs datetime.
+            Clock.__new__=staticmethod(lambda cls,*args: datetime(*args))
+            fetched=fetch(dict(source_url='https://example.invalid',climate_id='synthetic'))
+    assert events==['clock','read','clock']
+    assert fetched['received']['state']=='known'
     print('PASS baseline=1437; synthetic=' + json.dumps(expected, sort_keys=True))
 
 

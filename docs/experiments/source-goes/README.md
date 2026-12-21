@@ -68,3 +68,7 @@ Run `python3 -B docs/experiments/source-goes/proof.py`. [Fixture](fixture.json) 
 | NCEI, STAR and unverified mirrors | [Portal coverage and API gaps](portals/README.md) |
 
 The S3 example manifest and OpenAPI validate offline. XML parsing, pagination and disabled-network guards are checked by the root proof. The NODD registry now supplies explicit use and attribution terms for its distributed data, documented in the S3 notes. Portal-specific terms remain a gap.
+
+## Availability recommendation
+
+Keep native GOES observations as departure context and STAR for human inspection. Use NCEI for historical analysis and defer unidentified mirrors. The [availability review](availability.md) distinguishes historical platform changes, scan cadence, receipt evidence and the absence of future forecasts. [Route dispositions](dispositions.csv) and [offline checks](availability_check.py) extend the existing proof.

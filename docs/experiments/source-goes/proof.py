@@ -60,3 +60,4 @@ assert len(side['Rad'])==side['dimensions']['y']
 assert all(len(row)==side['dimensions']['x'] for row in side['Rad'])
 assert side['Rad'][0][1] is None and side['DQF'][0][1]==1
 print('PASS XML, pagination, disabled network and native sidecar')
+runpy.run_path(str(root/'availability_check.py'))['check'](select, stamp, a)

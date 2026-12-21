@@ -1,0 +1,48 @@
+"""Synthetic necessary gates; not a native GHCNh adapter or complete #16 selector."""
+import csv
+import io
+import json
+from pathlib import Path
+from datetime import datetime
+
+if not __debug__:
+    raise RuntimeError('Assertions must be enabled')
+D = Path(__file__).parent
+F = json.loads((D / 'fixture.json').read_text())
+
+def select(rows, cutoff):
+    result = {}
+    for r in rows:
+        if not r['received'] or datetime.fromisoformat(r['received']) > datetime.fromisoformat(cutoff):
+            continue
+        if r['verified'] != 'yes' or r['quality'] not in ('1', '5') or r['visibility'] == '999999':
+            continue
+        key = (r['site'], r['valid'], r['report'], int(r['visibility']), r['quality'])
+        result.setdefault(key, []).append(r['reference'])
+    return result
+
+def route(primary, fallback, status, cutoff):
+    return select(primary if status == 'ok' else fallback, cutoff)
+
+rows = list(csv.DictReader(io.StringIO(F['psv']), delimiter='|'))
+cutoff = F['cutoff']
+a = select(rows[:2], cutoff)
+assert len(a) == 1 and next(iter(a.values())) == ['ghcnh:A', 'isd:A']
+assert next(iter(a))[3] == 10000
+assert select(rows, cutoff) == a
+assert len(select(rows, '2027-01-10T00:10:00+00:00')) == 2
+for bad in rows[3:]:
+    assert select([bad], cutoff) == {}
+for status in ('unavailable', 'over-quota'):
+    fallback = route(rows[:1], rows[1:2], status, cutoff)
+    assert set(fallback) == set(a)
+    assert route(rows[:1], [], status, cutoff) == {}
+    assert route(rows[:1], rows[3:], status, cutoff) == {}
+try:
+    assert next(iter(a))[3] == 999
+except AssertionError:
+    pass
+else:
+    raise AssertionError('Negative case did not fail')
+assert rows[3]['received'] == ''
+print('PASS matched references; cutoff/equality; unknown; move; quality; fallback; negative case')

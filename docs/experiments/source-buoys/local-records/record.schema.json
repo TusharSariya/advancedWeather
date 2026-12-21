@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Synthetic buoy record sidecar",
+  "type": "object",
+  "required": [
+    "id",
+    "station",
+    "valid",
+    "position_time",
+    "units",
+    "quality",
+    "received",
+    "sea",
+    "air",
+    "revision"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "station": {
+      "type": "string",
+      "minLength": 1
+    },
+    "valid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "position_time": {
+      "type": "string",
+      "minLength": 1
+    },
+    "units": {
+      "const": "degC"
+    },
+    "quality": {
+      "type": "string",
+      "minLength": 1
+    },
+    "received": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sea": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "air": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

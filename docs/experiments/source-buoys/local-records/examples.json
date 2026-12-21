@@ -1,0 +1,39 @@
+{
+  "synthetic": true,
+  "success": {
+    "id": "A",
+    "station": "fictional-buoy",
+    "valid": "2027-01-09T23:00:00Z",
+    "position_time": "2027-01-09T23:00:00Z",
+    "received": "2027-01-09T23:50:00Z",
+    "sea": 4,
+    "air": 6,
+    "units": "degC",
+    "quality": "valid",
+    "revision": 1
+  },
+  "missing_sea": {
+    "id": "A",
+    "station": "fictional-buoy",
+    "valid": "2027-01-09T23:00:00Z",
+    "position_time": "2027-01-09T23:00:00Z",
+    "received": "2027-01-09T23:50:00Z",
+    "sea": null,
+    "air": 6,
+    "units": "degC",
+    "quality": "valid",
+    "revision": 1
+  },
+  "invalid_units": {
+    "id": "A",
+    "station": "fictional-buoy",
+    "valid": "2027-01-09T23:00:00Z",
+    "position_time": "2027-01-09T23:00:00Z",
+    "received": "2027-01-09T23:50:00Z",
+    "sea": 4,
+    "air": 6,
+    "units": "kelvin",
+    "quality": "valid",
+    "revision": 1
+  }
+}

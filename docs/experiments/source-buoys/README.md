@@ -4,6 +4,17 @@ Checked 2026-12-21 UTC for #67, parent #50 and handoff #23. Documentation and sy
 
 Prefer a documented machine observation route once station coverage and sea-temperature semantics are confirmed. OWSLib is a conditional client for a verified GeoMet feature collection. Sarracenia is a candidate for file delivery. Until the collection and fields are established, use the public marine summary for human context and abstain from an automated air/sea contrast.
 
+## Contract coverage
+
+| Route | Contract | Remaining gap |
+|---|---|---|
+| Marine summary | Human display described below | No verified machine schema |
+| GeoMet candidate | Discovery only | Buoy collection and native fields unresolved |
+| SWOB files candidate | Documented field vocabulary | Native XML envelope and platform selection unresolved |
+| Local retained records | [Schema, examples and reader](local-records/README.md) | Synthetic sidecar only |
+
+No usable buoy-specific API contract was established by the documentation checks. The local format below makes the tested assumptions explicit. No OpenAPI paths are asserted until the actual collection or documented file URL pattern is verified.
+
 ## Route evidence
 
 [ECCC marine buoy guidance](https://www.canada.ca/en/environment-climate-change/services/general-marine-weather-information/observations/buoy.html) describes buoy observations. The inventory links a marine summary, but a displayed station must not be assumed to supply every quantity. Current station identifiers, mooring position, sensor depths, cadence, latency and archive continuity remain unverified.

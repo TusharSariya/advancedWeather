@@ -1,0 +1,11 @@
+# Local buoy record sidecar
+
+This folder supplies a synthetic structured sidecar for the observation fields used by the replay proof. It does not assert that ECCC emits this JSON. The [schema](record.schema.json) defines every key and the [examples](examples.json) include success, missing sea temperature and invalid units.
+
+The public SWOB guide in the parent report supports a native vocabulary including station, date, coordinates, air temperature and sensor displacement. Exact buoy XML namespace, envelope, sea-temperature label, pagination and historical file selection were not established. A second check on 2026-12-21 tried both the documentation URL and its [source Markdown](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-data/obs_swob/readme_swob_en.md), without accessible content. GeoMet discovery identifies the general OGC service but does not verify a buoy collection. There is therefore no verified request/response operation to bind an OpenAPI contract to.
+
+All sidecar keys are required. Sea and air may be null. Receipt may be null to express unknown availability. Temperature numbers are degrees Celsius. Times must be timezone-aware ISO instants, observation validity and position time are distinct, and receipt is locally recorded. Revision is synthetic ordering evidence. Station is a fictional identifier, with no real location. Negative examples exercise both schema rejection and semantically incomplete measurements.
+
+The [reader](recipes.py) uses Python's [documented json decoder](https://docs.python.org/3/library/json.html), checked 2026-12-21. It reads only local text, checks fields and timestamps and preserves nulls. Import and default execution make no requests. Run it from the repo root with the example path as the argument. No authentication, quota, retries or service costs apply to this local reader. OWSLib and Sarracenia remain candidates described in the parent report, pending native service evidence.
+
+Validate this local schema with JSON Schema Draft 2020-12 and format checking. The root proof also runs local success and rejection checks using the standard library. The shared OpenAPI validator is inapplicable because no HTTP contract is asserted. Real SDK input/output and wire parity remain unverified.

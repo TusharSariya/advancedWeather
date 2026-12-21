@@ -26,3 +26,17 @@ for status in ('unavailable','over_quota'):
     assert fallback(status,[a,b],F['cutoff'])==a
     assert fallback(status,[b],F['cutoff']) is None
 print('PASS temperatures, position age, missingness, cutoff, equality and fallback')
+import runpy
+side=Path(__file__).parent/'local-records'
+read=runpy.run_path(str(side/'recipes.py'))['read_record']
+examples=json.loads((side/'examples.json').read_text())
+assert read(examples['success'])['sea']==4
+assert read(examples['missing_sea'])['sea'] is None
+for bad in (examples['invalid_units'],dict(examples['success'],valid='2027-01-10T00:00:00')):
+    try:
+        read(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('invalid sidecar accepted')
+print('PASS local reader and invalid units/naive time')

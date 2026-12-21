@@ -1,0 +1,77 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "RDPS astronomy file download",
+    "version": "2026-12-21"
+  },
+  "servers": [
+    {
+      "url": "https://dd.alpha.meteo.gc.ca"
+    }
+  ],
+  "paths": {
+    "/model_gem_regional/astronomy/grib2/{cycle}/{filename}": {
+      "get": {
+        "operationId": "getAstronomyFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cycle",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "00",
+                "06",
+                "12",
+                "18"
+              ]
+            }
+          },
+          {
+            "in": "path",
+            "name": "filename",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synthetic representation. Media type and errors unverified.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-grib-marker": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "GRIB synthetic marker 7777"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Synthetic representation. Media type and errors unverified.",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-error": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Unavailable synthetic error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

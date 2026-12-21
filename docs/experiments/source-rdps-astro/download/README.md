@@ -1,0 +1,17 @@
+# Experimental astronomy file interface
+
+Verified against [provider source documentation](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-data/nwp_rdps/readme_astro-rdps-datamart-alpha_en.md) and [variable table](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/assets/csv/RDPS-Astronomy_Variables-List_en.csv) on 2026-12-21 UTC. The rendered guide failed to open during this revision. The source confirmed a filename template and categorical values. Existing research uncertainties about file names and category semantics are superseded here. Current availability remains untested.
+
+[OpenAPI](openapi.json) covers one documented GET file operation. [Examples](examples.json) bind synthetic HTTP body representations to it. [Request and native sidecar](native.json) includes a concrete documented filename from the guide, HTTP method, empty query and headers and a decoded miniature. No credentials or request body are required. Returned binary bytes are GRIB2, not the JSON sidecar. OpenAPI serializes a binary sample as a string for example validation only. Its marker text cannot be decoded as a real GRIB file.
+
+Path cycle is 00/06/12/18 UTC. The filename contains cycle, SEEI or TRSP, EATM, PS35km and an hourly lead from 0 through 84. There is no pagination. Discovery is a directory of links with no stable documented HTML schema. Select actual returned filenames before retrieval. The grid has 245 by 190 cells, 35 km at 60°N, first point 20.10°N/136.48°W and orientation −111°. Both variables use integers 0–5 from worst through excellent. These are category indexes. Exact native packing, parameter number, bitmap and datum need a real decode. Missing cells must preserve a mask.
+
+Use Sarracenia for future acquisition after topic verification and cfgrib for local reading. [Recipe](recipes.py) performs no work on import or by default. Its local JSON reader tests the miniature sidecar shape and category bounds. Opt-in local GRIB reading returns a list of xarray datasets, with coordinates and attributes dependent on decoder definitions. Inspect original GRIB keys and masks before deriving a point value. This recipe does not retrieve data.
+
+The guide describes 24-hour retention. Publication latency, retry limits, HTTP content type and error bodies remain unverified. The specification uses a permissive default text error example as a declared assumption, not observed provider behavior. Partial/truncated files, unexpected HTML or unresolved categories must stop ingestion. No automatic retries are implemented. Existing cost formulas and rights gaps remain in the research report. Public documentation establishes no paid tier or service guarantee.
+
+AMQP is a notification protocol, not HTTP. The topic and envelope were not verified, so no fictional HTTP operation represents it. The public astronomy portal remains a manual display with no stable numerical API verified. Historical replay requires retained complete files and receipt evidence. Local fixtures have no remote endpoint.
+
+Validation uses the shared source-contract tool on this folder. Run from a checkout containing the merged tooling with its documented environment:
+`python -B scripts/source_contracts/validate.py docs/experiments/source-rdps-astro/download`.
+The root proof also validates the local sidecar and rejects an out-of-range category without dependencies. Neither check confirms binary compatibility.

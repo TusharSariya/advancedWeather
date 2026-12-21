@@ -1,0 +1,29 @@
+{
+  "synthetic": true,
+  "request": {
+    "method": "GET",
+    "url": "https://dd.alpha.meteo.gc.ca/model_gem_regional/astronomy/grib2/00/20210208T00Z_MSC_RDPS_SEEI_EATM_PS35km_PT84H.grib2",
+    "query": {},
+    "headers": {}
+  },
+  "decoded": [
+    {
+      "variable": "SEEI",
+      "legend": "ECCC-0-5",
+      "values": [
+        4,
+        null,
+        3
+      ]
+    },
+    {
+      "variable": "TRSP",
+      "legend": "ECCC-0-5",
+      "values": [
+        3,
+        2,
+        null
+      ]
+    }
+  ]
+}

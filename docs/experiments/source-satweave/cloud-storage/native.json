@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "dimensions": [
+    "time",
+    "latitude",
+    "longitude"
+  ],
+  "coordinates": {
+    "time": [
+      "2026-09-01T12:00:00Z"
+    ],
+    "latitude": [
+      47.6
+    ],
+    "longitude": [
+      307.3
+    ]
+  },
+  "variables": {
+    "mosaic_11200_nm": {
+      "dtype": "float32",
+      "units": "K",
+      "data": [
+        [
+          [
+            250.0
+          ]
+        ]
+      ]
+    }
+  }
+}

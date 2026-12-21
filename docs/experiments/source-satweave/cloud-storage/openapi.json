@@ -1,0 +1,188 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SatWeave GCS object retrieval subset",
+    "version": "2026-12-21",
+    "description": "Manually scoped from official Objects get documentation. Synthetic examples. No service verification."
+  },
+  "servers": [
+    {
+      "url": "https://storage.googleapis.com"
+    }
+  ],
+  "paths": {
+    "/storage/v1/b/{bucket}/o/{object}": {
+      "get": {
+        "operationId": "getObject",
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "object",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "alt",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "media"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metadata or complete media",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "bucket": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "generation": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "string"
+                    },
+                    "contentType": {
+                      "type": "string"
+                    },
+                    "updated": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "examples": {
+                  "metadata": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "bucket": "satweave_1",
+                      "name": "zarr/2026_to_present/20260901T120000/mosaic.zarr/zarr.json",
+                      "generation": "1",
+                      "size": "256",
+                      "contentType": "application/json"
+                    }
+                  }
+                }
+              },
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Selected media bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Service error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "properties": {
+                        "code": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "missing": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 404,
+                        "message": "Synthetic missing object"
+                      }
+                    }
+                  },
+                  "quota": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "error": {
+                        "code": 429,
+                        "message": "Synthetic quota"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ]
+}

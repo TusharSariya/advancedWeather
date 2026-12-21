@@ -1,0 +1,4 @@
+source,route,product_version,role,access,cost_basis,live,replay,evidence,checked_utc,limitation
+satweave,historical-zarr,SatWeave 1,archive,Google account or local cache,parameterized storage transfer and operations,unsupported,limited,https://developers.google.com/weathernext/guides/satweave,2026-12-21,Receipt history and SDK compatibility unverified
+satweave,hourly-zarr,SatWeave 1,observation,Google account or local cache,parameterized storage transfer and operations,limited,limited,https://developers.google.com/weathernext/guides/satweave,2026-12-21,Receipt history and SDK compatibility unverified
+satweave,local-cache,SatWeave 1,retained observations,Google account or local cache,parameterized storage transfer and operations,limited,limited,https://developers.google.com/weathernext/guides/satweave,2026-12-21,Receipt history and SDK compatibility unverified

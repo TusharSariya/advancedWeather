@@ -1,0 +1,45 @@
+[
+  {
+    "id": "metadata",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "200",
+    "mediaType": "application/json",
+    "value": {
+      "bucket": "satweave_1",
+      "name": "zarr/2026_to_present/20260901T120000/mosaic.zarr/zarr.json",
+      "generation": "1",
+      "size": "256",
+      "contentType": "application/json"
+    }
+  },
+  {
+    "id": "missing",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "error": {
+        "code": 404,
+        "message": "Synthetic missing object"
+      }
+    }
+  },
+  {
+    "id": "quota",
+    "operationId": "getObject",
+    "method": "get",
+    "direction": "response",
+    "status": "default",
+    "mediaType": "application/json",
+    "value": {
+      "error": {
+        "code": 429,
+        "message": "Synthetic quota"
+      }
+    }
+  }
+]

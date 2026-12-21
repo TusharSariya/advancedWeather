@@ -1,0 +1,4 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+trip-log,manual,synthetic-1,local,Keep,planning assumptions,Validate consent field timing and receipt capture before real use,2026-12-21,availability.md
+trip-log,device-export,GPX 1.1 candidate,local,Deferred,movement corroboration,Select device and verify export rights clocks and field mapping,2026-12-21,https://www.topografix.com/GPX/1/1/
+trip-log,retained-record,synthetic-1,local,Fallback,same plan replay,Require original complete revision and contemporaneous receipt with consent,2026-12-21,availability.md

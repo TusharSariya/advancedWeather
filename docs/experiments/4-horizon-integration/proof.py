@@ -87,7 +87,29 @@ def build():
     assert [r['point_result'] for r in samples[8:]] == ['hidden','hidden','hidden','hidden','unknown','unknown','hidden','clear']
     assert samples[2]['disk_result'] == 'partial-or-uncertain'
     assert horizon.intersect(profile('coastal-fixture', 90),80) == 'unknown'
-    return dict(status='synthetic integration; real panorama validation pending',
+    def load(name, path):
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    geometry = load('target3', EXPERIMENTS/'3-target-windows/proof.py').example()
+    coarse = load('coarse21', EXPERIMENTS/'21-horizon-mask/coarse.py').run()
+    keyed = {(r['site'], r['utc']): r for r in coarse['rows']}
+    assert len(keyed) == len(tracks) == 22
+    for site in geometry['sites']:
+        assert site['continuous']['status'] == 'fail'
+        assert site['accumulated']['status'] == 'pass'
+        assert site['continuous']['longest_continuous_seconds'] == 360
+        assert site['accumulated']['usable_seconds'] == 720
+        for point in site['trajectory']:
+            row = keyed[(site['site'], point['utc'])]
+            assert float(row['azimuth_deg']) == point['azimuth_deg']
+            assert float(row['elevation_deg']) == point['elevation_deg']
+    for row in coarse['rows']:
+        assert row['actual_clearance'] == row['local_obstruction'] == row['access'] == 'unknown'
+        assert row['observer_height_compatibility'] == 'unverified'
+    return dict(status='offline geometry integration; field validation deferred',
+                event_geometry=geometry, coarse_terrain_geometry=coarse,
                 angle_convention='degrees; true north clockwise; geometric unrefracted',
                 window_evidence=summary, synthetic_low_target=samples,
                 computed_jupiter_with_synthetic_horizons=overlays)

@@ -1,6 +1,6 @@
 # Combined horizon integration
 
-Dated 2026-12-21. Refs #4. The offline combined fixture passes its ridge, sea, unknown-sector and instrument-movement checks. Real panorama validation under #21 and final #3 integration remain pending. Keep #4 open until those gates have evidence.
+Dated 2026-12-21. Refs #4. The offline combined fixture passes its ridge, sea, unknown-sector and instrument-movement checks. The owner deferred panorama and field validation from the M1 release gate. This report now integrates #3 event geometry and #21 coarse terrain while retaining unknown local clearance.
 
 Run from the repository root with Python 3.9 or newer.
 
@@ -34,4 +34,13 @@ The output also preserves every original #18 site, UTC, angle and AIRLESS conven
 
 Consumers in #10 and #7 may treat `clear` as a synthetic geometric opportunity, `hidden` as geometric exclusion, and `unknown` or `partial-or-uncertain` as insufficient evidence. None establishes observing success, access permission, clouds or instrument quality. Preserve unknown outcomes in subsequent comparisons.
 
-The existing [#21 report](../21-horizon-mask/README.md) and [merged prototype PR #205](https://github.com/TusharSariya/advancedWeather/pull/205) supply reproducible horizon evidence. #20's report records the completed source-coverage audit and its bounds. The independently aligned real panorama and its residuals are still required by the approved plan. This standalone combined fixture supplies no panorama residuals, measured forecast skill or real observing-site verification. Its passing checks do not complete that gate.
+The existing [#21 report](../21-horizon-mask/README.md) and [merged prototype PR #205](https://github.com/TusharSariya/advancedWeather/pull/205) supply reproducible horizon evidence. #20's report records the completed source-coverage audit and its bounds. The owner deferred the independently aligned real panorama and its residuals to later field validation. This standalone combined fixture supplies no panorama residuals, measured forecast skill or real observing-site verification. Its passing checks establish the bounded offline integration only.
+
+
+## Height, trajectory and coarse terrain integration
+
+The proof also imports [#3 event geometry](../3-target-windows/proof.py) and [#21 coarse terrain comparison](../21-horizon-mask/coarse.md). The retained output includes all 22 site-specific Jupiter samples and the matching PVGIS terrain brackets. For each #3 trajectory point the integration checks exact agreement of site, UTC, bearing and elevation with the coarse comparison. Both sites still fail the ten-minute continuous goal and pass the accumulated goal for the two six-minute synthetic intervals. No new time interpolation is introduced.
+
+Jupiter geometry retains the assumed 50 m ellipsoid observer height from #18. PVGIS reports a terrain-derived elevation whose compatibility with that observer reference remains unverified. The coarse comparison exposes the arithmetic center margin against terrain samples, while actual clearance, nearby obstructions and access stay unknown. Read #21's report for the coarse resolution and source limits. Positive terrain margins do not establish a clear local sightline. The tests explicitly preserve these unknown and unverified fields in every row.
+
+Observed verification on 2026-12-21 includes deterministic output reproduction, 16 synthetic point cases, 22 coarse comparisons, six matching event-trajectory points, the two event rules and rejection of incompatible raster grids. Panorama residuals and true observing-site verification remain absent. These are documented follow-up limits under the revised release scope.

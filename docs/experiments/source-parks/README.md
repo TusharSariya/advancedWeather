@@ -42,3 +42,34 @@ Validate the sidecar with JSON Schema Draft 2020-12. Native HTML parsing, live n
 ## Availability extension
 
 Keep manual access context and abstain on unknown nighttime entry. See the [dated forward coverage and archive review](availability.md) and [route dispositions](dispositions.csv). The extended offline proof checks route integrity and both comparison-site identities without claiming real access.
+
+## Client comparison completed 2026-12-21
+
+The initial negative result above concerns a facility-closure client. This follow-up makes the search reproducible. Public web queries `Parks Canada Terra Nova closure SDK API github python` and `site.pypi.org Parks Canada API client` were checked alongside the official catalogue documentation and the repositories below. Results included reservation clients, with no verified Terra Nova nighttime-hours or closure client. This bounded search cannot establish that no such client exists.
+
+| Route and client | Maintainer, language, maintenance and licence evidence | Authentication, costs and supported scope |
+|---|---|---|
+| Viewing, hours and bulletins, manual browser review | Parks Canada publishes the pages listed above. No dedicated provider SDK or versioned closure schema was identified in those pages or the [catalogue documentation](https://data-apca.opendata.arcgis.com/api/search/definition/) | Public pages are anonymous. No API tariff or quota was established. Manual interpretation preserves the original wording and unknown dates. A browser does not supply semantic validation |
+| Community reservation client candidate | [JCrossman/can-fed-camp-mcp](https://github.com/JCrossman/can-fed-camp-mcp) documents a local MCP bundle, discovery and booking functions. Repository and pull-request activity are maintenance evidence, without a tested release pin. Language, licence and long-term maintenance remain unverified in this bounded review | Search and booking are reservation functions. Account operations use a user session. Installation, compatibility and service charges were not tested. No evidence establishes a complete closure archive or general nighttime access. Exclude from this access-evidence baseline |
+| Catalogue candidate, Python OWSLib | [GeoPython OWSLib](https://github.com/geopython/OWSLib) supplies OGC clients and a BSD-3-Clause licence. Repository workflows and source history provide maintenance evidence. No local version installed | The catalogue documentation names OWSLib. Actual collection, authentication requirements, quota and query costs remain unverified. Its catalogue retrieval cannot manufacture missing facility semantics |
+| Generated catalogue candidate | [OpenAPI Generator](https://github.com/OpenAPITools/openapi-generator), OpenAPITools, Java generator with multiple target languages, Apache-2.0 licence and maintained repository | The official catalogue advertises an OpenAPI document. Generation and runtime compatibility were not tested. Generated code would follow declared authentication and pagination only. No closure schema was established, so generation is deferred. Tool execution has local compute cost, while provider charges remain unknown |
+| Local JSON reader, selected | [CPython](https://github.com/python/cpython), Python core developers, Python and C implementation, PSF licence, active repository with tests. [Standard-library JSON documentation](https://docs.python.org/3/library/json.html) identifies the maintained decoder | No authentication, service tier, rate limit or remote charge applies. Local disk, memory and CPU remain relevant. `recipes.read(path)` uses `json.loads(path.read_text())`, validates required record fields and UTC timestamps, and returns the retained statement and provenance unchanged |
+
+The reader trace is executable in the existing proof. Invalid JSON raises `JSONDecodeError`, malformed timestamps raise validation errors, and missing receipt remains ineligible at the cutoff. The recommended workflow remains manual evidence review followed by the local reader. Raw HTTP and generated service clients have no demonstrated advantage for this bounded administrative record. No remote client was executed and no provider data was retrieved during this follow-up.
+
+## Comparable route budgets
+
+Dated 2026-12-21, these are dry estimates with one daily review, 30 days and seven retained daily versions. Let V and H be viewing and hours HTML bytes. Let D be bulletin-discovery HTML bytes, k the number of linked notices inspected and N their combined bytes. Let L be the local JSON bytes. Symbols denote response bodies, excluding headers, assets, redirects and retries. They require measurement before an operational budget. Only permitted retained evidence would be stored.
+
+| Route | One lookup requests and returned bytes | Thirty daily lookups | Client bytes read and compute | Seven-day retained bodies |
+|---|---|---|---|---|
+| Viewing | 1 HTML request, V | 30 requests, 30V | V, manual review time P_v | 7V |
+| Hours | 1 HTML request, H | 30 requests, 30H | H, manual review and timezone interpretation P_h | 7H |
+| Bulletins including discovery | 1+k requests, D+N | 30(1+k) requests, 30(D+N) | D+N, review and scope reconciliation P_b | 7(D+N) |
+| Retained local record | 0 network requests and bytes | 0 network requests and bytes | L disk bytes per read, 30L monthly, measured runtime pending | 7L under the same daily-version policy |
+
+The combined external workload is 3+k requests and V+H+D+N returned bytes per lookup. It agrees with the earlier B formula when B includes discovery. Browser subresources, additional discovery pages, retries and redirects add requests and bytes. These are baseline formulas, not hard upper bounds. Provider bytes read, bandwidth and server compute are unknown for every external route. Local review time includes human labour and cannot be inferred from response size.
+
+No external route has a verified numerical tariff, quota scope/reset, overage trigger or billing-account requirement beyond the anonymous page access already described. Currency is CAD for a future local budget, with no applicable price quote established on this audit date. Client egress/network, CPU and storage rates are unknown. A seven-day steady-state copy set uses seven bodies, approximately seven byte-months of storage per one-byte daily body over a 30-day month. Total cost requires those rates plus review labour and any verified provider charge. Network tariffs, quota resets and billing eligibility are inapplicable to the local synthetic route. Public access and software licences do not grant permission to redistribute page content. Retention and payload rights remain unresolved.
+
+Verification reproduced both offline proof groups, CSV structure, relative links and whitespace checks. This comparison does not change the access decision or claim real January access, complete notices or measured skill.

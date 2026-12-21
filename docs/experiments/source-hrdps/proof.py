@@ -85,3 +85,6 @@ op = next(iter(api['paths'].values()))['get']
 check(examples[0]['operationId'] == op['operationId'])
 check(examples[0]['method'] == 'get' and examples[0]['status'] == '200')
 print('PASS: native envelope, decoded sidecar, negative cases and operation binding')
+
+import runpy
+runpy.run_path(str(root / 'availability_check.py'))['check'](choose, a)

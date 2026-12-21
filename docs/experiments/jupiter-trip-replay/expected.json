@@ -1,0 +1,628 @@
+{
+  "ensemble_sha256": "4cdcf44581c109333cb9d17d303e684219a2b901074551c78ef610c15e2c2368",
+  "trace": {
+    "cases": {
+      "closed": {
+        "access": "ACCESS_CLOSED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:30:00Z",
+        "reason": "ineligible",
+        "site": "whitbourne",
+        "success": false,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [],
+        "usable_minutes": 0
+      },
+      "drive_delay": {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:45:00Z",
+        "reason": "insufficient_continuous_time",
+        "site": "whitbourne",
+        "success": false,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [
+          [
+            "2027-01-10T01:45:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "usable_minutes": 5.0
+      },
+      "early_return": {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T01:30:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:30:00Z",
+        "reason": "return_constraint",
+        "site": "whitbourne",
+        "success": false,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [],
+        "usable_minutes": 0
+      },
+      "missing_sightline": {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "unknown",
+          "unknown"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:30:00Z",
+        "reason": "visibility_unknown",
+        "site": "whitbourne",
+        "success": null,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [],
+        "usable_minutes": null
+      },
+      "unknown": {
+        "access": "UNKNOWN_ACCESS",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:30:00Z",
+        "reason": "confirmation_required",
+        "site": "whitbourne",
+        "success": null,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [],
+        "usable_minutes": null
+      }
+    },
+    "clock_adapter": "December 20 10:00 UTC maps to January 10 00:00 UTC; every timestamp shifted equally",
+    "conditions": "Independent synthetic clear interval 01:30\u201301:50 UTC. Ensemble fractions do not establish minute visibility.",
+    "decision_utc": "2027-01-10T00:00:00+00:00",
+    "forecast_selection": {
+      "excluded": {},
+      "selected": "A"
+    },
+    "options": [
+      {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.842014759",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 16.38419098268,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "24.141019814",
+            "interpolated_terrain_deg": 7.756828831319999,
+            "left_horizon_deg": 6.9,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 8.0,
+            "site": "stjohns",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.786873405",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 20.927246370733336,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "29.155879619",
+            "interpolated_terrain_deg": 8.228633248266666,
+            "left_horizon_deg": 8.0,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 8.4,
+            "site": "stjohns",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T04:20:00Z",
+        "option": "home",
+        "ready": "2027-01-10T00:15:00Z",
+        "reason": "goal_met",
+        "site": "stjohns",
+        "success": true,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.842014759",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "24.141019814",
+            "site": "stjohns",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.786873405",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "29.155879619",
+            "site": "stjohns",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "usable_minutes": 20.0
+      },
+      {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:00:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "now",
+        "ready": "2027-01-10T01:30:00Z",
+        "reason": "goal_met",
+        "site": "whitbourne",
+        "success": true,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [
+          [
+            "2027-01-10T01:30:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "usable_minutes": 20.0
+      },
+      {
+        "access": "ACCESS_VERIFIED",
+        "coarse_terrain_context": [
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "95.137116929",
+            "bracket_left_deg": 90.0,
+            "bracket_right_deg": 97.5,
+            "centre_margin_deg": 23.189411041000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "access": "unknown",
+            "actual_clearance": "unknown",
+            "azimuth_deg": "101.02996438",
+            "bracket_left_deg": 97.5,
+            "bracket_right_deg": 105.0,
+            "centre_margin_deg": 28.227180159000003,
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "interpolated_terrain_deg": 0.4,
+            "left_horizon_deg": 0.4,
+            "local_obstruction": "unknown",
+            "observer_height_compatibility": "unverified",
+            "right_horizon_deg": 0.4,
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "departure": "2027-01-10T00:15:00Z",
+        "evidence": "synthetic",
+        "horizon_results": [
+          "clear",
+          "clear"
+        ],
+        "latest_end": "2027-01-10T03:05:00Z",
+        "option": "later",
+        "ready": "2027-01-10T01:45:00Z",
+        "reason": "insufficient_continuous_time",
+        "site": "whitbourne",
+        "success": false,
+        "track_samples": [
+          {
+            "azimuth_deg": "95.137116929",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "23.589411041",
+            "site": "whitbourne",
+            "utc": "2027-01-10T01:30:00+00:00"
+          },
+          {
+            "azimuth_deg": "101.02996438",
+            "convention": "deg;true-north-clockwise;topocentric;AIRLESS;UTC",
+            "elevation_deg": "28.627180159",
+            "site": "whitbourne",
+            "utc": "2027-01-10T02:00:00+00:00"
+          }
+        ],
+        "usable_intervals": [
+          [
+            "2027-01-10T01:45:00Z",
+            "2027-01-10T01:50:00Z"
+          ]
+        ],
+        "usable_minutes": 5.0
+      }
+    ],
+    "scoring": {
+      "counts": {
+        "away": 67,
+        "both": 43,
+        "home": 52,
+        "losses": 9,
+        "neither": 24,
+        "rescues": 24
+      },
+      "independent_of_ensemble": true,
+      "scenarios": [
+        {
+          "away": "1",
+          "home": "1",
+          "scenario_id": "both",
+          "weight": "43"
+        },
+        {
+          "away": "1",
+          "home": "0",
+          "scenario_id": "away_only",
+          "weight": "24"
+        },
+        {
+          "away": "0",
+          "home": "1",
+          "scenario_id": "home_only",
+          "weight": "9"
+        },
+        {
+          "away": "0",
+          "home": "0",
+          "scenario_id": "neither",
+          "weight": "24"
+        }
+      ]
+    },
+    "synthetic": true,
+    "timezone": "America/St_Johns",
+    "travel_gain_minutes": 0.0
+  }
+}

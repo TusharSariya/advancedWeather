@@ -1,0 +1,104 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MRDEM files documented subset",
+    "version": "2026-12-21",
+    "description": "Synthetic examples; not a provider-issued schema. See adjacent README for evidence and gaps."
+  },
+  "servers": [
+    {
+      "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/mrdem-30/mrdem-30-dtm.tif": {
+      "get": {
+        "operationId": "getDtmTIF",
+        "description": "Documented file URL; Range support used by COG clients, status and headers not observed in this audit.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Range",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "bytes=0-16383"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full file; avoid national COG download",
+            "content": {
+              "image/tiff": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "HTTP partial content candidate; verify server behavior before use",
+            "content": {
+              "image/tiff": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown service error; never decode as terrain"
+          }
+        }
+      }
+    },
+    "/mrdem-30/mrdem-30-dtm.vrt": {
+      "get": {
+        "operationId": "getDtmVRT",
+        "description": "Documented file URL; Range support used by COG clients, status and headers not observed in this audit.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Range",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "bytes=0-16383"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Full file; avoid national COG download",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "HTTP partial content candidate; verify server behavior before use",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Unknown service error; never decode as terrain"
+          }
+        }
+      }
+    }
+  }
+}

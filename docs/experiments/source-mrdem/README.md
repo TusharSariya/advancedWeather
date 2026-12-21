@@ -73,3 +73,14 @@ Known UTC receipt supports the cutoff only; unknown receipt abstains. Static mis
 [fixture.json](fixture.json) is a synthetic specification, not real coverage. [proof.py](proof.py) checks 52 m with 30 m fallback label, water void, tree uncertainty, late revision at 00:10, unknown receipt, outage/quota fallback and unavailable cache. It also validates CSV shape and local links. Run `python3 -B docs/experiments/source-mrdem/proof.py` from repository root. Expected and actual: PASS. `git diff --check` passed. No remote success or field validation claimed.
 
 #20 should verify exact asset edition, masks, registration, seam and licence for both illustrative points under its own authorization. #21 should use valid coarse terrain only for distant horizons and retain unknown nearby obstruction. A validated numeric subset service or better immutable archive could reverse the route choice. Parent #50 receives [routes.csv](routes.csv); outstanding rights, quotas, current endpoint compatibility and static schema gaps remain explicit.
+
+## Native contracts and recipes
+
+| Independent interface | Artifact | Scope |
+|---|---|---|
+| NRCan STAC | [STAC](stac/README.md) | GET search, native item/assets, synthetic success/error/empty examples, opt-in PySTAC-Client |
+| Public file distribution | [Files](files/README.md) | Documented COG/VRT GETs, binary boundary, local decoded sample and Rasterio recipe |
+| Local subset | [Files local reader](files/recipes.py) | No HTTP API; tested synthetic sidecar |
+| WMS and WCS | [Coverage gaps](files/README.md) | Display-only / unverified numeric contract; no invented operations |
+
+Original evidence and proof above are preserved. These selected OpenAPI 3.1 profiles are research artifacts, not provider-issued specifications or exhaustive validation. Build with `python -B docs/experiments/source-mrdem/generate.py scripts/source_contracts`; validate with `python -B scripts/source_contracts/validate.py docs/experiments/source-mrdem/stac docs/experiments/source-mrdem/files` using the shared validator environment. Those shared scripts are on master; for this older branch use a read-only temporary extraction of master's scripts without merging or copying them into this PR. Shared validation passed both services (3 STAC body examples; binary file examples checked separately). Root proof additionally checks native examples, malformed shapes and blocked network recipes.

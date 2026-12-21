@@ -1,0 +1,254 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MRDEM stac documented subset",
+    "version": "2026-12-21",
+    "description": "Synthetic examples; not a provider-issued schema. See adjacent README for evidence and gaps."
+  },
+  "servers": [
+    {
+      "url": "https://datacube.services.geo.ca/stac/api"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/search": {
+      "get": {
+        "operationId": "searchMrdem",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "collections",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "mrdem-30"
+          },
+          {
+            "in": "query",
+            "name": "bbox",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "example": "-53.56,47.41,-52.70,47.57"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "STAC results",
+            "content": {
+              "application/geo+json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "features",
+                    "links"
+                  ],
+                  "properties": {
+                    "type": {
+                      "const": "FeatureCollection"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "stac_version",
+                          "id",
+                          "geometry",
+                          "properties",
+                          "links",
+                          "assets"
+                        ],
+                        "properties": {
+                          "type": {
+                            "const": "Feature"
+                          },
+                          "stac_version": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "collection": {
+                            "type": "string"
+                          },
+                          "geometry": {
+                            "type": [
+                              "object",
+                              "null"
+                            ]
+                          },
+                          "bbox": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            },
+                            "minItems": 4
+                          },
+                          "properties": {
+                            "type": "object",
+                            "properties": {
+                              "datetime": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "start_datetime": {
+                                "type": "string"
+                              },
+                              "end_datetime": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "links": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "rel",
+                                "href"
+                              ],
+                              "properties": {
+                                "rel": {
+                                  "type": "string"
+                                },
+                                "href": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "assets": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "object",
+                              "required": [
+                                "href"
+                              ],
+                              "properties": {
+                                "href": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "roles": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rel",
+                          "href"
+                        ],
+                        "properties": {
+                          "rel": {
+                            "type": "string"
+                          },
+                          "href": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "examples": {
+                  "synthetic-success": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "type": "FeatureCollection",
+                      "features": [
+                        {
+                          "type": "Feature",
+                          "stac_version": "1.0.0",
+                          "id": "synthetic-mrdem",
+                          "collection": "mrdem-30",
+                          "geometry": null,
+                          "properties": {
+                            "datetime": null,
+                            "start_datetime": "2011-01-01T00:00:00Z",
+                            "end_datetime": "2015-12-31T23:59:59Z"
+                          },
+                          "links": [],
+                          "assets": {
+                            "synthetic-dtm": {
+                              "href": "https://example.invalid/synthetic.tif",
+                              "type": "image/tiff; application=geotiff; profile=cloud-optimized",
+                              "roles": [
+                                "data"
+                              ]
+                            }
+                          }
+                        }
+                      ],
+                      "links": []
+                    }
+                  },
+                  "synthetic-empty": {
+                    "summary": "Synthetic; no provider request",
+                    "value": {
+                      "type": "FeatureCollection",
+                      "features": [],
+                      "links": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Failure body is provider dependent; opaque text representation only",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                },
+                "examples": {
+                  "synthetic-unavailable": {
+                    "summary": "Synthetic; no provider request",
+                    "value": "Synthetic upstream unavailable; not a verified provider error body"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

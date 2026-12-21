@@ -1,0 +1,5 @@
+request,attempt,status,request_bytes,response_bytes,estimated_usd
+metadata-redacted,1,206,0,40,1.04e-06
+index-redacted,1,503,0,0,1e-06
+index-redacted,2,206,0,20,1.02e-06
+chunk-redacted,1,206,0,80,1.08e-06

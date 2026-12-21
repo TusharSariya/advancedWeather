@@ -20,3 +20,13 @@ for text in [ex[2]['value'],ex[1]['value'].replace('value="OK"','value="OVERFLOW
 print('PASS hours, epoch, ambiguity, unknown motion, late/missing receipt, outage and XML cases')
 
 runpy.run_path(str(P/'availability_check.py'))['check'](r)
+
+record_reader=runpy.run_path(str(P/'tap/recipes.py'))['read_record']
+metadata=record_reader(ex[1]['value'])
+assert metadata['fields'][1]['unit']=='deg'
+assert metadata['fields'][1]['datatype']=='double'
+assert metadata['raw_xml']==ex[1]['value']
+augmented=ex[1]['value'].replace('<TABLE>', '<TABLE><PARAM name="frame" datatype="char" arraysize="*" value="ICRS"/><PARAM name="epoch" datatype="char" arraysize="*" value="J2000.0"/>')
+assert [p['value'] for p in record_reader(augmented)['params']]==['ICRS','J2000.0']
+assert 'unit' not in record_reader(ex[1]['value'].replace(' unit="deg"',''))['fields'][1]
+print('PASS native FIELD attributes, contextual PARAMs, raw XML and absent units retained')

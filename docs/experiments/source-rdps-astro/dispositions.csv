@@ -1,0 +1,5 @@
+source,route,product_version,access,disposition,purpose,reconsideration,checked_utc,evidence
+rdps-astro,HTTPS GRIB2,RDPS experimental or synthetic-v1,public documentation,Deferred,numerical seeing and transparency,Verify current complete files and legends,2026-12-21,https://eccc-msc.github.io/open-data/msc-data/nwp_rdps/readme_astro-rdps-datamart-alpha_en/
+rdps-astro,AMQP,RDPS experimental or synthetic-v1,public documentation,Deferred,notification acquisition,Verify topic and current complete retrieval,2026-12-21,https://github.com/MetPX/sarracenia
+rdps-astro,astronomy page,RDPS experimental or synthetic-v1,public documentation,Fallback,manual forecast context,Verify numerical replacement before promotion,2026-12-21,https://www.weather.gc.ca/astro/index_e.html
+rdps-astro,local fixture,RDPS experimental or synthetic-v1,public documentation,Keep,offline regression,Revise when the source contract changes,2026-12-21,fixture.json

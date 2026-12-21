@@ -41,3 +41,7 @@ Map provider/product and deterministic run separately from member ensembles. Fil
 [Fixture](fixture.json) uses invented surface PM2.5 of 12 µg/m³, an explicitly synthetic one-hour mean, cutoff Jan 10 00:00 UTC and target 02:00 UTC. Coordinates, when requested, are east-positive St. John's (−52.71,47.56) and Whitbourne (−53.55,47.42). No native averaging claim follows from the fixture.
 
 Run `python3 -B docs/experiments/source-firework/proof.py`. Expected and actual PASS covers height/statistic preservation, display rejection, optical-depth rejection, missing timestamp, late revision and unavailable/over-quota fallback. CSV and relative links checked. #23/#27 must verify actual field encodings, licence, SDK behavior and column versus surface relevance before use. No observed forecast skill was tested.
+
+## Native interface package
+
+The [Datamart folder](datamart/README.md) contains the standalone file-operation OpenAPI contract, matched examples, native sidecar schema and SDK recipes. AMQP delivery remains a documented messaging candidate with unverified native message shape. Display routes remain a numerical API gap. Existing synthetic replay checks are preserved.

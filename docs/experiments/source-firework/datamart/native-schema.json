@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "synthetic",
+    "filename",
+    "level",
+    "grid",
+    "lead_hours",
+    "units",
+    "statistic"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "synthetic": {
+      "const": true
+    },
+    "filename": {
+      "type": "string",
+      "pattern": ".*\\.grib2$"
+    },
+    "level": {
+      "enum": [
+        "Sfc",
+        "EAtm"
+      ]
+    },
+    "grid": {
+      "const": "RLatLon0.09"
+    },
+    "lead_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 72
+    },
+    "units": {
+      "type": "string"
+    },
+    "statistic": {
+      "type": "string"
+    }
+  }
+}

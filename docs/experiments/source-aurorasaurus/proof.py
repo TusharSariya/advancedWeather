@@ -28,3 +28,12 @@ except ValueError:
 else:
     raise AssertionError('ambiguous label accepted')
 print('PASS labels, duplicates, missing, receipt, cutoff, fallback and malformed label')
+from zenodo.recipes import read, plan
+assert plan()['url'].endswith('/16783265')
+assert read({'id':1,'metadata':{},'extra':True})['extra']
+try:
+    read({'id':'invalid','metadata':{}})
+except ValueError:
+    pass
+else:
+    raise AssertionError('invalid record accepted')

@@ -1,0 +1,794 @@
+[
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.5,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.8149999976158142,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.5,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.8149999976158142,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.5,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.81500244140625,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.5001199841499329,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.8151199817657471,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.5001199841499329,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.8151199817657471,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.5001220703125,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.81512451171875,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.5003600120544434,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.8153600096702576,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.5003600120544434,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.8153600096702576,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.5003662109375,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "home",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.8153533935547,
+    "missing": false,
+    "requested": [
+      47.56,
+      -52.71
+    ],
+    "selected": [
+      48.0,
+      307.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.0,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.3149999976158142,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.0,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.3149999976158142,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.0,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 0.0,
+    "valid": "2026-12-20T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.31500244140625,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.00011999999696854502,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.31512001156806946,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.00011999999696854502,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.31512001156806946,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.0001220703125,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 24.0,
+    "valid": "2026-12-21T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.31512451171875,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.0003600000054575503,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "total_cloud_cover",
+    "units": "1",
+    "value": 0.31536000967025757,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.0003600000054575503,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "low_cloud_cover",
+    "units": "1",
+    "value": 0.31536000967025757,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 0,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.0003662109375,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  },
+  {
+    "site": "away",
+    "provider": "synthetic-wn3",
+    "run": "2026-12-20T00:00:00+00:00",
+    "release": "2026-12-20T01:00:00+00:00",
+    "available": "2026-12-20T02:00:00+00:00",
+    "sample": 63,
+    "lead": 72.0,
+    "valid": "2026-12-23T00:00:00+00:00",
+    "quantity": "temperature_2m",
+    "units": "K",
+    "value": 250.3153533935547,
+    "missing": false,
+    "requested": [
+      47.42,
+      -53.55
+    ],
+    "selected": [
+      47.0,
+      306.0
+    ]
+  }
+]

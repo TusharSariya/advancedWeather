@@ -39,3 +39,7 @@ without the weather API: its unavailable scene is visible and no comparison is
 invented. Full combined weather/track integration and field clearance are not
 validated. Source release and actual availability remain unknown; received time
 is not treated as either. No CSV changes or relative documentation links.
+
+Comparison lookup accepts a target argument: Jupiter or an unset target uses
+the explicitly labelled Jupiter reference; any other target returns null.
+Regression coverage checks Jupiter, unset reference and synthetic target rejection.

@@ -10,9 +10,9 @@ test('retained profile and failure semantics', async ({ page }) => {
     const missing = m.normalize([{ A: -180, H_hor: 4.2 }, { A: 180, H_hor: 4.2 }]);
     let conflict = false;
     try { m.normalize([{ A: -180, H_hor: 1 }, { A: 180, H_hor: 2 }]); } catch { conflict = true; }
-    return { count: p.samples.length, north: p.samples[0].altitude, spacing: p.samples.every((s, i) => s.bearing === i * 7.5), wrap: m.samplePair(p, 359)!.right.bearing, western: m.getProfile('western-alternative'), missing: missing[1].altitude, pair: m.samplePair({ ...p, samples: missing }, 10), datum: p.datum, longitude: w.longitude, conflict, stale: m.getComparison('whitbourne', null) };
+    return { count: p.samples.length, north: p.samples[0].altitude, spacing: p.samples.every((s, i) => s.bearing === i * 7.5), wrap: m.samplePair(p, 359)!.right.bearing, western: m.getProfile('western-alternative'), missing: missing[1].altitude, pair: m.samplePair({ ...p, samples: missing }, 10), datum: p.datum, longitude: w.longitude, conflict, stale: m.getComparison('whitbourne', null), otherTarget: m.getComparison('st-johns', '2027-01-10T00:00:00Z', 'synthetic'), jupiter: m.getComparison('st-johns', '2027-01-10T00:00:00Z', 'jupiter') !== null, defaultReference: m.getComparison('st-johns', '2027-01-10T00:00:00Z', null) !== null };
   });
-  expect(result).toEqual({ count: 48, north: 4.2, spacing: true, wrap: 0, western: null, missing: null, pair: null, datum: 'unknown', longitude: -53.55, conflict: true, stale: null });
+  expect(result).toEqual({ count: 48, north: 4.2, spacing: true, wrap: 0, western: null, missing: null, pair: null, datum: 'unknown', longitude: -53.55, conflict: true, stale: null, otherTarget: null, jupiter: true, defaultReference: true });
 });
 for (const width of [320, 375, 1280]) test(`actual panel ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 900 });

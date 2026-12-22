@@ -31,7 +31,8 @@ export function samplePair(profile: Readonly<Profile>, bearing: number) {
   if (!left || !right || left.altitude === null || right.altitude === null) return null;
   return Object.freeze({ left, right, fraction: (normalized - left.bearing) / 7.5, clearance: 'unknown' as const });
 }
-export function getComparison(site: string | null, validUTC: string | null) {
+export function getComparison(site: string | null, validUTC: string | null, target: string | null = null) {
+  if (target !== null && target !== "jupiter") return null;
   const key = site === 'st-johns' ? 'stjohns' : site === 'whitbourne' ? 'whitbourne' : null;
   const row = comparison.rows.find(r => key === r.site && validUTC !== null && Date.parse(r.utc) === Date.parse(validUTC));
   return row ? Object.freeze({ ...row }) : null;

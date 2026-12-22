@@ -35,8 +35,8 @@ export default {
           }
           body.append(svg);
           body.append(textElement('p', `PVGIS / European Commission JRC. Terrain elevation ${profile.terrainElevationM} m; vertical datum unknown. The track’s assumed 50 m ellipsoid height is not this terrain reference. Local obstructions, access and actual clearance remain unknown.`));
-          const row = getComparison(selection.site, selection.validUTC);
-          body.append(textElement('p', row ? `Computed comparison at ${selection.validUTC}: terrain ${row.interpolated_terrain_deg.toFixed(2)}°. Actual clearance: unknown.` : 'Computed comparison unavailable at the active valid time. Static terrain profile remains available.'));
+          const row = getComparison(selection.site, selection.validUTC, selection.target);
+          body.append(textElement('p', row ? `Computed Jupiter reference comparison at ${selection.validUTC}: terrain ${row.interpolated_terrain_deg.toFixed(2)}°. Actual clearance: unknown.` : 'Computed Jupiter reference comparison unavailable for this target or active valid time. Static terrain profile remains available.'));
           body.append(textElement('p', 'Source received 21 December 2026; release and actual availability unknown. No historical availability claim. Lines join coarse samples, not measured intermediate terrain. Missing sectors are gaps, never zero.'));
           const wrap = document.createElement('div'); wrap.className = 'horizon-table'; wrap.tabIndex = 0; wrap.setAttribute('role','region'); wrap.setAttribute('aria-label','Terrain samples');
           const table = document.createElement('table'); table.innerHTML = '<caption>True north clockwise · repeated north endpoint omitted</caption><thead><tr><th scope="col">Bearing °</th><th scope="col">Terrain °</th></tr></thead>';

@@ -76,7 +76,7 @@ def catalogue_records(version):
         if 'why' in d:continue
         records.append(dict(model='wn',field='precipitation',statistic='mean',grid='avalon',source=d['source'],initialization=d['initialization'],revision=row['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(d['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']],intervals={k['valid']:[d['intervalStart'],d['intervalEnd']]}))
     native_rows=rows(reader,'HRDPS')
-    existing={(r['key']['field'],r['key']['valid']):r for r in native_rows if r['key']['region']=='full-grid'}
+    existing={(r['key']['field'],r['key']['valid']):r for r in native_rows if r['key']['region']=='full-grid' and r['key']['initialization']=='2026-12-22T00:00:00+00:00' and r['key']['member']=='deterministic' and r['key']['geometry']=='hrdps-continental'}
     for (code,valid),r in existing.items():
         field={'RH':'humidity','TMP':'temperature','WIND':'wind','APCP':'precipitation'}.get(code)
         if not field:continue
@@ -90,7 +90,7 @@ def catalogue_records(version):
             if not start:continue
             parents.append(start)
         # Capture metadata indexes candidate frames. The grid adapter qualifies values on request.
-        rec=dict(model='hr',field=field,statistic='mean',grid='avalon',source='HRDPS',initialization=r['key']['initialization'],revision=r['digest'],receipt=max(p['receipt'] for p in parents),expires=datetime.fromtimestamp(min(p['expires'] for p in parents),timezone.utc).isoformat(),ready=True,validTimes=[valid],cachedTimes=[valid],qualification='Native decoder runs on frame request')
+        rec=dict(model='hr',field=field,statistic='deterministic',grid='avalon',source='HRDPS',initialization=r['key']['initialization'],revision=r['digest'],receipt=max(p['receipt'] for p in parents),expires=datetime.fromtimestamp(min(p['expires'] for p in parents),timezone.utc).isoformat(),ready=True,validTimes=[valid],cachedTimes=[valid],qualification='Native decoder runs on frame request')
         if field=='precipitation':rec['intervals']={valid:[previous,valid]}
         records.append(rec)
     return records

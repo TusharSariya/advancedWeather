@@ -128,11 +128,17 @@ const named=[];function vectors(over){for(const f of geography?.features||[]){co
 if(l==='water'&&!over){g.fillStyle='#0c2435';g.strokeStyle='#99bed0';g.lineWidth=.7;if(type==='Polygon')lines(coordinates,!over);if(type==='MultiPolygon')for(const poly of coordinates)lines(poly,!over)}
 if(over&&l==='coast'){g.strokeStyle='#99bed0';g.lineWidth=.7;lines(type==='LineString'?[coordinates]:coordinates,false)}
 if(over&&l==='transportation'&&['motorway','trunk','primary','secondary'].includes(p.class)){g.strokeStyle='#f6d9a6';g.lineWidth=p.class==='motorway'?1.5:.8;lines(type==='LineString'?[coordinates]:coordinates,false)}
-if(over&&l==='place'&&type==='Point'&&['city','town','village'].includes(p.class)){const [x,y]=coordinates;if([[-52.71,47.56],[-53.55,47.42]].some(([a,b])=>Math.abs(X(x)-X(a))<90&&Math.abs(Y(y)-Y(b))<65))continue;if(named.some(([a,b])=>Math.abs(X(x)-a)<100&&Math.abs(Y(y)-b)<30))continue;named.push([X(x),Y(y)]);g.font='11px system-ui';if(Y(y)<65||X(x)<4||X(x)+g.measureText(p.name||'').width>w-4)continue;g.lineWidth=3;g.strokeStyle='#0b1c29';g.fillStyle='#fff';g.strokeText(p.name||'',X(x),Y(y));g.fillText(p.name||'',X(x),Y(y))}
+if(over&&l==='place'&&type==='Point'&&['city','town','village'].includes(p.class)){
+const [x,y]=coordinates,px=X(x),py=Y(y);g.font='11px system-ui';const width=g.measureText(p.name||'').width
+if(py<65||py>h-65||px<4||px+width>w-4)continue
+if([[-52.71,47.56],[-53.55,47.42]].some(([a,b])=>px<X(a)+65&&px+width>X(a)-65&&py>Y(b)-90&&py<Y(b)+18))continue
+if(named.some(([a,b,c])=>px<a+c+12&&px+width>a-12&&Math.abs(py-b)<24))continue
+named.push([px,py,width]);g.lineWidth=3;g.strokeStyle='#0b1c29';g.fillStyle='#fff';g.strokeText(p.name||'',px,py);g.fillText(p.name||'',px,py)
+}
 }}
 if(base==='satellite'&&satellite){const [a,b,c,d]=satelliteMeta.bounds;g.drawImage(satellite,X(a),Y(d),X(c)-X(a),Y(b)-Y(d))}else if(base==='map')vectors(false)
 const link=(text,href)=>'<a style="padding:0;border:0;background:none;font-size:inherit" target="_blank" rel="noopener" href="'+href+'">'+text+'</a>'
-$('#credit').innerHTML=(base==='satellite'?(satellite?'2021 Sentinel-2 · ≈310 m/px preview · black ocean patches unavailable · '+link('© ESA WorldCover / modified Copernicus Sentinel data (2021), ESA WorldCover consortium','https://esa-worldcover.org/en/data-access')+' · '+link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):'Satellite sample unavailable'):'')+(geography?' · '+link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')+' · '+link('OpenMapTiles','https://openmaptiles.org/')+' · '+link('OpenFreeMap','https://openfreemap.org/'):' · Map sample unavailable')+' · Fixed offline area'
+$('#credit').innerHTML=(base==='satellite'?(satellite?'2021 Sentinel-2 · ≈310 m/px preview · black ocean patches unavailable · '+link('© ESA WorldCover / modified Copernicus Sentinel data (2021), ESA WorldCover consortium','https://esa-worldcover.org/en/data-access')+' · '+link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):'Satellite sample unavailable'):'')+(geography?(base==='satellite'?' · ':'')+link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')+' · '+link('OpenMapTiles','https://openmaptiles.org/')+' · '+link('OpenFreeMap','https://openfreemap.org/'):(base==='satellite'?' · ':'')+'Map sample unavailable')+' · Fixed offline area'
 
 const baseContext=g,weather=document.createElement('canvas');weather.width=cv.width;weather.height=cv.height;g=weather.getContext('2d');g.scale(ratio,ratio)
 for(const c of pts('cloud')){
@@ -152,7 +158,7 @@ for(const k of ['humidity','temperature','wind']){
  const dist=k==='wind'?Math.max(48,Math.min(65,w/12)):Math.max(84,w/6)
  for(const c of pts(k)){
  const x=X(c.lon),y=Y(c.lat),v=value(c,k)
- if(named.some(([a,b])=>Math.abs(x-a)<75&&Math.abs(y-b)<18)||x<20||x>w-20||y<20||y>h-20||avoid.some(b=>x+box.left>b.left-21&&x+box.left<b.right+21&&y+box.top>b.top-20&&y+box.top<b.bottom+24)||used.some(([a,b,l])=>Math.hypot(x-a,y-b)<(l===k?dist:40)))continue
+ if(named.some(([a,b,c])=>x>a-25&&x<a+c+25&&Math.abs(y-b)<20)||x<20||x>w-20||y<20||y>h-20||avoid.some(b=>x+box.left>b.left-21&&x+box.left<b.right+21&&y+box.top>b.top-20&&y+box.top<b.bottom+24)||used.some(([a,b,l])=>Math.hypot(x-a,y-b)<(l===k?dist:40)))continue
  used.push([x,y,k]);g.save();g.translate(x,y)
  if(k==='wind'&&model(k)==='wn'&&v>.05){
  g.rotate(Math.atan2(-c.v,c.u));const len=Math.max(4,Math.min(w<600?10:19,v*(w<600?1:1.65)));g.beginPath();g.moveTo(-len,0);g.lineTo(len,0);g.lineTo(len-5,-4);g.moveTo(len,0);g.lineTo(len-5,4);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#092338dd';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.6;g.stroke()

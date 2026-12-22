@@ -12,6 +12,9 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+class PrototypeServer(ThreadingHTTPServer):
+    request_queue_size = 32
+
 GRID_LOCK = threading.Lock()
 ROOT = Path(__file__).resolve().parent
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -115,4 +118,4 @@ if __name__ == '__main__':
         parser.error('Use unprivileged local ports (1024–65535).')
     REPLAY_PORT = args.replay_port
     BASEMAP_DIR = args.basemap_dir
-    ThreadingHTTPServer(('127.0.0.1', args.port), Handler).serve_forever()
+    PrototypeServer(('127.0.0.1', args.port), Handler).serve_forever()

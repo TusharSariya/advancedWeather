@@ -1,0 +1,26 @@
+{
+  "environment": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "python": "3.15.2",
+  "cold_seconds": [
+    0.0009485839982517064,
+    0.0007586659921798855,
+    0.0007059170020511374
+  ],
+  "warm_seconds": [
+    0.0005376250046538189,
+    0.00047287500638049096,
+    0.0004693749942816794
+  ],
+  "cold_median": 0.0007586659921798855,
+  "cold_max": 0.0009485839982517064,
+  "warm_median": 0.00047287500638049096,
+  "warm_max": 0.0005376250046538189,
+  "retained_object_bytes": 854659,
+  "store_bytes": 876644,
+  "replay_requests": 0,
+  "replay_response_bytes": 0,
+  "avoided_recapture_response_bytes": 12167342,
+  "provider_cost_usd": 0,
+  "original_unchanged": true,
+  "scoped_copy_deletion": true
+}

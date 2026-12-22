@@ -76,7 +76,19 @@ combine this result with options and delivery evidence; this report grants no
 closure, deployment or merge approval.
 
 Final production rerun: **both widths passed**, 144 trip area requests and
-32,988,539 parsed-response bytes per width, zero external attempts. These totals
+33,222,780 parsed-response bytes per width, zero external attempts. These totals
 exclude initial page assets and independent selected-frame reads before the
 trip interceptor is installed. The browser guard covers those initial requests
 as well. `git diff --check` passed. No build output or raw forecast is committed.
+
+## Byte-counter correction
+
+The earlier 32,988,539-byte total was an instrumentation undercount, not a
+provider transfer measurement. A compound assignment spanning an awaited
+missing-response body could overwrite concurrent increments. The runner now
+awaits that body separately before adding its length synchronously. It counts
+every completed interception, waits for all four handlers even when the UI
+rejects on the first error (including masked-null recovery), and asserts 144
+completed reads and identical fresh byte totals across widths. The corrected
+production run on base `fa8c95e` passed both widths at 33,222,780 bytes each.
+No provider data, application behavior or original retained files changed.

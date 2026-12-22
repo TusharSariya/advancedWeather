@@ -1,0 +1,9 @@
+import {chromium} from '../../../../web/node_modules/@playwright/test/index.mjs';
+import assert from 'node:assert/strict';
+const base=process.env.BASE_URL||'http://127.0.0.1:49505';
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+try{for(const width of [320,1280]){const p=await browser.newPage({viewport:{width,height:900}});p.setDefaultTimeout(7000);let external=0;
+await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++;return r.abort();}return r.continue();});
+await p.goto(base+'/?offline=1&forecast=1');await p.getByRole('slider',{name:'Provider valid time'}).waitFor();await p.getByLabel('Explorer panel').selectOption('m4-api');await p.getByRole('button',{name:'Inspect local catalogue'}).click();const d=p.locator('details').filter({has:p.locator('summary').filter({hasText:'GOES nighttime'})});await d.locator('summary').press('Enter');await d.getByRole('button',{name:'Open source view'}).click();
+await p.getByRole('button',{name:'Inspect retained night inputs'}).press('Enter');await p.getByText(/CMI · 241.409/).waitFor();assert.equal(await p.getByLabel('Night scan').locator('option').count(),3);await p.getByLabel('Night scan').selectOption({index:1});await p.getByLabel('Night diagnostic').selectOption('Optical depth');await p.getByText('Optical depth unavailable.',{exact:false}).waitFor();
+await p.route('**/m4_satellite/evidence',r=>r.fulfill({status:422,json:{}}));await p.getByRole('button',{name:'Inspect retained night inputs'}).click();await p.getByText(/Retained inputs unavailable or expired/).waitFor();assert.equal(await p.getByLabel('Night scan').locator('option').count(),0);assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));assert.equal(external,0);await p.close();console.log('PASS',width,'retained scans, missing diagnostics, expiry, keyboard, zero external');}}finally{await browser.close();}

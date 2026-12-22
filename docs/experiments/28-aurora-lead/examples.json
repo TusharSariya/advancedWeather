@@ -1,0 +1,52 @@
+{
+  "oval": {
+    "observed": "2027-01-10T21:00:00Z",
+    "issued": "2027-01-10T21:00:00Z",
+    "received": "2027-01-10T21:00:00Z",
+    "target": "2027-01-10T22:00:00Z",
+    "mode": "solar_wind",
+    "quality": "good",
+    "valid_end": null,
+    "id": "synthetic-oval"
+  },
+  "kp": {
+    "observed": "2027-01-10T21:00:00Z",
+    "issued": "2027-01-10T21:00:00Z",
+    "received": "2027-01-10T21:00:00Z",
+    "target": "2027-01-10T21:00:00Z",
+    "mode": "kp",
+    "quality": "good",
+    "valid_end": null,
+    "id": "synthetic-kp"
+  },
+  "stj_delayed": {
+    "observed": "2027-01-10T21:00:00Z",
+    "issued": "2027-01-10T21:10:00Z",
+    "received": "2027-01-10T21:15:00Z",
+    "target": null,
+    "mode": "observation",
+    "quality": "provisional",
+    "valid_end": null,
+    "id": "synthetic-stj"
+  },
+  "solar_wind": {
+    "observed": "2027-01-10T20:55:00Z",
+    "issued": "2027-01-10T20:56:00Z",
+    "received": "2027-01-10T20:57:00Z",
+    "target": null,
+    "mode": "observation",
+    "quality": "good",
+    "valid_end": null,
+    "id": "synthetic-wind"
+  },
+  "update": {
+    "observed": "2027-01-10T21:25:00Z",
+    "issued": "2027-01-10T21:26:00Z",
+    "received": "2027-01-10T21:29:00Z",
+    "target": "2027-01-10T22:30:00Z",
+    "mode": "solar_wind",
+    "quality": "good",
+    "valid_end": null,
+    "id": "synthetic-update"
+  }
+}

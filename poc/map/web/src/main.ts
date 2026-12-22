@@ -4,7 +4,7 @@ import { createBasemap, sites } from "./map";
 const app = document.querySelector<HTMLElement>("#app")!;
 app.innerHTML = `<div id="map" role="region" aria-label="Newfoundland interactive map"></div>
 <header><div class="brand"><span class="brand-icon">✳</span><span>ADVANCED WEATHER<small>FIELD ATLAS / NEWFOUNDLAND</small></span></div><span class="prototype">MAP EXPLORER · POC</span></header>
-<section class="intro"><p class="eyebrow">47°–52° N / NORTH ATLANTIC</p><h1>A place to look up.</h1><p>Explore Newfoundland’s observing geography.</p></section>
+<section class="intro"><p class="eyebrow">47°–52° N / NORTH ATLANTIC</p><h1>Newfoundland</h1><p>Observing geography · illustrative town points</p></section>
 <aside id="layer-controls"></aside><nav class="map-tools" aria-label="Map"><button id="fit">Fit island</button><button id="plus" aria-label="Zoom in">+</button><button id="minus" aria-label="Zoom out">−</button></nav>
 <section class="sites" aria-label="Illustrative towns"><span class="eyebrow">ILLUSTRATIVE TOWNS</span><div>${sites.map((s, i) => `<button data-site="${s.id}" aria-pressed="false"><span class="number">0${i + 1}</span>${s.name}<span class="arrow">↗</span></button>`).join("")}</div></section>
 <section id="readout" aria-live="polite">Select a town to explore. These points are illustrative.</section>

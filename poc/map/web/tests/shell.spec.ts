@@ -68,3 +68,50 @@ test("style network failure", async ({ page }) => {
   );
   await expect(page.locator("#readout")).toBeVisible();
 });
+
+test("phone markers and controls have separate bounds", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/?offline=1");
+  await expect(page.locator("#app")).toHaveAttribute("data-map-state", "ready");
+  const rects = await page.evaluate(() =>
+    Object.fromEntries(
+      [
+        ".marker-st-johns",
+        ".marker-whitbourne",
+        ".sites",
+        "#readout",
+        "#timeline",
+        "footer",
+        ".map-status",
+      ].map((s) => {
+        const r = document.querySelector(s)!.getBoundingClientRect();
+        return [
+          s,
+          { left: r.left, right: r.right, top: r.top, bottom: r.bottom },
+        ];
+      }),
+    ),
+  );
+  const overlap = (a: any, b: any) =>
+    a.left < b.right &&
+    a.right > b.left &&
+    a.top < b.bottom &&
+    a.bottom > b.top;
+  for (const marker of [".marker-st-johns", ".marker-whitbourne"]) {
+    expect(rects[marker].top).toBeGreaterThan(130);
+    expect(rects[marker].bottom).toBeLessThan(rects[".sites"].top);
+    expect(rects[marker].left).toBeGreaterThanOrEqual(0);
+    expect(rects[marker].right).toBeLessThanOrEqual(320);
+  }
+  expect(overlap(rects[".marker-st-johns"], rects[".marker-whitbourne"])).toBe(
+    false,
+  );
+  const panels = [".sites", "#readout", "#timeline", "footer", ".map-status"];
+  for (let i = 0; i < panels.length; i++)
+    for (let j = i + 1; j < panels.length; j++)
+      expect(overlap(rects[panels[i]], rects[panels[j]])).toBe(false);
+  await page.getByRole("button", { name: "02 Whitbourne" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+});

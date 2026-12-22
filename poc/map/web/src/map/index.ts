@@ -38,7 +38,13 @@ export function createBasemap(
         [-60.5, 46.25],
         [-52, 51.85],
       ],
-      { padding: { top: 140, bottom: 160, left: 30, right: 60 }, duration: 0 },
+      {
+        padding:
+          container.clientWidth <= 600
+            ? { top: 155, bottom: 335, left: 35, right: 55 }
+            : { top: 140, bottom: 360, left: 40, right: 80 },
+        duration: 0,
+      },
     );
   const unavailable = () => {
     clearTimeout(timer);
@@ -97,11 +103,16 @@ export function createBasemap(
       fit();
       for (const site of sites) {
         const button = document.createElement("button");
-        button.className = "site-marker";
+        button.className = `site-marker marker-${site.id}`;
         button.setAttribute("aria-label", `Select ${site.name}`);
         button.textContent = site.id === "st-johns" ? "01" : "02";
         button.onclick = () => options.onSelect(site);
-        new Marker({ element: button }).setLngLat(site.coordinates).addTo(map);
+        new Marker({
+          element: button,
+          offset: site.id === "st-johns" ? [0, -20] : [0, 20],
+        })
+          .setLngLat(site.coordinates)
+          .addTo(map);
       }
     } catch {
       unavailable();

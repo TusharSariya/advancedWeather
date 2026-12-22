@@ -37,7 +37,7 @@ Original-file expiry makes a full raw-grid re-decode unavailable after seven day
 
 ## Reproduction and results
 
-From a clean checkout, run `python3 -B docs/experiments/m3/intake/proof.py` (standard library; no network or data download). Expected and actual on 2026-12-22: `PASS: 10 synthetic rights gate checks`. Python 3.15.2; documentation fetch tool curl 8.7.1. `git diff --check` passes. These fixtures test the documented decision table, not a production intake or legal determination.
+From a clean checkout, run `python3 -B docs/experiments/m3/intake/proof.py` (standard library; no network or data download). Expected and actual on 2026-12-22: `PASS: 16 synthetic rights and retention checks`. Python 3.15.2; documentation fetch tool curl 8.7.1. `git diff --check` passes. These fixtures test the documented decision table, not a production intake or legal determination.
 
 Actual acquisition: zero provider data requests, zero provider data bytes, zero retained raw files, $0 spend. Documentation: two attempted rendered-page reads failed, two successful source-text GETs; transport byte counts were not instrumented, so documentation bytes are unknown (not zero). No refreshed model, latency measurement or map test occurred. Future capture must log actual attempted requests and transfer bytes; the authorized 32 MiB cap is not measured use.
 

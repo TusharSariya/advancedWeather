@@ -18,4 +18,14 @@ for change in ({'terms': False}, {'fee': True}, {'login': True},
     assert not allowed(url, **change)
 assert not allowed('https://dd.weather.gc.ca.evil.invalid/file')
 assert not allowed(url + '?credential=synthetic')
-print('PASS: 10 synthetic rights gate checks')
+# Persistent derived records survive original-grid expiry.
+def survives(kind, days):
+    expiry = {'raw': 7, 'debug': 30, 'crop': None, 'manifest': None,
+              'native_cells': None, 'terms': None}[kind]
+    return expiry is None or days < expiry
+
+assert not survives('raw', 7)
+assert not survives('debug', 30)
+for kind in ('crop', 'manifest', 'native_cells', 'terms'):
+    assert survives(kind, 365)
+print('PASS: 16 synthetic rights and retention checks')

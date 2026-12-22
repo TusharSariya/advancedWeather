@@ -4,6 +4,7 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,37
  await page.setViewportSize({width,height});
  await page.goto('/?offline=1');
  await expect(page.locator('#app')).toHaveAttribute('data-map-state','ready');
+ await expect(page.locator('#app')).toHaveAttribute('data-layout-ready', 'true');
  await page.getByRole('button',{name:'Fit island'}).click();
  const geometry = await page.evaluate(() => {
   const map=(window as any).basemap.getMap(); const box=map.getContainer().getBoundingClientRect();
@@ -14,14 +15,13 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,37
  expect(geometry.width).toBe(width);
  await page.getByLabel('Explorer panel').selectOption('kit');
  await expect(page.getByText('Reading the evidence')).toBeVisible();
- const collisions = await page.evaluate(() => {
+ await expect.poll(() => page.evaluate(() => {
   const panel = document.querySelector('#extension-shell')!.getBoundingClientRect();
   return ['.marker-st-johns', '.marker-whitbourne', '#timeline', 'footer'].map(selector => {
    const r = document.querySelector(selector)!.getBoundingClientRect();
    return panel.left < r.right && panel.right > r.left && panel.top < r.bottom && panel.bottom > r.top;
   });
- });
- expect(collisions).toEqual([false, false, false, false]);
+ })).toEqual([false, false, false, false]);
  // Traverse actual long-panel controls with the keyboard; disclosure must scroll
  // into view and activate without a pointer or dismissing the panel.
  await page.getByLabel('Explorer panel').focus();
@@ -34,10 +34,20 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,37
   map.jumpTo({center: [-55, 48], zoom: 6});
   return [map.getCenter().lng, map.getCenter().lat, map.getZoom()];
  });
- await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.style.display = 'none'; });
+ await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.hidden = true; });
+ if (width > 700) {
+  await expect(page.locator('#timeline')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => {
+   const panel = document.querySelector<HTMLElement>('#extension-shell')!;
+   const footer = document.querySelector('footer')!.getBoundingClientRect();
+   const expected = Math.max(80, Math.min(innerHeight, footer.top) - panel.getBoundingClientRect().top - 12);
+   return Math.abs(parseFloat(getComputedStyle(panel).maxHeight) - expected);
+  })).toBeLessThan(1);
+  await expect.poll(() => page.locator('#extension-shell').evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThan(200);
+ }
  await page.waitForTimeout(100);
  expect(await page.evaluate(() => { const m=(window as any).basemap.getMap(); return [m.getCenter().lng,m.getCenter().lat,m.getZoom()]; })).toEqual(camera);
- await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.style.display = ''; });
+ await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.hidden = false; });
  await page.getByRole('button',{name:'Close feature'}).focus();
  await page.keyboard.press('Escape');
  await expect(page.getByLabel('Explorer panel')).toBeFocused();

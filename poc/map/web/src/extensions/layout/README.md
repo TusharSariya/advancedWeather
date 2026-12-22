@@ -69,3 +69,12 @@ Chrome intermittently logs a ResizeObserver undelivered-notifications warning on
 phone layout changes; geometry and interaction assertions pass. This warning is
 recorded as a remaining diagnostic limitation, not treated as a passing console
 cleanliness check.
+
+Replay follow-up: hidden or display-none timelines use the footer/viewport as the
+panel and explicit-fit lower boundary. Hidden attribute changes are observed
+without refitting the camera; CSS honors the timeline hidden attribute. Desktop
+regressions assert the exact footer-derived panel max-height and usable height
+while the timeline is hidden. Phone fit reserves 64px below geography for the
+southern marker. Layout readiness is exposed as `data-layout-ready` after the
+initial fit; geometry assertions wait for asynchronous marker placement rather
+than sampling a pre-layout frame. Build and 18/18 repeated layout cases passed.

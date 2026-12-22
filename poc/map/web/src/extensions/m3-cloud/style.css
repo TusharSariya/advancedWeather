@@ -1,0 +1,52 @@
+#app.m3-provider-active .intro,
+#app.m3-provider-active .sites {
+  display: none !important;
+}
+#app.m3-provider-active header,
+#app.m3-provider-active footer,
+#app.m3-provider-active .map-tools {
+  z-index: 4;
+}
+#app.m3-provider-active footer {
+  position: absolute;
+  bottom: 0;
+  top: auto;
+}
+#app.m3-provider-active #extension-shell {
+  --kit-shell-height: calc(100svh - 140px) !important;
+}
+.m3-cloud > div:has(> p) {
+  font-size: 13px;
+}
+.m3-cloud > p[role="status"] {
+  font-size: 12px;
+  color: #a9c5d5;
+}
+.m3-cloud .m3-legend {
+  background: linear-gradient(to right, #0c2844, #edf0f0);
+}
+@media (min-width: 1001px) {
+  #app.m3-provider-active #extension-shell {
+    width: 350px !important;
+    right: 100px !important;
+  }
+  #app.m3-provider-active .map-tools {
+    right: 12px;
+  }
+}
+@media (max-width: 1000px) {
+  #app.m3-provider-active .map-tools {
+    top: 85px;
+  }
+  #app.m3-provider-active #map {
+    height: 300px;
+    min-height: 300px;
+  }
+  #app.m3-provider-active #extension-shell {
+    --kit-shell-height: 65svh !important;
+  }
+  #app.m3-provider-active footer {
+    position: relative;
+    order: 10;
+  }
+}

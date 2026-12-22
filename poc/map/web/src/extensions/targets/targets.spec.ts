@@ -38,6 +38,7 @@ for (const width of [320,375,1280]) test(`real application keyboard catalogue ${
   for (const target of ['jupiter','saturn-demo','sirius-demo','m31-demo','jupiter-demo']) {
     const button = page.locator(`[data-target="${target}"]`);
     await button.focus(); await page.keyboard.press('Enter');
+    await expect(button).toBeFocused();
     await expect(page.locator(`[data-target="${target}"]`)).toHaveAttribute('aria-pressed','true');
     expect((await page.locator('.targets-time').innerText()).split(' · Target:')[0]).toBe(before.split(' · Target:')[0]);
     await expect(page.locator('.targets-info')).toContainText('No coordinates');

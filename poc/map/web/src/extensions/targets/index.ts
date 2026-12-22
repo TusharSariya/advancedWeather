@@ -6,6 +6,15 @@ export * from './catalogue';
 export default {
   id: 'targets', version: 1,
   activate(context) {
+    // Optional peer: the catalogue remains usable when the dome is not installed.
+    const peers = import.meta.glob<{ setDomeTargetAdapter?: (factory: typeof createTargetAdapter) => (() => void) }>('../dome/index.ts');
+    let disposed = false;
+    let disconnect: (() => void) | undefined;
+    const loadDome = peers['../dome/index.ts'];
+    if (loadDome) void loadDome().then(module => {
+      if (!disposed) disconnect = module.setDomeTargetAdapter?.(createTargetAdapter);
+    }).catch(error => context.report(error));
+    context.onCleanup(() => { disposed = true; disconnect?.(); });
     return context.panel({ id: 'targets', title: 'Target catalogue', group: 'Sky', mount(host) {
       const view = panel('Target catalogue', 'Offline examples · computed reference and invented demonstrations, not observations.');
       view.classList.add('targets-panel');
@@ -20,6 +29,11 @@ export default {
       const info = textElement('p', '', 'targets-info'); info.setAttribute('role', 'status');
       const time = textElement('p', '', 'targets-time');
       const request = new LatestRequest(); const adapter = createTargetAdapter();
+      function updatePressed() {
+        for (const button of results.querySelectorAll<HTMLButtonElement>('button[data-target]')) {
+          button.setAttribute('aria-pressed', String((context.getSelection().target ?? 'jupiter') === button.dataset.target));
+        }
+      }
       function renderOptions() {
         results.replaceChildren();
         const matches = filterTargets(query.value, type.value);
@@ -36,9 +50,14 @@ export default {
       search.append(queryLabel, query, typeLabel, type);
       view.append(search, results, time, info); host.append(view); renderOptions();
       const stop = context.subscribe(selection => {
-        renderOptions();
+        updatePressed();
         const target = catalogue.find(t => t.id === (selection.target ?? 'jupiter'));
         time.textContent = `Site: ${selection.site ?? 'none'} · Valid UTC: ${selection.validUTC ?? 'unavailable'} · Target: ${selection.target ?? 'jupiter'}`;
+        if (!selection.site) {
+          request.dispose();
+          info.textContent = `${target?.evidence ?? 'Unknown'} · Choose St. John's or Whitbourne on the map to see a sample. No coordinates.`;
+          return;
+        }
         info.textContent = `Loading ${target?.evidence ?? 'unknown'} sample…`;
         void request.load(adapter, { ...selection }, data => {
           info.textContent = data.status === 'ready'

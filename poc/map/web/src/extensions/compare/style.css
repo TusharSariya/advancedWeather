@@ -1,0 +1,12 @@
+.compare-panel { min-width:0; }
+.compare-panel .compare-actions { display:flex;flex-wrap:wrap;gap:.5rem; }
+.compare-panel .compare-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.75rem;margin-block:1rem;}
+.compare-panel section {border:1px solid #61718a;border-radius:.6rem;padding:.75rem;overflow-wrap:anywhere;}
+.compare-panel button {min-height:44px;margin:.15rem;}
+.compare-panel .compare-table {overflow:auto;max-width:100%;max-height:28rem;}
+.compare-panel table {border-collapse:separate;border-spacing:0;font-size:.875rem;}
+.compare-panel td,.compare-panel th {padding:.6rem;border-bottom:1px solid #61718a;min-width:7rem;}
+.compare-panel thead {position:sticky;top:0;background:#17253a;z-index:1;}
+.compare-panel [aria-current=true] {background:#263e57;}
+.compare-panel :focus-visible {outline:3px solid #81d4fa;outline-offset:2px;}
+.compare-panel .compare-summary {font-size:1.1rem;font-weight:700;padding:.75rem;border:1px solid #81d4fa;border-radius:.5rem;overflow-wrap:anywhere;}

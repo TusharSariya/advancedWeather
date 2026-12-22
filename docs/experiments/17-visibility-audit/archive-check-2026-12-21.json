@@ -1,0 +1,65 @@
+{
+  "review_date": "2026-12-21",
+  "evidence_kind": "derived_from_retained_public_archive_responses",
+  "complete_receipt": {
+    "state": "unknown"
+  },
+  "records": [
+    {
+      "climate_id": "8403505",
+      "icao": "CYYT",
+      "gap_utc": "2026-11-26T19:00:00Z",
+      "status": "absent_in_returned_reports",
+      "query_url": "https://aviationweather.gov/api/data/metar?ids=CYYT&format=json&date=2026-11-26T21:00:00Z&hours=4",
+      "returned_report_utc": [
+        "2026-11-26T17:00:00Z",
+        "2026-11-26T18:00:00Z",
+        "2026-11-26T20:00:00Z",
+        "2026-11-26T21:00:00Z"
+      ],
+      "visibility_at_gap": {
+        "state": "unknown"
+      },
+      "historical_receipt": {
+        "state": "unknown"
+      },
+      "field_observation_verified": false
+    },
+    {
+      "climate_id": "8401703",
+      "icao": "CYQX",
+      "gap_utc": "2026-11-23T05:00:00Z",
+      "status": "absent_in_returned_reports",
+      "query_url": "https://aviationweather.gov/api/data/metar?ids=CYQX&format=json&date=2026-11-23T07:00:00Z&hours=4",
+      "returned_report_utc": [
+        "2026-11-23T03:00:00Z",
+        "2026-11-23T04:00:00Z",
+        "2026-11-23T06:00:00Z",
+        "2026-11-23T07:00:00Z"
+      ],
+      "visibility_at_gap": {
+        "state": "unknown"
+      },
+      "historical_receipt": {
+        "state": "unknown"
+      },
+      "field_observation_verified": false
+    },
+    {
+      "climate_id": "8401703",
+      "icao": "CYQX",
+      "gap_utc": "2026-11-05T16:00:00Z",
+      "status": "not_checked",
+      "reason": "Outside AWC documented 30-day history on review date; IEM documentation endpoint unreachable",
+      "query_url": null,
+      "returned_report_utc": [],
+      "visibility_at_gap": {
+        "state": "unknown"
+      },
+      "historical_receipt": {
+        "state": "unknown"
+      },
+      "field_observation_verified": false
+    }
+  ]
+}

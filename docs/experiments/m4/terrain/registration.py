@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import math
 
 root=Path(__file__).resolve().parents[4]
@@ -12,8 +13,11 @@ assert cell['horizontal_reference']=='EPSG:3979'
 assert cell['resolution_m']==[1,1]
 corners=cell['footprint_projected']
 env=dict(os.environ,PROJ_NETWORK='OFF')
+cs2cs=shutil.which('cs2cs')
+if cs2cs is None:
+    raise SystemExit('cs2cs unavailable. Add your installed PROJ command-line tools to PATH and rerun this offline check.')
 def transform(source,target,points):
-    result=subprocess.check_output(['/opt/homebrew/bin/cs2cs',source,target,'-f','%.10f'],
+    result=subprocess.check_output([cs2cs,source,target,'-f','%.10f'],
         input=''.join(f'{a} {b}\n' for a,b in points),text=True,env=env)
     values=[list(map(float,line.split()))[:2] for line in result.splitlines()]
     assert len(values)==len(points) and all(math.isfinite(v) for row in values for v in row)

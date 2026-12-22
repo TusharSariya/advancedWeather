@@ -1,0 +1,11 @@
+# Extended retained range
+
+Issue #654 supplies grid_at(model, field, valid) and catalogue(anchor, cutoff, now). Models use hr and wn. Fields use cloud, humidity, temperature, wind and precipitation. The catalogue returns the timeline_index structure. It pages the cache and validates retained source parents. The caller merges native B01 coverage separately. Runtime performs no acquisition.
+
+The fixed replay anchor is December 22, 2026 at 22 UTC. Real WN3 total cloud and precipitation cover the preceding day through January 6 at 00 UTC. Prior forecast values remain forecast values. The newer December 22 precipitation adapter takes precedence. Cloud selects the latest retained initialization covering the instant. Surface wind, temperature and humidity remain incomplete outside retained hours. Humidity from provider mean temperature and dew point is explicitly labelled as such and differs from the baseline mean of member humidities.
+
+The bounded WN3 session used 32 requests. Each shard index and data range was paired with the response object generation and conditional reads, including content-range validation. Two earlier-run cloud and precipitation chunks corrected an initial offset selection. Other initially selected surface fields belong to December 20 at 18 UTC and are dated accordingly. They do not cover the requested past day. The historical cloud and precipitation run is December 21 at 18 UTC. ECCC used 32 reads for surface fields at leads 021–023 and 027–030, plus missing accumulation endpoints. All raw records remain private and use the shared ledger. Incremental monetary cost was zero.
+
+Real probes at the start, anchor and final instant returned cloud and precipitation at both town cells. Western cells beyond the retained WN3 chunk remain masked. Cache corruption, expired parents and missing frames produce unavailable results. Complete coverage for every weather field remains an open acceptance item.
+
+Run the focused checks with PYTHONPATH=poc/map/server python3 -B -m unittest discover -s docs/experiments/map-first-review/prototype -p test_range_cache.py. The runtime environment needs ecCodes and NumPy for HRDPS fallback. Source acquisition scripts and private retained evidence are outside the repository.

@@ -16,7 +16,15 @@ export function mountComparison(host: HTMLElement, context: ExtensionContext) {
   const status=el('p',''); status.setAttribute('role','status');
   const output=el('div',''); root.append(actions,status,output); host.append(root);
   let controller: AbortController | undefined;
+  let restoreFrame: string | null = null;
+  const movedFocus = (event: FocusEvent) => {
+    if (event.target !== document.body) restoreFrame = null;
+  };
+  document.addEventListener('focusin', movedFocus);
   function update() {
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && output.contains(focused))
+      restoreFrame = focused.closest<HTMLElement>('tr[data-frame]')?.dataset.frame ?? null;
     controller?.abort(); controller=new AbortController(); const signal=controller.signal;
     const selection=context.getSelection(), pins=sessionPins.snapshot().pins;
     output.replaceChildren();
@@ -33,7 +41,10 @@ export function mountComparison(host: HTMLElement, context: ExtensionContext) {
         const select=button(`Select ${pin.name}`,()=>sessionPins.select(pin.id)); select.setAttribute('aria-pressed',String(sessionPins.snapshot().active?.id===pin.id));
         card.append(select,button(`Remove ${pin.name}`,()=>{sessionPins.remove(pin.id); actions.querySelector('button')?.focus();})); cards.append(card);
       }
-      output.append(cards);
+      const currentFrame = result.sites[0]?.details?.profile?.frame ?? -1;
+      const currentDelta = difference(result.sites[0]?.details ?? null, result.sites[1]?.details ?? null, currentFrame);
+      const summary = el('p', currentDelta === null ? 'Current difference unavailable: missing or unmatched evidence.' : `Current cloud difference: ${currentDelta} pp (${pins[0].name} minus ${pins[1].name}).`, 'compare-summary');
+      output.append(summary, cards);
       const wrap=el('div','','compare-table'); wrap.tabIndex=0; wrap.setAttribute('role','region'); wrap.setAttribute('aria-label','Synchronized cloud time series');
       const table=el('table',''), head=el('thead',''), header=el('tr',''); table.append(el('caption','Simulated cloud cover (%) · same UTC window · first minus second (percentage points)'));
       for (const name of ['Local date / UTC',...pins.map(p=>p.name),'Difference']) {const th=el('th',name);th.scope='col';header.append(th);} head.append(header); table.append(head);
@@ -45,9 +56,13 @@ export function mountComparison(host: HTMLElement, context: ExtensionContext) {
         const delta=difference(result.sites[0]?.details ?? null,result.sites[1]?.details ?? null,frame);row.append(el('td',delta===null?'Unavailable: unmatched evidence':`${delta} pp`));body.append(row);
       }
       table.append(body);wrap.append(table);output.append(wrap);
+      if (restoreFrame !== null && document.activeElement === document.body) {
+        const frame = restoreFrame; restoreFrame = null;
+        output.querySelector<HTMLButtonElement>(`tr[data-frame="${frame}"] button`)?.focus({preventScroll:true});
+      }
     }).catch(()=>{if(!signal.aborted)status.textContent='Comparison unavailable: data request failed.';});
   }
   const stop=context.subscribe(update), stopPins=sessionPins.subscribe(update);
-  return ()=>{controller?.abort();stop();stopPins();root.remove();};
+  return ()=>{controller?.abort();stop();stopPins();document.removeEventListener("focusin", movedFocus);root.remove();};
 }
 export default {id:'compare',version:1,activate(context){return context.panel({id:'compare',title:'Compare sites',group:'Sites',mount:host=>mountComparison(host,context)});}} satisfies Extension;

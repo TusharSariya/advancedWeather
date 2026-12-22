@@ -9,3 +9,4 @@
 .compare-panel thead {position:sticky;top:0;background:#17253a;z-index:1;}
 .compare-panel [aria-current=true] {background:#263e57;}
 .compare-panel :focus-visible {outline:3px solid #81d4fa;outline-offset:2px;}
+.compare-panel .compare-summary {font-size:1.1rem;font-weight:700;padding:.75rem;border:1px solid #81d4fa;border-radius:.5rem;overflow-wrap:anywhere;}

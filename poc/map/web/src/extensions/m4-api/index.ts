@@ -13,12 +13,27 @@ export default {
       output.setAttribute('aria-live', 'polite');
       const search = document.createElement('input');
       search.type = 'search'; search.placeholder = 'Filter sources'; search.setAttribute('aria-label','Filter sources');
-      search.oninput = () => { output.querySelectorAll('details').forEach(e => { e.hidden = !e.textContent?.toLowerCase().includes(search.value.toLowerCase()); }); };
+      const filter = () => { output.querySelectorAll('details').forEach(e => { e.hidden = !e.textContent?.toLowerCase().includes(search.value.toLowerCase()); }); };
+      search.oninput = filter;
+      const links = new Map<HTMLDetailsElement, {destination:string; button:HTMLElement}>();
+      const navigation = context.app.querySelector('select[aria-label="Explorer panel"]');
+      const syncLinks = () => {
+        const installed = new Set(Array.from(navigation?.querySelectorAll<HTMLOptionElement>('option') ?? []).map(o => o.value));
+        for (const [details, link] of links) {
+          if (installed.has(link.destination)) {
+            if (!details.contains(link.button)) details.append(link.button);
+          } else link.button.remove();
+        }
+        filter();
+      };
+      const observer = new MutationObserver(syncLinks);
+      if (navigation) observer.observe(navigation, {childList:true,subtree:true,attributes:true,attributeFilter:['value']});
       host.append(heading, note, search, button, output);
       let generation = 0;
       const controller = new AbortController();
       button.onclick = async () => {
         const token = ++generation;
+        links.clear();
         output.replaceChildren(element('p', 'Reading local evidence…'));
         try {
           const [a,b] = await Promise.all(['/layers','/budget'].map(p => fetch(base+p, {signal: controller.signal}).then(r => {if (!r.ok) throw Error(); return r.json();})));
@@ -32,17 +47,17 @@ export default {
             const row = index + 1;
             const routes: Record<number,string> = {3:"m4-hrdps",4:"m4-optics",5:"m4-alternatives",16:"m4-sky",23:"m4-aurora",30:"m4-terrain",39:"m4-observations",54:"m3-cloud"};
             const destination = routes[row] ?? "m4-source-" + String(row).padStart(2,"0");
-            const exists = Array.from(context.app.querySelectorAll<HTMLOptionElement>('select[aria-label="Explorer panel"] option')).some(o => o.value === destination);
-            if (![15,38,53].includes(row) && exists) {
+            if (![15,38,53].includes(row)) {
               const open = element("button", "Open source view");
               open.onclick = () => context.openPanel(destination);
-              details.append(open);
+              links.set(details, {destination, button:open});
             }
             output.append(details);
           }
+          syncLinks();
         } catch { if (!controller.signal.aborted) output.replaceChildren(element('p','Local evidence unavailable. Retry inspection; no provider refresh occurs.')); }
       };
-      return () => { generation++; controller.abort(); host.replaceChildren(); };
+      return () => { generation++; controller.abort(); observer.disconnect(); links.clear(); host.replaceChildren(); };
     }});
   }
 } satisfies Extension;

@@ -61,3 +61,47 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[820,60
  await page.getByRole('button',{name:'Retry map'}).click();
  await expect(page.locator('#app')).toHaveAttribute('data-map-state','ready');
 });
+
+for (const width of [1001, 1024, 1280, 1440]) {
+ for (const theme of ['original', 'red']) {
+  test(`long panel retry ${width} ${theme}`, async ({page}) => {
+   await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+   await page.setViewportSize({width, height:1000});
+   await page.goto('/?offline=1');
+   await expect(page.locator('#app')).toHaveAttribute('data-layout-ready','true');
+   await page.getByLabel('Explorer panel').selectOption('themes');
+   await page.getByLabel('Display mode').selectOption(theme);
+   await page.getByLabel('Explorer panel').selectOption('tripdemo');
+   await expect.poll(() => page.evaluate(() => {
+    const panel = document.querySelector('#extension-shell')!.getBoundingClientRect();
+    return ['.marker-st-johns', '.marker-whitbourne', '#timeline'].map(selector => {
+     const r = document.querySelector(selector)!.getBoundingClientRect();
+     return panel.left < r.right && panel.right > r.left && panel.top < r.bottom && panel.bottom > r.top;
+    });
+   })).toEqual([false, false, false]);
+   await page.evaluate(() => (window as any).basemap.fail());
+   await expect(page.locator('.map-status')).toBeVisible();
+   expect(await page.evaluate(() => {
+    const a = document.querySelector('.map-status')!.getBoundingClientRect();
+    const b = document.querySelector('#extension-shell')!.getBoundingClientRect();
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+   })).toBe(false);
+   const retry = page.getByRole('button',{name:'Retry map',exact:true});
+   await expect(retry).toBeVisible();
+   expect(await retry.evaluate(button => {
+    const r=button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   })).toBe(true);
+   // No force: this must pass the browser's pointer hit-test with the panel open.
+   await retry.click();
+   await expect(page.locator('#app')).toHaveAttribute('data-map-state','ready');
+   await expect(page.getByLabel('Explorer panel')).toHaveValue('tripdemo');
+   await page.evaluate(() => (window as any).basemap.fail());
+   await retry.focus();
+   await expect(retry).toBeFocused();
+   await page.keyboard.press('Enter');
+   await expect(page.locator('#app')).toHaveAttribute('data-map-state','ready');
+   await expect(page.locator('#timeline')).toBeVisible();
+  });
+ }
+}

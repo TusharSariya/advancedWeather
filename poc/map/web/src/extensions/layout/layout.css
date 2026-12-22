@@ -36,3 +36,16 @@
 @media (min-width: 701px) and (max-width: 1000px) {
  #app.layout-app { display: flex; flex-direction: column; }
 }
+/* The desktop tool lane ends at the feature panel's right edge. Keep failure
+   status inside that lane too, so long feature content cannot cover Retry. */
+@media (min-width: 1001px) {
+  #app.layout-app .map-status {
+    width: 112px;
+    max-width: 112px;
+    overflow-wrap: anywhere;
+  }
+  #app.layout-app .map-status button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

@@ -30,3 +30,18 @@ test('opt in and production guard',()=>{
  for(const mode of ['test','development','production']) assert.throws(()=>new Replay(preset('fog'),{mode,enabled:false}));
  assert.throws(()=>new Replay(preset('fog'),{mode:'production',enabled:true}));
 });
+test('representative fault values and stable identities',()=>{
+ assert.deepEqual(preset('delay').events.map(e=>e.value),[0,15]);
+ assert.deepEqual(preset('front').events.map(e=>e.value),[0,1]);
+ assert.equal(preset('receipt').events[1].available,'2027-01-10T00:10:00.000Z');
+ for(const name of FIELDS.filter(n=>n!=='conflict')) {
+  const [a,b]=preset(name).events;
+  for(const key of ['scenario','member','site','valid']) assert.equal(a[key],b[key]);
+ }
+ assert.notEqual(preset('conflict').events[0].member,preset('conflict').events[1].member);
+ for(const key of ['site','scenario','member']) {
+  const p=preset('fog');p.events[0][key]=[p.events[0][key]];assert.throws(()=>validatePreset(p));
+ }
+ const p=preset('delay');p.mode='weather';assert.throws(()=>validatePreset(p));
+ const mixed=preset('fog');mixed.events[1].field='outage';assert.throws(()=>validatePreset(mixed));
+});

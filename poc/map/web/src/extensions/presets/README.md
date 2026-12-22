@@ -51,7 +51,7 @@ npm --prefix poc/map/web run build
 git diff --check
 ```
 
-Expected and actual: four test groups passed, comparing independent sessions for all
+Expected and actual: five test groups passed, comparing independent sessions for all
 seven presets, event order/fingerprints, forward/reset replay and detached state.
 Negative payload cases and production/disabled guards threw; two receipt events were
 processed but only the eligible event appeared in historical evidence. Backward clock
@@ -60,3 +60,11 @@ No CSV files or relative Markdown links are present. No browser test is claimed:
 this supporting library has no UI and makes no map mutation. Consumer integration,
 physical plausibility, real-source coverage and measured predictive skill remain
 outside this fixture-only evidence.
+
+Representative fixture contracts: delay moves from 0 to 15 minutes; front moves
+from column 0 to column 1; late receipt arrives at 00:10Z. Temporal pairs retain
+the same coastal scenario, member a, St John’s site and valid time. The conflict
+pair instead compares members a and b at that same site/scenario/valid time.
+The required mode is `trip` for delay/blocked and `weather` for other presets.
+Each event field must match its preset name; mixed modes/fields and array-valued
+identities are rejected. The fifth test verifies these exact contracts.

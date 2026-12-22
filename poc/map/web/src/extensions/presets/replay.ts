@@ -10,7 +10,7 @@ export interface Event {
   expected: boolean | number;
 }
 export interface Preset {
-  version: 1; name: Field; baseScene: 'synthetic-m2'; seed: number;
+  version: 1; name: Field; mode: 'weather' | 'trip'; baseScene: 'synthetic-m2'; seed: number;
   cutoff: typeof CUTOFF; reset: 'initial'; events: Event[];
 }
 const fail = (): never => { throw Error('Unsupported synthetic preset'); };
@@ -29,8 +29,8 @@ function utc(value: unknown): number {
 }
 /** Validates everything before a detached copy is returned. Unknown keys are rejected. */
 export function validatePreset(input: unknown): Preset {
-  const p = object(input, ['version','name','baseScene','seed','cutoff','reset','events']);
-  if (p.version !== 1 || !FIELDS.includes(p.name as Field) || p.baseScene !== 'synthetic-m2' ||
+  const p = object(input, ['version','name','mode','baseScene','seed','cutoff','reset','events']);
+  if (p.mode !== (['delay','blocked'].includes(p.name as string) ? 'trip' : 'weather') || p.version !== 1 || !FIELDS.includes(p.name as Field) || p.baseScene !== 'synthetic-m2' ||
       !Number.isSafeInteger(p.seed) || Number(p.seed) < 0 || Number(p.seed) > 4294967295 ||
       p.cutoff !== CUTOFF || p.reset !== 'initial' || !Array.isArray(p.events) || p.events.length > 1000) return fail();
   let previous = -Infinity;
@@ -40,8 +40,8 @@ export function validatePreset(input: unknown): Preset {
     const at = utc(e.at), release = utc(e.release), available = utc(e.available), valid = utc(e.valid);
     if (at < previous || at < utc(CUTOFF) || at > utc(END) || release > available || available > at ||
         valid < utc(CUTOFF) || valid > utc(END) || typeof e.id !== 'string' || !/^[a-z0-9-]{1,48}$/.test(e.id) || ids.has(e.id) ||
-        !['coastal','inland'].includes(String(e.scenario)) || !['a','b'].includes(String(e.member)) ||
-        !['st-johns','whitbourne'].includes(String(e.site)) || !FIELDS.includes(e.field as Field)) return fail();
+        typeof e.scenario !== 'string' || !['coastal','inland'].includes(e.scenario) || typeof e.member !== 'string' || !['a','b'].includes(e.member) ||
+        typeof e.site !== 'string' || !['st-johns','whitbourne'].includes(e.site) || e.field !== p.name || !FIELDS.includes(e.field as Field)) return fail();
     const numeric = e.field === 'delay' || e.field === 'front';
     if (numeric ? typeof e.value !== 'number' || !Number.isFinite(e.value) || e.value < 0 || e.value > 10000 : typeof e.value !== 'boolean') return fail();
     if (e.expected !== e.value) return fail();

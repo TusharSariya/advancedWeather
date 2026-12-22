@@ -40,7 +40,7 @@ def validate(payload, item):
     lon,lat,height=map(float,match.groups())
     if abs((lon-expected[0]+180)%360-180)>1e-6 or abs(lat-expected[1])>1e-6 or abs(height-expected[2])>1e-6:
         raise ValueError('wrong site')
-    if 'AIRLESS' not in text or 'Date__(UT)__HR:MN' not in text or 'Azimuth_(a-app)' not in text or 'Elevation_(a-app)' not in text:
+    if not re.search(r'Atmos refraction:\s*NO\s*\(AIRLESS\)',text) or 'Date__(UT)__HR:MN' not in text or not re.search(r'(?:Azimuth|Azi)_\(a-app\)',text) or not re.search(r'(?:Elevation|Elev)_\(a-app\)',text):
         raise ValueError('wrong reference convention')
     if text.count('$$SOE')!=1 or text.count('$$EOE')!=1: raise ValueError('missing ephemerides')
     rows=[r for r in csv.reader(io.StringIO(text.split('$$SOE')[1].split('$$EOE')[0])) if r]
@@ -74,16 +74,30 @@ def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False, c
                         'User-Agent':'AdvancedWeather-M4/1.0 (manual research acquisition)'})
                     response=conn.getresponse()
                     headers=response.getheaders()
-                    lengths=[v for k,v in headers if k.lower()=='content-length']
-                    if len(lengths)!=1 or not lengths[0].isascii() or not lengths[0].isdigit() or any(
-                        k.lower() in ('content-encoding','transfer-encoding') for k,v in headers):
-                        raise ValueError('ambiguous response')
-                    size=int(lengths[0])
-                    if not 0 < size <= LIMIT: raise ValueError('invalid response size')
-                    ledger.guard_response(token,status=response.status,content_length=size,
-                        content_range=response.getheader('Content-Range'))
-                    body=response.read(size)
-                    if len(body)!=size: raise ValueError('incomplete response')
+                    values={}
+                    for k,v in headers:
+                        k=k.lower()
+                        if k in ('content-length','transfer-encoding','content-encoding','content-range'):
+                            if k in values: raise ValueError('duplicate framing header')
+                            values[k]=v
+                    if response.status!=200 or 'content-encoding' in values or 'content-range' in values:
+                        raise ValueError('unsupported response')
+                    chunked=values.get('transfer-encoding','').lower()=='chunked'
+                    if 'transfer-encoding' in values and (not chunked or 'content-length' in values):
+                        raise ValueError('conflicting transfer framing')
+                    if chunked:
+                        ledger.guard_response(token,status=200,content_length=LIMIT)
+                        body=response.read(LIMIT)
+                        if not 0 < len(body) < LIMIT: raise ValueError('decoded response exceeds cap')
+                        size=len(body)
+                    else:
+                        length=values.get('content-length','')
+                        if not length.isascii() or not length.isdigit(): raise ValueError('missing response length')
+                        size=int(length)
+                        if not 0 < size <= LIMIT: raise ValueError('invalid response size')
+                        ledger.guard_response(token,status=200,content_length=size)
+                        body=response.read(size)
+                        if len(body)!=size: raise ValueError('incomplete response')
                     ledger.reconcile(token,size,0)
                     return body
             except BaseException:

@@ -12,6 +12,12 @@ def bundled(site):
 
 
 def sample(site, valid, target='jupiter'):
+    if site in SITES and target in ('sun','moon'):
+        from .retained import sample as retained
+        try:
+            return retained(site,utc(valid),target)
+        except (ValueError, OSError, KeyError):
+            return dict(status='unavailable',reason='retained source missing, expired or invalid',record=None)
     if site not in SITES or target != 'jupiter':
         return dict(status='unavailable', reason='unsupported site or target; no qualified retained elements', record=None)
     key = utc(valid)

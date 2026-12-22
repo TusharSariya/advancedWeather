@@ -40,6 +40,12 @@ for (const viewport of [{width:1280,height:900},{width:320,height:812}]) {
   await summary.press('Enter');
   if(await page.locator('.m4-sky [data-plot] svg').count())throw Error('Unsupported target acquired a plot');
   if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow');
+  await input.fill('2026-12-23T01:00'); await input.press('Tab');
+  await page.locator('.m4-sky [data-results]').getByText('st-johns: Moon azimuth 133.273', {exact:false}).waitFor();
+  await page.locator('.m4-sky [data-target]').selectOption('sun');
+  await page.locator('.m4-sky [data-results]').getByText('st-johns: Sun azimuth 295.794', {exact:false}).waitFor();
+  const cy=Number(await page.locator('.m4-sky circle').getAttribute('cy'));
+  if(cy<95||cy>165)throw Error('Negative altitude clipped');
   if(remote.length)throw Error('External requests');
   await page.screenshot({path:`/tmp/m4-sky-${viewport.width}.png`});
   console.log(JSON.stringify({viewport,keyboard:'pass',midnight:'pass',remoteAttempts:remote.length}));

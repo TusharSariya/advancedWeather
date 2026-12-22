@@ -1,0 +1,1377 @@
+{
+  "kind": "local synthetic integration, not measured skill",
+  "target": {
+    "id": "synthetic-point",
+    "utc": "2027-01-10T01:30:00Z",
+    "azimuth_deg": 90,
+    "altitude_deg": 12,
+    "convention": "geometric unrefracted"
+  },
+  "decision_utc": "2027-01-09T23:00:00Z",
+  "cases": [
+    {
+      "case": "supported",
+      "target": {
+        "id": "synthetic-point",
+        "utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 90,
+        "altitude_deg": 12,
+        "convention": "geometric unrefracted"
+      },
+      "horizon": {
+        "result": "clear",
+        "clearance_interval_deg": [
+          2,
+          4
+        ]
+      },
+      "access": {
+        "synthetic": true,
+        "siteId": "synthetic-site",
+        "cutoffUtc": "2027-01-09T23:00:00Z",
+        "status": "accepted",
+        "permission": "accepted",
+        "physical": "accepted",
+        "returnConstraint": "accepted",
+        "legs": [
+          {
+            "id": "arrival_setup",
+            "startUtc": "2027-01-10T00:40:00Z",
+            "endUtc": "2027-01-10T01:00:00Z",
+            "startLocal": "2027-01-09T21:10:00-03:30",
+            "endLocal": "2027-01-09T21:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "observing",
+            "startUtc": "2027-01-10T01:00:00Z",
+            "endUtc": "2027-01-10T02:00:00Z",
+            "startLocal": "2027-01-09T21:30:00-03:30",
+            "endLocal": "2027-01-09T22:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "teardown_exit",
+            "startUtc": "2027-01-10T02:00:00Z",
+            "endUtc": "2027-01-10T02:20:00Z",
+            "startLocal": "2027-01-09T22:30:00-03:30",
+            "endLocal": "2027-01-09T22:50:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "lighting": {
+        "site": "synthetic-site",
+        "synthetic": true,
+        "heading_deg": 90,
+        "target_altitude_deg": 12,
+        "target_utc": "2027-01-10T01:30:00Z",
+        "target_local": "2027-01-09T22:00:00-03:30",
+        "regional_value": 2,
+        "regional_unit": "arbitrary radiance-like units",
+        "lamp_sector_exposure": false,
+        "lamp_unit": "boolean sector membership",
+        "target_masked": false,
+        "horizon_unit": "degrees",
+        "evidence": {
+          "regional": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "value": 2,
+            "quality": "valid",
+            "resolution": "synthetic cell; physical resolution unknown",
+            "coverage": "synthetic only",
+            "sector_deg": [
+              0,
+              360
+            ],
+            "source": "illustrative fixture informed by #26; not its measured data"
+          },
+          "lamp": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              350,
+              10
+            ],
+            "source": "synthetic north-facing lamp; no local survey"
+          },
+          "horizon": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              80,
+              100
+            ],
+            "elevation_deg": 10,
+            "source": "synthetic angular screen; not #381 terrain"
+          }
+        },
+        "real_radiance_coverage": "unavailable",
+        "actual_glare": "unknown",
+        "directional_sky_brightness": "unknown",
+        "safe_parking": "unknown"
+      },
+      "inputs": {
+        "trip": {
+          "siteId": "synthetic-site",
+          "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+          "legs": [
+            {
+              "id": "arrival_setup",
+              "startUtc": "2027-01-10T00:40:00Z",
+              "endUtc": "2027-01-10T01:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "observing",
+              "startUtc": "2027-01-10T01:00:00Z",
+              "endUtc": "2027-01-10T02:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "teardown_exit",
+              "startUtc": "2027-01-10T02:00:00Z",
+              "endUtc": "2027-01-10T02:20:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "permission",
+            "siteId": "synthetic-site",
+            "kind": "permission",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          },
+          {
+            "id": "physical",
+            "siteId": "synthetic-site",
+            "kind": "physical",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "missing-east",
+      "target": {
+        "id": "synthetic-point",
+        "utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 90,
+        "altitude_deg": 12,
+        "convention": "geometric unrefracted"
+      },
+      "horizon": {
+        "result": "unknown",
+        "clearance_interval_deg": null
+      },
+      "access": {
+        "synthetic": true,
+        "siteId": "synthetic-site",
+        "cutoffUtc": "2027-01-09T23:00:00Z",
+        "status": "accepted",
+        "permission": "accepted",
+        "physical": "accepted",
+        "returnConstraint": "accepted",
+        "legs": [
+          {
+            "id": "arrival_setup",
+            "startUtc": "2027-01-10T00:40:00Z",
+            "endUtc": "2027-01-10T01:00:00Z",
+            "startLocal": "2027-01-09T21:10:00-03:30",
+            "endLocal": "2027-01-09T21:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "observing",
+            "startUtc": "2027-01-10T01:00:00Z",
+            "endUtc": "2027-01-10T02:00:00Z",
+            "startLocal": "2027-01-09T21:30:00-03:30",
+            "endLocal": "2027-01-09T22:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "teardown_exit",
+            "startUtc": "2027-01-10T02:00:00Z",
+            "endUtc": "2027-01-10T02:20:00Z",
+            "startLocal": "2027-01-09T22:30:00-03:30",
+            "endLocal": "2027-01-09T22:50:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "lighting": {
+        "site": "synthetic-site",
+        "synthetic": true,
+        "heading_deg": 90,
+        "target_altitude_deg": 12,
+        "target_utc": "2027-01-10T01:30:00Z",
+        "target_local": "2027-01-09T22:00:00-03:30",
+        "regional_value": 2,
+        "regional_unit": "arbitrary radiance-like units",
+        "lamp_sector_exposure": false,
+        "lamp_unit": "boolean sector membership",
+        "target_masked": null,
+        "horizon_unit": "degrees",
+        "evidence": {
+          "regional": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "value": 2,
+            "quality": "valid",
+            "resolution": "synthetic cell; physical resolution unknown",
+            "coverage": "synthetic only",
+            "sector_deg": [
+              0,
+              360
+            ],
+            "source": "illustrative fixture informed by #26; not its measured data"
+          },
+          "lamp": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              350,
+              10
+            ],
+            "source": "synthetic north-facing lamp; no local survey"
+          },
+          "horizon": null
+        },
+        "real_radiance_coverage": "unavailable",
+        "actual_glare": "unknown",
+        "directional_sky_brightness": "unknown",
+        "safe_parking": "unknown"
+      },
+      "inputs": {
+        "trip": {
+          "siteId": "synthetic-site",
+          "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+          "legs": [
+            {
+              "id": "arrival_setup",
+              "startUtc": "2027-01-10T00:40:00Z",
+              "endUtc": "2027-01-10T01:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "observing",
+              "startUtc": "2027-01-10T01:00:00Z",
+              "endUtc": "2027-01-10T02:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "teardown_exit",
+              "startUtc": "2027-01-10T02:00:00Z",
+              "endUtc": "2027-01-10T02:20:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "permission",
+            "siteId": "synthetic-site",
+            "kind": "permission",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          },
+          {
+            "id": "physical",
+            "siteId": "synthetic-site",
+            "kind": "physical",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "expired-access",
+      "target": {
+        "id": "synthetic-point",
+        "utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 90,
+        "altitude_deg": 12,
+        "convention": "geometric unrefracted"
+      },
+      "horizon": {
+        "result": "clear",
+        "clearance_interval_deg": [
+          2,
+          4
+        ]
+      },
+      "access": {
+        "synthetic": true,
+        "siteId": "synthetic-site",
+        "cutoffUtc": "2027-01-09T23:00:00Z",
+        "status": "unresolved",
+        "permission": "unresolved",
+        "physical": "accepted",
+        "returnConstraint": "accepted",
+        "legs": [
+          {
+            "id": "arrival_setup",
+            "startUtc": "2027-01-10T00:40:00Z",
+            "endUtc": "2027-01-10T01:00:00Z",
+            "startLocal": "2027-01-09T21:10:00-03:30",
+            "endLocal": "2027-01-09T21:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "observing",
+            "startUtc": "2027-01-10T01:00:00Z",
+            "endUtc": "2027-01-10T02:00:00Z",
+            "startLocal": "2027-01-09T21:30:00-03:30",
+            "endLocal": "2027-01-09T22:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "stale_or_incomplete_coverage",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "teardown_exit",
+            "startUtc": "2027-01-10T02:00:00Z",
+            "endUtc": "2027-01-10T02:20:00Z",
+            "startLocal": "2027-01-09T22:30:00-03:30",
+            "endLocal": "2027-01-09T22:50:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "stale_or_incomplete_coverage",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "lighting": {
+        "site": "synthetic-site",
+        "synthetic": true,
+        "heading_deg": 90,
+        "target_altitude_deg": 12,
+        "target_utc": "2027-01-10T01:30:00Z",
+        "target_local": "2027-01-09T22:00:00-03:30",
+        "regional_value": 2,
+        "regional_unit": "arbitrary radiance-like units",
+        "lamp_sector_exposure": false,
+        "lamp_unit": "boolean sector membership",
+        "target_masked": false,
+        "horizon_unit": "degrees",
+        "evidence": {
+          "regional": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "value": 2,
+            "quality": "valid",
+            "resolution": "synthetic cell; physical resolution unknown",
+            "coverage": "synthetic only",
+            "sector_deg": [
+              0,
+              360
+            ],
+            "source": "illustrative fixture informed by #26; not its measured data"
+          },
+          "lamp": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              350,
+              10
+            ],
+            "source": "synthetic north-facing lamp; no local survey"
+          },
+          "horizon": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              80,
+              100
+            ],
+            "elevation_deg": 10,
+            "source": "synthetic angular screen; not #381 terrain"
+          }
+        },
+        "real_radiance_coverage": "unavailable",
+        "actual_glare": "unknown",
+        "directional_sky_brightness": "unknown",
+        "safe_parking": "unknown"
+      },
+      "inputs": {
+        "trip": {
+          "siteId": "synthetic-site",
+          "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+          "legs": [
+            {
+              "id": "arrival_setup",
+              "startUtc": "2027-01-10T00:40:00Z",
+              "endUtc": "2027-01-10T01:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "observing",
+              "startUtc": "2027-01-10T01:00:00Z",
+              "endUtc": "2027-01-10T02:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "teardown_exit",
+              "startUtc": "2027-01-10T02:00:00Z",
+              "endUtc": "2027-01-10T02:20:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "permission",
+            "siteId": "synthetic-site",
+            "kind": "permission",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-10T01:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          },
+          {
+            "id": "physical",
+            "siteId": "synthetic-site",
+            "kind": "physical",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "missing-and-expired",
+      "target": {
+        "id": "synthetic-point",
+        "utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 90,
+        "altitude_deg": 12,
+        "convention": "geometric unrefracted"
+      },
+      "horizon": {
+        "result": "unknown",
+        "clearance_interval_deg": null
+      },
+      "access": {
+        "synthetic": true,
+        "siteId": "synthetic-site",
+        "cutoffUtc": "2027-01-09T23:00:00Z",
+        "status": "unresolved",
+        "permission": "unresolved",
+        "physical": "accepted",
+        "returnConstraint": "accepted",
+        "legs": [
+          {
+            "id": "arrival_setup",
+            "startUtc": "2027-01-10T00:40:00Z",
+            "endUtc": "2027-01-10T01:00:00Z",
+            "startLocal": "2027-01-09T21:10:00-03:30",
+            "endLocal": "2027-01-09T21:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "observing",
+            "startUtc": "2027-01-10T01:00:00Z",
+            "endUtc": "2027-01-10T02:00:00Z",
+            "startLocal": "2027-01-09T21:30:00-03:30",
+            "endLocal": "2027-01-09T22:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "stale_or_incomplete_coverage",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "teardown_exit",
+            "startUtc": "2027-01-10T02:00:00Z",
+            "endUtc": "2027-01-10T02:20:00Z",
+            "startLocal": "2027-01-09T22:30:00-03:30",
+            "endLocal": "2027-01-09T22:50:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "stale_or_incomplete_coverage",
+                "evidenceIds": [
+                  "permission"
+                ]
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "accepted",
+                "reason": "full_leg_covered",
+                "evidenceIds": [
+                  "physical"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "lighting": {
+        "site": "synthetic-site",
+        "synthetic": true,
+        "heading_deg": 90,
+        "target_altitude_deg": 12,
+        "target_utc": "2027-01-10T01:30:00Z",
+        "target_local": "2027-01-09T22:00:00-03:30",
+        "regional_value": 2,
+        "regional_unit": "arbitrary radiance-like units",
+        "lamp_sector_exposure": false,
+        "lamp_unit": "boolean sector membership",
+        "target_masked": null,
+        "horizon_unit": "degrees",
+        "evidence": {
+          "regional": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "value": 2,
+            "quality": "valid",
+            "resolution": "synthetic cell; physical resolution unknown",
+            "coverage": "synthetic only",
+            "sector_deg": [
+              0,
+              360
+            ],
+            "source": "illustrative fixture informed by #26; not its measured data"
+          },
+          "lamp": {
+            "issued_utc": "2027-01-09T18:00:00Z",
+            "received_utc": "2027-01-09T18:05:00Z",
+            "valid_start_utc": "2027-01-09T00:00:00Z",
+            "valid_end_utc": "2027-01-11T00:00:00Z",
+            "evidence_date": "2026-12-22",
+            "synthetic": true,
+            "sector_deg": [
+              350,
+              10
+            ],
+            "source": "synthetic north-facing lamp; no local survey"
+          },
+          "horizon": null
+        },
+        "real_radiance_coverage": "unavailable",
+        "actual_glare": "unknown",
+        "directional_sky_brightness": "unknown",
+        "safe_parking": "unknown"
+      },
+      "inputs": {
+        "trip": {
+          "siteId": "synthetic-site",
+          "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+          "legs": [
+            {
+              "id": "arrival_setup",
+              "startUtc": "2027-01-10T00:40:00Z",
+              "endUtc": "2027-01-10T01:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "observing",
+              "startUtc": "2027-01-10T01:00:00Z",
+              "endUtc": "2027-01-10T02:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "teardown_exit",
+              "startUtc": "2027-01-10T02:00:00Z",
+              "endUtc": "2027-01-10T02:20:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "permission",
+            "siteId": "synthetic-site",
+            "kind": "permission",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-10T01:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          },
+          {
+            "id": "physical",
+            "siteId": "synthetic-site",
+            "kind": "physical",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case": "nearby-pin",
+      "target": {
+        "id": "synthetic-point",
+        "utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 90,
+        "altitude_deg": 12,
+        "convention": "geometric unrefracted"
+      },
+      "horizon": {
+        "result": "unknown",
+        "clearance_interval_deg": null
+      },
+      "access": {
+        "synthetic": true,
+        "siteId": "unsupported-nearby-pin",
+        "cutoffUtc": "2027-01-09T23:00:00Z",
+        "status": "unresolved",
+        "permission": "unresolved",
+        "physical": "unresolved",
+        "returnConstraint": "accepted",
+        "legs": [
+          {
+            "id": "arrival_setup",
+            "startUtc": "2027-01-10T00:40:00Z",
+            "endUtc": "2027-01-10T01:00:00Z",
+            "startLocal": "2027-01-09T21:10:00-03:30",
+            "endLocal": "2027-01-09T21:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              }
+            ]
+          },
+          {
+            "id": "observing",
+            "startUtc": "2027-01-10T01:00:00Z",
+            "endUtc": "2027-01-10T02:00:00Z",
+            "startLocal": "2027-01-09T21:30:00-03:30",
+            "endLocal": "2027-01-09T22:30:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              }
+            ]
+          },
+          {
+            "id": "teardown_exit",
+            "startUtc": "2027-01-10T02:00:00Z",
+            "endUtc": "2027-01-10T02:20:00Z",
+            "startLocal": "2027-01-09T22:30:00-03:30",
+            "endLocal": "2027-01-09T22:50:00-03:30",
+            "checks": [
+              {
+                "kind": "permission",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              },
+              {
+                "kind": "physical",
+                "segment": "site",
+                "status": "unresolved",
+                "reason": "permission_or_access_unknown",
+                "evidenceIds": []
+              }
+            ]
+          }
+        ]
+      },
+      "lighting": {
+        "site": "unsupported-nearby-pin",
+        "synthetic": true,
+        "heading_deg": 90,
+        "target_altitude_deg": 12,
+        "target_utc": "2027-01-10T01:30:00Z",
+        "target_local": "2027-01-09T22:00:00-03:30",
+        "regional_value": null,
+        "regional_unit": "arbitrary radiance-like units",
+        "lamp_sector_exposure": null,
+        "lamp_unit": "boolean sector membership",
+        "target_masked": null,
+        "horizon_unit": "degrees",
+        "evidence": {
+          "regional": null,
+          "lamp": null,
+          "horizon": null
+        },
+        "real_radiance_coverage": "unavailable",
+        "actual_glare": "unknown",
+        "directional_sky_brightness": "unknown",
+        "safe_parking": "unknown"
+      },
+      "inputs": {
+        "trip": {
+          "siteId": "unsupported-nearby-pin",
+          "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+          "legs": [
+            {
+              "id": "arrival_setup",
+              "startUtc": "2027-01-10T00:40:00Z",
+              "endUtc": "2027-01-10T01:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "observing",
+              "startUtc": "2027-01-10T01:00:00Z",
+              "endUtc": "2027-01-10T02:00:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            },
+            {
+              "id": "teardown_exit",
+              "startUtc": "2027-01-10T02:00:00Z",
+              "endUtc": "2027-01-10T02:20:00Z",
+              "permission": [
+                "site"
+              ],
+              "physical": [
+                "site"
+              ]
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "permission",
+            "siteId": "synthetic-site",
+            "kind": "permission",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          },
+          {
+            "id": "physical",
+            "siteId": "synthetic-site",
+            "kind": "physical",
+            "segment": "site",
+            "status": "open",
+            "sourceTimezone": "America/St_Johns",
+            "issuedUtc": "2027-01-09T18:00:00Z",
+            "completeReceiptUtc": "2027-01-09T18:05:00Z",
+            "effectiveUtc": [
+              "2027-01-09T00:00:00Z",
+              "2027-01-11T00:00:00Z"
+            ],
+            "expiresUtc": "2027-01-11T00:00:00Z",
+            "openingUtc": [
+              [
+                "2027-01-10T00:30:00Z",
+                "2027-01-10T02:30:00Z"
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "retained_anchor_evidence": [
+    {
+      "site": "stjohns",
+      "latitude": 47.56,
+      "longitude": -52.71,
+      "coordinate_reference": "WGS84 geographic input",
+      "terrain_cell": {
+        "item_id": "NRCAN-St_Johns_2020_2-1m",
+        "horizontal_reference": "EPSG:3979",
+        "height_datum": "CGVD2013",
+        "footprint_projected": [
+          [
+            2970508.0,
+            864984.0
+          ],
+          [
+            2970509.0,
+            864984.0
+          ],
+          [
+            2970509.0,
+            864983.0
+          ],
+          [
+            2970508.0,
+            864983.0
+          ],
+          [
+            2970508.0,
+            864984.0
+          ]
+        ],
+        "resolution_m": [
+          1.0,
+          1.0
+        ],
+        "anchor_to_sample_location_m": 0,
+        "anchor_to_cell_centre_m": null,
+        "distance_note": "same query coordinate; projected subpixel position not retained",
+        "ground_m": 1.4186140298843384,
+        "surface_m": 12.282443046569824,
+        "checked_utc": "2026-12-21T18:19:57.513491+00:00",
+        "source_properties": {
+          "created": "2024-01-16T14:27:41Z",
+          "updated": "2026-11-26T15:24:13Z",
+          "datetime": "2020-07-22T12:00:00Z",
+          "proj:code": "EPSG:3979",
+          "proj:epsg": 3979,
+          "collection": "hrdem-lidar",
+          "proj:shape": [
+            135290,
+            121196
+          ],
+          "proj:geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  3011992.0,
+                  759444.0
+                ],
+                [
+                  3011992.0,
+                  894734.0
+                ],
+                [
+                  2890796.0,
+                  894734.0
+                ],
+                [
+                  2890796.0,
+                  759444.0
+                ],
+                [
+                  3011992.0,
+                  759444.0
+                ]
+              ]
+            ]
+          },
+          "proj:transform": [
+            1.0,
+            0.0,
+            2890796.0,
+            0.0,
+            -1.0,
+            894734.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "raster_date": "2020:07:22 12:00:00",
+        "source_issue_utc": null,
+        "first_available_utc": null,
+        "assets": {
+          "dtm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-St_Johns_2020_2-1m-dtm.tif",
+          "dsm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-St_Johns_2020_2-1m-dsm.tif"
+        },
+        "evidence_path": "docs/experiments/20-elevation-coverage/observed.json"
+      },
+      "terrain_coverage": "retained paired centre pixel only",
+      "actual_clearance": "unknown",
+      "buildings": "unresolved",
+      "trees": "unresolved",
+      "observer_height_m": null,
+      "observer_height_datum": null,
+      "profile": {
+        "source": "PVGIS v5_3",
+        "url": "https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=47.56&lon=-52.71&outputformat=json",
+        "received_utc": "2026-12-21T19:17:09.603476+00:00",
+        "source_issue_utc": null,
+        "valid_time_utc": null,
+        "vertical_datum": null,
+        "observer_height_compatibility": "unverified",
+        "evidence_path": "docs/experiments/21-horizon-mask/coarse-profiles.json",
+        "nominal_resolution_m": 90
+      }
+    },
+    {
+      "site": "whitbourne",
+      "latitude": 47.42,
+      "longitude": -53.55,
+      "coordinate_reference": "WGS84 geographic input",
+      "terrain_cell": null,
+      "terrain_coverage": "unknown",
+      "actual_clearance": "unknown",
+      "buildings": "unresolved",
+      "trees": "unresolved",
+      "observer_height_m": null,
+      "observer_height_datum": null,
+      "profile": {
+        "source": "PVGIS v5_3",
+        "url": "https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=47.42&lon=-53.55&outputformat=json",
+        "received_utc": "2026-12-21T20:31:52.897974+00:00",
+        "source_issue_utc": null,
+        "valid_time_utc": null,
+        "vertical_datum": null,
+        "observer_height_compatibility": "unverified",
+        "evidence_path": "docs/experiments/21-horizon-mask/coarse-profiles.json",
+        "nominal_resolution_m": 90
+      },
+      "reason": "no retained valid paired cell at this anchor"
+    },
+    {
+      "site": "stjohns",
+      "latitude": 47.5601,
+      "longitude": -52.71,
+      "coordinate_reference": "WGS84 geographic input",
+      "terrain_cell": null,
+      "terrain_coverage": "unknown",
+      "actual_clearance": "unknown",
+      "buildings": "unresolved",
+      "trees": "unresolved",
+      "observer_height_m": null,
+      "observer_height_datum": null,
+      "profile": null,
+      "reason": "unsupported exact anchor"
+    }
+  ],
+  "panel_evidence": "../site-panel/README.md",
+  "panel_runtime_retested": false
+}

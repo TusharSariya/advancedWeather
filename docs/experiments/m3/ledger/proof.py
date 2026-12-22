@@ -7,15 +7,33 @@ from poc.map.server.m3.packages import PackageStore
 HERE = Path(__file__).parent
 
 def audit(m, now):
-    reference = json.loads((HERE / 'ledger.json').read_text())
-    if m != reference:
-        raise ValueError('Ledger differs from reviewed six-request evidence')
-    if not m['rights']['retention_permitted'] or m['providerCost'] != 0:
-        raise ValueError('Unverified rights or price')
+    events = m['requests']
+    if len(events) > 12:
+        raise ValueError('Request cap exceeded')
+    if any(type(e['bytes']) is not int or e['bytes'] < 0 for e in events):
+        raise ValueError('Invalid byte count')
+    total = sum(e['bytes'] for e in events)
+    if total > 33554432:
+        raise ValueError('Byte cap exceeded')
+    if total != m['bytes']:
+        raise ValueError('Byte total mismatch')
+    if any(not isinstance(e['elapsed_seconds'], (int, float)) or
+           not 0 <= e['elapsed_seconds'] <= 180 for e in events) or sum(e['elapsed_seconds'] for e in events) > 180:
+        raise ValueError('HTTP elapsed cap exceeded')
+    if len(events) != 6 or [e['purpose'] for e in events] != ['terms', 'terms'] + ['TCDC'] * 4:
+        raise ValueError('Unexplained request or purpose')
+    if any(e['status'] != 200 or e['outcome'] != 'complete' for e in events):
+        raise ValueError('Incomplete or failed request')
+    if m['rights']['retention_permitted'] is not True:
+        raise ValueError('Unverified rights')
+    if type(m['providerCost']) not in (int, float) or m['providerCost'] != 0:
+        raise ValueError('Unverified price')
     if m['expires_at'] and datetime.fromisoformat(m['expires_at'].replace('Z','+00:00')) <= now:
         raise ValueError('Expired artifact')
-    if len(m['requests']) > 12 or sum(e['bytes'] for e in m['requests']) > 33554432:
-        raise ValueError('Cap exceeded')
+    # Pin the reviewed metadata independently of the mutable input fixture.
+    actual = hashlib.sha256(json.dumps(m, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+    if actual != '448f2e975054aa69b84542b2e2f652cb340277c3f87ae413f61c0e734e4b0388':
+        raise ValueError('Reviewed evidence mismatch')
 
 def snapshot(root):
     return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
@@ -25,17 +43,27 @@ def main():
     m = json.loads((HERE / 'ledger.json').read_text())
     now = datetime.now(timezone.utc)
     audit(m, now)
-    changes = [('requests', m['requests'] + [m['requests'][0]]),
-               ('providerCost', None), ('bytes', 33554433),
-               ('expires_at', '2000-01-01T00:00:00Z'),
-               ('rights', {'retention_permitted': False})]
-    for key, value in changes:
-        bad = copy.deepcopy(m); bad[key] = value
+    cases = []
+    def case(reason, change):
+        bad = copy.deepcopy(m); change(bad); cases.append((reason, bad))
+    case('Request cap exceeded', lambda x: x.update(requests=x['requests'] * 3))
+    case('Byte cap exceeded', lambda x: x['requests'][0].update(bytes=33554433))
+    case('Byte total mismatch', lambda x: x.update(bytes=1))
+    case('HTTP elapsed cap exceeded', lambda x: x['requests'][0].update(elapsed_seconds=181))
+    case('Unexplained request or purpose', lambda x: x['requests'][0].update(purpose='discovery'))
+    case('Incomplete or failed request', lambda x: x['requests'][0].update(status=404))
+    case('Incomplete or failed request', lambda x: x['requests'][0].update(outcome='partial'))
+    case('Unverified price', lambda x: x.update(providerCost=None))
+    case('Unverified price', lambda x: x.update(providerCost=1))
+    case('Expired artifact', lambda x: x.update(expires_at='2000-01-01T00:00:00Z'))
+    case('Unverified rights', lambda x: x.update(rights={'retention_permitted': False}))
+    case('Reviewed evidence mismatch', lambda x: x['requests'][0].update(url='https://example.invalid'))
+    for reason, bad in cases:
         try: audit(bad, now)
-        except ValueError: pass
-        else: raise AssertionError(key)
+        except ValueError as error: assert str(error) == reason, (reason, str(error))
+        else: raise AssertionError(reason)
     if '--real' not in sys.argv:
-        print('PASS: reviewed ledger and five synthetic rejection cases'); return
+        print('PASS: reviewed ledger and 12 reason-specific synthetic rejection cases'); return
     calls = []
     def denied(*a, **k):
         calls.append(True); raise RuntimeError('Offline only')

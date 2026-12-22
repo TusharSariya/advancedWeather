@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Frozen synthetic scene v1 manifest",
+  "description": "Exact immutable scene contract; incompatible changes require a new version.",
+  "const": {
+    "schema_version": 1,
+    "scene_id": "newfoundland-evening-v1",
+    "scenario_id": "coastal-band-01",
+    "origin": "synthetic",
+    "seed": 17,
+    "decision_utc": "2027-01-10T00:00:00Z",
+    "run_utc": null,
+    "release_utc": null,
+    "actual_receipt_utc": null,
+    "display_zone": "America/St_Johns",
+    "grid": {
+      "crs": "EPSG:3857",
+      "width": 256,
+      "height": 256,
+      "bounds": [
+        -60.5,
+        46.25,
+        -52.0,
+        51.85
+      ],
+      "bounds_crs": "EPSG:4326",
+      "order": "row-major-northwest",
+      "edges": "include-west-north-exclude-east-south",
+      "world_wrap": false
+    },
+    "channels": [
+      {
+        "name": "cloud",
+        "unit": "percent",
+        "values": [
+          0,
+          100
+        ]
+      },
+      {
+        "name": "fog",
+        "unit": "boolean",
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "encoding": "uint8-planar",
+    "sentinel": 255,
+    "frames": [
+      {
+        "index": 0,
+        "valid_utc": "2027-01-10T00:00:00Z",
+        "byte_count": 131072,
+        "sha256": "04d137e0b0893f342dc90d643c28ee0eec7c2c9c51e82eae0315cf953d55e8f8",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/0"
+      },
+      {
+        "index": 1,
+        "valid_utc": "2027-01-10T00:15:00Z",
+        "byte_count": 131072,
+        "sha256": "270f3703c3eb568c4840c75afa08aabed46b88781514693b67e4b15c04972ed3",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/1"
+      },
+      {
+        "index": 2,
+        "valid_utc": "2027-01-10T00:30:00Z",
+        "byte_count": 131072,
+        "sha256": "e3bcfa7f6f50ade343f392a2634ff2f625ff46992266006bdf1ec362062764f4",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/2"
+      },
+      {
+        "index": 3,
+        "valid_utc": "2027-01-10T00:45:00Z",
+        "byte_count": 131072,
+        "sha256": "c30ec76aab99ba6f2386956814747515edecc01d1dea2a30a33334bd3686fde6",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/3"
+      },
+      {
+        "index": 4,
+        "valid_utc": "2027-01-10T01:00:00Z",
+        "byte_count": 131072,
+        "sha256": "2e338d9cf6168cfceb9282c8726833989119de1b2852d5e4655104bb09ec27db",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/4"
+      },
+      {
+        "index": 5,
+        "valid_utc": "2027-01-10T01:15:00Z",
+        "byte_count": 131072,
+        "sha256": "220755c4c915eabe84edeb510df5f1c228bacbf02d5162188b06eaa516f3f8cd",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/5"
+      },
+      {
+        "index": 6,
+        "valid_utc": "2027-01-10T01:30:00Z",
+        "byte_count": 131072,
+        "sha256": "9b6dff5c82fcc1712d432ac4a31cdf3c073dfb3f9cc09846d6899827cb22f7bc",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/6"
+      },
+      {
+        "index": 7,
+        "valid_utc": "2027-01-10T01:45:00Z",
+        "byte_count": 131072,
+        "sha256": "178de92551dd05dcd4cc7e9a8b345d2f6026edfc117ac13365dad6aff45b6e67",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/7"
+      },
+      {
+        "index": 8,
+        "valid_utc": "2027-01-10T02:00:00Z",
+        "byte_count": 131072,
+        "sha256": "051912dc70491a4eb0f9285494a376a5747e24985a674a3523eee41b2e5d3e56",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/8"
+      },
+      {
+        "index": 9,
+        "valid_utc": "2027-01-10T02:15:00Z",
+        "byte_count": 131072,
+        "sha256": "f72f71ba9990ca6ed127334773ffc44bb9eed33d1db5a9ada7b709a11c5b3123",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/9"
+      },
+      {
+        "index": 10,
+        "valid_utc": "2027-01-10T02:30:00Z",
+        "byte_count": 131072,
+        "sha256": "9b78dff316ca58c068f64c2161cf89b2832872968300a9c95c9508aa2493aa21",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/10"
+      },
+      {
+        "index": 11,
+        "valid_utc": "2027-01-10T02:45:00Z",
+        "byte_count": 131072,
+        "sha256": "a7265c64245cabe1c193ac934a4228a709c274f1c7fcbfbcdc458f72b30b3daa",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/11"
+      },
+      {
+        "index": 12,
+        "valid_utc": "2027-01-10T03:00:00Z",
+        "byte_count": 131072,
+        "sha256": "a5786046f4441fd1849cc8d893b7e40800f836feec0c5b150106a4316c6c6eba",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/12"
+      },
+      {
+        "index": 13,
+        "valid_utc": "2027-01-10T03:15:00Z",
+        "byte_count": 131072,
+        "sha256": "a6c2112d0cebddd0aa92f1e37e6440fa71d1f3225aff264b0f6c8f420c77679a",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/13"
+      },
+      {
+        "index": 14,
+        "valid_utc": "2027-01-10T03:30:00Z",
+        "byte_count": 131072,
+        "sha256": "9c4fb9af337ff3e05a9438237e6ed19bc98921d71cb0cb429df82a08442e0dba",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/14"
+      },
+      {
+        "index": 15,
+        "valid_utc": "2027-01-10T03:45:00Z",
+        "byte_count": 131072,
+        "sha256": "32dbaa640985dd2d8b31c24b76cd4ea52f9f90f63b30968c10adff77a65cb3e5",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/15"
+      },
+      {
+        "index": 16,
+        "valid_utc": "2027-01-10T04:00:00Z",
+        "byte_count": 131072,
+        "sha256": "4a1578e5964eb065f2f339456419280aa9af5525e298be6ebb55407f8d405da6",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/16"
+      },
+      {
+        "index": 17,
+        "valid_utc": "2027-01-10T04:15:00Z",
+        "byte_count": 131072,
+        "sha256": "605342cd8501e5da05fa10fd2ccdb0d5b30bfe8038f6c0ed6b531eded77a9e13",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/17"
+      },
+      {
+        "index": 18,
+        "valid_utc": "2027-01-10T04:30:00Z",
+        "byte_count": 131072,
+        "sha256": "1815fd3749e6d6626ef2f1ba73e0e7b1818096418a253ffbb210c97bdbf052d7",
+        "url": "/api/v1/scenes/newfoundland-evening-v1/frames/18"
+      }
+    ]
+  }
+}

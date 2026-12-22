@@ -1,6 +1,7 @@
 import type { Extension } from '../api';
 import { Marker, type Map as MapLibreMap } from 'maplibre-gl';
 import './style.css';
+import { guidancePanel } from './guidance';
 export default {
   id:'m4-aurora', version:1,
   activate(context) {
@@ -103,10 +104,12 @@ export default {
       root.querySelector('button')!.onclick=()=>void read();
       root.querySelector('input')!.oninput=()=>{generation++;points=[];regional=[];clear();rows.replaceChildren();status.textContent='Readiness changed. Read local evidence to check coverage.';}; root.querySelector('select')!.onchange=()=>void read();
       root.querySelector<HTMLButtonElement>('[data-retained]')!.onclick=()=>void read(true);
+
       const off=context.subscribe(()=>{if(!retainedSelection){generation++;points=[];regional=[];clear();rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
       status.textContent='Local evidence only. Read to inspect source availability. Camera, visual and telescope outcomes remain distinct and unknown.';
       void read(true);
-      return ()=>{generation++;off();watchedMap?.off('style.load',draw);watchedMap?.off('idle',onIdle);clear();context.app.removeEventListener('mapstate',draw);root.remove();};
+      const closeGuidance=guidancePanel(host);
+      return ()=>{closeGuidance();generation++;off();watchedMap?.off('style.load',draw);watchedMap?.off('idle',onIdle);clear();context.app.removeEventListener('mapstate',draw);root.remove();};
     }});
   }
 } satisfies Extension;

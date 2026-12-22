@@ -1,0 +1,7 @@
+.trip-outcomes { padding: 12px; overflow-wrap: anywhere; }
+.trip-outcomes label { display: grid; gap: 6px; }
+.trip-outcomes select, .trip-outcomes button { max-width: 100%; min-height: 44px; margin-block: 6px; }
+.trip-outcomes .outcome-table { overflow: auto; max-width: 100%; }
+.trip-outcomes table { border-collapse: collapse; width: 100%; }
+.trip-outcomes th, .trip-outcomes td { text-align: left; padding: 8px; border-bottom: 1px solid currentColor; vertical-align: top; }
+.trip-outcomes :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

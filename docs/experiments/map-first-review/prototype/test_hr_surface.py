@@ -1,4 +1,5 @@
 import unittest,math
+from unittest.mock import patch
 from hr_surface import vector,grid,grid_at
 class Surface(unittest.TestCase):
  def test_vectors(self):
@@ -9,6 +10,8 @@ class Surface(unittest.TestCase):
   class Empty:
    def get(self,k):return None
   self.assertIn('why',grid_at('wind','2026-12-23T01:00:00Z',Empty()))
-  self.assertIn('why',grid('wind',3));self.assertIn('why',grid('wind',True))
+  with patch('hr_surface.Reader',return_value=Empty()):
+   self.assertIn('why',grid('wind',3))
+  self.assertIn('why',grid('wind',4));self.assertIn('why',grid('wind',True))
   self.assertIn('why',grid_at('temperature','2026-12-23T01:00:00'))
 if __name__=='__main__':unittest.main()

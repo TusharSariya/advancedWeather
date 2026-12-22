@@ -1,0 +1,517 @@
+{
+  "source": "HRDPS",
+  "synthetic": false,
+  "frames": [
+    {
+      "field": "TMP",
+      "lead": 24,
+      "receipt": "2026-12-22T15:03:27.661245+00:00",
+      "digest": "ebd7e830f0da420bda9bbca3349104c68702bb21d1aa50c712700ba3e896a018",
+      "bytes": 3377154,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 24,
+        "endStep": 24,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 272.279,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 272.051,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "field": "TMP",
+      "lead": 25,
+      "receipt": "2026-12-22T15:03:29.361974+00:00",
+      "digest": "873397ecb0915eb551ed822f78c09c9fa51d40f5eeab6903753c44b1c72d6170",
+      "bytes": 3379692,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 100,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 25,
+        "endStep": 25,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 272.135,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 271.57800000000003,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "field": "TMP",
+      "lead": 26,
+      "receipt": "2026-12-22T15:03:30.913153+00:00",
+      "digest": "8dab94fee8d98eacb7e4ce62168ce4d36c739dcee34a4a4769998a3ba8f2c591",
+      "bytes": 3381768,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 200,
+        "parameterCategory": 0,
+        "parameterNumber": 0,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 26,
+        "endStep": 26,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 272.05,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 271.398,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "field": "DPT",
+      "lead": 24,
+      "receipt": "2026-12-22T15:03:32.292499+00:00",
+      "digest": "c45018249ea5a814ee89f798183005066aa28edac077e5a5858757c1d8d5a69f",
+      "bytes": 1760452,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 0,
+        "parameterCategory": 0,
+        "parameterNumber": 6,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 24,
+        "endStep": 24,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 270.10581054687503,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 269.555810546875,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "field": "DPT",
+      "lead": 25,
+      "receipt": "2026-12-22T15:03:33.350097+00:00",
+      "digest": "724986f2e18bb44feeaa9ef56090e263b2286736b9107c34d29d2f7d7876d53b",
+      "bytes": 1769133,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 100,
+        "parameterCategory": 0,
+        "parameterNumber": 6,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 25,
+        "endStep": 25,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 270.1842041015625,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 269.58420410156253,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "field": "DPT",
+      "lead": 26,
+      "receipt": "2026-12-22T15:03:34.412710+00:00",
+      "digest": "744be422a1eebe3fbab450ad1dd96e284b942c07d6a2f1557287ecc508835aa8",
+      "bytes": 1777721,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 200,
+        "parameterCategory": 0,
+        "parameterNumber": 6,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "K",
+        "stepType": "instant",
+        "startStep": 26,
+        "endStep": 26,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 269.83054199218753,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 269.08054199218753,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "field": "RH",
+      "lead": 24,
+      "receipt": "2026-12-22T15:03:35.592699+00:00",
+      "digest": "ed25f39e8f8fbe1c2c4e7d1d30ad73c1c8104b5270d6f9e5445afad3a22f5b58",
+      "bytes": 2574186,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 0,
+        "parameterCategory": 1,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "%",
+        "stepType": "instant",
+        "startStep": 24,
+        "endStep": 24,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 85.18109588623048,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 83.03109588623047,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "field": "RH",
+      "lead": 25,
+      "receipt": "2026-12-22T15:03:36.908783+00:00",
+      "digest": "7153a9a4f46c7cb13fcb0f04558869cf5e6113a3022d3926f5727bca80107b2b",
+      "bytes": 2571446,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 100,
+        "parameterCategory": 1,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "%",
+        "stepType": "instant",
+        "startStep": 25,
+        "endStep": 25,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 86.4980827331543,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 86.2730827331543,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "field": "RH",
+      "lead": 26,
+      "receipt": "2026-12-22T15:03:38.795453+00:00",
+      "digest": "d29b47137826de2d582d967db96ce136849e19b995a4097fcf1c1fb4dc93713d",
+      "bytes": 2572284,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 200,
+        "parameterCategory": 1,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 2,
+        "units": "%",
+        "stepType": "instant",
+        "startStep": 26,
+        "endStep": 26,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 84.8999855041504,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 84.2249855041504,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "field": "WIND",
+      "lead": 24,
+      "receipt": "2026-12-22T15:03:40.090415+00:00",
+      "digest": "bd6607207f3e351952a7a6ae7c2231af1c3ce23dc6a29b08b63c9204a2bc87ac",
+      "bytes": 1974663,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 0,
+        "parameterCategory": 2,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 10,
+        "units": "m s**-1",
+        "stepType": "instant",
+        "startStep": 24,
+        "endStep": 24,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 6.95,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 4.36,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T00:00:00+00:00"
+    },
+    {
+      "field": "WIND",
+      "lead": 25,
+      "receipt": "2026-12-22T15:03:41.218472+00:00",
+      "digest": "3d97420491f978669b1a110014dc84378cacb766ab16f550c572ef0a9dd15751",
+      "bytes": 1982820,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 100,
+        "parameterCategory": 2,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 10,
+        "units": "m s**-1",
+        "stepType": "instant",
+        "startStep": 25,
+        "endStep": 25,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 7.29,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 4.29,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "field": "WIND",
+      "lead": 26,
+      "receipt": "2026-12-22T15:03:42.381234+00:00",
+      "digest": "2bf33021c693f22097fdf48f14f5a3a6a7256003064978c8d2fff230eddbe771",
+      "bytes": 1991337,
+      "metadata": {
+        "dataDate": 20261222,
+        "dataTime": 0,
+        "validityDate": 20261223,
+        "validityTime": 200,
+        "parameterCategory": 2,
+        "parameterNumber": 1,
+        "typeOfLevel": "heightAboveGround",
+        "level": 10,
+        "units": "m s**-1",
+        "stepType": "instant",
+        "startStep": 26,
+        "endStep": 26,
+        "gridType": "rotated_ll",
+        "Ni": 2540,
+        "Nj": 1290
+      },
+      "points": {
+        "stjohns": {
+          "value": 7.24,
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478
+        },
+        "whitbourne": {
+          "value": 4.29,
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244
+        }
+      },
+      "release": null,
+      "initialization": "2026-12-22T00:00:00+00:00",
+      "valid": "2026-12-23T02:00:00+00:00"
+    }
+  ],
+  "gaps": [
+    {
+      "field": "APCP",
+      "lead": 24,
+      "status": "quarantined-unqualified-metadata"
+    },
+    {
+      "field": "APCP",
+      "lead": 25,
+      "status": "missing-or-expired"
+    },
+    {
+      "field": "APCP",
+      "lead": 26,
+      "status": "missing-or-expired"
+    }
+  ],
+  "bytes": 34229625,
+  "complete": false
+}

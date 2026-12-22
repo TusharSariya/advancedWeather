@@ -51,3 +51,15 @@ establish all of #371's spatial acceptance checks. No field observations or
 calibration claims are made. Canvas outlines for very dense crops may require
 visual tuning after real-package integration. Layer selection currently targets
 weather/cloud/fog layer IDs; future simulated layers need explicit suppression.
+
+## Visual review correction
+
+Combined local QA with clock commit `b54ae838`, retained HRDPS data and real
+MapLibre projection at 320 and 1280 pixels was inspected on 2026-12-22.
+External origins were blocked and offline basemap used. The desktop shell now
+has 690 pixels of usable height at an 830 pixel viewport, and the mobile drawer
+shows both town readings before clock controls. Canvas respects device pixel
+ratio, only crop boundary edges are stroked, and values use at most three decimals.
+Provider-only styles preserve accessible map tools and attribution; the camera,
+simulated intro, site controls and original layer visibility restore on exit.
+These screenshots validate layout, not independent geographic point matching.

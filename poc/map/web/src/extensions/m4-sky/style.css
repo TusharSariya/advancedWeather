@@ -1,0 +1,4 @@
+.m4-sky { padding: 12px; overflow-wrap: anywhere; }
+.m4-sky input,.m4-sky button { display:block; max-width:100%; margin:8px 0; padding:8px; }
+.m4-sky a { display:block; color:#8de6ff; margin:12px 0; }
+.m4-sky :focus-visible { outline:3px solid #ffd580; outline-offset:2px; }

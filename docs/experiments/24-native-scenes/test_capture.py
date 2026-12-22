@@ -34,7 +34,28 @@ class Tests(unittest.TestCase):
             self.assertTrue(book.headroom()['stopped'])
     def test_selection(self):
         prefix=PREFIXES[0]
-        name=prefix+'OR_ABI-L2-CMIPF-M6C13_G19_s20263551600200_e20263551609500_c20263551610000.nc'
-        self.assertEqual(select(json.dumps({'items':[{'name':name,'size':'12','generation':'1'}]}),prefix),[(name,12,'1')])
+        name=prefix+'00200_e20263551609500_c20263551610000.nc'
+        self.assertEqual(select(json.dumps({'items':[{'name':name,'size':'12','generation':'1','md5Hash':'AAAAAAAAAAAAAAAAAAAAAA=='}]}),prefix),[(name,12,'1','AAAAAAAAAAAAAAAAAAAAAA==')])
         with self.assertRaises(ValueError): select('{"nextPageToken":"x"}', prefix)
         with self.assertRaises(ValueError): listing_path('x&userProject=bill')
+
+    def test_missing_and_wrong_hour(self):
+        with self.assertRaises(ValueError): select('{"items":[]}', PREFIXES[0])
+        item={'name':PREFIXES[0].replace('s202635516','s202635517')+'00200_e20263551709500_c20263551710000.nc','size':'1','generation':'1','md5Hash':'AAAAAAAAAAAAAAAAAAAAAA=='}
+        with self.assertRaises(ValueError): select(json.dumps({'items':[item]}),PREFIXES[0])
+
+    def test_object_digest_and_generation(self):
+        import base64, hashlib
+        for valid in (True, False):
+            with tempfile.TemporaryDirectory() as d:
+                book=Ledger(Path(d)/'ledger')
+                c=Capture(Cache(Path(d)/'cache'), book, lambda *a,**k: Connection(Response(b'abc')))
+                path='/gcp-public-data-goes-19/test.nc?generation=123'
+                c.allowed_objects.add(path)
+                digest=base64.b64encode(hashlib.md5(b'abc' if valid else b'bad').digest()).decode()
+                if valid:
+                    self.assertEqual(c.get(path,3,listing=False,revision='123',expected_md5=digest)['payload'],b'abc')
+                else:
+                    with self.assertRaises(ValueError): c.get(path,3,listing=False,revision='123',expected_md5=digest)
+                    self.assertTrue(book.headroom()['stopped'])
+                with self.assertRaises(ValueError): c.get(path+'&userProject=x',3,listing=False,revision='123',expected_md5=digest)

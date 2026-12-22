@@ -88,21 +88,21 @@ with one durable product session, fixed 2026 day-of-year 355/16, 356/03 and
 355/20 prefixes (December 21 16Z, December 22 03Z, December 21 20Z).
 The [Google objects.list API](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/list)
 supplies JSON names, byte sizes and generations. Queries are assembled exclusively
-from nine immutable prefixes and `maxResults=100`; pagination fails closed.
+from nine immutable prefixes and `maxResults=100`, with `fields=nextPageToken,items(name,size,generation,md5Hash)`; pagination fails closed. Each prefix includes the exact product/channel and scan-start year/day/hour. Empty listings and mismatched hours fail closed.
 CMIPF selection permits C13 only. Optional channels are deliberately omitted to
 preserve budget for ACMF and ACHAF. Earliest lexicographic object per product/hour
 is selected; actual scan intervals still require comparison after decoding.
 
-Only the root may run, after reviewing this exact revision:
+Only the root may run, after reviewing the exact committed revision:
 `python3 -B docs/experiments/24-native-scenes/capture.py --execute-root-approved`.
 There is no ledger bootstrap or reset. The common ledger session is 24 requests,
 256 MiB, 180 seconds; nine listings and up to nine objects are intended. Metadata
 has a 1 MiB ceiling per listing, objects require exact listed Content-Length, and
-oversize candidates are skipped. Redirects, encoded/ambiguous headers, partial
+oversize candidates stop the session. Redirects, encoded/ambiguous headers, partial
 bodies and errors stop admission. No credentials, cookies, proxies or retries.
 Data and listing receipts go into the campaign cache, not Git. Retention is 30 days.
 Cache-key dates are fixed discovery bookkeeping timestamps, **not native scan
-validity or availability evidence**. The immutable object path and generation
+validity or availability evidence**. GET requests pin the listed generation and verify the returned bytes against the listed base64 MD5 before cache commit. Cached reuse also verifies that digest. The immutable object path and generation
 identify data; decode actual scan times before scientific use. Fake tests use
 isolated temporary stores and do not touch campaign state.
 
@@ -116,3 +116,5 @@ unmasked decoded scan coordinates to `navigate`. Join products by actual scan
 interval and retain unknown where products disagree or are missing. Do not produce
 scene masks until this dependency and metadata check succeeds. This is a documented
 decode procedure, not evidence that any cached native payload has been decoded.
+
+Follow-up environment note: the orchestrator identified `/opt/homebrew/bin/ncdump` and `libnetcdf.dylib` for a future local decode. Python-module absence therefore does not establish that native decoding is impossible. No scene has yet been decoded here. Ten offline tests pass, including empty/wrong-hour rejection and generation-pinned digest success/failure.

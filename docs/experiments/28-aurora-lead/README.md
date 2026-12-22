@@ -51,6 +51,6 @@ python3 -B docs/experiments/28-aurora-lead/proof.py
 git diff --check
 ```
 
-Expected and observed: short = 60 decision minutes, 30 ready minutes, usable, null overlap; long = -70 ready minutes, expired, null overlap; 16 assertions pass. Checks include zero-lead fallback, missing target/receipt, unknown mode, bad quality, delayed STJ, late update isolation, future-only and actual interval overlap. The test deliberately never calls a provider.
+Expected and observed: short = 60 decision minutes, 30 ready minutes, usable, null overlap; long = -70 ready minutes, expired, null overlap; all assertions pass. Checks include zero-lead fallback, missing target/receipt, unknown or absent mode/quality, missing required timestamps, malformed/non-UTC timestamps, bad quality, delayed STJ, late update isolation, future-only and actual interval overlap. The test deliberately never calls a provider.
 
 For #29 and the interface, consume snapshot ID, availability exclusion, ready time, signed target offsets, validity kind, optional interval overlap, quality/mode evidence and reassessment time. Show unknown coverage explicitly and retain the original decision independently of later updates. For #8, this satisfies the supplied arithmetic and failure examples, not the combined field test. Native parsing, real receipt logs, operational mode identification, issue-time availability, complete historical coverage and locally measured optical skill remain pending. No provider is added or changed, so existing source inventory audit dates are preserved.

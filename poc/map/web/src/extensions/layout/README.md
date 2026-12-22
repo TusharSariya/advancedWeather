@@ -113,3 +113,21 @@ The standalone `playwright.config.ts` layout suite needs no API server and tests
 unavailable weather gracefully. Replay entry/exit is tested only by
 `production.config.ts`, which requires the built application and local API on
 port 8000. This avoids making the standalone command depend on a running API.
+
+## Reachable desktop failure status
+
+At widths above 1000px the status card now fits the existing 112px tool lane to
+the right of the feature panel. Its text and Retry map button wrap within that
+lane. This preserves the full status region without placing it over long panel
+content; phone placement and theme styling are unchanged.
+
+The standalone layout suite now has 15 cases. Eight new cases open Sites to trip
+at 1001, 1024, 1280 and 1440 pixels in Original and Red light modes, then inject
+map failure. They assert that the full status card does not overlap the panel,
+the center of Retry map hits the button itself, an unforced click recovers the
+map, and keyboard Enter recovers a second failure without closing the feature.
+The same cases retain marker and timeline non-overlap checks. All 15 passed
+without an API on port 8000; expected local proxy refusals exercise unavailable
+weather/replay data. Build passed. These are synthetic rendering checks only.
+The unchanged original shell suite also passed 7/7, including launch failures,
+phone marker separation and short desktop fitting. `git diff --check` passed.

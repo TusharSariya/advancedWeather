@@ -1,4 +1,4 @@
-import { readEvidence, takeScan } from './model';
+import { readEvidence, takeScan, validCenter, correctionEligible, requestedIndex } from './model';
 import type {
   Extension
 }
@@ -109,7 +109,7 @@ export default {
         ;
         const sensitivity=()=>{
           const p=products[select.selectedIndex],c=comparisons.find(c=>c.utc===p?.metadata.time_coverage_start),s=c?.shifts[height.selectedIndex];
-          const good=p?.field!=='HT'&&p?.site.dqf===0&&p?.grid_5x5.flat().every(v=>v.dqf===0);
+          const good=correctionEligible(p,c);
           root.querySelector('[data-height]')!.textContent=s&&good?`Apparent center ${p.grid_5x5[2][2].lat_lon?.join(', ')}. Height-adjusted center ${s.cloud_subpoint.join(', ')}. Assumed ${s.height_m.toFixed(0)} m layer. Satellite correction east ${s.east_km.toFixed(2)} km, north ${s.north_km.toFixed(2)} km. Flat 10° eastward observer ray ${s.target_flat_east_km.toFixed(2)} km. Zenith range tends to zero. ${c!.assumption}. Cloud base and opacity unknown.`:'Height sensitivity unavailable.';
         }
         ;
@@ -123,7 +123,7 @@ export default {
             timeZone:'America/St_Johns'
           }
           )+' America/St_Johns';
-          for(const value of [p.field+' · '+p.units, 'Native center '+(p.site.dqf===0&&p.site.value!==null?p.site.value.toFixed(3)+' '+p.units:'Unknown')+' · DQF '+String(p.site.dqf), 'Whitbourne is outside this retained sample. Initialization and first release unknown. Scan age at receipt '+((Date.parse(p.receipt)-Date.parse(p.metadata.time_coverage_end))/3600000).toFixed(2)+' hours.','Scan '+time(p.metadata.time_coverage_start)+' to '+time(p.metadata.time_coverage_end),'Receipt '+time(p.receipt),'Source '+p.source,'SHA-256 '+p.sha256,'25 native pixel footprints. DQF 0 only. ACM 0 clear, 1 probably clear, 2 probably cloudy, 3 cloudy. CMI color 200–300 K. HT color 0–14000 m.']){
+          for(const value of [p.field+' · '+p.units, 'Native center '+(validCenter(p)?p.site.value!.toFixed(3)+' '+p.units:'Unknown')+' · DQF '+String(p.site.dqf), 'Whitbourne is outside this retained sample. Initialization and first release unknown. Scan age at receipt '+((Date.parse(p.receipt)-Date.parse(p.metadata.time_coverage_end))/3600000).toFixed(2)+' hours.','Scan '+time(p.metadata.time_coverage_start)+' to '+time(p.metadata.time_coverage_end),'Receipt '+time(p.receipt),'Source '+p.source,'SHA-256 '+p.sha256,'25 native pixel footprints. DQF 0 only. ACM 0 clear, 1 probably clear, 2 probably cloudy, 3 cloudy. CMI color 200–300 K. HT color 0–14000 m.']){
             const line=document.createElement('p');
             line.textContent=value;
             detail.append(line);
@@ -150,6 +150,7 @@ export default {
         }
         );
         root.querySelector('button')!.onclick=async()=>{
+          const requested=takeScan();
           const token=++generation;
           clear();
           products=[];
@@ -173,8 +174,7 @@ export default {
               select.append(option);
             }
             status.textContent='Nine retained products · NOAA GOES-R ABI · historical replay';
-            const requested=takeScan();
-            if(requested){const index=products.findIndex(p=>p.metadata.time_coverage_start===requested.utc&&p.field===requested.field);if(index>=0)select.selectedIndex=index;}
+            select.selectedIndex=requestedIndex(products,requested);
             render();
           }
           catch{

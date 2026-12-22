@@ -164,3 +164,23 @@ Run `PYTHONPATH=poc/map/server python -B -m unittest m4.wn3.test_plan` in the
 existing NumPy/Zarr environment. Three tests cover shared ranges, prior usage,
 revision conflicts, invalid byte bounds and cap exhaustion. Native compressed
 codecs, CF time encoding and full extraction within these bounds remain unverified.
+
+## Retained summary display
+
+The local WeatherNext 3 summaries panel renders operator-retained experimental
+Earth Engine data on native geographic cells. Eight fields and mean, p10, p50
+and p90 share the retained forecast clock. Cloud fields display percentages,
+temperature kelvin and wind components metres per second. Member paths remain
+unavailable. Local noncommercial study is the permitted use.
+
+A standard-library NPY reader checks the structured float32 schema, grid and
+masks. Cache integrity, rights and expiry apply on every read. Unknown times
+clear values. The HRDPS canvas hides while this panel is mounted and returns on
+exit. Keyboard cell selection and map clicks inspect values. Receipt, validity,
+initialization and source identity remain visible. HTTP cannot acquire data.
+
+Run `PYTHONPATH=poc/map/server python -B -m m4.wn3.check_summary` in the existing
+NumPy environment. Expected values derive independently from retained arrays.
+No forecast values or pictures enter Git. Run `node poc/map/e2e/m4/wn3/check.mjs`
+with BASE_URL for keyboard, all fields, percentiles, unavailable input and canvas
+restoration at 320 and 1280 pixels. Root accounts for acquisition and cost.

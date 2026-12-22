@@ -1,7 +1,5 @@
 """Offline canonical WN3 paired-site extraction; never opens remote stores."""
 from pathlib import Path
-import numpy as np
-import zarr
 
 FIELDS = ('total_cloud_cover', 'low_cloud_cover', 'medium_cloud_cover',
           'high_cloud_cover', 'temperature_2m', 'dewpoint_temperature_2m',
@@ -27,6 +25,8 @@ def extract(path, *, init_index, expected_init, expected_members, expected_leads
     Caller must supply decoded coordinate expectations from reviewed metadata.
     No fabricated release time and no automatic latest-run fallback.
     """
+    import numpy as np
+    import zarr
     from datetime import datetime, timedelta
     for value in (release_utc, receipt_utc):
         dt = datetime.fromisoformat(value.replace('Z', '+00:00'))
@@ -87,6 +87,7 @@ def extract(path, *, init_index, expected_init, expected_members, expected_leads
 
 def decode_index(payload, chunks_per_shard):
     """Native v3 little-endian bytes + CRC32C index profile; no compression."""
+    import numpy as np
     import google_crc32c
     import math
     if not chunks_per_shard or any(type(n) is not int or n <= 0 for n in chunks_per_shard):
@@ -113,6 +114,7 @@ def select_ranges(index, selections, *, object_size, index_start, index_end, cap
 
 def decode_raw_chunk(payload, shape, *, endian='little'):
     """Verified raw float32 bytes profile. Other declared codecs must stop."""
+    import numpy as np
     import math
     if endian not in ('little', 'big') or not shape or any(type(n) is not int or n <= 0 for n in shape):
         raise ValueError('unsupported chunk metadata')

@@ -66,3 +66,9 @@ keyboard-accessible `Re-read local trip evidence` button. Option sections expose
 `data-trip-option`; `.m3-selection article` remains reserved for #393 site cards.
 No fault can produce a recommendation. Comprehensive injected-fault evidence
 is downstream #395, not claimed by this check.
+
+Visibility correction: the disclosure summary reserves 70 px above its scroll
+position so the sticky explorer selector cannot cover it. Production checks at
+320×720 and 1280×900 assert that the summary lies below that selector, that its
+center passes `elementFromPoint` hit testing, and that a raw pointer click at
+that center closes the disclosure without Playwright auto-scrolling. Both pass.

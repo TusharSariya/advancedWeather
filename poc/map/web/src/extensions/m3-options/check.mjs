@@ -25,6 +25,32 @@ try {
       box && box.y >= 0 && box.y < 400,
       "Trip disclosure scrolls into view",
     );
+    const selector = await page.getByLabel("Explorer panel").boundingBox();
+    assert(
+      box && selector && box.y >= selector.y + selector.height,
+      "Summary stays below the sticky explorer selector",
+    );
+    assert(
+      await page.locator(".m3-options > summary").evaluate((summary) => {
+        const rect = summary.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+        );
+        return hit === summary || (hit !== null && summary.contains(hit));
+      }),
+      "Summary center is hit-testable after opening",
+    );
+    // Raw pointer clicks do not auto-scroll to conceal an occlusion regression.
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    assert.equal(
+      await page.locator(".m3-options").evaluate((node) => node.open),
+      false,
+    );
+    await page.locator(".m3-options > summary").click();
+    await page
+      .getByText("No supported recommendation:", { exact: false })
+      .waitFor();
     assert.equal(await page.locator(".m3-selection article").count(), 2);
     await page.getByLabel("Additional wait").selectOption("60");
     await page

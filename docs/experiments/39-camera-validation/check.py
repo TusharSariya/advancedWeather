@@ -19,6 +19,16 @@ for c in manifest:
     assert (pair(*c['records'],cutoff)=='identifiable') == (c['expected_pair']=='identifiable')
 for change,reason in [({'clock_error_seconds':3},'clock_uncertain'),({'available_at':'2026-12-01T00:01:01Z'},'late_or_missing_receipt'),({'available_at':None},'late_or_missing_receipt'),({'utc_start':'2026-12-01T00:00:11Z','utc_end':'2026-12-01T00:00:21Z'},'no_overlap'),({'sector':{'azimuth_deg':[0,60],'altitude_deg':[25,65]}},'direction_or_site_mismatch')]:
     assert pair(a,dict(b,**change),cutoff)==reason
+# Invalid uncertainty is excluded even when the other record has bad receipt.
+for error in (None, float('nan'), float('inf'), -float('inf'), -0.1, '0.5', True):
+    for receipt in (None, '2026-12-01T00:01:01Z', cutoff):
+        assert pair(dict(a, available_at=receipt), dict(b, clock_error_seconds=error), cutoff) == 'quality_unknown'
+missing_clock = dict(b)
+del missing_clock['clock_error_seconds']
+assert pair(a, missing_clock, cutoff) == 'quality_unknown'
+missing_receipt = dict(b)
+del missing_receipt['available_at']
+assert pair(a, missing_receipt, cutoff) == 'late_or_missing_receipt'
 for flag in ('lens_dew','saturation','moon_glare','daylight','partial_frame','obstruction'):
     assert label(dict(a,weather_flags=[flag]),[],[],3,2)['reason']==flag
 assert label(dict(a,pointing_solution={'residual_deg':5}),[],[],3,2)['reason']=='orientation_uncertain'

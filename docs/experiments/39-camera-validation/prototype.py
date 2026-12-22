@@ -66,7 +66,12 @@ def label(record, stars, detections, yaw, scale):
 
 def pair(a, b, cutoff):
     for r in (a, b):
-        if r['available_at'] is None or utc(r['available_at']) > utc(cutoff):
+        error = r.get('clock_error_seconds')
+        if (isinstance(error, bool) or not isinstance(error, (int, float))
+                or not math.isfinite(error) or error < 0):
+            return 'quality_unknown'
+    for r in (a, b):
+        if r.get('available_at') is None or utc(r['available_at']) > utc(cutoff):
             return 'late_or_missing_receipt'
         if r['source_release_at'] and utc(r['source_release_at']) > utc(r['available_at']):
             return 'invalid_release'

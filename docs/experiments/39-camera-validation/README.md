@@ -57,7 +57,7 @@ expected pairing status. Pair identifiability is not paired observing success.
 
 For #2, `utc_start`/`utc_end` are valid time, `source_release_at` is release time
 and `available_at` is complete local receipt. `pair` applies the same inclusive
-receipt <= cutoff rule as the [cutoff implementation](../../../../poc/map/server/m3/cutoff/__init__.py).
+receipt <= cutoff rule as the [cutoff implementation](../../../poc/map/server/m3/cutoff/__init__.py).
 Tests exclude missing receipt and receipt one second after cutoff, regardless of
 an earlier exposure. This is a record-level adapter contract, not insertion into
 #2's forecast-package store: camera packages and immutable decision persistence

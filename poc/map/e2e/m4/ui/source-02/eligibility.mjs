@@ -1,0 +1,10 @@
+import {reason} from '../../../../web/src/extensions/m4-source-02/eligibility.ts';
+import assert from 'node:assert/strict';
+const hour=3600000,now=Date.parse('2026-12-22T20:00Z'),start=Date.parse('2026-12-23T01:00Z'),end=start+2*hour;
+const complete={status:'available',readiness:'complete',receipt:'2026-12-22T19:00Z',initialization:'2026-12-22T00:00Z',revision:'fixture',expires:now/1000+86400,times:[1,2,3].map(h=>'2026-12-23T0'+h+':00Z'),members:Array.from({length:64},(_,i)=>i)};
+const partial={...complete,initialization:'2026-12-22T12:00Z',readiness:'partial'};
+assert.deepEqual([partial,complete].filter(r=>!reason(r,start,end,now,now)),[complete]);
+assert(reason({...complete,receipt:'2026-12-22T21:00Z'},start,end,now,now));
+assert(reason({...complete,readiness:undefined},start,end,now,now));
+assert(reason({...complete,members:[0]},start,end,now,now));
+console.log('PASS isolated eligibility regression, complete versus newer partial and late receipt');

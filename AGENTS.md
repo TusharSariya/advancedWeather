@@ -33,8 +33,8 @@ Only the owner can grant, change or revoke authorization. Use direct owner instr
 
 - Preserve member identity across time and sites. Evaluate options over the same future window, including setup, access and return constraints.
 - Join on UTC. Display local times using `America/St_Johns`. Store source release, actual availability and valid times separately. Test that late information cannot affect a historical decision.
-- Distinguish camera, visual and telescope outcomes. Keep unknown labels separate from failures. Label simulated examples and raw scores explicitly. Report observed calibration evidence before making percentage claims.
-- Test changed behaviour with reproducible fixtures, including missing or stale observations. For model changes record baselines, sample counts, held-out dates and limitations in [experiments](docs/experiments/README.md).
+- Distinguish camera, visual and telescope outcomes. Keep unknown labels separate from failures. Label simulated examples and raw scores explicitly. Display provider percentages with their documented meaning and attribution. Label app calculations separately. Cloud fraction and member frequency do not establish trip-success probability. Follow [ADR 0002](docs/decisions/0002-provider-fidelity.md) for release acceptance.
+- Test changed behaviour with reproducible fixtures, including missing or stale observations. Compare decoded values, units, time, position and masks through cache, API and rendering, then replay offline. Keep unavailable required records open. Fieldwork, held-out skill studies and trip calibration are optional research, with findings and limitations recorded in [experiments](docs/experiments/README.md).
 
 ## Privacy, cost and changes
 

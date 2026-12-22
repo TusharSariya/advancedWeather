@@ -1,5 +1,7 @@
 # What makes a drive worthwhile?
 
+Current release requirements follow [ADR 0002](decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 An observer chooses a target, equipment and success condition. Given their origin, departure time and return deadline, which accessible location gives them the best chance of success? Would waiting at home achieve the same goal?
 
 A recommendation should explain when the observer will be ready, where to look, how much useful time remains, what could go wrong and what would change the decision. Show the gain over staying home alongside any site-specific probability.
@@ -12,10 +14,10 @@ Compare a bright planet from two representative locations, one near St. John's a
 
 1. A successful observation requires a chosen continuous interval of detectable views. A sharp planetary image has a separate quality test.
 2. Capture the decision time and sources available then. A new forecast on the way creates a new decision.
-3. Record outcomes for both sites when instruments permit. An unobserved alternative stays unknown.
-4. Compare each recommendation with staying home and with a simple persistence forecast. Track missed opportunities, wasted drives and minutes of usable sky.
+3. Compare provider values at both sites with units, timestamps, masks and source identity. An unsupported value stays unavailable.
+4. Replay the same comparison offline without another provider download. Optional studies may later record actual outcomes and forecast skill.
 
-A successful first study can find that the extra drive rarely helps. Publish the evidence and uncertainty either way.
+A release demonstrates faithful provider data and reproducible geometry. Whether a drive improves actual observing outcomes remains an optional research question.
 
 ## What changes by event
 

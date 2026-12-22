@@ -7,7 +7,7 @@ Refs #NUMBER
 
 ## Evidence
 
-<!-- Map each acceptance check to inputs, commands, expected and actual results, failure cases and limitations. Separate synthetic checks from field measurements. Remove private data and secrets. -->
+<!-- Map each acceptance check to inputs, commands, expected and actual results, failure cases and limitations. Separate synthetic checks from provider records. Verify capture, decoding, display and offline replay under ADR 0002. Field studies are optional. Remove private data and secrets. -->
 
 ## Owner review
 

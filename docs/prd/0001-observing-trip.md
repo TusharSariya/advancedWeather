@@ -1,6 +1,8 @@
 # PRD 0001 · Is the drive worth it?
 
-**Draft for review** · Product owner review requested before committing to thresholds or a public release. [Vision](../vision.md) · [Technical proposal](../rfc/0001-replay.md) · [Integration epic](https://github.com/TusharSariya/advancedWeather/issues/11)
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
+**Draft for review** · Product owner review requested before committing to thresholds or a public release. [Vision](../vision.md) · [Technical proposal](../rfc/0001-replay.md) · [Integration epic](https://github.com/TusharSariya/advancedWeather/issues/455)
 
 ## User and decision
 
@@ -41,7 +43,7 @@ If home is cloudy throughout that interval and everything else is unchanged, onl
 
 **Offline review** · A reviewer can reproduce the timeline, the alternative weather case, the return constraint and the uncertainty calculation with no credentials. Every result identifies its inputs and limits. Record disagreements before changing the fixtures.
 
-**Field evaluation** · Compare with staying home, persistence and a nearby accessible alternative on held-out nights. Report paired wins and losses, abstentions, wasted kilometres, usable minutes, sample support and calibration by lead time. The benefit might be zero. Decide with the product owner what improvement justifies travel and what evidence justifies showing a percentage.
+**Optional research** · Compare with staying home, persistence and a nearby accessible alternative on held-out nights. Report paired wins and losses, abstentions, wasted kilometres, usable minutes, sample support and calibration by lead time. The benefit might be zero. Decide with the product owner what improvement justifies travel and what evidence justifies showing a percentage.
 
 **Deferred** · Paid collection, persistent location tracking, a camera installation, automated alerts and a live navigation product. The later eclipse, aurora and deep-sky goals need their own success rules and evidence before inheriting results from the bright-planet trial.
 

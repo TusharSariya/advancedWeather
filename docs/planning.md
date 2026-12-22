@@ -30,7 +30,7 @@ The product owner resolves user-visible trade-offs in the PRD. The person propos
 - **RFC** · Draft → in review → accepted, declined or deferred. Give unresolved questions an owner or an issue. Preserve rejected options and link the resulting ADR if a durable choice is made.
 - **ADR** · Record the decision once it is made. If the choice changes, add a successor and mark the original superseded. Routine reversible implementation details can stay in the PR.
 - **Issue** · Copy the necessary constraints and examples into the body. A link is useful for provenance. An assignee should be able to explain the job without opening it. Update affected tickets when a decision changes.
-- **Experiment** · Record failed hypotheses, missing inputs and negative results. Link evidence back to the issue before closing it. Keep an unverified field requirement open or explicitly rescope it with the owner.
+- **Experiment** · Record failed hypotheses, missing inputs and negative results. Link evidence back to the issue before closing it. Use [ADR 0002](decisions/0002-provider-fidelity.md) for provider release checks. Required captures stay open until verified. Field studies belong to optional research.
 
 ## Owner approval for delegated work
 

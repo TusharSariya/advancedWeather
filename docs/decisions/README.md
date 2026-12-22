@@ -10,6 +10,8 @@ No implementation stack has been selected. The [architecture](../architecture.md
 |---|---|---|
 | [0001 · Preserve what was known at decision time](0001-forecast-availability.md) | Historical replay and leakage prevention | Established project rule, documented retrospectively |
 
+| [0002 · Verify faithful provider data display](0002-provider-fidelity.md) | Provider capture, rendering and offline release evidence | Accepted December 22, 2026 |
+
 [Planning guide](../planning.md) · [Open technical proposal](../rfc/0001-replay.md)
 
 ## Record template

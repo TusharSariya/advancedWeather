@@ -115,8 +115,8 @@ each frame. No operational forecast clock consumes this historical product.
 The historical controls display native cells and a total-cloud mean for the
 same December 23 hour across ten years including 2025. It is an example
 baseline, not a climate normal. Individual masks and sample counts survive.
-The initial centre sample for 2025 at 00 UTC is 0.999237060546875 total cloud.
-Its ten-year 01 UTC baseline is 0.7582310229539871 from ten samples.
+The initial centre sample for 2025 at 00 UTC is 0.977081298828125 total cloud.
+Its ten-year 01 UTC baseline is 0.7264263361692429 from ten samples.
 
 Eleven Python tests and the production build pass. The real retained browser
 check at 320 and 1280 passed keyboard activation, hour and variable changes,
@@ -129,3 +129,9 @@ The API /api/extensions/v1/m4_alternatives/history supports #538 with fields,
 units, frames, per-cell values/masks and the baseline/count array.
 Canadian ensemble capture remains open. Earlier ERA5 gaps above describe
 the earlier checkpoint.
+
+Review corrections use centre index 49. Exact asset attribution, native time and
+receipt ordering are verified. Empty coverage is unavailable. Baseline cells
+include actual sample dates and counts. New reads and closing the history view
+invalidate pending responses. Masked centre values display unknown. Local times
+use America/St_Johns alongside UTC.

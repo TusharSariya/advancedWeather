@@ -13,6 +13,14 @@ try{for(const width of [320,1280]){
  await page.getByLabel('ERA5 historical field').selectOption('4');
  await page.getByText(/temperature_2m · K/).waitFor();
  if(external||await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('external or overflow');
+ await page.route('**/m4_alternatives/history',async r=>{
+  const d=await (await r.fetch()).json();
+  for(const f of d.frames)f.cells[49].values=f.cells[49].values.map(()=>null);
+  await r.fulfill({json:d});
+ });
+ await page.getByRole('button',{name:'Read retained ERA5 history'}).press('Enter');
+ await page.getByText(/Regional centre unknown/).waitFor();
+ await page.getByText(/Newfoundland time/).waitFor();
  await page.route('**/m4_alternatives/history',r=>r.fulfill({json:{status:'unavailable',frames:[]}}));
  await page.getByRole('button',{name:'Read retained ERA5 history'}).press('Enter');
  await page.getByText('ERA5 history unavailable.',{exact:true}).waitFor();

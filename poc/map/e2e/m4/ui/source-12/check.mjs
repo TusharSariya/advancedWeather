@@ -10,7 +10,7 @@ try{for(const width of [320,1280]){
  await nav.selectOption('m4-api');await page.getByRole('button',{name:'Inspect local catalogue',exact:true}).click();
  const entry=page.locator('details').filter({has:page.locator('summary').filter({hasText:'Aviation Weather Center'})});await entry.locator('summary').click();await entry.getByRole('button',{name:'Open source view'}).click();
  await page.getByText(/Unavailable · No retained native report/).waitFor();
- const select=page.getByLabel('Aviation report type');await select.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');await page.getByText(/TAF describes a forecast/).waitFor();
+ const select=page.getByLabel('Aviation report type');await select.focus();await page.keyboard.press('t');await page.keyboard.press('Tab');await select.selectOption({label:'TAF forecast'});await page.getByText(/TAF describes a forecast/).waitFor();
  assert.equal(await page.getByText('METAR observed visibility and ceiling',{exact:true}).count(),1);
  await page.route('**/m4_observations/evidence',r=>r.fulfill({status:503,body:'unavailable'}));
  await page.getByRole('button',{name:'Inspect retained aviation evidence'}).click();await page.getByText(/Local aviation evidence unavailable/).waitFor();

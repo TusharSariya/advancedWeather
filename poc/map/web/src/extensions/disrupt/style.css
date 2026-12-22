@@ -1,0 +1,18 @@
+.disrupt {
+  overflow-wrap: anywhere;
+}
+.disrupt fieldset {
+  min-width: 0;
+}
+.disrupt select {
+  max-width: 100%;
+}
+.disrupt article {
+  border-top: 1px solid currentColor;
+  padding: 0.75rem 0;
+}
+.disrupt button,
+.disrupt select {
+  min-height: 44px;
+  margin: 0.4rem 0;
+}

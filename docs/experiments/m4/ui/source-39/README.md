@@ -18,3 +18,5 @@ node poc/map/e2e/m4/ui/source-39/check.mjs
 ```
 
 The browser check accepts BASE_URL for another loopback port. Chrome checks at 320 and 1280 pixels passed with zero external requests, a real retained record, keyboard marker interaction, before-receipt exclusion, HTTP failure and no horizontal overflow. Production build and git diff whitespace checks passed. No provider calls, campaign writes or costs. Attribution remains Environment and Climate Change Canada. No independent sensor QC or site outcome is claimed.
+
+Review follow-up preserves the original geographic inset and other-source disclosures. The map marker has explicit stacking above the forecast canvas. The browser test selects the actual 21:30 NST forecast before entering the station panel. Additional response fixtures cover null values, malformed values and invalid observation dates. All checks pass at both widths. The history chart limitation remains.

@@ -5,3 +5,5 @@
 .station-evidence [role=status] {padding-top:12px;color:#a5e3ce}
 .station-evidence :focus-visible,.station-marker:focus-visible {outline:3px solid #edcf83;outline-offset:3px}
 .station-marker {font-weight:700;border:2px solid #edcf83;box-shadow:0 2px 8px #0009;cursor:pointer}
+
+.station-marker {z-index:3}

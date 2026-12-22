@@ -1,0 +1,17 @@
+# Avalon backgrounds
+
+B01 adds a Map and Satellite selector, cloud opacity and a shared Web Mercator projection. Weather state survives switching. Roads, shoreline and place labels render above cloud shading. Local assets are read through an explicit `--basemap-dir` argument. Startup and map interaction perform no external downloads.
+
+Run the prototype server with `--port 8792 --basemap-dir /path/to/private/assets`. The directory holds `map.json`, optional `satellite.json` and `satellite.png`. A private `manifest.json` supplies a Unix `expires` timestamp and a `files` mapping from filename to SHA-256 digest. Expired or altered assets return unavailable. No source data belongs in Git. Missing assets produce explicit unavailable text. The sample covers a fixed Avalon footprint. Public town anchors remain illustrative.
+
+## Sources checked 2026-12-22
+
+[OpenFreeMap](https://openfreemap.org/quick_start/) serves OpenMapTiles geometry from OpenStreetMap. Its [offline terms](https://openfreemap.org/tos/) permit user-requested samples up to 3,000 tiles and 50 MB with at most four parallel requests and an identifying User-Agent. This prototype's manually approved sample used one metadata request and nine zoom-9 tiles. Water polygons are merged and outer sample edges excluded from shoreline rendering. Attribution remains visible.
+
+[ESA WorldCover annual composites](https://esa-worldcover.org/en/data-access) provide Sentinel-2 true-colour imagery for 2021 through Terrascope. The layer is `esa-worldcover-s2rgbnir-10m-2021-v2_tcc`, under CC BY 4.0. The original composite has 10 m resolution. A rendered regional preview has coarser display resolution. It represents an annual composite, independent of the forecast slider.
+
+The initial Terrascope request returned HTTP 400. Satellite rendering is implemented with an explicit unavailable state pending a successful approved sample. This is an incomplete acceptance check.
+
+Both provider acquisitions use the shared SQLite cache and budget ledger. B01 permits one session per source, 32 requests, 16 MiB and 180 seconds, with zero monetary cost. Provider requests are separate from this read-only UI server. The private acquisition evidence records receipts and response sizes. Source assets and evidence remain local.
+
+This is a display-specific addendum to the existing OpenFreeMap and ESA WorldCover entries in `docs/research/sources.csv`. The source inventory remains unchanged to preserve its pinned M4 digest.

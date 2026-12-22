@@ -1,5 +1,7 @@
 """Throwaway, read-only loopback design server; no bundled forecast data."""
 import argparse
+import hashlib
+import time
 import datetime
 import json
 import re
@@ -72,6 +74,18 @@ class Handler(BaseHTTPRequestHandler):
         mime = 'text/html; charset=utf-8'
         if path in files:
             body = (ROOT / files[path]).read_bytes()
+        elif path in ('/map.json','/satellite.json','/satellite.png') and BASEMAP_DIR:
+            asset = BASEMAP_DIR / path[1:]
+            if not asset.is_file():
+                return self.send_error(404)
+            mime = 'image/png' if path.endswith('.png') else 'application/json'
+            try:
+                manifest = json.loads((BASEMAP_DIR / 'manifest.json').read_text())
+                body = asset.read_bytes()
+                if manifest['expires'] <= time.time() or hashlib.sha256(body).hexdigest() != manifest['files'].get(path[1:]):
+                    return self.send_error(404)
+            except (OSError, ValueError, KeyError, TypeError):
+                return self.send_error(404)
         elif match := re.fullmatch('/grid/(wn|hr)/(cloud|low|mid|high|wind|humidity|temperature)/([0-3])', path):
             mime = 'application/json'
             try:
@@ -93,9 +107,11 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=8779)
+    parser.add_argument('--basemap-dir', type=Path, help='Private retained B01 assets, never fetched by this server')
     parser.add_argument('--replay-port', type=int, default=8767)
     args = parser.parse_args()
     if not all(1024 <= p <= 65535 for p in (args.port, args.replay_port)):
         parser.error('Use unprivileged local ports (1024–65535).')
     REPLAY_PORT = args.replay_port
+    BASEMAP_DIR = args.basemap_dir
     ThreadingHTTPServer(('127.0.0.1', args.port), Handler).serve_forever()

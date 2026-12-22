@@ -119,4 +119,3 @@ def legacy_catalogue():
                     records.append(record)
                 except Exception:continue
     return records
-

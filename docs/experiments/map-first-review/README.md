@@ -10,20 +10,6 @@ Keep date, Newfoundland time, UTC equivalent, units and model visible. Use one c
 
 ## Run locally
 
-From this directory:
+The implemented forecast UI now runs in the [main application](../../../poc/map/README.md). Use `python3 poc/map/run.py` from the repository root. `/avalon` opens the map and `/explorer?offline=1` opens existing source panels. The runtime and migrated tests are in `poc/map/server/avalon`.
 
-```sh
-python3 -B prototype/server.py
-```
-
-Open `http://127.0.0.1:8779/?variant=A`. Compare and Trip are available in the navigation. All features opens the portable searchable register. To avoid an occupied port, use `--port 8789`. The server uses Python's standard library only.
-
-An existing local replay on port 8767 can supply the December 22 initialization and four native hours. Use `--replay-port PORT` for another local replay. No database or forecast values are bundled. The adapter discovers the HRDPS package and receipt cutoff from the local catalogue; it never downloads provider data or opens a database. It reads only fixed extension routes, disables proxies and redirects, and binds only to loopback. Host checks require browsing with `127.0.0.1`, not `localhost`.
-
-Without compatible replay records, the design remains navigable and explicitly shows unavailable samples. Expired or unsupported records remain gaps. Only Map's subset of cloud, wind, humidity and temperature is wired; precipitation is an explicit gap. B01 adds a retained Map background and Satellite controls with explicit sample availability. Search for arbitrary locations, playback, persistence and production integration are not implemented. Reload resets the prototype. No synthetic forecast values substitute for missing records.
-
-The existing application is unchanged. Use its own startup instructions and the local replay's `/?offline=1&forecast=1` route for comparison. Neither this package nor the feature register authorizes new work, spending, publication of local data, deployment or closure of data requirements.
-
-B01 adds retained Avalon backgrounds and cloud opacity. See [background sources and limitations](prototype/BASEMAPS.md).
-
-The [weather display controls](prototype/DISPLAY.md) separate model selection from wind arrows, numbers and scalar shading.
+This directory preserves the design study notes. The historical limits and commands in individual notes describe their original prototype milestones. No forecast data or private basemap files are bundled.

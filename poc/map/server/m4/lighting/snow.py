@@ -19,9 +19,12 @@ def view(site,day):
  bands=['NDSI_Snow_Cover','NDSI_Snow_Cover_Basic_QA','NDSI_Snow_Cover_Algorithm_Flags_QA','NDSI_Snow_Cover_Class']
  cells=[]
  for i,v in enumerate(decode(raw['payload'],bands)):
+  if any(not math.isfinite(v[k]) or not 0<=v[k]<=1 for k in v if k.endswith('_1')):raise ValueError('mask')
   row,col=divmod(i,49);la=math.degrees((tr['translateY']+(y+row+.5)*dy)/radius);lo=math.degrees((tr['translateX']+(x+col+.5)*dx)/(radius*math.cos(math.radians(la))))
   def val(k):return v[k] if v[k+'_1']>0 and math.isfinite(v[k]) else None
-  n,q,f,cl=[val(b) for b in bands];ok=n is not None and 0<=n<=100 and q in (0,1) and f is not None
+  n,q,f,cl=[val(b) for b in bands]
+  if n is not None and cl is not None:raise ValueError('conflicting class and NDSI')
+  ok=n is not None and 0<=n<=100 and q in (0,1) and f is not None
   corners=[]
   for dc,dr in [(0,0),(1,0),(1,1),(0,1),(0,0)]:
    phi=(tr['translateY']+(y+row+dr)*dy)/radius

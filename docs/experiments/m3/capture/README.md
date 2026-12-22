@@ -4,7 +4,7 @@ Status: one real capture completed on 2026-12-22. The selected run is 2026-12-22
 
 The [intake matrix](../intake/README.md) governs retention. The manual CLI rechecks the two exact ECCC licence/usage-policy documents, displays them for review against that matrix, and stops unless unchanged rights and free ad hoc service are confirmed. Four exact dated HTTPS Datamart TCDC GETs follow; no discovery, HEAD, redirects, retries, credentials or paid operations. Six requests are expected, bounded by twelve requests, 32 MiB of response bodies and 180 seconds including review and decoding. Headers and TLS overhead are outside the body-byte counter. The global alarm additionally bounds blocking operations. A persistent attempt marker prohibits another attempt after a failed session.
 
-All four complete originals are staged before decoding. Complete originals have a private recovery copy outside Git with a seven-day deletion deadline, for independent verification; transient decoder copies are automatically removed. Only the geographic crop, attribution, applicable terms and manifest enter the external local PackageStore. Each file is strictly decoded by the pinned #368 decoder. #369 verifies native grid geometry, compares later coordinate fingerprints to the first and selects the two illustrative town cells. Independently, ecCodes nearest lookup must match both expected indices and values on each of four files. Complete receipt must precede every valid instant. Provider issue/publication times remain unknown (`null`); the GRIB initialization is recorded as `runUtc`.
+All four complete originals are staged before decoding. Complete originals were copied outside Git for independent verification with a seven-day maximum retention deadline; transient decoder copies were automatically removed. The orchestrator independently verified the original hashes, all 4,200 retained native values, and eight point and area API comparisons, then initiated removal of the recovery originals. Only the geographic crop, attribution, applicable terms and manifest enter the external local PackageStore. Each file is strictly decoded by the pinned #368 decoder. #369 verifies native grid geometry, compares later coordinate fingerprints to the first and selects the two illustrative town cells. Independently, ecCodes nearest lookup must match both expected indices and values on each of four files. Complete receipt must precede every valid instant. Provider issue/publication times remain unknown (`null`); the GRIB initialization is recorded as `runUtc`.
 
 From the repository root, using the environment provisioned for #368:
 
@@ -13,7 +13,26 @@ PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -B -m m3.capture
 PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -B -m unittest m3.capture.test_capture m3.budget.test_budget -v
 ```
 
-The first command prints the dry manifest and never connects. Only after the separately granted capture and orchestrator review, append `--live` to the first command. Review the printed terms and enter the acknowledgement only if unchanged. The default store is `~/.advancedWeather/m3`, overrideable by `M3_STORE` outside Git. Repeating the same command after success must return the same verified package ID with `networkAttempted:false`; cached reads do not review terms or fetch. Failed acquisition cannot be retried by this procedure. Delete stored records through PackageStore's explicit delete operation if requested or rights change.
+The first command prints the dry manifest and never connects. This capture session is complete and must not be repeated. The default store is `~/.advancedWeather/m3`, overrideable by `M3_STORE` outside Git. Replay the retained package with a transport that always raises, so missing local evidence cannot trigger acquisition:
+
+```sh
+PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -B - <<'PYTHON'
+import os
+from pathlib import Path
+from m3.capture import capture
+from m3.packages import PackageStore
+
+def offline_only(*args):
+    raise RuntimeError("Offline replay forbids network access")
+
+root = Path(os.environ.get("M3_STORE", Path.home() / ".advancedWeather" / "m3"))
+package = capture(PackageStore(root), offline_only)
+assert package["id"] == "73e0e457f4aa9f497cd4e3f749de454b17b6fc0346543a8c397181ff552c93a5"
+print(package["id"], "verified offline")
+PYTHON
+```
+
+Delete stored records through PackageStore's explicit delete operation if requested or rights change.
 
 Synthetic transport tests exercise unknown/changed/rejected terms, malformed payload, missing file and no-fetch cache reuse. The upstream budget tests cover unknown cost, unapproved hosts, redirect, request/byte/time exhaustion. Real acquisition evidence is recorded below. Existing local compute/storage are used, with no new infrastructure spending.
 
@@ -35,4 +54,4 @@ Data Source: Environment and Climate Change Canada. These are native forecast va
 
 The terms were rechecked during this capture: [licence](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/licence/readme_en.md) SHA256 `28067ac532d52e5be46d63c23b199ef634afa2f54d5ea9392f5648c388fbeec2`, [usage policy](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/usage-policy/readme_en.md) SHA256 `5299386e349ae5f5bf80d4cb10d2955aed176bd8938e1cdba66acdd7b498cd71`. Review confirmed the #364 rights and free ad hoc service, including the documented licence version discrepancy. Actual provider/cloud spending was $0: anonymous free HTTPS, no billing account, credentials, cloud resources, paid endpoint or paid operation. Existing local hardware/storage costs are not a measured tariff.
 
-Environment: Python 3.13.12, ecCodes Python/C API 2.50.2, NumPy 2.5.5. Twelve focused capture/budget tests passed. This demonstrates one permitted forecast acquisition and replay only; availability reliability, forecast accuracy and calibration remain unmeasured. A clean checkout can repeat dry tests; actual replay additionally requires the retained external package. It must not redownload this completed session.
+Environment: Python 3.13.12, ecCodes Python distribution 2.51.0 (verified with `importlib.metadata.version("eccodes")`), C API 2.50.2, NumPy 2.5.5. Twelve focused capture/budget tests passed. This demonstrates one permitted forecast acquisition and replay only; availability reliability, forecast accuracy and calibration remain unmeasured. A clean checkout can repeat dry tests; actual replay additionally requires the retained external package. It must not redownload this completed session.

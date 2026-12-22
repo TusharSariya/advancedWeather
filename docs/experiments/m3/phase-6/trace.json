@@ -1,0 +1,454 @@
+[
+  {
+    "site": "stjohns",
+    "method": "visual",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "visual",
+      "status": "unknown"
+    },
+    "altitude": 11.16800028909588,
+    "azimuth": 82.30561290907329
+  },
+  {
+    "site": "stjohns",
+    "method": "camera",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "camera",
+      "status": "unknown"
+    },
+    "altitude": 11.16800028909588,
+    "azimuth": 82.30561290907329
+  },
+  {
+    "site": "stjohns",
+    "method": "telescope",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "telescope",
+      "status": "unknown"
+    },
+    "altitude": 11.16800028909588,
+    "azimuth": 82.30561290907329
+  },
+  {
+    "site": "whitbourne",
+    "method": "visual",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "visual",
+      "status": "unknown"
+    },
+    "altitude": 10.586428958098915,
+    "azimuth": 81.67495215861062
+  },
+  {
+    "site": "whitbourne",
+    "method": "camera",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "camera",
+      "status": "unknown"
+    },
+    "altitude": 10.586428958098915,
+    "azimuth": 81.67495215861062
+  },
+  {
+    "site": "whitbourne",
+    "method": "telescope",
+    "setupUtc": "2026-12-23T01:30:00Z",
+    "setupLocal": "2026-12-22T22:00:00-03:30",
+    "aurora": {
+      "optionId": "ready",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T01:30:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": 0.0,
+      "arrivalSupport": true,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "recheck activity and local optical conditions before observing"
+    },
+    "transparency": "synthetic-valid",
+    "seeingReasons": [
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "telescope",
+      "status": "unknown"
+    },
+    "altitude": 10.586428958098915,
+    "azimuth": 81.67495215861062
+  },
+  {
+    "site": "stjohns",
+    "method": "visual",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "visual",
+      "status": "unknown"
+    },
+    "altitude": 22.983138328994148,
+    "azimuth": 95.22390664951443
+  },
+  {
+    "site": "stjohns",
+    "method": "camera",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "camera",
+      "status": "unknown"
+    },
+    "altitude": 22.983138328994148,
+    "azimuth": 95.22390664951443
+  },
+  {
+    "site": "stjohns",
+    "method": "telescope",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "telescope",
+      "status": "unknown"
+    },
+    "altitude": 22.983138328994148,
+    "azimuth": 95.22390664951443
+  },
+  {
+    "site": "whitbourne",
+    "method": "visual",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "visual",
+      "status": "unknown"
+    },
+    "altitude": 22.429487083479376,
+    "azimuth": 94.52613450577005
+  },
+  {
+    "site": "whitbourne",
+    "method": "camera",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "not applicable to observing method",
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "camera",
+      "status": "unknown"
+    },
+    "altitude": 22.429487083479376,
+    "azimuth": 94.52613450577005
+  },
+  {
+    "site": "whitbourne",
+    "method": "telescope",
+    "setupUtc": "2026-12-23T02:40:00Z",
+    "setupLocal": "2026-12-22T23:10:00-03:30",
+    "aurora": {
+      "optionId": "delayed",
+      "sourceId": "synthetic-oval",
+      "decisionUtc": "2026-12-23T01:00:00Z",
+      "setupCompleteUtc": "2026-12-23T02:40:00Z",
+      "localDate": "2026-12-22",
+      "issueUtc": "2026-12-23T00:30:00Z",
+      "fullReceiptUtc": "2026-12-23T00:30:00Z",
+      "targetStartUtc": "2026-12-23T01:30:00Z",
+      "targetEndUtc": null,
+      "remainingLeadMinutes": -70.0,
+      "arrivalSupport": false,
+      "kind": "forecast",
+      "localVisibility": "unknown",
+      "recheckReason": "coverage expired before setup completion"
+    },
+    "transparency": "expired",
+    "seeingReasons": [
+      "expired"
+    ],
+    "withheldSeeing": "unknown: missing record",
+    "missingTarget": {
+      "status": "unavailable",
+      "reason": "absent_sample_or_brackets"
+    },
+    "guidance": {
+      "method": "telescope",
+      "status": "unknown"
+    },
+    "altitude": 22.429487083479376,
+    "azimuth": 94.52613450577005
+  }
+]

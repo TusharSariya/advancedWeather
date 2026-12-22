@@ -1,28 +1,25 @@
-"""Offline retained geometry, cached only in an isolated process temporary store."""
+"""Read-only bundled static evidence; no filesystem writes or acquisition."""
+import hashlib
 import json
-import tempfile
-import time
-from m4.cache import Cache, Key
-from extensions.track import lookup
+from functools import lru_cache
+from extensions.track import ROOT, SITES, parse_track, utc
 
-_store = tempfile.TemporaryDirectory(prefix='m4-sky-')
-_cache = Cache(_store.name + '/sky.sqlite')
+
+@lru_cache(maxsize=2)
+def bundled(site):
+    raw = (ROOT / (SITES[site][0] + '.json')).read_bytes()
+    return parse_track(site, json.loads(raw)), hashlib.sha256(raw).hexdigest()
 
 
 def sample(site, valid, target='jupiter'):
-    result = lookup(site, valid, target)
-    if result['record'] is None:
-        return result
-    record = result['record']
-    key = Key('retained-horizons', record['receivedUTC'], record['validUTC'],
-              record['sourceVersion'], 'deterministic', 'azimuth-altitude',
-              'topocentric', site, site)
-    cached = _cache.get(key)
-    hit = cached is not None
-    if cached is None:
-        cached = _cache.acquire(key, rights={'store': True, 'free': True},
-                                expires=time.time() + 3600,
-                                fetch=lambda: json.dumps(record).encode())
-    return dict(status='ready', record=json.loads(cached['payload']), reason=None,
-                cacheHit=hit, cacheReceiptUTC=cached['receipt'],
-                cacheScope='process-temporary; retained file import; not source receipt')
+    if site not in SITES or target != 'jupiter':
+        return dict(status='unavailable', reason='unsupported site or target; no qualified retained elements', record=None)
+    key = utc(valid)
+    hits = bundled.cache_info().hits
+    rows, digest = bundled(site)
+    record = rows.get(key)
+    return dict(status='ready' if record else 'unavailable',
+                reason=None if record else 'no exact computed sample', record=record,
+                cacheHit=bundled.cache_info().hits > hits, contentSHA256=digest,
+                initializationUTC=None,
+                cacheScope='read-only bundled static records; process memoization; no forecast initialization')

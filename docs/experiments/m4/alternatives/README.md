@@ -1,0 +1,47 @@
+# Other forecasts qualification (#463)
+
+Audit: 2026-12-22. No provider data acquired by this worker. No real shared
+validity overlap or baseline difference measured. Acceptance remains incomplete.
+
+[ECMWF open-data documentation](https://www.ecmwf.int/en/forecasts/datasets/open-data)
+qualifies total cloud cover, CC-BY-4 reuse with attribution, 0.25-degree IFS
+and a short rolling archive. Forecast cadence must be preserved; no hourly
+interpolation is justified. The target is 2026-12-23 00Z (December 22 21:30
+America/St_Johns), at St. John's (47.56, -52.71) and Whitbourne (47.42, -53.55).
+
+[Current ECCC notice](https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info%40comm.collab.science.gc.ca/2026/12/)
+plans REPS withdrawal early February 2028, with GEPS expected to improve to
+15 km. This supersedes the inventory's autumn 2027 expectation; historical
+audit entries were not edited. Cloud field/member coverage remains unverified.
+
+[ERA5 documentation](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview)
+describes hourly reanalysis with delayed updates. It is historical reference,
+never forecast-time evidence; its uncertainty ensemble is not a departure forecast.
+
+## Capture handoff
+
+Operator-only `poc/map/server/m4/alternatives/capture.py` proposes one index
+and one range request, 10 MiB total and 60 seconds, no redirects or retries,
+using the shared #458 cache and campaign ledger. The exact 20261222 00Z IFS
+control 24h file follows the [official naming contract](https://confluence.ecmwf.int/spaces/DAC/pages/738041084/ECMWF+open+data+file+naming+and+formats).
+The [single-field guide](https://confluence.ecmwf.int/spaces/DAC/pages/738041083/ECMWF+open+data+getting+the+data)
+verifies JSON lines with `_offset` and `_length`. Unknown level metadata fails
+closed. An operator must review and confirm preflight before invocation. Store
+locally with ECMWF attribution and explicit expiry; no refresh schedule. Decoder
+requires ecCodes >=2.42. Release remains unknown until supported by evidence.
+Capture has not been executed or transport-tested; review before use.
+
+The offline validator preserves member and UTC validity, rejects late receipt,
+missing anchors, stale and malformed values, and projects only public values.
+It consumes decoded points; it does not decode GRIB or establish provenance by
+itself. The integrated panel reports these gaps without silently fetching.
+Cache reuse and real decoder-to-panel integration remain unverified.
+
+## Verification
+
+`PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m4/alternatives -v`
+passed 7 synthetic contract tests. Fixtures are not field observations.
+`npm ci --offline --prefix poc/map/web --no-audit --no-fund` and
+`npm run build --prefix poc/map/web` passed (Vite 8.4.5; existing chunk-size warning).
+`git diff --check` passed. Worker acquisition requests/bytes/cost: 0/0/USD 0;
+public documentation browsing excluded. No private payload retained.

@@ -122,7 +122,11 @@ return {...d,parents,captured:dates.length?dates.sort((a,b)=>Date.parse(a)-Date.
 }
 const safe=v=>String(v??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const stampLabel=t=>t&&Number.isFinite(Date.parse(t))?fmt(t):'Unknown'
-function captureRecords(k,t){return forecastTimeline.records.filter(r=>r.model===model(k)&&r.field===field(k)&&(r.cachedTimes||[]).some(v=>Date.parse(v)===Date.parse(t))).sort((a,b)=>Date.parse(b.initialization)-Date.parse(a.initialization)||((k==='humidity'||k==='temperature')&&model(k)==='wn'?(b.revision==='retained-baseline')-(a.revision==='retained-baseline'):0)||Date.parse(b.receipt)-Date.parse(a.receipt))}
+let captureIndex=null,captureIndexSource=null
+function captureRecords(k,t){
+if(captureIndexSource!==forecastTimeline){captureIndexSource=forecastTimeline;captureIndex=new Map();for(const r of forecastTimeline.records)for(const v of r.cachedTimes||[]){const key=r.model+'|'+r.field+'|'+Date.parse(v);if(!captureIndex.has(key))captureIndex.set(key,[]);captureIndex.get(key).push(r)}}
+return [...(captureIndex.get(model(k)+'|'+field(k)+'|'+Date.parse(t))||[])].sort((a,b)=>Date.parse(b.initialization)-Date.parse(a.initialization)||((k==='humidity'||k==='temperature')&&model(k)==='wn'?(b.revision==='retained-baseline')-(a.revision==='retained-baseline'):0)||Date.parse(b.receipt)-Date.parse(a.receipt))
+}
 let captureTrackKey=""
 function captures(){
 if(!forecastTimeline||!$('.clock input'))return

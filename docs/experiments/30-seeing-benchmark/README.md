@@ -33,7 +33,7 @@ python3 -B docs/experiments/30-seeing-benchmark/proof.py
 python3 -B docs/experiments/source-rdps-astro/proof.py
 ```
 
-Expected and observed: nine cases PASS, plus inherited source proof PASS. At simulated decision 2026-12-22 20:00 UTC, the November 2025 run fails `stale_issue` at 9932 hours despite HTTP 200. Wrong session fails `session_not_covered` at two hours; missing issuance fails `missing_issue` with unknown age; incomplete run fails `incomplete_run` at two hours; fresh reference passes at two hours. Additional cases cover missing/late receipt and the inclusive nine-hour limit. The first run caught an incorrect hand-calculated old-run age; expected age was corrected to match elapsed UTC time.
+Expected and observed: fourteen cases PASS, plus inherited source proof PASS. At simulated decision 2026-12-22 20:00 UTC, the November 2025 run fails `stale_issue` at 9932 hours despite HTTP 200. Wrong session fails `session_not_covered` at two hours; missing issuance fails `missing_issue` with unknown age; incomplete run fails `incomplete_run` at two hours; fresh reference passes at two hours. Additional cases cover missing/late receipt and the inclusive nine-hour limit. The first run caught an incorrect hand-calculated old-run age; expected age was corrected to match elapsed UTC time.
 
 ## Selection and handoff
 
@@ -47,3 +47,15 @@ Expected and observed: nine cases PASS, plus inherited source proof PASS. At sim
 DIMM can validate atmospheric blur. Telescope FWHM also contains focus, tracking, optics, exposure and local dome/ground effects, so retain those quality flags rather than calling every blurred frame atmospheric failure. Photometry corrected for airmass and instrument response can validate extinction; TRSP is a forecast proxy, not observed extinction. Neither transparency nor sky brightness alone validates turbulence. Never assign arcseconds to undocumented image colours. Keep missing observations distinct from failures and camera, visual and telescope outcomes distinct.
 
 Handoff to #9/#31: the stale-feed and session coverage acceptance cases are reproducible; current numeric coverage, live payload times, local instrument availability, rights, archive coverage and measured skill remain unresolved. No provider or shared inventory changed; historical audit dates are preserved. No acquisition or implementation is authorized by this proposal.
+
+## Follow-up rights reconciliation and bounded retrieval
+
+Later on 2026-12-22, checked the primary [ECCC licence](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/licence/readme_en.md) and [usage policy](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/usage-policy/readme_en.md), resolving the inherited rights hold for this ECCC-only ad hoc probe. The licence permits reuse with attribution and exceptions for third-party rights, personal information and official symbols. The policy describes free open service, permits ad hoc curl retrieval and prohibits directory availability polling. Data Source: Environment and Climate Change Canada. No endorsement implied. This supersedes the initial zero-request session record above; image reuse and unrelated providers were not investigated.
+
+One deterministic request used the documented filename pattern for the same-day 00 UTC SEEI lead-zero object:
+
+`https://dd.alpha.meteo.gc.ca/model_gem_regional/astronomy/grib2/00/20261222T00Z_MSC_RDPS_SEEI_EATM_PS35km_PT00H.grib2`
+
+Observed HTTP **404**, 1,020 response-body bytes, 0.305358 seconds; completed receipt recorded immediately afterward at **2026-12-22T10:04:01Z**. The request had a meaningful User-Agent, no credentials, no redirects, no retries, HTTPS only, a 30-second timeout and 32 MiB transfer cap. Total optional data session: **1 request, 1,020 bytes, under one second**, versus authorized ceilings of 12 requests/32 MiB/180 seconds. No listing or readiness polling occurred. No payload was available to decode; a missing exact object does not prove the whole feed stale or exclude another cycle. No binary or error response is committed. Current payload timestamp verification remains pending, with this reproducible negative result rather than an inferred issuance. No cloud resources or billable provider access were used.
+
+For a future live consumer, cycle discovery must use the documented AMQPS notifications rather than repeated directory reads. The freshness proof now additionally rejects receipt before issue, malformed issue/receipt/valid times and timezone-free issuance. Fourteen synthetic cases pass. Payload parsing and real completeness remain unverified.

@@ -24,6 +24,7 @@ class Combined(unittest.TestCase):
             selector = dict(provider='synthetic', run=RUN, leads=[2], field='cloud_total', level='surface', member='deterministic', grid='fixture')
             def put(revision, receipt, value):
                 cells = [dict(index=i, lat=lat, lon=lon, corners=[[lon-.05,lat-.05],[lon+.05,lat-.05],[lon+.05,lat+.05],[lon-.05,lat+.05]], value=v) for i,lat,lon,v in [(1,47.56,-52.71,value),(2,47.42,-53.55,None)]]
+                cells.append(dict(cells[1], index=3, missingReason='missing_value'))
                 manifest = dict(schemaVersion=1, source='synthetic', synthetic=True, units='%', rights={'retention_permitted':True}, expires_at=None, issueUtc=RUN, releaseUtc=None, fullReceiptUtc=receipt, frames=[dict(validUtc=VALID,file='002.json',sha256='a'*64,sites={'stjohns':1,'whitbourne':2})])
                 return store.put(dict(selector,revision=revision),manifest,{'002.json':json.dumps(cells).encode()})['id']
             a = put('A','2027-01-09T23:55:00Z',25)
@@ -54,8 +55,10 @@ class Combined(unittest.TestCase):
                         missing=point(pid,cutoff,47.42,-53.55).json()
                         self.assertIsNone(missing['cells'][0]['value'])
                         self.assertEqual(missing['coverage']['missingCount'],1)
-                        # Document the current projection gap rather than invent a reason.
-                        self.assertNotIn('missingReason',missing['cells'][0])
+                        self.assertEqual(missing['cells'][0]['missingReason'],'masked_cell')
+                        self.assertIsNone(body['cells'][0]['missingReason'])
+                        area=client.get(f'{BASE}/{pid}/area',params=dict(run=RUN,validUtc=VALID,cutoffUtc=cutoff,generation=1,west=-54,east=-52,south=47,north=48)).json()
+                        self.assertEqual(area['cells'][2]['missingReason'],'missing_value')
                     reopened=CutoffStore(PackageStore(root)).reopen(MIDNIGHT,'original')
                     self.assertEqual(reopened,frozen)
                     self.assertEqual(point(a,MIDNIGHT).json()['cells'][0]['value'],25)

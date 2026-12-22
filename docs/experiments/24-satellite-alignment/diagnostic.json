@@ -1,0 +1,114 @@
+{
+  "evidence": "synthetic diagnostic only",
+  "utc": "2026-12-21T00:00:00Z",
+  "grid": {
+    "lat": [
+      47.56
+    ],
+    "lon": [
+      -52.71
+    ],
+    "mask": [
+      [
+        "unknown"
+      ]
+    ]
+  },
+  "angular_sectors": [
+    {
+      "azimuth_deg": [
+        85,
+        95
+      ],
+      "elevation_deg": [
+        5,
+        15
+      ],
+      "class": "unknown",
+      "confidence": "unmeasured"
+    }
+  ],
+  "comparisons": [
+    {
+      "scene": "day_low",
+      "height_km": 0.5,
+      "parallax_toward_satellite_km": 0.825,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 2.8356
+    },
+    {
+      "scene": "day_low",
+      "height_km": 1,
+      "parallax_toward_satellite_km": 1.6498,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 5.6713
+    },
+    {
+      "scene": "day_low",
+      "height_km": 2,
+      "parallax_toward_satellite_km": 3.2983,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 11.3426
+    },
+    {
+      "scene": "night_fog_candidate",
+      "height_km": 0.1,
+      "parallax_toward_satellite_km": 0.165,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 0.5671
+    },
+    {
+      "scene": "night_fog_candidate",
+      "height_km": 0.5,
+      "parallax_toward_satellite_km": 0.825,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 2.8356
+    },
+    {
+      "scene": "night_fog_candidate",
+      "height_km": 1,
+      "parallax_toward_satellite_km": 1.6498,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 5.6713
+    },
+    {
+      "scene": "high_cloud",
+      "height_km": 6,
+      "parallax_toward_satellite_km": 9.8803,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 34.0277
+    },
+    {
+      "scene": "high_cloud",
+      "height_km": 10,
+      "parallax_toward_satellite_km": 16.4429,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 56.7128
+    },
+    {
+      "scene": "high_cloud",
+      "height_km": 14,
+      "parallax_toward_satellite_km": 22.9862,
+      "satellite_zenith_deg": 58.7874,
+      "target_elevation_deg": 10,
+      "target_bearing_deg": 90,
+      "target_east_km": 79.3979
+    }
+  ]
+}

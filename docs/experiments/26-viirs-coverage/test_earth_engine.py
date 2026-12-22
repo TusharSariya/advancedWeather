@@ -25,6 +25,14 @@ class Checks(unittest.TestCase):
             self.assertAlmostEqual(height(359.999999),height(0),places=5)
             self.assertTrue(in_sector(359,0))
 
+    def test_distance_area_and_age(self):
+        from retained import distance_km, cell_area, age_valid
+        import numpy as np
+        self.assertAlmostEqual(distance_km(0,0,0,1),111.195080,places=5)
+        self.assertAlmostEqual(cell_area(60,.01,.01)/cell_area(0,.01,.01),.5,places=7)
+        self.assertEqual(age_valid(np.array([0,17,254,255,-1,1.5,np.nan]),np.ones(7)).tolist(),[True,True,True,False,False,False,False])
+        self.assertFalse(age_valid(np.array([17]),np.array([0]))[0])
+
     def test_age_preserved(self):
         bands = PRODUCTS['daily'][1]
         values = dict.fromkeys(bands, 0)

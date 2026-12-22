@@ -199,3 +199,38 @@ continuity across 359.999999°/0° at both sites. This supersedes the earlier mi
 terrain-sensitivity finding for the explicitly approximate scenario. Actual
 lamp geometry, local obstructions and scattered brightness remain unknown by
 design. The verified native-source and scenario evidence is ready for #471.
+
+## Distance and area weighting
+
+The rerun now emits `distance_direction` for 0–2, 2–5, 5–10 and ≥10 km
+bands using great-circle distances to native cell centres. Areas use the
+spherical latitude bounds of each 15 arc-second cell. `total` and total area
+include missing pixels. Eligible count and area are separate. Every row retains
+its bearing, band, date and asset identity, along with age range where applicable.
+Age fill 255, fractional, masked and nonfinite ages remain unknown. No composite
+age is inferred. Asset name, date and exact field key must agree.
+
+The earlier unweighted arithmetic is retained as `sectors` for reproducibility.
+`area_weighted_sectors`, `distance_direction` and direct-scenario means now use
+cell area. Annual radiance units are nW/sr/cm². Daily values remain in the
+retained Earth Engine representation without another scale conversion. Code 0
+is the shared accepted daily class in the reviewed descriptions. Other classes
+with conflicting interpretations remain excluded with their raw codes retained.
+
+| Site and annual window | East 0–2 km | West 0–2 km | East 2–5 km | West 2–5 km |
+|---|---|---|---|---|
+| St. John’s 2023 | 18.823522 | 35.592746 | 2.119518 | 24.992724 |
+| St. John’s 2024 | 16.496645 | 36.711015 | 1.940149 | 25.243093 |
+| Whitbourne 2023 | 2.356413 | 0.034530 | 0.783545 | 0.000000 |
+| Whitbourne 2024 | 2.421149 | 0.041099 | 0.797619 | 0.000000 |
+
+All-crop weighted east/west means are 1.763782/16.233280 and
+1.522751/16.369284 for St. John’s, then 0.450440/0.013074 and
+0.462542/0.022166 for Whitbourne. Near-cell radiance dominates some directions,
+so the full distance table accompanies every rerun. Sector bands at the crop
+edge have partial spatial coverage. Zero with positive coverage is a native
+composite value and does not establish the absence of lights.
+
+Five focused checks pass, including a known equatorial distance, latitude-area
+ratio and invalid retrieval ages. All 24 actual crops rerun successfully. No
+provider calls, changes to the cache or new spending occurred.

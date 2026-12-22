@@ -11,3 +11,5 @@ Production build passed with the existing bundle-size warning. Chrome checks pas
 Reproduce with `npm run build --prefix poc/map/web`, launch the local app on port 49517 and run `node poc/map/e2e/m4/ui/source-20/check.mjs`. Set `BASE_URL` for another local test server. No new data, costs, deployment or private inputs were introduced.
 
 Hand off to #474 for shared navigation and #475 for combined release checks. Keep the real catalogue acceptance checks open.
+
+The catalogue test now waits for the retained forecast value and provider clock before navigation, waits for catalogue content, and expands the SIMBAD summary with focus and Enter. This removes a click race during page initialization. Four consecutive runs passed at both widths after the correction, without sleeps or retries.

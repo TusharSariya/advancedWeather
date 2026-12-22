@@ -45,3 +45,15 @@ Fault tests intercept selected local responses; ordinary cases use real files.
 Artifacts use a fresh temporary directory outside version control. Lower-level
 suites supply independently indexed geographic/pixel checks and deterministic
 render/load deadline faults. [Evidence and limits](../../docs/experiments/newfoundland-map/README.md).
+
+## Complete M2 offline walkthrough
+
+Use the [clean-start walkthrough and eight-demo evidence matrix](../../docs/experiments/m2-walkthrough/README.md)
+for weather, sky, terrain, site comparison and the retained M1 trip handoff.
+It separates the normal production product from the DEV-only lab and documents
+M3 units, provenance and missing-evidence requirements. Its isolated integration
+command is:
+
+```sh
+poc/map/web/node_modules/.bin/playwright test -c poc/map/e2e/m2/playwright.config.ts
+```

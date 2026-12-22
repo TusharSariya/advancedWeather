@@ -1,0 +1,354 @@
+[
+  {
+    "case": "scheduled",
+    "synthetic": true,
+    "observer_travelled": true,
+    "expected_pair": "identifiable",
+    "records": [
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "COAST-A"
+      },
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "INLAND-B"
+      }
+    ]
+  },
+  {
+    "case": "clock_drift",
+    "synthetic": true,
+    "observer_travelled": true,
+    "expected_pair": "unknown",
+    "records": [
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "COAST-A"
+      },
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 3,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "INLAND-B"
+      }
+    ]
+  },
+  {
+    "case": "lens_dew",
+    "synthetic": true,
+    "observer_travelled": true,
+    "expected_pair": "unknown",
+    "records": [
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "COAST-A"
+      },
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [
+          "lens_dew"
+        ],
+        "camera_label": "unknown",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "INLAND-B"
+      }
+    ]
+  },
+  {
+    "case": "single_outage",
+    "synthetic": true,
+    "observer_travelled": true,
+    "expected_pair": "unknown",
+    "records": [
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "COAST-A"
+      },
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "offline",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "unknown",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "INLAND-B"
+      }
+    ]
+  },
+  {
+    "case": "no_travel",
+    "synthetic": true,
+    "observer_travelled": false,
+    "expected_pair": "identifiable",
+    "records": [
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "COAST-A"
+      },
+      {
+        "utc_start": "2026-12-01T00:00:00+00:00",
+        "utc_end": "2026-12-01T00:00:10+00:00",
+        "clock_error_seconds": 0.5,
+        "last_sync_utc": "2026-11-30T23:59:00+00:00",
+        "sensor_health": "ok",
+        "pointing_solution": {
+          "version": "synthetic-1",
+          "residual_deg": 0.1
+        },
+        "sector": {
+          "azimuth_deg": [
+            120,
+            180
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        },
+        "exposure_seconds": 10,
+        "gain": 1,
+        "configuration": "synthetic-fixed-1",
+        "weather_flags": [],
+        "camera_label": "clear",
+        "available_at": "2026-12-01T00:01:00+00:00",
+        "source_release_at": null,
+        "visual_outcome": "unknown",
+        "telescope_outcome": "unknown",
+        "site_alias": "INLAND-B"
+      }
+    ]
+  }
+]

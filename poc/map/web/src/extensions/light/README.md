@@ -48,3 +48,21 @@ map bundle warning. No CSV or relative documentation links added.
 Limit: browser viewport and screen-reader checks have not been run; no live
 provider requests, field observations, horizon terrain correction or calibrated
 brightness predictions are included.
+
+Follow-up browser verification:
+
+```sh
+cd poc/map/web
+npx playwright test --config src/extensions/light/browser.config.ts
+```
+
+Three Chrome checks pass at 320/375/1280 CSS px. These use the real application
+and runtime selection API with network blocked outside loopback and HTTP 503
+frame transport doubles. They verify empty initial state, native site control
+focus, two-way site synchronization, missing altitude removal in every table
+row and summary, unsupported-site clearing, and panel viewport containment.
+The initial arrow-key popup automation failed to change the native macOS select;
+selection is tested via Playwright selectOption instead. Keyboard focus passes;
+full native popup keyboard interaction and screen-reader reading remain manual
+checks. This supersedes the earlier unperformed-browser note. No successful
+frame API transport is claimed by this suite.

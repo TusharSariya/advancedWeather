@@ -30,13 +30,13 @@ From repository root:
 
 ```sh
 npm ci --prefix poc/map/web
-node --experimental-strip-types --test poc/map/web/src/extensions/pins/store.test.mjs
+node --experimental-strip-types --test poc/map/web/src/extensions/pins/*.test.mjs
 npm --prefix poc/map/web run build
 (cd poc/map/web && npx playwright test -c src/extensions/pins/playwright.config.ts)
 git diff --check
 ```
 
-Verified: three unit tests pass; production build passes; three Chrome production
+Verified: five unit tests pass; production build passes; three Chrome production
 browser tests pass at 320/375/1280 CSS pixels. Browser tests block external
 requests, stub the local API as unavailable, and use `?offline=1`. They check all
 three entries, repeated keyboard selection without duplicates, active removal
@@ -52,3 +52,20 @@ intentionally unavailable in these pin-only browser cases. Browser checks inspec
 Web Storage, URLs and request traces; code contains no IndexedDB/cookie APIs.
 Build retains the existing large-main-chunk warning. No CSV changes or relative
 links are present in this document.
+
+Registration regression: the shared site selection owns initialization.
+`bindPinSelection` adopts it before observing store changes, skips the initial
+store notification, and suppresses reciprocal publication. Delayed-registration
+unit coverage proves a selected town is not cleared; an unsupported external
+identity is preserved without inheriting a town. The original cloud browser
+suite passes all three widths against the actual local API:
+
+```sh
+(cd poc/map/web && PINS_TEST_PORT=50285 npx playwright test -c src/extensions/pins/playwright.config.ts)
+(cd poc/map/web && npx playwright test -c src/extensions/cloud/playwright.config.ts)
+```
+
+`PINS_TEST_PORT` overrides the default 49285 when another test server owns it.
+Mobile browser tests scroll the canvas into view and locate an uncovered canvas
+point rather than relying on a fixed page coordinate. Both suites passed after
+the registration correction; no shared files or dependency locks changed.

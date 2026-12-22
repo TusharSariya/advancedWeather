@@ -10,3 +10,20 @@ class RetainedTests(unittest.TestCase):
         for obj in data['objects']:
             self.assertEqual(len(obj['grid_5x5']),5)
             self.assertTrue(obj['receipt'])
+    def test_expired_cache(self):
+        from unittest.mock import patch
+        with patch('time.time', return_value=99999999999), self.assertRaises(ValueError):
+            evidence()
+
+    def test_pixel_footprints(self):
+        data=evidence()
+        for obj in data['objects']:
+            for row in obj['grid_5x5']:
+                for cell in row:
+                    corners=cell['corners']
+                    self.assertEqual(corners[0],corners[-1])
+                    lat,lon=cell['lat_lon']
+                    self.assertLess(min(c[0] for c in corners),lon)
+                    self.assertGreater(max(c[0] for c in corners),lon)
+                    self.assertLess(min(c[1] for c in corners),lat)
+                    self.assertGreater(max(c[1] for c in corners),lat)

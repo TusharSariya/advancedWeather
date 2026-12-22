@@ -1,0 +1,18 @@
+2026-12-22 UTC; production base bc9fdf0ab3ebdd82003544935372fee37b85eaf2
+Redacted final clean-archive run; no raw server log retained in Git.
+PASS: reviewed ledger and 12 reason-specific synthetic rejection cases
+PASS baseline, delay, return, access, missing visibility, gaps, cutoff, fallback, weighted quantiles and invalid input
+PASS: 18 synthetic checks; zero field observations
+PASS #3 geometry and event durations, #4 terrain states, #32 access and cutoff, #33 routing integration
+320px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, delayed read cleared through exit, 19-frame timeline, zero external requests PASS
+1280px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, delayed read cleared through exit, 19-frame timeline, zero external requests PASS
+PASS delay reset production 320
+PASS delay reset production 1280
+{"width":320,"requests":144,"retainedResponseBytes":33222780,"external":0,"late":"pass","maskedUnknownRecovery":"pass"}
+{"width":1280,"requests":144,"retainedResponseBytes":33222780,"external":0,"late":"pass","maskedUnknownRecovery":"pass"}
+  10 passed (11.7s)
+✔ alternate cloud adapter preserves zero, missing and rejects incompatible envelope (0.672041ms)
+✔ two synthetic adapters: late result and late error cannot commit (0.692208ms)
+✔ reject version, scene and valid time mismatch (0.120834ms)
+PASS clean replay; owned archive removed
+Relative Markdown links passed; no CSV changed; git diff --check passed.

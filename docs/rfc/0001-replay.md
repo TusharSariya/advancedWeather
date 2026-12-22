@@ -1,5 +1,7 @@
 # RFC 0001 · Replay an observing decision across sites
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 **Draft for review** · [PRD 0001](../prd/0001-observing-trip.md) · [Architecture overview](../architecture.md) · [Existing time rule](../decisions/0001-forecast-availability.md)
 
 ## Decision requested
@@ -75,6 +77,6 @@ With incomplete labels, show the number of comparable cases and the range of out
 
 ## Disposition and fallback
 
-The [integration epic](https://github.com/TusharSariya/advancedWeather/issues/11) owns the combined trace. The first review should use the five independent investigations in the [roadmap](../roadmap.md). A maintainer should record unresolved differences, disposition and any accepted shared contract in an ADR. Keep later field validation separate from approval to prototype.
+The [M4 integration epic](https://github.com/TusharSariya/advancedWeather/issues/455) owns the provider trace. The first review should use the five independent investigations in the [roadmap](../roadmap.md). A maintainer should record unresolved differences, disposition and any accepted shared contract in an ADR. Keep later field validation separate from approval to prototype.
 
 If the proposed pairing cannot be supported, retain deterministic timing and horizon comparisons. Show missing evidence explicitly. If a new correction underperforms, retain its dated evaluation and revert to the simpler baseline. No service migration or new cloud resources are needed for this review.

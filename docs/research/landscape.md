@@ -1,5 +1,7 @@
 # Terrain, sky brightness and travel research
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 Research checked 2026-12-20/21. The proposed outcome is the probability of observing a specified target from an accessible site after departure from a given origin. This report covers the geographic and travel inputs. All model designs below are recommendations. Catalog availability does not establish that every candidate location has complete data.
 
 ## Highest priority sources

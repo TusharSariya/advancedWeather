@@ -1,5 +1,7 @@
 # Planning roadmap
 
+Current release requirements follow [ADR 0002](decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 Every epic links to its two GitHub sub-issues. The [public issue list](https://github.com/TusharSariya/advancedWeather/issues) tracks completion. The maintainer's [planning table](https://github.com/users/TusharSariya/projects/1/views/1), [task board](https://github.com/users/TusharSariya/projects/1/views/2) and [ready queue](https://github.com/users/TusharSariya/projects/1/views/4) require project access.
 
 ## First five investigations
@@ -18,7 +20,7 @@ Start with the [product walkthrough](prd/0001-observing-trip.md) and [proposed r
 
 1. Check that the two positions, coordinate order, UTC instants, height conventions and success rules agree. Keep public test locations separate from verified observing sites.
 2. Use the results to review the open [RFC](rfc/0001-replay.md). Assign a specific interface mismatch to the issue that owns it and record any durable decision in the [ADR index](decisions/README.md).
-3. Start a follow-up only when its required inputs exist, or use explicitly synthetic fixtures for independent parts. [#11](https://github.com/TusharSariya/advancedWeather/issues/11) owns the combined replay. An offline walkthrough can pass before the field study is ready. Keep the claim of measured skill open until independent evidence exists.
+3. Start a follow-up only when its required inputs exist, or use explicitly synthetic fixtures for independent parts. [#455](https://github.com/TusharSariya/advancedWeather/issues/455) owns the M4 provider replay. An offline walkthrough can pass before the field study is ready. Keep the claim of measured skill open until independent evidence exists.
 
 ## Work by priority
 

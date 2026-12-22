@@ -1,5 +1,7 @@
 # Proposed architecture
 
+Current release requirements follow [ADR 0002](decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 Start with one reproducible comparison of home and an inland site. Keep the data interfaces portable while the storage, compute and presentation choices are open.
 
 ```mermaid
@@ -13,7 +15,7 @@ flowchart TD
   F --> H[Evaluate each feasible observing window]
   B --> H
   H --> I[Compare drive, wait and stay home]
-  J[Independent observations and trip outcomes] --> K[Held-out evaluation and calibration]
+  J[Optional research observations and trip outcomes] --> K[Optional held-out evaluation and calibration]
   I --> K
   K --> L[Versioned calibration for future decisions]
 ```
@@ -39,7 +41,7 @@ Use UTC for joins and preserve original time scales. Display Newfoundland times 
 
 Evaluate the full success rule once per shared scenario and option. Sum the weights of successful scenarios and divide by total weight. Retain paired outcomes, including away-only and home-only successes. Score the joint trip, including failures to arrive in time. Report conditional visibility given arrival separately.
 
-Treat the fraction as a model score until it has been calibrated against later observations. Calibrate on nights distinct from training and evaluation. Test the recommendation chosen from all candidates on held-out events. Attach sample support, source age and a reason to abstain when evidence is insufficient. Keep exposure limits, travel budget and minimum acceptable improvement as explicit inputs.
+Treat the fraction as a model score until it has been calibrated against later observations. Optional research may calibrate on nights distinct from training and evaluation and test recommendations on held-out events. Provider record display does not depend on that work. Attach sample support, source age and a reason to abstain when evidence is insufficient. Keep exposure limits, travel budget and minimum acceptable improvement as explicit inputs.
 
 ## Failure handling
 

@@ -1,5 +1,7 @@
 # Astronomical and space-weather inputs for observing trips
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 Research date 2026-12-20. Scope is eastern Newfoundland, with observer coordinates and equipment specified per trip. This report covers candidate data and model design. Visibility probabilities still need calibration.
 
 The predicted outcome must be explicit. Seeing naked-eye aurora, photographing faint aurora, resolving Saturn's rings, detecting a galaxy, and witnessing all of totality require different observations and thresholds. Define success, required duration, equipment, target, arrival time and setup time before training. Event geometry supplies possible observing windows. Weather, instrument response and human perception determine whether those windows are useful.

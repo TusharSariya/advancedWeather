@@ -1,5 +1,7 @@
 # Atmospheric data for astronomical visibility in eastern Newfoundland
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 Research checked 21 December 2026 UTC. This is a source inventory and proposed modelling plan. Live endpoint tests below establish availability of selected metadata and directory entries, not local forecast skill. No paid data retrieval was performed for this research.
 
 The recommended core combines the WeatherNext 3 ensemble, Canadian HRDPS, raw GOES-East observations, airport observations and local sky cameras. Add CAMS aerosol forecasts for transparency, Canadian astronomy products as benchmarks, and a second numerical ensemble for model disagreement. The quantity to predict is target visibility for a specified observing method and time window after arrival. Cloud fraction is an input to that quantity.
@@ -52,6 +54,6 @@ Archive raw forecast subsets now. ECCC says historic forecast retrieval is a cos
 2. Collect local all-sky and equipment outcomes early. These produce the labels needed for a truthful probability of seeing the target.
 3. Add CAMS/FireWork, a numerical ensemble benchmark, and a verified current seeing source. Evaluate incremental skill separately at 0–2 hours, 2–12 hours, 12–48 hours and days 3–15.
 4. Train local probabilistic corrections and cloud-motion forecasts. Select regional bounds using travel reach plus upstream weather, and avoid giving a deterministic fine grid false precision.
-5. Retain additional sources only when they improve held-out discrimination, calibration or the travel decision. A large collection alone cannot resolve unseen cloud structure.
+5. Integrate additional sources when their meaning, coverage, rights and faithful rendering can be established. Optional studies may assess held-out skill. A large collection alone cannot resolve unseen cloud structure.
 
 Google's [forecast terms](https://developers.google.com/weathernext/guides/disclaimers) distinguish historical CC BY 4.0 data from real-time data governed by the GDM experimental terms. Store licence/version metadata with source records and review redistribution conditions for derived public forecasts. ECCC, ECMWF, NOAA and Copernicus each publish their own access and attribution terms through the linked source pages. No source-independent licence assumption is made here.

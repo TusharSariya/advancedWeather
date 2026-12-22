@@ -1,5 +1,7 @@
 # Source selection and intake
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 The [searchable CSV on GitHub](../research/sources.csv) lists provider links, fields, limits and recommended priority by goal. Several entries describe different products from the same provider. Local measurement plans have no remote endpoint.
 
 | First question | Evidence | Intake check |
@@ -19,6 +21,6 @@ The [time contract](https://github.com/TusharSariya/advancedWeather/issues/16) d
 2. Map temporal and spatial metadata to the [snapshot record](../architecture.md). Specify units, quality flags, nulls, timeouts and stale-data behaviour.
 3. Check terms for use, retention and sharing separately. Document required credits and whether a public fixture is allowed. Use synthetic test data if uncertain.
 4. Estimate bytes read per region and time step, requests, transfer, retention and refresh frequency. For billed sources, define the budget and stop condition before running a collection.
-5. Compare the feed with a simpler baseline on held-out dates. Record gaps, failures and incremental decision value in the [experiment log](../experiments/README.md).
+5. Compare native records with stored, decoded and displayed values, including invalid and stale inputs. Verify offline replay. Record gaps and failures in the [experiment log](../experiments/README.md).
 
 The [Google licensing guide](https://developers.google.com/weathernext/guides/disclaimers) distinguishes real-time and historical uses by valid time. Review the [terms](https://storage.googleapis.com/weathernext-public/terms-of-use.pdf) before publishing derived results. Keep restricted payloads and credentials out of public issues and attachments.

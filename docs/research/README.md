@@ -1,5 +1,7 @@
 # Should I drive for this sky?
 
+Current release requirements follow [ADR 0002](../decisions/0002-provider-fidelity.md), accepted December 22, 2026. Verify capture, cache, interpretation, rendering and offline replay against provider records. Field observations, forecast skill studies and calibration of trip outcomes are optional research. Research proposals below retain their historical context and do not create release prerequisites. Required real source records, quality flags, provenance, privacy and cost controls still apply.
+
 **Eastern Newfoundland · Research snapshot · 20 December 2026 Newfoundland time / 21 December UTC**
 
 For each possible departure and observing site, estimate the chance of achieving a **specific observing goal before the deadline**, then compare it with staying home and leaving later. The most valuable new data would be paired observations of the same sky from the coast and inland, including bad nights. They would tell us when a drive actually changes the outcome.

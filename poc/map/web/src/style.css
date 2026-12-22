@@ -344,3 +344,5 @@ a {
     gap: 4px;
   }
 }
+
+header>a{pointer-events:auto;color:#9de9dd;font-size:12px;text-decoration:none;margin-right:10px} @media(max-width:700px){header>a{font-size:10px;margin-right:5px}}

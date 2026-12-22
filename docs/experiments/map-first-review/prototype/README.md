@@ -1,0 +1,1 @@
+The runtime and tests are integrated under [poc/map/server/avalon](../../../../poc/map/server/avalon). Start the app using [the main launch command](../../../../poc/map/README.md). Other files here record the design and source decisions.

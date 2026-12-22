@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--basemap-dir', type=Path, help='Optional private retained basemap directory')
     parser.add_argument('--port', type=int, default=8000)
     parser.add_argument('--scene-dir', type=Path, default=ROOT / 'poc/map/scene/output')
     args = parser.parse_args()
@@ -29,7 +30,10 @@ def main():
         command = [str(python), '-B', 'poc/map/scene/generate.py', str(scene)]
         subprocess.run(command + (['--verify'] if scene.exists() else []), cwd=ROOT, check=True)
         subprocess.run([npm, 'run', 'build'], cwd=ROOT / 'poc/map/web', check=True)
-        print(f'Open http://127.0.0.1:{args.port}/?offline=1 (controlled style). Stop: Ctrl-C.', flush=True)
+        print(f'Open http://127.0.0.1:{args.port}/ (forecast map). Stop: Ctrl-C.', flush=True)
+        os.environ['PYTHONPATH'] = str(ROOT / 'poc/map/server')
+        if args.basemap_dir:
+            os.environ['WEATHER_BASEMAP_DIR'] = str(args.basemap_dir.resolve())
         os.chdir(ROOT)
         os.execv(str(python), [str(python), '-B', '-m', 'poc.map.server.app', '--scene-dir', str(scene), '--port', str(args.port)])
     except KeyboardInterrupt:

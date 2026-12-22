@@ -34,3 +34,7 @@ Read [AGENTS.md](AGENTS.md) and the [orchestration runbook](docs/orchestration.m
 Pick an issue from the [first five investigations](docs/roadmap.md) or open a discussion about a research question. Use the [task](.github/ISSUE_TEMPLATE/task.md) or [epic](.github/ISSUE_TEMPLATE/epic.md) template for new work. Branch from `master`, link the issue in a pull request and explain how to reproduce the check. Resolve review conversations before squash merging.
 
 This is a public repository. Keep credentials, personal routes, precise private observing locations, raw imagery and restricted forecasts out of commits and issue attachments. Use placeholders in `.env.example` and a local `.env` for your own secrets.
+
+## Run the app
+
+Follow [local setup](poc/map/README.md), then run `python3 poc/map/run.py`. The forecast map, source explorer and illustrative trip walkthrough share one local server. Existing private forecast records and retained basemaps remain outside the repository. Without them, the explorer still offers the labelled synthetic examples and the map explains missing coverage.

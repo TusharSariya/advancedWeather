@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response, RedirectResponse
 from starlette.exceptions import HTTPException
 
 MAP = Path(__file__).resolve().parent.parent
@@ -78,6 +80,35 @@ def create_app(scene_dir=None, *, api_only=False, web_dir=None):
     else:
         from extensions import register_extensions
     register_extensions(app)
+    from .avalon.routes import register
+    if not api_only:register(app)
+
+    @app.get('/')
+    def home(request: Request):
+        if api_only:raise HTTPException(404)
+        if web_dir is not None:return FileResponse(web / 'index.html')
+        if request.query_params.get('offline') is not None or request.query_params.get('forecast') is not None:
+            return FileResponse(web / 'index.html')
+        return RedirectResponse('/avalon' + ('?' + str(request.query_params) if request.query_params else ''))
+
+    @app.get('/explorer')
+    def explorer():
+        if api_only:raise HTTPException(404)
+        return FileResponse(web / 'index.html')
+
+    @app.get('/sharing-example')
+    def sharing():
+        if api_only:raise HTTPException(404)
+        page = MAP.parents[1] / 'docs/experiments/37-validated-sharing/example.html'
+        text = page.read_text().replace('<main>', '<main><nav><a href="/avalon">Forecast map</a> · <a href="/walkthrough">Jupiter example</a></nav>')
+        return Response(text, media_type='text/html')
+
+    @app.get('/walkthrough')
+    def walkthrough():
+        if api_only:raise HTTPException(404)
+        page = MAP.parents[1] / 'docs/experiments/36-trip-prototype/index.html'
+        text = page.read_text().replace('<main>', '<main><p><a href="/avalon">Forecast map</a> · <a href="/explorer?offline=1">Explorer</a> · <a href="/sharing-example">Failure and sharing example</a></p>')
+        return Response(text, media_type='text/html')
 
     @app.get('/{path:path}')
     def static(path: str):

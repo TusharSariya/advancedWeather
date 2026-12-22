@@ -2,24 +2,13 @@ import type { Extension } from '../api';
 import { panel, textElement } from '../kit/primitives';
 import { examples, sessionPins } from './store';
 import './pins.css';
+import { bindPinSelection } from './selection';
 export { sessionPins, createPinStore, examples } from './store';
 export type { Pin, PinSnapshot } from './store';
 export default {
   id: 'pins', version: 1,
   activate(context) {
-    let syncing = false;
-    const stopStore = sessionPins.subscribe(state => {
-      syncing = true;
-      context.select({ site: state.active?.id ?? null });
-      syncing = false;
-    });
-    const stopSelection = context.subscribe(selection => {
-      if (syncing || selection.site === sessionPins.snapshot().active?.id) return;
-      if (selection.site === null) { sessionPins.select(null); return; }
-      const example = examples.find(p => p.id === selection.site);
-      if (example) sessionPins.add(example.coordinates);
-      else if (selection.site) sessionPins.select(selection.site);
-    });
+    const stopSelection = bindPinSelection(context, sessionPins, examples);
     const stopPanel = context.panel({ id: 'pins', title: 'Session pins', group: 'Sites', mount(host) {
       const view = panel('Session pins', 'Illustrative locations only. Access and local clearance unknown. Pins stay in memory; reload clears them.');
       view.classList.add('pins-panel');
@@ -56,6 +45,6 @@ export default {
       host.append(view);
       return () => { stop(); attached?.off('click', click); context.app.removeEventListener('mapstate', attach); view.remove(); };
     }});
-    return () => { stopPanel(); stopSelection(); stopStore(); sessionPins.clear(); };
+    return () => { stopPanel(); stopSelection(); sessionPins.clear(); };
   },
 } satisfies Extension;

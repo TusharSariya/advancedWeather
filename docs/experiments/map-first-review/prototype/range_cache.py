@@ -46,8 +46,11 @@ def grid_at(model,field,valid):
             r=reader.get(Key(**row['key']))
             if r is None:continue
             d=json.loads(r['payload'])
-            if any(reader.get(Key(**k)) is None for k in d['parentKeys']):continue
-            return d
+            parents=[reader.get(Key(**k)) for k in d['parentKeys']]
+            if any(p is None for p in parents):continue
+            result={k:v for k,v in d.items() if k!='parentKeys'}
+            result['parentReceipts']=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],receipt=p['receipt'],role='forecast source chunk') for p in parents]
+            return result
         if model=='wn' and field=='precipitation':
             from wn_precip import grid_at as native
             return native(field,valid)

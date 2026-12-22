@@ -20,3 +20,15 @@ class Range(unittest.TestCase):
    self.assertEqual(d['records'],[])
    d=range_cache.catalogue(anchor='2026-12-22T12:00:00Z',now='2027-02-01T00:00:00Z')
    self.assertEqual(d['records'],[])
+ def test_private_keys_removed(self):
+  from datetime import datetime,timezone
+  from unittest.mock import MagicMock
+  key=dict(source='x',initialization='2026-12-22T00:00:00Z',valid='2026-12-23T01:00:00Z',revision='r',member='wn',field='cloud',level='surface',geometry='grid',region='avalon')
+  parent=dict(key=dict(key,field='zarr/predictions.zarr/res_0p1/total_cloud_cover_mean/c/1/2'),receipt='2026-12-22T08:00:00Z')
+  import json
+  payload=dict(cells=[],parentKeys=[key],receipt=parent['receipt'])
+  reader=MagicMock();reader.get.side_effect=[dict(payload=json.dumps(payload)),parent]
+  with patch('range_cache.Reader',return_value=reader),patch('range_cache.metadata',return_value=[dict(key=key)]):
+   result=range_cache.grid_at('wn','cloud',key['valid'])
+   self.assertNotIn('parentKeys',result)
+   self.assertEqual(result['parentReceipts'][0]['field'],'total_cloud_cover_mean')

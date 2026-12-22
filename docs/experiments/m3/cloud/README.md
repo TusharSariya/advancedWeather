@@ -63,3 +63,10 @@ ratio, only crop boundary edges are stroked, and values use at most three decima
 Provider-only styles preserve accessible map tools and attribution; the camera,
 simulated intro, site controls and original layer visibility restore on exit.
 These screenshots validate layout, not independent geographic point matching.
+
+Provider renderer recovery regression: the desktop map status now occupies the
+free left map lane, clear of both zoom tools and the forecast panel. Tests at
+1001 and 1280 pixels invoke the development map failure hook, assert the full
+status box does not overlap either control group, click Retry normally, and
+observe the map returning to ready. All six cloud tests pass. Rules apply only
+to active provider mode above 1000 pixels, leaving mobile and M2 styling intact.

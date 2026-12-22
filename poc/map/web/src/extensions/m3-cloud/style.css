@@ -26,6 +26,21 @@
   background: linear-gradient(to right, #0c2844, #edf0f0);
 }
 @media (min-width: 1001px) {
+  /* Keep renderer recovery in the free map lane, clear of the zoom controls
+     and the forecast drawer even at the desktop breakpoint. */
+  #app.m3-provider-active .map-status {
+    position: absolute;
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    justify-self: start;
+    top: 90px;
+    left: 24px;
+    right: auto;
+    width: min(360px, calc(100vw - 500px));
+    max-width: min(360px, calc(100vw - 500px));
+    z-index: 5;
+  }
+
   #app.m3-provider-active #extension-shell {
     width: 350px !important;
     right: 100px !important;

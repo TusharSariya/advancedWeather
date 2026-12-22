@@ -12,7 +12,7 @@ python3 -B -m unittest poc.map.server.m3.schema.test_schema -v
 git diff --check
 ```
 
-Expected and actual: five tests pass. JSON round trips preserve 0% separately
+Expected and actual: seven tests pass. JSON round trips preserve 0% separately
 from a masked null with its missing reason. UTC 2027-01-10T01:30:00Z displays
 2027-01-09 in America/St_Johns. Unsupported versions, missing units, site
 substitution and obsolete generations are rejected. Null complete receipt and
@@ -79,3 +79,13 @@ This local proposal does not wire the production map or replay. Downstream
 SQLite and adapter work can consume the dictionary interface without network
 or third-party dependencies. Newfoundland date conversion requires installed
 IANA timezone data; a missing database fails explicitly.
+
+Review hardening: UTC requires a complete ISO date/time with seconds and Z;
+date-only strings fail explicitly. Envelope versions must be exact integers.
+Both value and missingReason keys are mandatory, including nulls. Missing and
+quarantined envelopes must have empty records, preventing stale readings from
+leaking through a non-ready frame. Release may be explicitly null when provider
+publication time is unavailable. Actual full receipt remains the availability
+upper bound and cutoff gate; it never fabricates publication time from
+Last-Modified. A known receipt cannot precede issue or a known release.
+These cases are covered by two additional passing tests.

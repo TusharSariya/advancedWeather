@@ -48,6 +48,33 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_envelope(env, identity, 3)
 
+    def test_strict_metadata(self):
+        for key in ('value', 'missingReason', 'releaseUtc'):
+            record = dict(self.record)
+            del record[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_record(record)
+        for stamp in ('2027-01-10Z', '2027-01-10 01:30:00Z', '2027-01-10T01:30Z'):
+            with self.subTest(stamp=stamp), self.assertRaises(ValueError):
+                validate_record(dict(self.record, validUtc=stamp))
+        unknown_release = dict(self.record, releaseUtc=None)
+        self.assertTrue(eligible_for_cutoff(unknown_release, '2027-01-10T00:00:00Z'))
+        self.assertIsNone(validate_record(unknown_release)['releaseUtc'])
+
+    def test_nonready_and_version(self):
+        identity = dict(scene='synthetic', scenario='baseline', source='synthetic',
+            site='st-johns', target='synthetic-target', cutoffUtc='2027-01-10T00:00:00Z',
+            validUtc=self.record['validUtc'])
+        env = dict(schemaVersion=1, identity=identity, generation=3,
+                   frameStatus='ready', records=[self.record])
+        for version in (True, 1.0):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                validate_envelope(dict(env, schemaVersion=version), identity, 3)
+        for status in ('missing', 'quarantined'):
+            with self.subTest(status=status), self.assertRaises(ValueError):
+                validate_envelope(dict(env, frameStatus=status), identity, 3)
+            validate_envelope(dict(env, frameStatus=status, records=[]), identity, 3)
+
     def test_all_fields(self):
         self.assertEqual(len(UNITS), 16)
         for field, units in UNITS.items():

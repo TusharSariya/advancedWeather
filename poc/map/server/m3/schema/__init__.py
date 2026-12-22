@@ -1,6 +1,7 @@
 """Version 1 synthetic source-record contract; no provider verification implied."""
 from datetime import datetime
 import math
+import re
 from zoneinfo import ZoneInfo
 
 VERSION = 1
@@ -14,7 +15,7 @@ FIELD_STATUS = {field: 'supported' for field in UNITS}
 
 
 def utc(value):
-    if not isinstance(value, str) or not value.endswith('Z'):
+    if not isinstance(value, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z', value):
         raise ValueError('explicit UTC Z timestamp required')
     try:
         return datetime.fromisoformat(value[:-1] + '+00:00')
@@ -41,14 +42,18 @@ def validate_record(record, expected_site=None):
     for name in ('source', 'revision', 'member', 'hash', 'field', 'units'):
         if not _text(record.get(name)):
             raise ValueError('missing ' + name)
-    for name in ('runUtc', 'issueUtc', 'releaseUtc', 'validUtc'):
+    for name in ('runUtc', 'issueUtc', 'validUtc'):
         utc(record.get(name))
     if 'fullReceiptUtc' not in record:
         raise ValueError('fullReceiptUtc must be explicit, possibly null')
-    if record['fullReceiptUtc'] is not None:
-        if utc(record['fullReceiptUtc']) < utc(record['releaseUtc']):
-            raise ValueError('receipt precedes release')
-    if utc(record['runUtc']) > utc(record['issueUtc']) or utc(record['issueUtc']) > utc(record['releaseUtc']):
+    if 'releaseUtc' not in record:
+        raise ValueError('releaseUtc must be explicit, possibly null')
+    release = utc(record['releaseUtc']) if record['releaseUtc'] is not None else None
+    receipt = utc(record['fullReceiptUtc']) if record['fullReceiptUtc'] is not None else None
+    issue = utc(record['issueUtc'])
+    if receipt is not None and receipt < (release or issue):
+        raise ValueError('receipt precedes release or issue')
+    if utc(record['runUtc']) > issue or (release is not None and issue > release):
         raise ValueError('invalid run/issue/release order')
     site = record.get('site')
     if not isinstance(site, dict) or not _text(site.get('id')) or site.get('crs') != 'EPSG:4326':
@@ -68,7 +73,9 @@ def validate_record(record, expected_site=None):
         raise ValueError('unsupported field or unit')
     if type(record.get('mask')) is not bool:
         raise ValueError('mask must be boolean')
-    value = record.get('value')
+    if 'value' not in record or 'missingReason' not in record:
+        raise ValueError('value and missingReason must be explicit')
+    value = record['value']
     if record['mask']:
         if value is not None or not _text(record.get('missingReason')):
             raise ValueError('masked cell needs null value and reason')
@@ -93,7 +100,7 @@ def eligible_for_cutoff(record, cutoff):
 
 def validate_envelope(envelope, expected_identity, generation):
     """Identity requires scene/scenario/source/site/target/cutoff/valid UTC."""
-    if not isinstance(envelope, dict) or envelope.get('schemaVersion') != VERSION:
+    if not isinstance(envelope, dict) or type(envelope.get('schemaVersion')) is not int or envelope['schemaVersion'] != VERSION:
         raise ValueError('unsupported envelope version')
     keys = ('scene', 'scenario', 'source', 'site', 'target', 'cutoffUtc', 'validUtc')
     identity = envelope.get('identity')
@@ -109,6 +116,8 @@ def validate_envelope(envelope, expected_identity, generation):
     records = envelope.get('records')
     if not isinstance(records, list) or (envelope['frameStatus'] == 'ready' and not records):
         raise ValueError('invalid records')
+    if envelope['frameStatus'] != 'ready' and records:
+        raise ValueError('non-ready frames cannot contain readings')
     for record in records:
         validate_record(record)
         if record['source'] != identity['source'] or record['site']['id'] != identity['site'] or record['validUtc'] != identity['validUtc']:

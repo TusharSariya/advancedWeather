@@ -36,3 +36,25 @@ class Aurora(unittest.TestCase):
             self.assertEqual(before,path.read_bytes())
             r=evidence(reader,key.valid,'2026-12-22T15:10:00Z','2026-12-22T15:09:00Z','visual',now=now)
             self.assertEqual(r['rows'][0]['status'],'unavailable')
+    def test_setup_before_cutoff(self):
+        with self.assertRaises(ValueError):
+            evidence(None,'2026-12-22T16:25:00Z','2026-12-22T15:00:00Z','2026-12-22T15:10:00Z','visual')
+
+    def test_grid_integrity_and_points(self):
+        import json
+        data={'Observation Time':'2026-12-22T15:03:00Z','Forecast Time':'2026-12-22T16:25:00Z',
+              'coordinates':[[lon,lat,0] for lon in range(360) for lat in range(-90,91)]}
+        class Fixture:
+            def versions(self,**kwargs):
+                return [dict(payload=json.dumps(data).encode(),rights={'source_receipt':'2026-12-22T15:09:42Z'},expires=1798100000,receipt='2026-12-22T15:09:51Z',key={'initialization':'2026-12-22T15:03:00Z','release':None},digest='synthetic')]
+        def read():
+            return evidence(Fixture(),data['Forecast Time'],'2026-12-22T15:10:00Z','2026-12-22T15:10:00Z','camera')['rows'][0]
+        self.assertEqual([(a['longitude'],a['latitude']) for a in read()['anchors']],[(307,48),(306,47)])
+        data['coordinates'].pop()
+        self.assertIn('Malformed',read()['reason'])
+        data['coordinates'].append(data['coordinates'][0])
+        self.assertIn('Malformed',read()['reason'])
+        data['coordinates'][-1]=[359,90.5,0]
+        self.assertIn('Malformed',read()['reason'])
+        data['coordinates'][-1]=None
+        self.assertIn('Malformed',read()['reason'])

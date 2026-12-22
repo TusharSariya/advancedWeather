@@ -31,6 +31,8 @@ def stamp(value):
 def evidence(cache, target, setup, cutoff, method, *, now=None):
     now = time.time() if now is None else now
     t, s, c = map(stamp, (target, setup, cutoff))
+    if s < c:
+        raise ValueError('setup precedes cutoff')
     if c > now:
         raise ValueError('future cutoff')
     if method not in ('camera','visual','telescope'):
@@ -54,9 +56,17 @@ def evidence(cache, target, setup, cutoff, method, *, now=None):
         coordinates = data['coordinates']
         if forecast != t or observation > c or forecast <= observation or not isinstance(coordinates,list) or not coordinates:
             raise ValueError()
+        if len(coordinates) != 65160:
+            raise ValueError()
+        seen = set()
         for cell in coordinates:
-            if len(cell)!=3 or any(type(x) not in (int,float) for x in cell) or not (-180<=cell[0]<=360 and -90<=cell[1]<=90 and 0<=cell[2]<=100):
+            if not isinstance(cell, list) or len(cell)!=3 or any(type(x) not in (int,float) for x in cell) or not (-180<=cell[0]<=360 and -90<=cell[1]<=90 and 0<=cell[2]<=100):
                 raise ValueError()
+            if type(cell[0]) is not int or type(cell[1]) is not int or not (0 <= cell[0] < 360 and -90 <= cell[1] <= 90):
+                raise ValueError()
+            seen.add((cell[0],cell[1]))
+        if len(seen) != 65160:
+            raise ValueError()
         anchors = []
         for name, lon, lat in [('St. John’s',307.29,47.56),('Whitbourne',306.45,47.42)]:
             cell = min(coordinates, key=lambda x: (min(abs(x[0]-lon),360-abs(x[0]-lon)))**2+(x[1]-lat)**2)

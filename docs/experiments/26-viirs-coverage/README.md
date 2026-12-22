@@ -73,3 +73,45 @@ and valid UTC must remain distinct; display times use America/St_Johns.
 Run `python3 -B docs/experiments/26-viirs-coverage/check.py` from the root.
 Passing means documentation-policy checks pass, never that #404's real-product
 acceptance is satisfied. Downstream #27 and #7 must retain that distinction.
+
+## Earth Engine route preparation, 22 December 2026
+
+The authenticated Earth Engine route is now approved for root-controlled access.
+The earlier anonymous-only finding remains historical. No worker provider call
+or spending occurred in this revision. Existing project access, cost and exact
+asset metadata are still required before root acquisition.
+
+The [daily catalogue](https://developers.google.com/earth-engine/datasets/catalog/NASA_VIIRS_002_VNP46A2)
+identifies the corrected and gap-filled radiance, retrieval age, snow and quality
+bands. Retain every band's mask. Its quality descriptions differ from the
+Collection 2 guide used above. Preserve codes pending native metadata review.
+The catalogue alone does not establish scaling or the affine pixel transform.
+
+The [monthly catalogue](https://developers.google.com/earth-engine/datasets/catalog/NOAA_VIIRS_DNB_MONTHLY_V1_VCMCFG)
+provides radiance and cloud-free counts. Its transient lights can include boats,
+fires and aurora. The [annual catalogue](https://developers.google.com/earth-engine/datasets/catalog/NOAA_VIIRS_DNB_ANNUAL_V22)
+adds filtered composites and coverage. Neither composite supplies daily retrieval
+age. Use native metadata for identity, dates and projection before sampling.
+
+Candidate comparisons use August 2025 and August 2026 monthly products,
+2023 and 2024 annual products, and August 1 in 2025 and 2026 daily products.
+These dates are proposals within documented archive spans. Exact image IDs
+remain undiscovered. Do not manufacture suffixes or substitute another date
+silently. Retrieve bounded collection metadata first. Select a 0.04-degree box
+centred on each public anchor, preserving native pixels, coordinates, affine
+transform and masks. Those small boxes support local directional tests but do
+not establish a regional horizon lighting model. Missing pixels must remain in
+the denominator as unknown coverage.
+
+[earth_engine.py](earth_engine.py) records collections and bands and supplies
+network-free native-value inspection and bearing helpers. Composite usability
+requires positive coverage and all required bands. Daily interpretations remain
+pending metadata. Tests preserve a 17-day age with snow, exclude fill age 255,
+keep masked retrieval age unknown, distinguish zero radiance with and without
+coverage, and exercise the north seam and invalid coordinates.
+
+Run `python3 -B -m unittest discover -s docs/experiments/26-viirs-coverage -p 'test_*.py'`.
+Three tests pass with invented cells. The earlier `check.py` remains a historical
+conservative policy test. No real raster has been decoded for this revision.
+Two-site/date comparisons, terrain sensitivity, native age checks and the
+lighting UI remain open for the root capture and #471 handoff.

@@ -56,7 +56,7 @@ def decode(payload, item):
             import math
             if not math.isfinite(value) or value==ec.codes_get(h,'missingValue') or value != float(values[point['index']]):
                 raise ValueError('missing or independent point mismatch')
-            points[name]=dict(value=value,index=int(point['index']))
+            points[name]=dict(value=value,index=int(point['index']),lat=float(point['lat']),lon=float(point['lon']))
         return dict(metadata=meta,points=points,release=None,initialization=RUN.isoformat(),valid=valid.isoformat())
     finally:
         ec.codes_release(h)

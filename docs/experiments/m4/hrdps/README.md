@@ -9,3 +9,22 @@ Offline plan: `PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -m m4.hrdps`
 Each response is qualified before proceeding; partial successful raw objects remain in the local cache with original receipt/digest and may be replayed. A failing sequence has no complete result and cannot qualify a run. Release remains unknown, distinct from initialization/receipt/valid time. Default planning and decoding have no fetch path. Raw cache entries are not display-qualified. Derived API schema integration, full real point/grid validation, stale/missing fixtures, actual transfer accounting and retention evidence remain open until capture/review.
 
 Tests: `PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -m unittest m4.hrdps.test_hrdps`. Two tests cover zero-fetch deterministic plan and malformed messages. ecCodes is loaded from the existing M3 environment; no dependency installation.
+
+## Root capture and offline replay
+
+The root operator subsequently performed the single approved session. Read-only worker verification found 13 retained raw objects totaling **34,229,625 bytes**. Twelve qualify: TMP, DPT, RH and WIND at all three hours. APCP at 024 has category 1/number 8, surface, accumulation 0–24 and correct timestamps, but ecCodes reports `units=unknown`; it is quarantined. Acquisition stopped there. APCP025/026 are absent; no retry or additional network activity is permitted. This run remains incomplete.
+
+[Real replay evidence](capture-replay.json) records original receipt times, digests, decoded metadata and public town cell values. Nearest-cell ecCodes lookup matches direct scan-array extraction for every qualified frame. All use the M3 native indices 2552475 and 2494042, demonstrating unchanged registration at the two anchors. This does not validate every continental cell or establish forecast skill. Kelvins remain kelvins; no precision improvement is implied by displayed decimals.
+
+Reproduce without network or new acquisitions:
+
+```sh
+PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -m m4.hrdps.replay
+PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -m unittest m4.hrdps.test_hrdps
+```
+
+The operator alone may append `--project` to create two-cell derived display entries for #459. Source `hrdps`, region `public-town-cells`, revision `m4-weather-v1`; field and level retain the raw identity. Projection preserves original source receipt in its payload and records a new local complete receipt conservatively; it cannot backdate availability. The worker has **not** run projection. Raw cache reads reject expired/corrupt entries and never fetch replacements. Missing and malformed synthetic cases are separate from real evidence.
+
+The `HRDPS weather layers` Explorer panel exposes the committed redacted real replay with field selector, legend, both town values, native coordinates/indices and UTC/local time linked to the existing forecast selection. Select a retained hour in Provider forecast, then open this panel. Unknown/outside hours show unavailable. The panel is an offline evidence view; it does not claim live cache freshness or access to earlier M3 cutoff. No map overlay or invented cloud layers. Browser interaction automation remains outstanding; TypeScript/production build passed using offline locked dependencies, with the existing large-chunk advisory. Five scoped Python tests passed.
+
+Rights/retention: source attribution is displayed. Raw data remain in the external campaign cache, governed by root-reviewed rights and each entry's fixed expiry; replay does not extend raw retention. Only public illustrative point summaries and metadata enter Git. This issue does not introduce a provider or relax terms; original source-intake audit dates are preserved. Actual provider cost was $0 under root-reviewed public-service access. No refresh schedule exists. Shared ledger/controller remains authoritative for request admission, wall time, campaign totals and retention; this report independently verifies stored bytes, not full transport accounting.

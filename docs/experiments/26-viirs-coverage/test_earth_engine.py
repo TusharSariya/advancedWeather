@@ -12,6 +12,19 @@ class Checks(unittest.TestCase):
         self.assertAlmostEqual(bearing('st-johns', lat-0.01, lon), 180)
         self.assertIsNone(bearing('st-johns', lat, lon))
 
+    def test_terrain_wrap(self):
+        from retained import _coarse, _profile_path
+        import json
+        profiles=json.loads((_profile_path.parent/'coarse-profiles.json').read_text())
+        for site in ('stjohns','whitbourne'):
+            p=_coarse.normalized(profiles[site],site)
+            self.assertEqual(len(p),48)
+            def height(az):
+                left=(az//7.5)*7.5
+                return p[left]+(az-left)/7.5*(p[(left+7.5)%360]-p[left])
+            self.assertAlmostEqual(height(359.999999),height(0),places=5)
+            self.assertTrue(in_sector(359,0))
+
     def test_age_preserved(self):
         bands = PRODUCTS['daily'][1]
         values = dict.fromkeys(bands, 0)

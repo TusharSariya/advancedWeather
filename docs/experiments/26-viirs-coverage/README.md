@@ -167,3 +167,35 @@ Native capture and two-site/year directional comparison now have real evidence.
 The north seam and missing-band cases pass offline fixtures. Further lighting
 integration belongs to #471. Native terrain sensitivity remains open in #404.
 No worker acquisition, credentials, provider calls or spending occurred.
+
+## Coarse horizon sensitivity
+
+The retained check now joins the [two PVGIS profiles](../21-horizon-mask/coarse-profiles.json)
+at the identical coordinates. It reuses their checked conversion from
+south-centred azimuth to clockwise true north and circular interpolation of
+7.5-degree brackets. The nominal coarse terrain resolution is 90 m. Nearby
+obstructions and observer-height compatibility remain unknown.
+
+For an explicit sensitivity scenario, assign every eligible cell a hypothetical
+ray elevation of 0°, 2° or 5°. These are scenario angles, with no lamp height or
+actual source visibility assigned. Compare each angle with its bearing's coarse
+horizon, zeroing only the direct-component contribution below or equal to the
+horizon. Preserve the original eligible-cell denominator and radiance units.
+Unknown or masked inputs remain absent. Scattered light remains unknown in every
+scenario, even where the direct contribution is zero.
+
+At hypothetical 5° the St. John’s 2023 east/west means change from
+1.763813/16.231698 to 0.216926/6.320422. For 2024 they change from
+1.522777/16.367661 to 0.158403/6.429593. Whitbourne's 5° scenario retains
+0.450441/0.013079 in 2023 and 0.462532/0.022174 in 2024. Directional ordering
+persists at 5° for these windows. At 0° the St. John’s direct contribution is
+zero in all four sectors, so a meaningful difference is absent under that
+assumption. This sensitivity shows dependence on assumed ray angle. It is not
+a ground-brightness estimate or measured shielding result.
+
+The same calculation runs for all 24 crops, including January snow and missing
+August coverage. Four focused checks now pass with NumPy available, including
+continuity across 359.999999°/0° at both sites. This supersedes the earlier missing
+terrain-sensitivity finding for the explicitly approximate scenario. Actual
+lamp geometry, local obstructions and scattered brightness remain unknown by
+design. The verified native-source and scenario evidence is ready for #471.

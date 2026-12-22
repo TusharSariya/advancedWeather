@@ -2,15 +2,15 @@
 
 Read-only FastAPI/Uvicorn service for the [synthetic scene](../scene/README.md).
 No provider, database, credentials or cloud calls. The CLI binds only to
-`127.0.0.1:8000`. Python 3.10+ is required; verified with Python 3.14.
+`127.0.0.1:8000`. Setup and the pinned lock are verified with Python 3.14. Use Python 3.14 for these commands.
 
 From the repository root:
 
 ```sh
-python3 -m venv poc/map/server/.venv
+python3.14 -m venv poc/map/server/.venv
 poc/map/server/.venv/bin/python -m pip install -r poc/map/server/requirements.lock
-python3 -B poc/map/scene/generate.py /tmp/weather-scene
-poc/map/server/.venv/bin/python -B -m poc.map.server.app --scene-dir /tmp/weather-scene
+python3.14 -B poc/map/scene/generate.py poc/map/scene/output
+poc/map/server/.venv/bin/python -B -m poc.map.server.app --scene-dir poc/map/scene/output
 ```
 
 Dependency setup requires the package index, or a previously populated wheelhouse:
@@ -20,7 +20,7 @@ online machine with the same Python/platform, then install offline with
 The lock pins runtime and test dependencies. No network is used by the server or tests.
 
 `WEATHER_SCENE_DIR` also configures the scene directory; `--scene-dir` takes
-precedence. The default is `poc/map/scene/generated`. Generation is an explicit
+precedence. The default is `poc/map/scene/output`. Generation is an explicit
 setup step and never runs during a request. The server compares the loaded
 manifest to [the frozen v1 example](../scene/manifest.example.json), including
 canonical URLs, then validates the requested frame's size, channels and digest.

@@ -19,7 +19,7 @@ class SceneError(Exception):
 
 
 def create_app(scene_dir=None, *, api_only=False, web_dir=None):
-    directory = Path(scene_dir or os.environ.get('WEATHER_SCENE_DIR', MAP / 'scene/generated'))
+    directory = Path(scene_dir or os.environ.get('WEATHER_SCENE_DIR', MAP / 'scene/output'))
     web = Path(web_dir or MAP / 'web/dist').resolve()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 

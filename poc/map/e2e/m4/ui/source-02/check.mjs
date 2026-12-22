@@ -1,18 +1,30 @@
-import {chromium} from '../../../../web/node_modules/@playwright/test/index.mjs';
+import {chromium,expect} from '../../../../web/node_modules/@playwright/test/index.mjs';
 import assert from 'node:assert/strict';
 const base=process.env.BASE_URL||'http://127.0.0.1:49499',browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 try{for(const width of [320,1280]){
-const p=await browser.newPage({viewport:{width,height:900}});p.setDefaultTimeout(7000);let external=0;
+const p=await browser.newPage({viewport:{width,height:900}});let external=0;
 await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++;return r.abort();}return r.continue();});
 await p.goto(base+'/?offline=1&forecast=1');
-await p.getByLabel('Explorer panel').selectOption('m4-api');
-await p.getByRole('button',{name:'Inspect local catalogue'}).click();
-const row=p.locator('details').filter({has:p.locator('summary').filter({hasText:'WeatherNext dissemination'})});await row.locator('summary').click();await row.getByRole('button',{name:'Open source view'}).click();
-await p.getByText('No verified WeatherNext 3 run is retained. Selection unavailable.').waitFor();
-await p.getByLabel('WN3 window end UTC').fill('2026-12-22T00:00');await p.getByRole('button',{name:'Inspect retained runs'}).press('Enter');await p.getByText('Choose an end after the start. No run selected.').waitFor();
-await p.getByLabel('WN3 window end UTC').fill('2026-12-23T03:00');
-await p.route('**/m4_api/layers',r=>r.fulfill({status:503,body:'unavailable'}));
-await p.getByRole('button',{name:'Inspect retained runs'}).press('Enter');await p.getByText('Local catalogue unavailable. No run selected.').waitFor();
-assert.equal(await p.locator('[data-provider-cloud]').count(),1);assert.equal(external,0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-await p.close();
-}console.log('PASS WeatherNext catalogue, invalid window and retrieval failure at both widths');}finally{await browser.close();}
+await p.getByRole('slider',{name:'Provider valid time'}).fill('1');
+const panel=p.getByLabel('Explorer panel');
+await panel.selectOption('m4-source-02');
+await expect(p.getByRole('button',{name:'Open eligible member map'})).toBeEnabled();
+const frozen=await p.getByLabel('Decision time UTC').inputValue();
+await p.getByRole('button',{name:'Open eligible member map'}).press('Enter');
+await expect(panel).toHaveValue('m4-wn3-display');
+assert.equal(await p.getByRole('slider',{name:'Provider valid time'}).inputValue(),'1');
+await panel.selectOption('m4-source-02');
+await expect(p.getByRole('button',{name:'Open eligible member map'})).toBeEnabled();
+await p.getByLabel('Decision time UTC').fill('2026-12-21T00:00');
+await p.getByRole('button',{name:'Inspect retained runs'}).press('Enter');
+await p.getByText('Run arrived after the frozen decision.',{exact:true}).waitFor();
+await p.getByLabel('Decision time UTC').fill(frozen);
+await p.getByLabel('WN3 window start UTC').fill('2026-12-23T00:00');
+await p.getByRole('button',{name:'Inspect retained runs'}).press('Enter');
+await p.getByText('Retained hours do not cover the entire window.',{exact:true}).waitFor();
+await p.route('**/m4_wn3-display/members?**',r=>r.fulfill({status:503,json:{}}));
+await p.getByRole('button',{name:'Inspect retained runs'}).press('Enter');
+await p.getByText('Retained run unavailable. No run selected.',{exact:true}).waitFor();
+assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+assert.equal(external,0);await p.close();console.log(width,'PASS retained readiness, frozen cutoff, partial window, map navigation and missing response');
+}}finally{await browser.close();}

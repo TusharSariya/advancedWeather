@@ -17,7 +17,7 @@ def bulletins(text, kind):
     bins=[]
     if kind=='outlook':
         for line in text.splitlines():
-            m=re.fullmatch(r'(\d{4} \w{3} \d{2})\s+(\d+)\s+(\d+)\s+(\d+)',line.strip())
+            m=re.fullmatch(r'(\d{4} \w{3} \d{2})\s+(\d+)\s+(\d+)\s+(\d+)',' '.join(line.split()))
             if m:
                 date=datetime.strptime(m[1],'%Y %b %d').replace(tzinfo=timezone.utc)
                 bins.append(dict(start=iso(date),end=iso(date+timedelta(days=1)),radioFlux=int(m[2]),aIndex=int(m[3]),kp=float(m[4])))
@@ -31,6 +31,7 @@ def bulletins(text, kind):
         for line in text.splitlines():
             m=re.match(r'^(\d{2})-(\d{2})UT\s+(.+)$',line)
             if not m:continue
+            if int(m[1]) not in range(0,24,3) or int(m[2]) != (int(m[1])+3)%24:raise ValueError('Invalid bin hours')
             values=re.findall(r'(\d+\.\d+)(?:\s+\((G\d)\))?',m[3])
             if len(values)!=3:raise ValueError('Incomplete Kp row')
             for date,(kp,scale) in zip(dates,values):
@@ -38,6 +39,7 @@ def bulletins(text, kind):
                 bins.append(dict(start=iso(start),end=iso(start+timedelta(hours=3)),kp=float(kp),scale=scale or None))
         if len(bins)!=24:raise ValueError('Incomplete Kp bulletin')
     bins.sort(key=lambda b:b['start'])
+    if any(stamp(a['end'])!=stamp(b['start']) for a,b in zip(bins,bins[1:])):raise ValueError('Discontinuous or duplicate bins')
     if any(not 0<=b['kp']<=9 for b in bins):raise ValueError('Kp range')
     return iso(issue),bins
 

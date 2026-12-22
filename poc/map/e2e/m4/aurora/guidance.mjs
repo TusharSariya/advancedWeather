@@ -13,6 +13,8 @@ try{for(const width of [320,1280]){
  await page.getByText(/Native wind flags/).waitFor();
  await page.getByText('threeDay · retained guidance',{exact:true}).press('Enter');
  await page.getByText('Three-hour planetary Kp',{exact:true}).waitFor();
+ await page.getByText('outlook · retained guidance',{exact:true}).press('Enter');
+ await page.getByText('Daily outlook · flux sfu, A index and largest daily Kp',{exact:true}).waitFor();
  await page.getByLabel('Decision cutoff UTC').fill('2026-12-22T17:00:00Z');
  await page.getByRole('button',{name:'Inspect retained guidance'}).press('Enter');
  await page.getByText('threeDay · unavailable',{exact:true}).waitFor();

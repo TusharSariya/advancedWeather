@@ -26,3 +26,16 @@ class Guidance(unittest.TestCase):
         g=guidance(c,'2026-12-22T17:28:00Z','2026-12-22T18:00:00Z',now=1798000000)
         self.assertEqual(g['pairCount'],0)
         self.assertEqual(g['products']['wind']['duplicateKeysExcluded'],1)
+    def test_outlook_sequence(self):
+        from datetime import datetime,timedelta
+        rows=[(datetime(2026,12,21)+timedelta(days=i)).strftime('%Y %b %d')+'  80  5  2' for i in range(27)]
+        header=':Issued: 2026 Dec 21 0103 UTC\n'
+        self.assertEqual(len(bulletins(header+'\n'.join(rows),'outlook')[1]),27)
+        rows[-1]=rows[-2]
+        with self.assertRaises(ValueError):bulletins(header+'\n'.join(rows),'outlook')
+    def test_three_hour_sequence(self):
+        header=':Issued: 2026 Dec 22 1230 UTC\n             Dec 22       Dec 23       Dec 24\n'
+        rows=[f'{h:02d}-{(h+3)%24:02d}UT  1.00  2.00  3.00' for h in range(0,24,3)]
+        self.assertEqual(len(bulletins(header+'\n'.join(rows),'threeDay')[1]),24)
+        rows[-1]=rows[-1].replace('21-00','21-23')
+        with self.assertRaises(ValueError):bulletins(header+'\n'.join(rows),'threeDay')

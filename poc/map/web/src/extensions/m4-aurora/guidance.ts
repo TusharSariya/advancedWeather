@@ -16,8 +16,8 @@ export function guidancePanel(host: HTMLElement) {
     line(detail,p.reason);if(p.receipt)line(detail,'Received '+local(p.receipt)+' · SHA256 '+p.digest);
     if(p.issued)line(detail,'Issued '+local(p.issued));
     if(p.bins){
-     line(detail,p.selected?'Target Kp '+p.selected.kp:'Target outside retained guidance');
-     const table=document.createElement('table');const caption=document.createElement('caption');caption.textContent=name==='outlook'?'Daily outlook · flux sfu, A and Kp indices':'Three-hour planetary Kp';table.append(caption);
+     line(detail,p.selected?(name==='outlook'?'Target daily largest Kp ':'Target three-hour Kp ')+p.selected.kp:'Target outside retained guidance');
+     const table=document.createElement('table');const caption=document.createElement('caption');caption.textContent=name==='outlook'?'Daily outlook · flux sfu, A index and largest daily Kp':'Three-hour planetary Kp';table.append(caption);
      for(const b of p.bins){const tr=document.createElement('tr');for(const v of [local(b.start),local(b.end),b.kp,b.scale||'',...(name==='outlook'?[b.radioFlux,b.aIndex]:[])]){const td=document.createElement('td');td.textContent=show(v);tr.append(td);}table.append(tr);}detail.append(table);
     } else line(detail,'Active samples '+show(p.sampleCount)+' · duplicate instants excluded '+show(p.duplicateKeysExcluded));
     output.append(detail);

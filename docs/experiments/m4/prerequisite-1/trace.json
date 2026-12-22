@@ -1,0 +1,79 @@
+{
+  "classification": "synthetic fixture execution, not provider observation",
+  "decision_utc": "2026-12-20T15:00:00+00:00",
+  "window": "72 hourly positions, start inclusive, end exclusive",
+  "last_valid_utc": "2026-12-23T14:00:00+00:00",
+  "selected_run": "2026-12-20T00:00:00+00:00",
+  "rows": 27648,
+  "paired_consumer_keys": 13824,
+  "decoded_chunk_work_bytes": 331776,
+  "payload_reads_success": 432,
+  "failures": [
+    {
+      "case": "same crop reduced ceiling",
+      "expected": "budget",
+      "actual": "decoded byte budget exceeded before payload",
+      "additional_payload_reads": 0
+    },
+    {
+      "case": "no eligible long run",
+      "expected": "coverage",
+      "actual": "incomplete coverage or unavailable run",
+      "additional_payload_reads": 0
+    },
+    {
+      "case": "insufficient availability evidence",
+      "expected": "availability",
+      "actual": "unknown or conflicting availability",
+      "additional_payload_reads": 0
+    }
+  ],
+  "unknown_transfer_bound_callback_calls": 0,
+  "example": [
+    {
+      "site": "home",
+      "provider": "synthetic-wn3",
+      "run": "2026-12-20T00:00:00+00:00",
+      "release": "2026-12-20T01:00:00+00:00",
+      "available": "2026-12-20T02:00:00+00:00",
+      "sample": 0,
+      "lead": 15.0,
+      "valid": "2026-12-20T15:00:00+00:00",
+      "quantity": "total_cloud_cover",
+      "units": "1",
+      "value": 0.5000749826431274,
+      "missing": false,
+      "requested": [
+        47.56,
+        -52.71
+      ],
+      "selected": [
+        48.0,
+        307.0
+      ]
+    },
+    {
+      "site": "away",
+      "provider": "synthetic-wn3",
+      "run": "2026-12-20T00:00:00+00:00",
+      "release": "2026-12-20T01:00:00+00:00",
+      "available": "2026-12-20T02:00:00+00:00",
+      "sample": 0,
+      "lead": 15.0,
+      "valid": "2026-12-20T15:00:00+00:00",
+      "quantity": "total_cloud_cover",
+      "units": "1",
+      "value": 7.500000356230885e-05,
+      "missing": false,
+      "requested": [
+        47.42,
+        -53.55
+      ],
+      "selected": [
+        47.0,
+        306.0
+      ]
+    }
+  ],
+  "socket_connect_calls": 0
+}

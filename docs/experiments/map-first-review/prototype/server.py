@@ -1,0 +1,101 @@
+"""Throwaway, read-only loopback design server; no bundled forecast data."""
+import argparse
+import datetime
+import json
+import re
+import threading
+import urllib.parse as url
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+GRID_LOCK = threading.Lock()
+ROOT = Path(__file__).resolve().parent
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, destination):
+        return None
+
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+def fetch(endpoint, **query):
+    # Callers construct only fixed extension routes, never user-supplied URLs.
+    target = f"http://127.0.0.1:{REPLAY_PORT}/api/extensions/v1/" + endpoint
+    with OPENER.open(target + '?' + url.urlencode(query), timeout=5) as response:
+        return json.load(response)
+
+def grid(model,f,h):
+    valid=f'2026-12-23T0{h}:00:00Z'
+    utc=datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if model=='wn':
+        field=dict(cloud='total_cloud_cover',low='low_cloud_cover',mid='medium_cloud_cover',high='high_cloud_cover',wind='u_component_of_wind_10m',temperature='temperature_2m')[f]
+        d=fetch('m4_wn3-display/members' if f=='wind' else 'm4_wn3/summary',valid=valid,field=field,statistic='mean')
+        if not (d['status']=='available' and d['valid'].replace('+00:00','Z')==valid and d['field']==field and d['statistic']=='mean'):
+            raise ValueError("Incompatible local record")
+        receipt=d['receipt']
+    elif f=='cloud':
+        packages=fetch('m3_packages/catalogue')['packages']
+        package=next(p for p in packages if p['provenance']['source']=='HRDPS' and not p['provenance']['synthetic'] and p['provenance']['run']=='2026-12-22T00:00:00Z' and valid in p['coverage']['nativeTimes'])
+        metadata=package['provenance']
+        identifier=metadata['packageId']
+        if not (re.fullmatch('[a-zA-Z0-9_-]+',identifier)):
+            raise ValueError("Incompatible local record")
+        d=fetch('m3_packages/'+identifier+'/area',run=metadata['run'],validUtc=valid,cutoffUtc=metadata['fullReceiptUtc'],generation=int(h)+2,west=-54.5,east=-52,south=46.5,north=48.5)
+        p=d['provenance']
+        if not (p['validUtc']==valid and not p['synthetic'] and p['source']=='HRDPS'):
+            raise ValueError("Incompatible local record")
+        receipt=p['fullReceiptUtc']
+        d['units']=p['units']
+    else:
+        field=dict(humidity='RH',wind='WIND',temperature='TMP')[f]
+        d=fetch('m4_api/cache/area',source='hrdps',initialization='2026-12-22T00:00:00+00:00',valid=valid,revision='m4-weather-v1',member='deterministic',field=field,level='AGL-10m' if field=='WIND' else 'AGL-2m',geometry='hrdps-continental',region='public-town-cells',cutoffUtc=utc)
+        if not (d['key']['field']==field and datetime.datetime.fromisoformat(d['key']['valid'])==datetime.datetime.fromisoformat(valid)):
+            raise ValueError("Incompatible local record")
+        receipt=d['fullReceiptUtc']
+        try:
+            a=fetch('m4_hrdps/region',field=field,valid=valid,cutoff=utc)
+            if not (a['field']==field and a['units']==d['units'] and a['valid'].replace('+00:00','Z')==valid):
+                raise ValueError("Incompatible local record")
+            d['cells']+=a['cells']
+        except Exception:pass
+    if not (d['units']==('K' if f=='temperature' else 'm/s' if f=='wind' else '%')):
+        raise ValueError("Incompatible local record")
+    return dict(cells=d['cells'],sites=d['sites'],receipt=receipt)
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass  # Do not log local data or request details.
+
+    def do_GET(self):
+        if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}' or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+            return self.send_error(403)
+        path = url.urlsplit(self.path).path
+        files = {'/': 'index.html', '/features': 'features.html'}
+        mime = 'text/html; charset=utf-8'
+        if path in files:
+            body = (ROOT / files[path]).read_bytes()
+        elif match := re.fullmatch('/grid/(wn|hr)/(cloud|low|mid|high|wind|humidity|temperature)/([0-3])', path):
+            mime = 'application/json'
+            try:
+                with GRID_LOCK:
+                    body = json.dumps(grid(*match.groups())).encode()
+            except Exception:
+                body = b'{}'  # Missing data remains missing in the interface.
+        else:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header('Content-Type', mime)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--port', type=int, default=8779)
+    parser.add_argument('--replay-port', type=int, default=8767)
+    args = parser.parse_args()
+    if not all(1024 <= p <= 65535 for p in (args.port, args.replay_port)):
+        parser.error('Use unprivileged local ports (1024–65535).')
+    REPLAY_PORT = args.replay_port
+    ThreadingHTTPServer(('127.0.0.1', args.port), Handler).serve_forever()

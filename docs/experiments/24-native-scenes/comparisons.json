@@ -1,0 +1,482 @@
+[
+  {
+    "utc": "2026-12-21T16:00:20.5Z",
+    "scan_end": "2026-12-21T16:09:52.4Z",
+    "assumption": "coarse nearest HT applied to apparent CMI/ACM site pixel; not same footprint",
+    "height_m": 8099.495950520039,
+    "mask_5x5": [
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ]
+    ],
+    "lower_layers": "unknown",
+    "confidence": "native categorical flags; uncalibrated",
+    "angular_sectors": [
+      {
+        "azimuth_deg": [
+          85,
+          95
+        ],
+        "elevation_deg": [
+          5,
+          15
+        ],
+        "classification": "unknown",
+        "reason": "no cloud-base/opacity or target-ray classification"
+      }
+    ],
+    "shifts": [
+      {
+        "height_m": 0,
+        "cloud_subpoint": [
+          47.570364417672856,
+          -52.71728564091754
+        ],
+        "east_km": -8.843274828170921e-14,
+        "north_km": 4.816734397926625e-13,
+        "local_horizontal_km": 4.897240585986682e-13,
+        "target_flat_east_km": 0.0
+      },
+      {
+        "height_m": 100,
+        "cloud_subpoint": [
+          47.56906754165995,
+          -52.718350287949896
+        ],
+        "east_km": -0.08010904636514087,
+        "north_km": -0.1441886505774168,
+        "local_horizontal_km": 0.16494795016873864,
+        "target_flat_east_km": 0.567128181961771
+      },
+      {
+        "height_m": 500,
+        "cloud_subpoint": [
+          47.56388089633783,
+          -52.722607563241866
+        ],
+        "east_km": -0.400485980099524,
+        "north_km": -0.7208364669904707,
+        "local_horizontal_km": 0.8246176279946846,
+        "target_flat_east_km": 2.8356409098088546
+      },
+      {
+        "height_m": 1000,
+        "cloud_subpoint": [
+          47.557399520936876,
+          -52.72792620561535
+        ],
+        "east_km": -0.8008238965024793,
+        "north_km": -1.441406087463562,
+        "local_horizontal_km": 1.6489300840807133,
+        "target_flat_east_km": 5.671281819617709
+      },
+      {
+        "height_m": 2000,
+        "cloud_subpoint": [
+          47.54444320201358,
+          -52.73855366477317
+        ],
+        "east_km": -1.6010559751024138,
+        "north_km": -2.8817455759703745,
+        "local_horizontal_km": 3.2966403807567435,
+        "target_flat_east_km": 11.342563639235419
+      },
+      {
+        "height_m": 6000,
+        "cloud_subpoint": [
+          47.49270346826323,
+          -52.78093301407905
+        ],
+        "east_km": -4.7960835260439305,
+        "north_km": -8.632468916966841,
+        "local_horizontal_km": 9.8753195791928,
+        "target_flat_east_km": 34.02769091770626
+      },
+      {
+        "height_m": 8099.495950520039,
+        "cloud_subpoint": [
+          47.46560122173368,
+          -52.80309370963499
+        ],
+        "east_km": -6.469305285646771,
+        "north_km": -11.644088388571937,
+        "local_horizontal_km": 13.320536974152846,
+        "target_flat_east_km": 45.93452413225155
+      },
+      {
+        "height_m": 10000,
+        "cloud_subpoint": [
+          47.44110003807982,
+          -52.82310493638734
+        ],
+        "east_km": -7.981711392971182,
+        "north_km": -14.366251712858631,
+        "local_horizontal_km": 16.434625187022046,
+        "target_flat_east_km": 56.712818196177096
+      },
+      {
+        "height_m": 14000,
+        "cloud_subpoint": [
+          47.38963216574052,
+          -52.86507121707047
+        ],
+        "east_km": -11.15799451338604,
+        "north_km": -20.08319294174161,
+        "local_horizontal_km": 22.974670406688602,
+        "target_flat_east_km": 79.39794547464793
+      }
+    ]
+  },
+  {
+    "utc": "2026-12-22T03:00:20.3Z",
+    "scan_end": "2026-12-22T03:09:52.2Z",
+    "assumption": "coarse nearest HT applied to apparent CMI/ACM site pixel; not same footprint",
+    "height_m": 8652.830269545317,
+    "mask_5x5": [
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ]
+    ],
+    "lower_layers": "unknown",
+    "confidence": "native categorical flags; uncalibrated",
+    "angular_sectors": [
+      {
+        "azimuth_deg": [
+          85,
+          95
+        ],
+        "elevation_deg": [
+          5,
+          15
+        ],
+        "classification": "unknown",
+        "reason": "no cloud-base/opacity or target-ray classification"
+      }
+    ],
+    "shifts": [
+      {
+        "height_m": 0,
+        "cloud_subpoint": [
+          47.570364417672856,
+          -52.71728564091754
+        ],
+        "east_km": -8.843274828170921e-14,
+        "north_km": 4.816734397926625e-13,
+        "local_horizontal_km": 4.897240585986682e-13,
+        "target_flat_east_km": 0.0
+      },
+      {
+        "height_m": 100,
+        "cloud_subpoint": [
+          47.56906754165995,
+          -52.718350287949896
+        ],
+        "east_km": -0.08010904636514087,
+        "north_km": -0.1441886505774168,
+        "local_horizontal_km": 0.16494795016873864,
+        "target_flat_east_km": 0.567128181961771
+      },
+      {
+        "height_m": 500,
+        "cloud_subpoint": [
+          47.56388089633783,
+          -52.722607563241866
+        ],
+        "east_km": -0.400485980099524,
+        "north_km": -0.7208364669904707,
+        "local_horizontal_km": 0.8246176279946846,
+        "target_flat_east_km": 2.8356409098088546
+      },
+      {
+        "height_m": 1000,
+        "cloud_subpoint": [
+          47.557399520936876,
+          -52.72792620561535
+        ],
+        "east_km": -0.8008238965024793,
+        "north_km": -1.441406087463562,
+        "local_horizontal_km": 1.6489300840807133,
+        "target_flat_east_km": 5.671281819617709
+      },
+      {
+        "height_m": 2000,
+        "cloud_subpoint": [
+          47.54444320201358,
+          -52.73855366477317
+        ],
+        "east_km": -1.6010559751024138,
+        "north_km": -2.8817455759703745,
+        "local_horizontal_km": 3.2966403807567435,
+        "target_flat_east_km": 11.342563639235419
+      },
+      {
+        "height_m": 6000,
+        "cloud_subpoint": [
+          47.49270346826323,
+          -52.78093301407905
+        ],
+        "east_km": -4.7960835260439305,
+        "north_km": -8.632468916966841,
+        "local_horizontal_km": 9.8753195791928,
+        "target_flat_east_km": 34.02769091770626
+      },
+      {
+        "height_m": 8652.830269545317,
+        "cloud_subpoint": [
+          47.4584645065721,
+          -52.808924806867196
+        ],
+        "east_km": -6.909862393604785,
+        "north_km": -12.437042856175,
+        "local_horizontal_km": 14.227657337203732,
+        "target_flat_east_km": 49.07263899591016
+      },
+      {
+        "height_m": 10000,
+        "cloud_subpoint": [
+          47.44110003807982,
+          -52.82310493638734
+        ],
+        "east_km": -7.981711392971182,
+        "north_km": -14.366251712858631,
+        "local_horizontal_km": 16.434625187022046,
+        "target_flat_east_km": 56.712818196177096
+      },
+      {
+        "height_m": 14000,
+        "cloud_subpoint": [
+          47.38963216574052,
+          -52.86507121707047
+        ],
+        "east_km": -11.15799451338604,
+        "north_km": -20.08319294174161,
+        "local_horizontal_km": 22.974670406688602,
+        "target_flat_east_km": 79.39794547464793
+      }
+    ]
+  },
+  {
+    "utc": "2026-12-21T20:00:20.2Z",
+    "scan_end": "2026-12-21T20:09:52.2Z",
+    "assumption": "coarse nearest HT applied to apparent CMI/ACM site pixel; not same footprint",
+    "height_m": 9376.773460239172,
+    "mask_5x5": [
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ],
+      [
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy",
+        "cloudy"
+      ]
+    ],
+    "lower_layers": "unknown",
+    "confidence": "native categorical flags; uncalibrated",
+    "angular_sectors": [
+      {
+        "azimuth_deg": [
+          85,
+          95
+        ],
+        "elevation_deg": [
+          5,
+          15
+        ],
+        "classification": "unknown",
+        "reason": "no cloud-base/opacity or target-ray classification"
+      }
+    ],
+    "shifts": [
+      {
+        "height_m": 0,
+        "cloud_subpoint": [
+          47.570364417672856,
+          -52.71728564091754
+        ],
+        "east_km": -8.843274828170921e-14,
+        "north_km": 4.816734397926625e-13,
+        "local_horizontal_km": 4.897240585986682e-13,
+        "target_flat_east_km": 0.0
+      },
+      {
+        "height_m": 100,
+        "cloud_subpoint": [
+          47.56906754165995,
+          -52.718350287949896
+        ],
+        "east_km": -0.08010904636514087,
+        "north_km": -0.1441886505774168,
+        "local_horizontal_km": 0.16494795016873864,
+        "target_flat_east_km": 0.567128181961771
+      },
+      {
+        "height_m": 500,
+        "cloud_subpoint": [
+          47.56388089633783,
+          -52.722607563241866
+        ],
+        "east_km": -0.400485980099524,
+        "north_km": -0.7208364669904707,
+        "local_horizontal_km": 0.8246176279946846,
+        "target_flat_east_km": 2.8356409098088546
+      },
+      {
+        "height_m": 1000,
+        "cloud_subpoint": [
+          47.557399520936876,
+          -52.72792620561535
+        ],
+        "east_km": -0.8008238965024793,
+        "north_km": -1.441406087463562,
+        "local_horizontal_km": 1.6489300840807133,
+        "target_flat_east_km": 5.671281819617709
+      },
+      {
+        "height_m": 2000,
+        "cloud_subpoint": [
+          47.54444320201358,
+          -52.73855366477317
+        ],
+        "east_km": -1.6010559751024138,
+        "north_km": -2.8817455759703745,
+        "local_horizontal_km": 3.2966403807567435,
+        "target_flat_east_km": 11.342563639235419
+      },
+      {
+        "height_m": 6000,
+        "cloud_subpoint": [
+          47.49270346826323,
+          -52.78093301407905
+        ],
+        "east_km": -4.7960835260439305,
+        "north_km": -8.632468916966841,
+        "local_horizontal_km": 9.8753195791928,
+        "target_flat_east_km": 34.02769091770626
+      },
+      {
+        "height_m": 9376.773460239172,
+        "cloud_subpoint": [
+          47.44913126104993,
+          -52.81654784017633
+        ],
+        "east_km": -7.4859853820420525,
+        "north_km": -13.474000399789091,
+        "local_horizontal_km": 15.413911376210253,
+        "target_flat_east_km": 53.178324851728256
+      },
+      {
+        "height_m": 10000,
+        "cloud_subpoint": [
+          47.44110003807982,
+          -52.82310493638734
+        ],
+        "east_km": -7.981711392971182,
+        "north_km": -14.366251712858631,
+        "local_horizontal_km": 16.434625187022046,
+        "target_flat_east_km": 56.712818196177096
+      },
+      {
+        "height_m": 14000,
+        "cloud_subpoint": [
+          47.38963216574052,
+          -52.86507121707047
+        ],
+        "east_km": -11.15799451338604,
+        "north_km": -20.08319294174161,
+        "local_horizontal_km": 22.974670406688602,
+        "target_flat_east_km": 79.39794547464793
+      }
+    ]
+  }
+]

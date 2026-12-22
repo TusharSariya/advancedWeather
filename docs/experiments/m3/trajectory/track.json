@@ -1,0 +1,182 @@
+{
+  "kind": "calculated approximation; not field observations",
+  "evidence_date": "2026-12-22",
+  "rows": [
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "stjohns",
+      "coordinates": [
+        47.56,
+        -52.71
+      ],
+      "utc": "2026-12-22T22:00:00+00:00",
+      "local": "2026-12-22T18:30:00-03:30",
+      "altitude_deg": -19.684440291523426,
+      "azimuth_deg": 40.918403657299024,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "stjohns",
+      "coordinates": [
+        47.56,
+        -52.71
+      ],
+      "utc": "2026-12-23T00:00:00+00:00",
+      "local": "2026-12-22T20:30:00-03:30",
+      "altitude_deg": -3.4290248409199497,
+      "azimuth_deg": 65.83974579690361,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "stjohns",
+      "coordinates": [
+        47.56,
+        -52.71
+      ],
+      "utc": "2026-12-23T03:30:00+00:00",
+      "local": "2026-12-23T00:00:00-03:30",
+      "altitude_deg": 31.29933022102668,
+      "azimuth_deg": 105.26286624705646,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "stjohns",
+      "coordinates": [
+        47.56,
+        -52.71
+      ],
+      "utc": "2026-12-23T06:00:00+00:00",
+      "local": "2026-12-23T02:30:00-03:30",
+      "altitude_deg": 51.8640207993743,
+      "azimuth_deg": 146.83453252090166,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "whitbourne",
+      "coordinates": [
+        47.42,
+        -53.55
+      ],
+      "utc": "2026-12-22T22:00:00+00:00",
+      "local": "2026-12-22T18:30:00-03:30",
+      "altitude_deg": -20.15980394658941,
+      "azimuth_deg": 40.17584913055131,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "whitbourne",
+      "coordinates": [
+        47.42,
+        -53.55
+      ],
+      "utc": "2026-12-23T00:00:00+00:00",
+      "local": "2026-12-22T20:30:00-03:30",
+      "altitude_deg": -4.0036260273576,
+      "azimuth_deg": 65.21352943804833,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "whitbourne",
+      "coordinates": [
+        47.42,
+        -53.55
+      ],
+      "utc": "2026-12-23T03:30:00+00:00",
+      "local": "2026-12-23T00:00:00-03:30",
+      "altitude_deg": 30.786656608292446,
+      "azimuth_deg": 104.47454133671023,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    },
+    {
+      "status": "available",
+      "target": "Jupiter",
+      "site": "whitbourne",
+      "coordinates": [
+        47.42,
+        -53.55
+      ],
+      "utc": "2026-12-23T06:00:00+00:00",
+      "local": "2026-12-23T02:30:00-03:30",
+      "altitude_deg": 51.66436883001074,
+      "azimuth_deg": 145.51795481521208,
+      "coverage": [
+        "2026-12-01T00:00:00Z",
+        "2027-02-01T00:00:00Z"
+      ],
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+      "source": "analytic two-body approximation v1; unverified precision",
+      "released_at": null,
+      "received_at": null
+    }
+  ]
+}

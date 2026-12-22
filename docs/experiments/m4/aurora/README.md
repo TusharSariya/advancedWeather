@@ -1,0 +1,31 @@
+# Aurora evidence - issue 468
+
+2026-12-22. Local implementation with a root-acquired real retained OVATION sample. No observing success percentages or forecast-skill claims. M3 total-cloud values are unchanged; no common real aurora/cloud validity hour was established.
+
+The Aurora evidence panel exposes camera, visual and telescope selection, readiness in UTC, America/St_Johns display, and keyboard-operable evidence disclosures. The server uses the #458 source/region/valid/receipt index via `Cache.versions`. It never acquires data. All nine scoped rows have explicit unavailable states. OMNI and historical community reports remain retrospective; cameras, magnetometers, solar wind and event reports are supporting measurements, not local visibility forecasts.
+
+The 22:00 NST target (01:30Z) is rejected when readiness is 23:10 NST (02:40Z). Cache retention expiry is checked at readiness and cutoff. Receipt and release must precede the cutoff. OVATION observation and forecast times are separate; the JSON grid alone does not establish its driver mode. Therefore even a valid grid remains supporting evidence with unknown local outcomes.
+
+## Proposed manual capture (root only)
+
+Official [product documentation](https://www.swpc.noaa.gov/products/aurora-30-minute-forecast) links `https://services.swpc.noaa.gov/json/ovation_aurora_latest.json`. The [NWS disclaimer](https://www.weather.gov/disclaimer) permits attributed public-domain reuse without charge, with no implied endorsement or presentation of altered material as official. Checked 2026-12-22; historical inventory audit dates unchanged.
+
+One anonymous HTTPS GET, Accept application/json, no credentials, no redirects or retries, maximum 8 MiB and 30 seconds. Stop on unexpected content, terms or size. No numerical service limit or header-specific requirement was established by documentation. Local retention proposal: 24 hours; forecast validity is its Forecast Time instant, never its retention deadline. Root must review and perform capture through the shared controller. Worker requests: zero; bytes: zero; cost: zero.
+
+Key: source swpc-ovation, initialization Observation Time, valid Forecast Time, revision SHA256 of complete bytes, member deterministic, field aurora, level ionosphere, geometry global-grid, region global, release null unless separately verified. Timestamp/digest key values cannot be known before capture. Rights metadata must preserve attribution and separate permitted storage from forecast usability. No provider payload is committed.
+
+## Reproduction and limitations
+
+`npm ci --offline --prefix poc/map/web --no-audit --no-fund`
+
+`PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m4/aurora -v`
+
+`npm run build --prefix poc/map/web`
+
+`poc/map/web/node_modules/.bin/playwright test -c poc/map/e2e/m4/aurora/playwright.config.ts`
+
+Tests cover past readiness for each method, all missing rows, malformed local input and browser keyboard controls with a clearly synthetic API response. Browser responses are synthetic; the real age measurement is the separate retained-cache read below. Real indexed cache read repeated successfully without acquisition; original receipt 2026-12-22T15:09:42.979643Z, index receipt 15:09:51.530908Z, observation 15:03Z, validity 16:25Z. At the 15:10Z replay cutoff observation age is 7 minutes. Native nearest-neighbor intensities are 0 at (307,48) for St. John’s and (306,47) for Whitbourne. These are not success probabilities. The driver method remains unknown. Root reported 918379 bytes and 65160 unique points. Digest fec77a8cf7e40f85fda537c9ec4d07d2449639e836428ba3f1e9ec123d57f261. Local retention 24h; cache GET opens SQLite mode=ro, checks actual current retention expiry, and rejects future cutoff spoofing. Additional fixtures verify stale retention and late receipt. No cloud dependency or Python package installation is needed for these standard-library unit tests. Full API runtime integration remains to be verified by orchestration.
+
+Final review checks: seven unit tests pass, including incomplete/duplicate/noninteger/malformed grid rejection and setup-before-cutoff rejection. OVATION is usable only after verifying the complete 360 by 181 grid, exactly 65160 unique integer longitude/latitude pairs. Missing cells cannot silently select a more distant cell. A repeat real read verified exact original/indexed receipts and native cells (307,48,0) and (306,47,0). Browser navigation uses `?offline=1` with a non-local request abort guard installed before navigation; one keyboard test passed with zero external attempts. Future readiness remains a legitimate planning input; future cutoffs are rejected and setup must be at or after cutoff.
+
+Human-facing review: replaced JSON display with labelled provenance, local times, age, NOAA attribution, an intensity caveat and a native town table. Retained selection survives the initial subscription callback and method changes. Actual server verification used the offline locked Python environment, `PYTHONPATH=poc/map/server python3 -B poc/map/run.py --port 49567`, then `node poc/map/e2e/m4/aurora/real.mjs`. At both 320px and 1280px the real two zero intensities rendered and remained after selecting camera, with zero external attempts. No provider calls were made.

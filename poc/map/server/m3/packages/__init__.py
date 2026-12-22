@@ -34,7 +34,7 @@ class PackageStore:
 
     @contextmanager
     def _db(self):
-        db = sqlite3.connect(self.root / 'catalogue.sqlite3', timeout=120)
+        db = sqlite3.connect(self.root / 'catalogue.sqlite3', timeout=240)
         try:
             with db:
                 yield db
@@ -150,8 +150,50 @@ class PackageStore:
             manifest, files = factory()
             return self._publish(db, key, manifest, files)
 
+    def _remove(self, db, package_ids):
+        """Remove catalogue references before collecting only their orphan blobs.
+
+        Keep the SQLite writer lock through unlink. A crash may leave orphans,
+        but cannot expose a published package with a collected object.
+        """
+        candidates = set()
+        removed = 0
+        for package_id in package_ids:
+            row = db.execute('SELECT receipt FROM packages WHERE id=?', (package_id,)).fetchone()
+            if row:
+                receipt = json.loads(row[0])
+                candidates.update(info['sha256'] for info in receipt['objects'].values())
+                removed += db.execute('DELETE FROM packages WHERE id=?', (package_id,)).rowcount
+        # Commit removals before touching files. Immediately reacquire the lock:
+        # a new producer in this gap is protected by the fresh reference scan.
+        db.commit()
+        db.execute('BEGIN IMMEDIATE')
+        referenced = set()
+        for row in db.execute('SELECT receipt FROM packages'):
+            referenced.update(info['sha256'] for info in json.loads(row[0])['objects'].values())
+        for key in candidates - referenced:
+            if isinstance(key, str) and len(key) == 64 and all(c in '0123456789abcdef' for c in key):
+                (self.blobs / key).unlink(missing_ok=True)
+        return removed
+
     def delete(self, package_id):
-        # Physical blobs remain: shared immutable objects cannot be removed accidentally.
         with self._db() as db:
             db.execute('BEGIN IMMEDIATE')
-            return db.execute('DELETE FROM packages WHERE id=?', (package_id,)).rowcount == 1
+            return bool(self._remove(db, [package_id]))
+
+    def purge_expired(self):
+        """Remove expired packages and their unshared objects; return count."""
+        with self._db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            expired = []
+            now = datetime.now(timezone.utc)
+            for package_id, raw in db.execute('SELECT id, receipt FROM packages'):
+                expiry = json.loads(raw)['manifest'].get('expires_at')
+                if expiry is not None:
+                    try:
+                        instant = datetime.fromisoformat(expiry.replace('Z', '+00:00'))
+                        if instant.utcoffset() is not None and instant <= now:
+                            expired.append(package_id)
+                    except (ValueError, AttributeError, TypeError):
+                        continue
+            return self._remove(db, expired)

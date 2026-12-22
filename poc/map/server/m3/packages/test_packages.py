@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import multiprocessing
 from pathlib import Path
 import tempfile
@@ -62,6 +63,30 @@ class PackagesTest(unittest.TestCase):
             self.assertEqual(worker.exitcode, 0)
         self.assertEqual(len(set(ids)), 1)
         self.assertEqual((Path(self.temp.name) / 'calls').read_text(), 'called\n')
+
+    def test_scoped_collection_and_expiry(self):
+        one = self.store.put(IDENTITY, MANIFEST, {'a': b'shared'})
+        two = self.store.put({**IDENTITY, 'revision': '2'}, MANIFEST, {'a': b'shared'})
+        blob = self.store.blobs / one['objects']['a']['sha256']
+        unrelated = self.store.blobs / 'unrelated'
+        unrelated.write_bytes(b'untouched')
+        self.store.delete(one['id'])
+        self.assertTrue(blob.exists())
+        self.assertEqual(self.store.get(two['id'])['files'], {'a': b'shared'})
+        self.store.delete(two['id'])
+        self.assertFalse(blob.exists())
+        expiring = self.store.put({**IDENTITY, 'revision': '3'},
+            {**MANIFEST, 'expires_at': '2099-01-01T00:00:00Z'}, {'a': b'expired'})
+        retained = self.store.put({**IDENTITY, 'revision': '4'}, MANIFEST, {'a': b'retained'})
+        with patch('m3.packages.datetime') as clock:
+            clock.now.return_value = datetime(2100, 1, 1, tzinfo=timezone.utc)
+            clock.fromisoformat.side_effect = datetime.fromisoformat
+            with self.assertRaises(PackageError):
+                self.store.get(expiring['id'])
+            self.assertEqual(self.store.purge_expired(), 1)
+        self.assertFalse((self.store.blobs / expiring['objects']['a']['sha256']).exists())
+        self.assertEqual(self.store.get(retained['id']), retained)
+        self.assertEqual(unrelated.read_bytes(), b'untouched')
 
     def test_permission_and_immutable_identity(self):
         with self.assertRaises(PackageError):

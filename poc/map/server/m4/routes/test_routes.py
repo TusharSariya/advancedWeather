@@ -13,3 +13,12 @@ class Routes(unittest.TestCase):
         with self.assertRaises(ValueError): compare('other')
     def test_repeat(self):
         self.assertEqual(compare(), compare())
+
+    def test_selected_date(self):
+        winter=compare(decision='2026-12-23T01:00:00Z')
+        summer=compare(decision='2027-06-01T12:00:00Z')
+        self.assertFalse(winter['reference']['withinListedSeason'])
+        self.assertTrue(summer['reference']['withinListedSeason'])
+        self.assertTrue(all(r['status']=='unknown' for r in summer['rows']))
+        self.assertEqual(summer['rows'][0]['departure'],'2027-06-01T12:00:00+00:00')
+        with self.assertRaises(ValueError):compare(decision='2027-06-01T12:00:00')

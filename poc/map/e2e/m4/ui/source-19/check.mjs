@@ -8,11 +8,12 @@ await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++
 await p.goto(base+'/?offline=1&forecast=1');
 const nav=p.getByLabel('Explorer panel');await nav.selectOption('m4-api');
 const slider=p.getByRole('slider',{name:'Provider valid time'});await slider.waitFor();const before=await slider.inputValue();
+await p.waitForFunction(()=>Array.from(document.querySelectorAll('option')).some(e=>e.value==='m4-source-19'));
 await p.getByRole('button',{name:'Inspect local catalogue'}).click();
 const entry=p.locator('details').filter({has:p.locator('summary').filter({hasText:'NASA shadow geometry'})});
 await entry.locator('summary').click();await entry.getByRole('button',{name:'Open source view'}).click();
 await p.getByRole('heading',{name:'Eclipse shadow uncertainty',exact:true}).waitFor();
-const select=p.getByLabel('Shadow assumption');await select.focus();await select.press('ArrowDown');await select.press('Enter');
+const select=p.getByLabel('Shadow assumption');await select.focus();await select.press('o');await select.press('Tab');await select.selectOption('Observer elevation');
 assert.match(await p.locator('#extension-shell').innerText(),/vertical reference/);
 await select.selectOption('Lunar limb');assert.match(await p.locator('#extension-shell').innerText(),/topography/);
 await select.selectOption('Path edge');assert.match(await p.locator('#extension-shell').innerText(),/conceptual/);

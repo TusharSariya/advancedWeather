@@ -1,5 +1,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
+import "./controls/style.css";
+import { mountControls } from "./controls";
 import { createBasemap, sites } from "./map";
 const app = document.querySelector<HTMLElement>("#app")!;
 app.innerHTML = `<div id="map" role="region" aria-label="Newfoundland interactive map"></div>
@@ -51,3 +53,6 @@ document
   .forEach((b) => (b.onclick = () => basemap.select(b.dataset.site!)));
 // A development-only hook allows offline integration tests without coupling production UI.
 if (import.meta.env.DEV) Object.assign(window, { basemap });
+
+export const controls = mountControls(app, basemap);
+if (import.meta.env.DEV) Object.assign(window, { controls });

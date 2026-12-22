@@ -1,0 +1,371 @@
+/* Solid panels keep readings legible independently of weather or geography. */
+#app {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  gap: 16px;
+  padding: 0 24px 16px;
+  min-height: 100svh;
+}
+#map {
+  min-height: 0;
+  height: 100%;
+}
+header {
+  grid-column: 1/-1;
+  margin: 0 -24px;
+  padding: 22px 24px;
+  background: #101e2bf2;
+}
+.intro {
+  margin: 0;
+  width: auto;
+  grid-column: 1;
+}
+.intro h1 {
+  font-size: 32px;
+  margin: 6px 0;
+}
+.intro p {
+  margin: 6px 0;
+}
+#layer-controls,
+.sites,
+#readout,
+#timeline,
+.map-status,
+footer {
+  position: relative;
+  inset: auto;
+  max-width: none;
+  width: auto;
+  margin: 0;
+}
+#layer-controls {
+  grid-column: 1;
+  padding: 0;
+}
+.sites {
+  grid-column: 1;
+  align-self: end;
+}
+.sites > div {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.sites button {
+  padding: 10px;
+  gap: 7px;
+}
+.sites .arrow {
+  display: none;
+}
+#readout {
+  grid-column: 1;
+  background: #132735;
+  border: 1px solid #35515e;
+  border-radius: 8px;
+  padding: 16px;
+  line-height: 1.6;
+  font-size: 12px;
+  color: #cee0e7;
+}
+#coordinates {
+  color: #9fb9c5;
+  font-size: 11px;
+}
+#readings > div {
+  padding: 10px 0;
+  border-bottom: 1px solid #304957;
+}
+#readings strong,
+#readings span {
+  display: block;
+}
+#readings strong {
+  color: #f2f7f8;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+#legend {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: #bad1dc;
+}
+#timeline {
+  grid-column: 1/-1;
+  display: block;
+  background: #122635;
+  border: 1px solid #35515e;
+  border-radius: 8px;
+  padding: 16px;
+  color: #c4d9e2;
+  font-size: 12px;
+}
+.time-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.time-heading strong {
+  color: #eff9fa;
+  font-size: 16px;
+}
+#weather-status {
+  min-height: 24px;
+  padding-top: 6px;
+  font-size: 11px;
+}
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scrubber {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+input[type="range"] {
+  width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  accent-color: #70dfc6;
+  cursor: pointer;
+}
+.time-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.map-status {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: end;
+  align-self: start;
+  width: 220px;
+  background: #122635;
+  border-radius: 6px;
+  padding: 10px;
+}
+.map-tools {
+  top: 110px;
+  right: 24px;
+}
+footer {
+  grid-column: 1/-1;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 6px;
+}
+button {
+  min-width: 44px;
+  background: #122d3c;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid #83f6d6;
+  outline-offset: 3px;
+}
+dialog {
+  background: #132735;
+  color: #e8f0f3;
+  border: 1px solid #567481;
+  border-radius: 12px;
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  max-height: 85svh;
+}
+dialog h1 {
+  font-size: 23px;
+  margin: 0 0 16px;
+}
+dialog section {
+  margin: 16px 0;
+}
+dialog label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  min-height: 44px;
+}
+dialog .toggle {
+  justify-content: flex-start;
+  gap: 12px;
+}
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: #70dfc6;
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #06111bbf;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+@media (min-width: 701px) {
+  #app {
+    grid-template-rows: auto auto auto minmax(70px, 1fr) auto auto auto;
+    min-height: 850px;
+  }
+  .sites {
+    grid-row: 4;
+  }
+  #readout {
+    grid-row: 5;
+  }
+  #timeline {
+    grid-row: 6;
+  }
+}
+@media (max-width: 700px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    padding: 0 16px 12px;
+    gap: 12px;
+    min-height: 100svh;
+  }
+  header {
+    margin: 0 -16px;
+    padding: 16px;
+  }
+  .prototype {
+    display: none;
+  }
+  .intro {
+    min-height: 310px;
+    pointer-events: none;
+  }
+  .intro h1 {
+    font-size: 26px;
+  }
+  .intro .eyebrow {
+    display: block;
+    font-size: 8px;
+  }
+  .intro > p:last-child {
+    font-size: 12px;
+    max-width: none;
+  }
+  #map {
+    height: 540px;
+    min-height: 0;
+  }
+  .map-tools {
+    top: 125px;
+    right: 16px;
+  }
+  .map-status {
+    order: 0;
+    width: auto;
+    font-size: 11px;
+  }
+  .map-status button {
+    min-height: 44px;
+    margin: 8px 0 0;
+  }
+  .sites {
+    order: 1;
+  }
+  #readout {
+    order: 2;
+    padding: 12px;
+  }
+  #timeline {
+    order: 3;
+    padding: 12px;
+  }
+  footer {
+    order: 4;
+    font-size: 10px;
+  }
+  .transport {
+    flex-wrap: wrap;
+  }
+  .scrubber {
+    flex-basis: 100%;
+  }
+  .time-heading {
+    gap: 8px;
+  }
+  .time-heading strong {
+    font-size: 14px;
+  }
+  #layer-controls {
+    margin-top: 0;
+  }
+  #open-layers {
+    width: 100%;
+  }
+  .sites button {
+    font-size: 12px;
+  }
+  dialog {
+    margin: auto auto 16px;
+  }
+}
+/* Reserve a quiet map corner for status; keep all desktop chrome in view. */
+#app[data-map-state="ready"] .map-status {
+  visibility: hidden;
+}
+@media (min-width: 701px) {
+  #app {
+    min-height: 100svh;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
+    gap: 10px;
+  }
+  .map-status {
+    grid-row: 4;
+  }
+  .intro {
+    background: #101e2b;
+    border-radius: 6px;
+    padding: 8px 12px;
+  }
+  .intro h1 {
+    font-size: 28px;
+  }
+  #readout {
+    padding: 10px 14px;
+  }
+  #readings > div {
+    padding: 6px 0;
+  }
+  header {
+    padding: 16px 24px;
+  }
+  #timeline {
+    padding: 12px 16px;
+  }
+}
+.site-marker {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+}
+.marker-st-johns::after {
+  top: 43px;
+}
+.marker-whitbourne::after {
+  bottom: 43px;
+}
+/* Separate nearby marker targets while preserving geographic leader anchors. */
+.marker-st-johns {
+  margin-top: -8px;
+}
+.marker-whitbourne {
+  margin-top: 8px;
+}

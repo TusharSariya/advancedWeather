@@ -39,3 +39,36 @@ Checks passed for independent great-circle distance, cardinal direction, north w
 Offline PROJ 9.8.0 checked the retained EPSG:3979 cell with network access disabled. Run `python3 -B docs/experiments/m4/terrain/registration.py` with the installed cs2cs executable. EPSG:4326 authority axis order is latitude then longitude. The public anchor transforms to easting 2970508.772088659 m, northing 864983.374488845 m, inside the retained 1 m rectangle. Its projected distance from the pixel centre is about 0.300 m. Corner conversion back to projected coordinates agrees within 0.0001 m. Reversed geographic axes fail containment.
 
 This supersedes the earlier missing mathematical registration check. It does not measure horizontal datum epoch error, survey accuracy, vertical datum compatibility or local obstruction. The derived subpixel offset describes the chosen coordinate transformation. Original capture metadata remains unchanged. The one-metre footprint stays in the numeric inspection view because it is below useful map visibility at regional scale. Additional source coverage still keeps #470 open. No provider requests or new dependencies were used.
+
+## Retained WorldCover native inspection (2026-12-22)
+
+The subsequent retained ESA WorldCover v200/2021 capture now supplies land cover at both public anchors, superseding the earlier land-cover unavailable statement above. It does not resolve MRDEM, buildings, surface heights or clearance. Open **Terrain coverage**, choose the town and direction, then **Zoom to retained land-cover footprint** and **Inspect 21 native cells**. The white dashed rectangle marks the retained 401 × 401 crop. Coloured polygons are individual native cells sampled along the chosen true bearing; blank areas between polygons are not classified by this overlay. Pixel dimensions are 1/12000 degree in EPSG:4326 (nominal 10 m product), not uniform 10 m squares. The anchor falls on a grid edge; the deterministic containing-cell convention uses the southeast pixel.
+
+`GET /api/extensions/v1/m4_terrain/worldcover?site=st-johns&bearing=90` (also `whitbourne`) returns source/edition, receipt, expiry, payload digest, attribution, legend/colours, class counts, masked count, crop bounds, centre cell and ray. Each cell has native row/column, class code/name, availability mask and `[west,south,east,north]` bounds. Ray cells add `distanceM`; spherical destinations use true north clockwise, every 50 m through 1 km. These are sampled cells, not a continuous obstruction transect. Bearing wraps at 360 degrees. Unknown classes and masked cells have null class codes. Nonfinite bearings, malformed arrays, unknown towns, missing/expired records or integrity failures yield 422 with a generic unavailable message. No data path or credentials are returned. The UI clears prior pixels on failure and on synthetic missing/stale modes.
+
+The standard-library decoder accepts only NPY v1, shape (401,401), C-order, structured Map uint8 then Map_1 float32. It checks metadata identity/grid and each availability mask. Crop offsets reproduce the retained acquisition's native affine offsets: `round((lon+180)*12000)-200`, `round((84-lat)*12000)-200`. This is source-grid registration, not a new survey. The private retained metadata object is selected by field `metadata`; no request is made to list assets. Local cache records are verified for permissions, digest, metadata and expiry in query-only SQLite transactions. The effective expiry is the earlier of pixels and metadata. Acquisition key dates are not presented as forecast initialization/release/validity: this is the 2021 annual edition. Original release time and per-pixel classification confidence are unavailable; the mask measures availability only.
+
+Measured native results:
+
+| Anchor | Centre | Valid / masked | Water cells | Tree-cover cells |
+|---|---|---|---|---|
+| St. John's | 50 Built-up | 160801 / 0 | 15587 | 73209 |
+| Whitbourne | 30 Grassland | 160801 / 0 | 24641 | 79427 |
+
+Both native arrays contain adjacent water and land pixels. An independent NumPy decoder agrees with the standard-library counts and selected ray samples. This verifies the source values, including water boundaries; it does not validate the 2021 classification against present-day field observations. Synthetic masked, unknown-class, malformed, missing and expired cases pass separately. Real arrays contain no masked cells, so no real mask-gap evidence is claimed.
+
+Reproduce with the retained local cache available (do not acquire data implicitly):
+
+```sh
+PYTHONPATH=poc/map/server python3 -B poc/map/server/m4/terrain/check_worldcover.py
+# Optional: run the same check using an existing Python environment with NumPy
+# to exercise its independent decoder comparison. NumPy is not a runtime dependency.
+npm run build --prefix poc/map/web
+PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B -m poc.map.server.app --scene-dir poc/map/scene/output --port 49470
+# Separate terminal:
+BASE_URL=http://127.0.0.1:49470 node poc/map/e2e/m4/terrain/worldcover.mjs
+BASE_URL=http://127.0.0.1:49470 node poc/map/e2e/m4/terrain/check.mjs
+BASE_URL=http://127.0.0.1:49470 node poc/map/e2e/m4/ui/source-30/check.mjs
+```
+
+WorldCover, retained terrain and #527 browser tests pass at 320 and 1280 pixels with external requests blocked, keyboard bearing wrap, recovery and no overflow. Existing independent PROJ registration and sector tests also pass. Build passes with the existing bundle-size warning. No new dependencies, production-cache writes, provider requests, downloaded bytes or costs: $0 for this follow-up. Repeated reads use retained SQLite bytes. No raw arrays are committed. The retained cache governs expiry/rights; a clean checkout without it displays unavailable, not invented land cover. Attribution: ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), CC BY 4.0. Remaining limitations: annual age, no per-cell confidence, only two bounded crops and sampled rays, no building/tree heights, no current obstruction/access/clearance claims.

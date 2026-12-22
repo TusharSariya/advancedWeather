@@ -1,3 +1,4 @@
+import { worldcover } from './worldcover';
 import { sector } from './sector';
 import { Marker } from 'maplibre-gl';
 import type { Extension } from '../api';
@@ -16,6 +17,7 @@ export default {id:'m4-terrain',version:1,activate(context) {
  ['retained','missing (synthetic check)','stale (synthetic check)'].forEach(s=>fault.add(new Option(s,s)));
  for(const [label,input] of [['Town',site],['Direction',heading],['Height above ground (m)',height],['Evidence mode',fault]] as const){const l=el('label',label); l.append(input);root.append(l);}
  const output=el('div','');output.setAttribute('aria-live','polite');root.append(output);host.append(root);
+ const coverHost=el('div','');root.append(coverHost);const cover=worldcover(coverHost,()=>context.basemap.getMap());
  let marker:Marker|undefined;
  const layer='m4-terrain-sector';
  let observed:ReturnType<typeof context.basemap.getMap>;
@@ -42,6 +44,7 @@ export default {id:'m4-terrain',version:1,activate(context) {
  }
  context.app.addEventListener('mapstate',draw);
  function render(){
+ void cover.update(site.value==='0'?'st-johns':'whitbourne',Number(heading.value),fault.value==='retained');
  draw();
  output.replaceChildren();const r=evidence[Number(site.value)];const az=Number(heading.value)%360;
  output.append(el('p',`${r.latitude}, ${r.longitude} · WGS84 · direction ${heading.value}° (${az}° normalized)`));
@@ -59,13 +62,13 @@ export default {id:'m4-terrain',version:1,activate(context) {
  const h=Number(height.value);output.append(el('p',height.value!==''&&Number.isFinite(h)&&h>=0&&h<=20?`Hypothetical observer ground + height: ${(c.ground_m+h).toFixed(2)} m CGVD2013. No PVGIS height adjustment: datum compatibility unverified.`:'Invalid observer height: hypothetical elevation withheld.'));
  const pre=el('pre',`${c.horizontal_reference} centre-cell footprint\n${JSON.stringify(c.footprint_projected)}\nSubpixel offset not retained.`);output.append(pre);
  }else output.append(el('p','No retained valid paired NRCan cell at this anchor. No neighbouring-town substitution.'));
- output.append(el('p','Terrain section unavailable beyond retained centre cell. MRDEM 30 m, Overture buildings and WorldCover: no qualified retained payload. Coverage does not establish obstruction clearance.'));
+ output.append(el('p','Terrain section unavailable beyond retained centre cell. MRDEM 30 m and Overture buildings: no qualified retained payload. Coverage does not establish obstruction clearance.'));
  output.append(el('h3','Provenance and uncertainty'),el('p',`PVGIS v5_3 / European Union JRC; nominal 90 m; receipt ${r.profile?.received_utc}. Vertical datum, terrain edition, release, validity and angular error unknown. Static terrain is not the December 22 forecast.`));
  const details=el('details','');details.append(el('summary','Retained source and footprint record'),el('pre',JSON.stringify({...r,bearings:undefined},null,2)));output.append(details,el('p','NRCan attribution: OGL-Canada-2.0. Offline bundled evidence: zero provider requests.'));
  }
  const selection=context.getSelection().site;if(selection==='whitbourne')site.value='1';
  site.onchange=()=>{context.select({site:site.value==='0'?'st-johns':'whitbourne'});render();};
  [site,heading,height,fault].forEach(c=>c.addEventListener('input',render));render();
- return ()=>{clearSector();observed?.off('style.load',draw);marker?.remove();context.app.removeEventListener('mapstate',draw);root.remove();};
+ return ()=>{cover.destroy();clearSector();observed?.off('style.load',draw);marker?.remove();context.app.removeEventListener('mapstate',draw);root.remove();};
  }});
 }} satisfies Extension;

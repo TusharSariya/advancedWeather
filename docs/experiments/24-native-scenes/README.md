@@ -1,5 +1,31 @@
 # Native navigation follow-up (#403)
 
+## Retained native results (supersedes acquisition/decode gaps below)
+
+The orchestrator acquired nine native objects and nine listings: 151,735,838 bytes, USD 0. This worker made no provider requests. [Decoder](decode.py) opened only retained `goes19-native-403` rows using SQLite `mode=ro`, checked database integrity, rights, expiry and metadata/content digests, then read netCDF in memory with local libnetcdf. It never constructs the writable cache or changes campaign state. Raw payloads remain outside Git.
+
+[Native evidence](native-evidence.json) retains exact source URIs/generations, SHA-256, receipt times, platform/instrument, scan intervals, creation times, projection parameters, product quality definitions, native indices and 5-by-5 sampled grids. [Comparisons](comparisons.json) retain per-scan categorical masks, unknown lower layers and angular sectors, and height-sensitivity vectors. These are actual native samples, distinct from unchanged M3 synthetic diagnostics.
+
+| Scan start UTC | C13 brightness K | ACM / DQF | Nearest HT km / DQF | Height-adjusted horizontal shift km |
+|---|---:|---|---|---:|
+| 2026-12-21 16:00:20.5 | 241.410 | cloudy / good | 8.099 / good | 13.321 |
+| 2026-12-22 03:00:20.3 | 239.259 | cloudy / good | 8.653 / good | 14.228 |
+| 2026-12-21 20:00:20.2 | 228.443 | cloudy / good | 9.377 / good | 15.414 |
+
+All are G19 full disk, with roughly 9.5-minute scan intervals retained separately from creation and actual receipt (2026-12-22 15:21 UTC). Neither creation nor receipt establishes availability at a past observing decision. Individual pixel scan times are unknown. Display timezone remains America/St_Johns; the second window is December 21 at 23:30 NST.
+
+CMI/ACM nearest site center is 47.570364 N, 52.717286 W (row 531, column 3470). HT nearest center is 47.636600 N, 52.715204 W (row 106, column 694): these are different footprints. The shift calculation explicitly assumes the coarse nearest HT applies to the CMI/ACM apparent point. [Comparison code](comparison.py) intersects the apparent-pixel-to-satellite ray with constant geodetic height using an iterative ellipsoid coordinate conversion. It reports local east/north displacements of the corrected cloud subpoint (southwest here), without conflating that vector with the assumed eastward observer ray. Observer ranges remain flat 10-degree sensitivity examples, not Jupiter ephemerides or cloud-base intersections. No measured HT error bar is available.
+
+**The chosen windows do not demonstrate the required daytime low-cloud or nighttime fog cases.** Retrieved high tops and cold C13 values support high cloud at these sampled locations; hidden low cloud and fog remain unknown. DQF good means native retrieval quality, not calibrated observing confidence. ACM categorical mask values retain probably-clear/probably-cloudy semantics; bad or missing quality becomes unknown. The grid is a small local sample, not a regional clear-sky claim. No visible channel or clear independent coast landmark was retained, so measured coast registration remains pending. Projection round-trip agreement is functional evidence only.
+
+Independent post-hoc station context is documented in the [M4 observations report](../m4/observations/README.md): station 8403505 at 47.62 N, 52.75 W reports 24.1 km visibility and -2.5 C at December 21 23:30 LST = December 22 03:00 UTC. Its blank flags are not independent instrument QC. This provides nearby context against assuming station fog; it neither establishes marine fog absence nor cloud-base conditions at the reference site. Archive receipt was after the scan; no historical trip availability is claimed. Attribution: Environment and Climate Change Canada. No station payload was read or copied by this worker.
+
+Reproduce native decoding offline on this host: `python3 -B docs/experiments/24-native-scenes/decode.py` (JSON to stdout; requires retained unexpired cache and `/opt/homebrew/lib/libnetcdf.dylib`). Reproduce comparisons with `python3 -B docs/experiments/24-native-scenes/comparison.py`. Eleven tests pass with `python3 -B -m unittest discover -s docs/experiments/24-native-scenes -v`; the checked-in derived artifacts can be tested without native payloads. Unknown/missing/failed retrieval tests and 11.34-km flat diagnostic pass. Native scene IDs, quality, time and high-cloud comparisons are now evidenced; required low-cloud/fog cases, coast registration and calibrated confidence remain open. Do not close #403 or #24.
+
+## Earlier planning and acquisition record
+
+The following records pre-capture limitations and the bounded plan. Its missing-input statements describe that earlier stage; the results above govern current evidence.
+
 Checked 2026-12-22. **Partial: all three real-scene gates remain open.**
 The [M3 diagnostic](../24-satellite-alignment/README.md) and its height/shift table
 remain unchanged. No native input was available in this checkout. No provider

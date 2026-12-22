@@ -1,0 +1,2 @@
+import {defineConfig} from '../../../../poc/map/web/node_modules/@playwright/test/index.mjs';
+export default defineConfig({testDir:'.',testMatch:'combined.spec.ts',workers:1,outputDir:'/tmp/advanced-weather-357-results',use:{baseURL:'http://127.0.0.1:48357',channel:'chrome'},webServer:{command:'python3 poc/map/run.py --port 48357',cwd:'../../../..',url:'http://127.0.0.1:48357',timeout:60000,reuseExistingServer:false}});

@@ -110,3 +110,32 @@ reuse entries. Reads request exactly the reserved byte count. Native extraction
 also rejects non-finite readiness horizons, malformed hourly coordinates, sites
 outside retained coverage, and absent or incorrect field units. A future real
 transport needs separate reviewed implementation and access authorization.
+
+## Retained shard reader, December 22 follow-up
+
+`m4.wn3.retained.RetainedShard` now reads an operator-retained shard with a
+reviewed size and SHA-256 digest. It verifies the whole object within an explicit
+local byte ceiling before interpreting its index. It checks file identity and
+modification metadata around each read, validates the index CRC32C, accepts
+start or end indexes, and deduplicates requested ranges while preserving their
+coordinate mapping. Supported metadata profiles are explicitly limited to
+little-endian bytes with CRC32C indexes and raw float32 chunks. Other profiles
+stop. This is a local storage reader with no provider transport.
+
+Seven offline tests pass, including all eight fields and 64 ordered members in
+the existing fixture, shuffled members, incomplete run, bad index checksum,
+wrong digest, changed or truncated object, byte bounds, unsupported codecs,
+and start/end shard layouts. The new chunk results match Python `struct`
+decoding independently of NumPy. The existing cache test verifies one body read
+across two requests and rejects full-object response headers before body reads.
+
+```sh
+PYTHONPATH=poc/map/server python -B -m unittest m4.wn3.test_wn3 m4.wn3.test_retained -v
+```
+
+No real WeatherNext metadata or records were accessed. Incremental requests,
+bytes and cost are zero. The shared campaign ledger is untouched. The native
+provider codec profile, normalized coordinates, three-hour paired-site extract,
+production transport and real cache replay remain unverified. #460 stays open.
+The local shard API can support a future approved capture once those inputs are
+established. #461, #474 and #475 must preserve the unavailable WeatherNext state.

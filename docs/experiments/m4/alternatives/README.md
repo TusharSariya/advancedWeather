@@ -45,3 +45,23 @@ passed 7 synthetic contract tests. Fixtures are not field observations.
 `npm run build --prefix poc/map/web` passed (Vite 8.4.5; existing chunk-size warning).
 `git diff --check` passed. Worker acquisition requests/bytes/cost: 0/0/USD 0;
 public documentation browsing excluded. No private payload retained.
+
+## Controller capture update
+
+The orchestrator subsequently acquired 41,544 index bytes and 470,554 GRIB
+bytes in two anonymous GETs, USD 0. Independently read retained raw GRIB offline:
+ECMWF centre `ecmf`, edition 2, paramId 164 / tcc, `entireAtmosphere` level 0
+(index category `sfc`), fraction units, instantaneous step 24, initialization
+20261222 0000, validity 20261223 0000, fc/oper, regular_ll 1440 by 721.
+Receipt: 2026-12-22T15:16:10.704499Z; actual release unknown.
+Nearest town cells both report 100% cloud. M3 `demo/comparisons.json` at this
+same hour reports HRDPS 67.725% and 95.5%, differences +32.275 and +4.5
+percentage points. This is one forecast comparison, not measured skill.
+Native cadence is not resampled, and control is not an ensemble probability.
+
+The root-only `python -m m4.alternatives.project` writes a derived local #458
+cache entry after ecCodes decoding. It inherits raw rights and retention,
+retains raw receipt and unknown release. The browser reads derived JSON without
+ecCodes or acquisition. Earlier statements that capture and transport testing
+were unverified describe the initial checkpoint; synthetic transport tests now
+cover 18 HTTP/time combinations including redirects, denial and cache reuse.

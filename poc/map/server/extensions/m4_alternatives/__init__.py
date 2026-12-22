@@ -19,7 +19,6 @@ def replay():
     import time
     import hashlib
     from m4.cache import CAMPAIGN_CACHE, metadata_digest
-    from m4.alternatives.decode import decode
     if not CAMPAIGN_CACHE.is_file():
         return {'status': 'missing', 'points': []}
     try:
@@ -27,7 +26,7 @@ def replay():
             rows=db.execute('SELECT key,receipt,expires,rights,digest,payload,metadata FROM objects WHERE source=? LIMIT 100', ('ecmwf-ifs',)).fetchall()
         for key,receipt,expires,rights,digest,payload,metadata in rows:
             k=json.loads(key)
-            if k.get('field') != 'tcc' or k.get('valid') != '2026-12-23T00:00:00+00:00' or k.get('member') != 'control':
+            if k.get('field') != 'tcc-points' or k.get('valid') != '2026-12-23T00:00:00+00:00' or k.get('member') != 'control':
                 continue
             r=json.loads(rights)
             if r.get('store') is not True or r.get('free') is not True or r.get('revoked',False):
@@ -35,9 +34,7 @@ def replay():
             if expires <= time.time(): return {'status':'stale','points':[]}
             if hashlib.sha256(payload).hexdigest()!=digest or metadata != metadata_digest(key,receipt,expires,r,digest):
                 return {'status':'integrity-failed','points':[]}
-            return {'status':'retained-capture', 'valid':k['valid'], 'receipt':receipt,
-                    'release':k.get('release'), 'member':'control', 'points':decode(payload),
-                    'limitation':'Retained capture only. Historical departure availability and baseline difference unverified.'}
+            return json.loads(payload)
         return {'status':'missing','points':[]}
     except Exception:
         return {'status':'unavailable-or-malformed','points':[]}

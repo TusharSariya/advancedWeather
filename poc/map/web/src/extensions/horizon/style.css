@@ -1,0 +1,8 @@
+.horizon-view { min-width: 0; }
+.horizon-view svg { display: block; width: 100%; max-width: 640px; color: #87d9bb; }
+.horizon-view svg text { fill: currentColor; font-size: 12px; }
+.horizon-table { overflow: auto; max-height: 280px; }
+.horizon-table table { width: 100%; border-collapse: collapse; }
+.horizon-table th, .horizon-table td { padding: 8px; text-align: left; border-bottom: 1px solid #677787; }
+.horizon-table thead { position: sticky; top: 0; background: #172334; }
+.horizon-table:focus-visible { outline: 2px solid #87d9bb; }

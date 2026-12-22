@@ -71,3 +71,30 @@ replay/cost evidence and real decoder agreement remain acceptance gaps.
 References reviewed 2026-12-22: [field names and units](https://developers.google.com/weathernext/guides/models),
 [Zarr indexed sharding specification](https://zarr-specs.readthedocs.io/en/latest/v3/codecs/sharding-indexed/index.html).
 Prior source inventory audit dates are unchanged; no provider coverage was added.
+
+## Offline permission-gated transport extension
+
+The subsequent implementation adds `decode_index` for the standard little-endian
+uint64 index plus CRC32C profile, selected inner-chunk range mapping and deduplication
+through equal ranges, and `decode_raw_chunk` for uncompressed float32 bytes. These
+profiles must match actual declared codecs; compressed real chunks remain unsupported
+by this independent raw decoder. The native local Zarr reader supports its installed
+codecs. A stdlib `struct` reader independently verifies representative raw synthetic
+chunk values; this is not real-provider decoder agreement.
+
+`read_range` now provides an injected two-phase response protocol with an explicit
+permission gate, cache reuse, ledger reservation, exact range and generation checks,
+header validation before body reads, a whole-session alarm, and bounded body reads.
+The injected reader must enforce socket timeout and close responses on context exit;
+there is no network reader included. The operator must open the one shared product
+session with 32 attempts, 256 MiB, 180 seconds before metadata acquisition, and include
+all discovery in that same ledger. The adapter never opens or resets a session.
+Rejected responses stop the ledger without refund. Offline fixtures demonstrate a
+second read from cache without invoking transport and rejection of full/oversized
+response headers before consuming a body. Five tests now pass.
+
+`display_pair` projects a selected member/hour to the #459 cell schema; native cloud
+fraction is multiplied by 100 only at this boundary, and longitude becomes signed.
+It does not publish or create cache entries. A caller must retain native axes and
+verified cache identity (initialization, validity, revision, member and field) when
+writing the display representation. Real provenance remains blocked as above.

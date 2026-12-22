@@ -36,3 +36,53 @@ class DecodeTests(unittest.TestCase):
         for offset, length in [(2**64-1,2**64-1),(75,10),(10,33),(-1,1)]:
             with self.assertRaises(ValueError):
                 chunk_range(offset,length,object_size=100,index_start=80,index_end=99,cap=32)
+
+class NativeTests(unittest.TestCase):
+    def test_index_and_independent_chunk(self):
+        import struct
+        import google_crc32c
+        from m4.wn3 import decode_index, select_ranges, decode_raw_chunk
+        raw = struct.pack('<QQQQ', 0, 8, 8, 8)
+        index = decode_index(raw + struct.pack('<I', google_crc32c.value(raw)), (2,))
+        self.assertEqual(select_ranges(index, [(1,)],object_size=52,index_start=16,index_end=51,cap=8), {(1,):(8,15)})
+        payload = struct.pack('<ffff', 0.25, 0.5, 0.75, 1.0)
+        # Independent stdlib binary reader vs NumPy's typed array decoder.
+        np.testing.assert_array_equal(decode_raw_chunk(payload,(2,2)).ravel(), struct.unpack('<ffff',payload))
+        with self.assertRaises(ValueError):
+            decode_index(raw+b'xxxx',(2,))
+
+    def test_transport_gate_headers_and_cache(self):
+        from m4.wn3 import read_range
+        from m4.cache import Cache, Key
+        from m4.budget import Ledger
+        import time
+        from contextlib import contextmanager
+        for status,length in ((206,4),(200,4),(206,100)):
+            with self.subTest(status=status,length=length), tempfile.TemporaryDirectory() as directory:
+                ledger=Ledger(directory+'/budget')
+                ledger.open_product('fixture')
+                cache=Cache(directory+'/cache')
+                key=Key('wn3','2026-12-22T00:00:00Z','2026-12-23T00:00:00Z','fixture','all','cloud','surface','native','pair')
+                reads=[]
+                class Response:
+                    generation='123'
+                    content_range='bytes 0-3/8'
+                    def read(self,n):
+                        reads.append(n)
+                        return b'abcd'
+                Response.status=status
+                Response.length=length
+                @contextmanager
+                def reader(*args):
+                    yield Response()
+                args=dict(ledger=ledger,cache=cache,key=key,product='fixture',token='one',bounds=(0,3),generation='123',object_size=8,reader=reader,rights=dict(store=True,free=True),expires=time.time()+60)
+                with self.assertRaises(PermissionError):
+                    read_range(**args)
+                if status==206 and length==4:
+                    self.assertEqual(read_range(**args,permission_verified=True)['payload'],b'abcd')
+                    read_range(**args,permission_verified=True)
+                    self.assertEqual(reads,[5])
+                else:
+                    with self.assertRaises(Exception):
+                        read_range(**args,permission_verified=True)
+                    self.assertEqual(reads,[])

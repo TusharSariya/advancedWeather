@@ -4,6 +4,10 @@ import json
 import sqlite3
 import time
 from datetime import datetime
+# Legacy cache uses the top-level m4 import when launched as a package.
+import sys
+import importlib
+sys.modules.setdefault('m4', importlib.import_module(__package__.rsplit('.', 1)[0]))
 from ..cache import Cache, CAMPAIGN_CACHE, Key
 try:
     from ...extensions.m3_packages import number

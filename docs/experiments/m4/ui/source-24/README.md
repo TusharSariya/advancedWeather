@@ -9,3 +9,5 @@ The retained source contract has no qualified solar-wind pair. The existing auro
 Production build and Chrome checks at 320 and 1280 pixels passed, covering catalogue navigation, keyboard activation, invalid setup time, missing samples, overflow, cleanup and zero external requests. Run npm run build --prefix poc/map/web and, with the local server on port 49521, node poc/map/e2e/m4/ui/source-24/check.mjs. BASE_URL supports another local port.
 
 Hand off shared Aurora navigation to #474 and combined release checks to #475. No provider collection, private records or backend changes.
+
+The browser check waits for the real forecast before opening the catalogue and activates the source summary by keyboard to avoid initial map layout movement. Three consecutive runs passed at both widths after this correction.

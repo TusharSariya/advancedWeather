@@ -11,3 +11,5 @@ Build, eight repository tests and real Chrome checks at 320 and 1280 pass. The b
 Run the standard local launcher with the retained cache and #471 backend, then run `BASE_URL=http://127.0.0.1:49546 node poc/map/e2e/m4/ui/source-49/check.mjs`. Also run `npm run build --prefix poc/map/web`, `python3 -B -m unittest discover -s tests` and `git diff --check`.
 
 This UI made no provider requests, production writes or additional expenditure. Shared navigation belongs to #474 and combined release checks to #475.
+
+Review correction clears the sector before each read, cancels superseded requests and catches malformed or failed responses. The view checks returned site, daily product, requested day, bearing, native units, expiry and finite or null mean. Delayed HTTP failure and mismatched-site browser cases pass at both widths. Pairing remains open.

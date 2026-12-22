@@ -58,7 +58,9 @@ export function createClock(fetcher: typeof fetch = fetch) {
   let packages: Package[] = [],
     times: string[] = [],
     state: ProviderState | null = null,
-    timer: ReturnType<typeof setInterval> | undefined;
+    unavailable: ProviderState | null = null,
+    timer: ReturnType<typeof setInterval> | undefined,
+    initializing: Promise<void> | undefined;
   const listeners = new Set<(s: ProviderState) => void>();
   const emit = () => {
     if (state) listeners.forEach((fn) => fn({ ...state! }));
@@ -177,6 +179,9 @@ export function createClock(fetcher: typeof fetch = fetch) {
     void select(0);
   }
   return {
+    get unavailable() {
+      return unavailable;
+    },
     get state() {
       return state;
     },
@@ -196,23 +201,50 @@ export function createClock(fetcher: typeof fetch = fetch) {
         listeners.delete(fn);
       };
     },
-    async init() {
-      if (packages.length) return;
-      const r = await fetcher(`${base}/catalogue`);
-      if (!r.ok) throw Error("Catalogue unavailable");
-      packages = (await r.json()).packages;
-      packages.sort(
-        (a, b) =>
-          Number(b.provenance.source === "HRDPS" && !b.provenance.synthetic) -
-            Number(
-              a.provenance.source === "HRDPS" && !a.provenance.synthetic,
-            ) || Date.parse(b.provenance.run) - Date.parse(a.provenance.run),
-      );
-      if (!packages.length) throw Error("No retained packages");
-      choose(packages[0].provenance.packageId);
+    init() {
+      if (initializing) return initializing;
+      initializing = (async () => {
+        try {
+          const r = await fetcher(`${base}/catalogue`);
+          if (!r.ok) throw Error("Catalogue unavailable");
+          packages = (await r.json()).packages;
+          packages.sort(
+            (a, b) =>
+              Number(
+                b.provenance.source === "HRDPS" && !b.provenance.synthetic,
+              ) -
+                Number(
+                  a.provenance.source === "HRDPS" && !a.provenance.synthetic,
+                ) ||
+              Date.parse(b.provenance.run) - Date.parse(a.provenance.run),
+          );
+          if (!packages.length) throw Error("No retained packages");
+          choose(packages[0].provenance.packageId);
+        } catch {
+          pause();
+          packages = [];
+          times = [];
+          unavailable = {
+            packageId: "",
+            generation: (state?.generation ?? 0) + 1,
+            run: "",
+            validUtc: "",
+            cutoffUtc: "",
+            receipt: "",
+            issueUtc: null,
+            releaseUtc: null,
+            loading: false,
+            area: null,
+            error:
+              "No local forecast is available. Configure M3_STORE with a retained package, then reload to try again.",
+          };
+        }
+      })();
+      return initializing;
     },
     play() {
       pause();
+      if (!times.length) return;
       timer = setInterval(() => {
         const i = times.indexOf(state?.validUtc ?? "");
         if (i >= times.length - 1) {
@@ -266,6 +298,13 @@ export function mountClock(
     button.style.cssText =
       "background:#183a46;color:#edf6f6;border:1px solid #6d959f;border-radius:8px;min-height:40px;padding:8px 16px;cursor:pointer";
   actions.append(play, pause);
+  packageSelect.disabled =
+    slider.disabled =
+    play.disabled =
+    pause.disabled =
+      true;
+  slider.hidden = actions.hidden = true;
+  actions.style.display = "none";
   packageSelect.onchange = () => providerClock.choose(packageSelect.value);
   slider.oninput = () => {
     providerClock.pause();
@@ -277,7 +316,7 @@ export function mountClock(
   let disposed = false,
     packageKey = "",
     timesKey = "";
-  const off = providerClock.subscribe((s) => {
+  const render = (s: ProviderState) => {
     const key = providerClock.packages
       .map((p) => p.provenance.packageId)
       .join("|");
@@ -296,6 +335,13 @@ export function mountClock(
     slider.max = String(Math.max(0, providerClock.times.length - 1));
     slider.value = String(providerClock.times.indexOf(s.validUtc));
     slider.disabled = !s.validUtc;
+    slider.hidden = actions.hidden = ticks.hidden = !s.validUtc;
+    actions.style.display = s.validUtc ? "flex" : "none";
+    ticks.style.display = s.validUtc ? "flex" : "none";
+    play.disabled = pause.disabled = !s.validUtc;
+    packageSelect.disabled = !providerClock.packages.length;
+    packageSelect.hidden = !providerClock.packages.length;
+    details.hidden = !s.packageId;
     slider.setAttribute(
       "aria-valuetext",
       s.validUtc ? `${local(s.validUtc)} (${s.validUtc})` : "Unavailable",
@@ -333,10 +379,13 @@ export function mountClock(
           ? "No cells in this area."
           : "Native hourly frames · missing values remain masked.";
     provenance.textContent = `Valid UTC ${s.validUtc || "unavailable"}. Run ${s.run}; issue ${s.issueUtc ?? "unknown"}; release ${s.releaseUtc ?? "unknown"}; complete receipt ${s.receipt}; cutoff ${s.cutoffUtc}; age since run ${(Math.max(0, Date.now() - Date.parse(s.run)) / 3600000).toFixed(1)} hours. Package ${s.packageId}.`;
+    if (!s.packageId) provenance.textContent = "No retained package selected.";
     onFrame(s);
-  });
-  void providerClock.init().catch((e) => {
-    if (!disposed) status.textContent = "Unavailable: " + String(e);
+  };
+  const off = providerClock.subscribe(render);
+  void providerClock.init().then(() => {
+    if (!disposed && providerClock.unavailable)
+      render(providerClock.unavailable);
   });
   return () => {
     disposed = true;

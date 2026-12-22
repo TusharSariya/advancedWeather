@@ -77,3 +77,47 @@ class ValidationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class PersistenceTests(unittest.TestCase):
+    def test_restart_permissions_withdrawal_expiry(self):
+        import tempfile
+        from pathlib import Path
+        from m4.validation import PersistentStore
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'fictional.sqlite'
+            s = PersistentStore(path)
+            s.put(record())
+            s.close()
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+            s = PersistentStore(path)
+            self.assertEqual(s.view(T, NOW)['records'], 1)
+            s.withdraw(1)
+            s.close()
+            s = PersistentStore(path)
+            with self.assertRaises(InvalidRecord):
+                s.put(record())
+            s.put(record(id=2, subject=2))
+            s.delete(2)
+            s.close()
+            s = PersistentStore(path)
+            self.assertEqual(s.view(T, NOW)['records'], 0)
+            s.put(record(id=3, subject=3))
+            s.view(NOW, '2026-12-25T00:00:00Z')
+            s.close()
+            s = PersistentStore(path)
+            self.assertEqual(s.view(T, NOW)['records'], 0)
+            s.close()
+
+    def test_cli_opt_in(self):
+        import subprocess
+        import sys
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'fictional.sqlite'
+            run = subprocess.run([sys.executable, '-B', '-m', 'm4.validation', '--store', str(path), 'seed'], capture_output=True)
+            self.assertNotEqual(run.returncode, 0)
+            self.assertFalse(path.exists())
+            run = subprocess.run([sys.executable, '-B', '-m', 'm4.validation', '--store', str(path), '--opt-in-fictional', 'seed'], capture_output=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertIn(b'"paired_slots": 1', run.stdout)

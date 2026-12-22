@@ -127,3 +127,70 @@ class Store:
 
     def export(self, cutoff, now):
         return json.dumps(self.view(cutoff, now), sort_keys=True)
+
+
+class PersistentStore(Store):
+    """Single-process local SQLite sandbox, explicit path outside the checkout."""
+    def __init__(self, path):
+        import os
+        import sqlite3
+        from pathlib import Path
+        super().__init__()
+        candidate = Path(path).absolute()
+        if candidate.is_symlink():
+            raise InvalidRecord()
+        self.path = candidate.resolve()
+        repository = Path(__file__).resolve().parents[5]
+        if self.path.is_relative_to(repository) or self.path.is_symlink():
+            raise InvalidRecord()
+        if not self.path.parent.is_dir() or self.path.parent.stat().st_mode & 0o077:
+            raise InvalidRecord()
+        fd = os.open(self.path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        try:
+            if os.fstat(fd).st_mode & 0o077:
+                raise InvalidRecord()
+        except Exception:
+            os.close(fd)
+            raise
+        os.close(fd)
+        import fcntl
+        lock_fd = os.open(str(self.path) + ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        fcntl.flock(lock_fd, fcntl.LOCK_EX)
+        self._fd = lock_fd
+        self.db = sqlite3.connect(self.path)
+        self.db.execute('PRAGMA secure_delete=ON')
+        self.db.execute('CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
+        self.db.execute('CREATE TABLE IF NOT EXISTS withdrawn (subject INTEGER PRIMARY KEY)')
+        self.db.commit()
+        for ident, payload in self.db.execute('SELECT id,payload FROM records'):
+            self._records[ident] = checked(json.loads(payload))
+        self._withdrawn = {r[0] for r in self.db.execute('SELECT subject FROM withdrawn')}
+
+    def _save(self):
+        with self.db:
+            self.db.execute('DELETE FROM records')
+            self.db.executemany('INSERT INTO records VALUES (?,?)', [(k, json.dumps(r)) for k, r in self._records.items()])
+            self.db.executemany('INSERT OR IGNORE INTO withdrawn VALUES (?)', [(s,) for s in self._withdrawn])
+
+    def put(self, record):
+        result = super().put(record)
+        self._save()
+        return result
+
+    def withdraw(self, subject):
+        super().withdraw(subject)
+        self._save()
+
+    def delete(self, record_id):
+        super().delete(record_id)
+        self._save()
+
+    def view(self, cutoff, now):
+        result = super().view(cutoff, now)
+        self._save()
+        return result
+
+    def close(self):
+        import os
+        self.db.close()
+        os.close(self._fd)

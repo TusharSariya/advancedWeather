@@ -16,12 +16,10 @@ python3 -B docs/experiments/38-paired-camera-plan/check.py
 git diff --check
 ```
 
-Six unit tests passed on Python 3. No third-party packages are required for the
+Eight unit tests passed on Python 3.14.3, including CLI opt-in and lifecycle across restarts. No third-party packages are required for the
 store tests. The optional read-only FastAPI extension uses the existing server
-runtime. `/api/extensions/v1/m4_validation/quality` returns an empty, unknown
-quality view on loopback, with no automatic fictional or real import. Query
-parameters are rejected without reflection. The Python Store API is the opt-in
-fictional import path; there is deliberately no HTTP write route.
+runtime. `/api/extensions/v1/m4_validation/quality` reads `M4_VALIDATION_STORE` on loopback; missing configuration remains unavailable. It never imports records. Query
+parameters are rejected without reflection. The CLI requires `--opt-in-fictional` and seeds only built-in fictional records. There is no raw file import or HTTP write route. The Validation quality panel reads the aggregate quality and modality outcomes only when its button is pressed.
 
 One coastal camera record leaves inland, visual and telescope results unknown.
 Adding the matching inland record produces one paired slot and one event, not
@@ -43,16 +41,12 @@ repository-authored; no external data rights are exercised.
 
 ## Protection and remaining gaps
 
-The local store is process-private memory only: no filesystem persistence,
-backups, raw payload log or export file is created. Closing the process discards
-records and withdrawal tombstones. Retention removes expired records on view;
-this is not an unattended retention scheduler. Exports contain only fixed
+The PersistentStore uses SQLite outside the checkout, requires a private parent directory, and creates a mode-0600 file. It rejects symlinks and serializes access with a process lock. SQLite secure deletion is enabled. Records and withdrawal tombstones survive restarts. Expiry removes records on view; this is not an unattended retention scheduler. No backups are created. The base Store remains available for ephemeral unit fixtures. Exports contain only fixed
 vocabulary quality/outcome aggregates, never record IDs, subjects, event IDs or
 precise times. Do not use this sandbox for real participants: encrypted storage,
-authenticated operator access, durable withdrawal, copy deletion confirmations,
+authenticated multi-user access, copy deletion confirmations,
 consent signatures, full sensor calibration and clock synchronization provenance
-remain unimplemented and require separate authorization. Existing server access
-logging may log user-supplied URLs; no personal values should be sent to it.
+remain unimplemented and require separate authorization. The isolated browser harness disables access logging and accepts no inputs or private record URLs. The existing shared server can still log arbitrary incoming URLs; never send personal values to it.
 
 Pairing is per event and modality with unique reciprocal matches; ambiguous
 matches are unknown. Event independence is supplied by fictional input, not
@@ -60,3 +54,29 @@ estimated. The fixed UTC fixture is December 22 2026 21:30 America/St_Johns;
 it does not reproduce a total-cloud measurement. No percentage, forecast
 calibration, field reliability or real capture acceptance is claimed. Handoff
 to M4.9.2 must keep these gaps visible.
+
+## Durable sandbox and browser rerun
+
+Create a private temporary directory with `mktemp -d` outside the checkout, then
+use `PYTHONPATH=poc/map/server python3 -B -m m4.validation --store "$DIRECTORY/fictional.sqlite" --opt-in-fictional seed`.
+The same command supports `view`, `withdraw --id 1` and `delete --id 2`.
+Seeding a previously populated store with changed timestamps is rejected;
+use a fresh directory for a fresh experiment. Do not back up this sandbox.
+
+After the repository's offline cached dependency setup and `npm run build --prefix poc/map/web`:
+
+```sh
+PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B poc/map/e2e/m4/validation/serve.py --opt-in-fictional
+# Another terminal:
+node poc/map/e2e/m4/validation/check.mjs
+```
+
+The harness creates and deletes its own temporary SQLite store and serves the
+actual built UI component and API at port 49573. Browser checks passed at 320
+and 1280 pixels: two fictional camera records, one paired slot, visual outcome
+unknown, marker-bearing query rejected without reflection, zero external
+requests. Browser routing blocks nonlocal origins. API access logging is off;
+no seeded marker appeared in captured server output. Production build passed
+with the existing large-bundle warning. The full map integration and real
+participant privacy remain outside this fixture evidence. Node 26.5.0,
+Playwright 1.66.1, TypeScript 7.1.2, SQLite via Python standard library.

@@ -1,11 +1,14 @@
 """Read-only fictional preview. No raw import, identifiers or query echo."""
 import ipaddress
+import os
+from pathlib import Path
+from datetime import datetime, timezone
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 try:
-    from ...m4.validation import Store
+    from ...m4.validation import Store, PersistentStore
 except ImportError:  # app.py launched directly
-    from m4.validation import Store
+    from m4.validation import Store, PersistentStore
 
 VERSION = 1
 router = APIRouter()
@@ -21,5 +24,16 @@ def quality(request: Request):
         return JSONResponse({'error': 'LOOPBACK_ONLY'}, status_code=403)
     if request.query_params:
         return JSONResponse({'error': 'QUERY_NOT_SUPPORTED'}, status_code=400)
-    # Empty means unknown. The endpoint never auto-imports or loads personal files.
-    return Store().view('2026-12-23T01:00:00Z', '2026-12-23T01:00:00Z')
+    path = os.environ.get('M4_VALIDATION_STORE')
+    if not path or not Path(path).is_file():
+        return JSONResponse({'error': 'STORE_NOT_CONFIGURED'}, status_code=404)
+    store = None
+    try:
+        store = PersistentStore(path)
+        now = datetime.now(timezone.utc).isoformat()
+        return store.view(now, now)
+    except Exception:
+        return JSONResponse({'error': 'STORE_UNAVAILABLE'}, status_code=404)
+    finally:
+        if store:
+            store.close()

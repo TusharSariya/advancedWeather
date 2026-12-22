@@ -1,0 +1,3 @@
+.evidence-card { border-top: 1px solid var(--kit-border); margin-block: var(--kit-space); overflow-wrap: anywhere; }
+.evidence-card dt { font-weight: 650; margin-top: .65rem; }
+.evidence-card dd { margin-inline-start: 0; color: var(--kit-muted); }

@@ -1,6 +1,8 @@
 """Read-only bundled static evidence; no filesystem writes or acquisition."""
 import hashlib
 import json
+import sqlite3
+from m4.cache import CacheError
 from functools import lru_cache
 from extensions.track import ROOT, SITES, parse_track, utc
 
@@ -16,7 +18,7 @@ def sample(site, valid, target='jupiter'):
         from .retained import sample as retained
         try:
             return retained(site,utc(valid),target)
-        except (ValueError, OSError, KeyError):
+        except (ValueError, OSError, KeyError, TypeError, AttributeError, IndexError, sqlite3.Error, CacheError):
             return dict(status='unavailable',reason='retained source missing, expired or invalid',record=None)
     if site not in SITES or target != 'jupiter':
         return dict(status='unavailable', reason='unsupported site or target; no qualified retained elements', record=None)

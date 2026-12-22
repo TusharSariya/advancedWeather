@@ -134,3 +134,10 @@ keyboard disclosure and zero external requests. The existing Jupiter track is
 preserved. Reproduce with the sky check command above and
 `PYTHONPATH=poc/map/server python -B -m unittest m4.sky.test_capture m4.sky.test_sky`.
 Other event/catalogue requirements remain open for #469, #474 and #475.
+
+Review correction handles absent SQLite databases/tables, revoked or invalid
+rights and malformed source records as unavailable. Receipt must be timezone-aware
+and cannot be in the future. Expiry must be finite and later than receipt.
+Eleven focused tests pass. Source-16 and source-17 browser suites plus the sky
+suite pass at both widths with no external requests. Out-of-coverage wording
+preserves the existing source inspector contract. No additional acquisitions.

@@ -1,0 +1,66 @@
+import multiprocessing
+import sqlite3
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from m4.cache import Cache, CacheError, Key
+
+KEY = Key('fixture','2026-12-22T00:00:00Z','2026-12-23T01:00:00Z','1','0','cloud','surface','grid','public')
+RIGHTS = {'store': True, 'free': True, 'licence': 'synthetic'}
+
+
+def worker(path, count):
+    def fetch():
+        with open(count, 'a') as out:
+            out.write('fetch\n')
+        time.sleep(.05)
+        return b'fixture'
+    Cache(path).acquire(KEY, rights=RIGHTS, expires=time.time()+100, fetch=fetch)
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name)/'cache.sqlite'
+        self.cache = Cache(self.path)
+
+    def put(self, key=KEY):
+        return self.cache.acquire(key, rights=RIGHTS, expires=time.time()+100, fetch=lambda: b'fixture')
+
+    def test_process_coalescing_restart(self):
+        count = str(self.path)+'.count'
+        processes = [multiprocessing.Process(target=worker,args=(self.path,count)) for _ in range(2)]
+        for p in processes: p.start()
+        for p in processes:
+            p.join(5)
+            self.assertEqual(p.exitcode,0)
+        worker(self.path,count)
+        self.assertEqual(Path(count).read_text(),'fetch\n')
+
+    def test_failure_integrity_expiry_cutoff(self):
+        def fail(): raise ValueError('partial')
+        with self.assertRaises(ValueError):
+            self.cache.acquire(KEY,rights=RIGHTS,expires=time.time()+100,fetch=fail)
+        self.assertIsNone(self.cache.get(KEY))
+        self.put()
+        self.assertIsNone(self.cache.get(KEY,now=time.time()+200))
+        self.assertIsNone(self.cache.get(KEY,cutoff='2020-01-01T00:00:00Z'))
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE objects SET payload=X'00'")
+        with self.assertRaises(CacheError): self.cache.get(KEY)
+
+    def test_scope_revocation_versions(self):
+        from dataclasses import replace
+        other = replace(KEY,region='other')
+        corrected = replace(KEY,revision='2')
+        self.put(); self.put(other); self.put(corrected)
+        self.assertEqual(len(self.cache.versions(source='fixture',region='public',valid=KEY.valid,cutoff='2099-01-01T00:00:00Z')),2)
+        self.cache.delete(source='fixture',region='public')
+        self.assertIsNone(self.cache.get(KEY))
+        self.assertIsNotNone(self.cache.get(other))
+        self.cache.revoke('fixture')
+        with self.assertRaises(CacheError): self.put()
+
+if __name__ == '__main__': unittest.main()

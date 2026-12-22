@@ -25,7 +25,7 @@ try {for(const width of [320,1280]){
  await page.getByRole('cell',{name:'90.725 %',exact:true}).waitFor();
  await page.locator('[data-hrdps-marker=stjohns]').focus();await page.keyboard.press('Enter');
  await field.selectOption('TMP');
- 
+
  await page.getByText(/Unavailable: qualified local/).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await time.selectOption('2026-12-23T01:00:00Z');

@@ -1,0 +1,6 @@
+.skydemo { overflow-wrap: anywhere; }
+.skydemo-controls { display: grid; gap: .75rem; }
+.skydemo-controls label { display: grid; gap: .25rem; }
+.skydemo select { max-width: 100%; min-width: 0; }
+.skydemo button { white-space: normal; min-height: 32px; }
+.skydemo ul { padding-left: 1.25rem; display: grid; gap: .5rem; }

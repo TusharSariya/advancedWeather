@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { calculate, BASELINE } from '../timeline/model.ts';
+import { fixture, evaluateAccess } from './model.ts';
+const [home, now] = calculate(BASELINE);
+const sample = scenario => fixture(now.site, BASELINE.departure, '2027-01-10T01:30:00Z', scenario);
+assert.equal(evaluateAccess(now,sample('closed')).state,'excluded');
+assert.equal(evaluateAccess(home,fixture(home.site,BASELINE.departure,'2027-01-10T01:30:00Z','assumed')).state,'assumed');
+for (const scenario of ['short','withheld','expired','late','sightline']) assert.equal(evaluateAccess(now,sample(scenario)).state,'confirmation-required',scenario);
+assert.deepEqual(evaluateAccess(now,sample('short')).failedInterval,{start:'2027-01-10T03:05:00Z',end:'2027-01-10T03:15:00Z'});
+assert.deepEqual(evaluateAccess(now,sample('assumed')).visit,{start:'2027-01-10T01:15:00Z',end:'2027-01-10T03:15:00Z'});
+assert.equal(evaluateAccess({...now,site:'unsupported'},sample('assumed')).state,'confirmation-required');
+assert.equal(evaluateAccess(now,{...sample('assumed'),sightline:null}).state,'confirmation-required');
+console.log('Access positive and negative acceptance checks passed');

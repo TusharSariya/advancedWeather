@@ -1,17 +1,13 @@
-import {chromium} from '../../../../web/node_modules/@playwright/test/index.mjs';
+import {chromium,expect} from '../../../../web/node_modules/@playwright/test/index.mjs';
 import assert from 'node:assert/strict';
-const base=process.env.BASE_URL||'http://127.0.0.1:49546',b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
-try{for(const width of [320,1280]){
-const p=await b.newPage({viewport:{width,height:900}});p.setDefaultTimeout(7000);let external=0;
+const base=process.env.BASE_URL||'http://127.0.0.1:49546',browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+try{for(const width of [320,1280]){const p=await browser.newPage({viewport:{width,height:900}});let external=0;
 await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++;return r.abort();}return r.continue();});
-await p.goto(base+'/?offline=1&forecast=1');
-await p.getByRole('slider',{name:'Provider valid time'}).waitFor();await p.waitForFunction(()=>document.querySelector('.m3-cloud')?.textContent.includes('67.725'));
-await p.getByLabel('Explorer panel').selectOption('m4-api');await p.getByRole('button',{name:'Inspect local catalogue'}).click();
-const row=p.locator('details').filter({has:p.locator('summary').filter({hasText:'MODIS snow cover'})});await row.locator('summary').press('Enter');await row.getByRole('button',{name:'Open source view'}).click();
-await p.getByRole('button',{name:'Inspect snow requirements'}).press('Enter');await p.getByText('Choose a valid UTC acquisition day.').waitFor();
-await p.getByLabel('Requested acquisition day UTC').fill('2026-12-20');await p.getByLabel('Snow context site').selectOption('whitbourne');await p.getByRole('button',{name:'Inspect snow requirements'}).click();await p.getByText(/No qualified Collection 007 observation/).waitFor();
-await p.getByLabel('Product edition').selectOption({label:'Legacy collection 061'});await p.getByRole('button',{name:'Inspect snow requirements'}).press('Enter');await p.getByText(/No qualified Legacy collection 061/).waitFor();
-assert(await p.getByRole('button',{name:'Show snow layer'}).isDisabled());
-assert(!await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth));
-await p.getByRole('button',{name:'Back to source catalogue'}).click();assert.equal(await p.getByLabel('Requested acquisition day UTC').count(),0);assert.equal(external,0);console.log('PASS',width,'catalogue, dates, editions, unknown retrieval, keyboard, cleanup, offline');await p.close();
-}}finally{await b.close();}
+await p.goto(base+'/?offline=1&forecast=1');await p.getByRole('slider',{name:'Provider valid time'}).waitFor();const clock=await p.getByRole('slider',{name:'Provider valid time'}).inputValue();await p.getByLabel('Explorer panel').selectOption('m4-source-49');
+for(const [site,day] of [['st-johns','2025-03-09'],['whitbourne','2026-03-16']]){await p.getByLabel('Snow context site').selectOption(site);await p.getByLabel('Snow acquisition day UTC').selectOption(day);const r=await p.request.get(base+'/api/extensions/v1/m4_lighting/snow?site='+site+'&day='+day);assert.equal(r.status(),200);const d=await r.json();await p.getByText('Centre snow index '+d.center.ndsi+' · retrieval QA '+d.center.quality+' · eligible',{exact:true}).waitFor();await p.getByLabel('Inspect snow pixel').focus();await p.keyboard.press('ArrowDown');await expect(p.getByRole('img',{name:'Native MODIS snow grid'})).toBeVisible();await p.getByRole('button',{name:'Inspect separate lighting sector'}).press('Enter');await p.getByText(/Separate daily radiance/).waitFor();}
+await p.route('**/m4_lighting/sector?**',async r=>{await new Promise(resolve=>setTimeout(resolve,300));await r.fulfill({status:503,body:'invalid json'});});
+await p.getByRole('button',{name:'Inspect separate lighting sector'}).click();await p.getByText('Reading separate lighting sector…',{exact:true}).waitFor();assert.equal(await p.getByText(/Separate daily radiance/).count(),0);await p.getByText('Lighting unavailable. Snow pairing remains unknown.',{exact:true}).waitFor();
+await p.unroute('**/m4_lighting/sector?**');
+await p.route('**/m4_lighting/sector?**',async r=>{const res=await r.fetch();const d=await res.json();d.site='wrong-site';await r.fulfill({json:d});});await p.getByRole('button',{name:'Inspect separate lighting sector'}).click();await p.getByText('Lighting unavailable. Snow pairing remains unknown.',{exact:true}).waitFor();await p.unroute('**/m4_lighting/sector?**');
+await p.getByLabel('Snow acquisition day UTC').selectOption('2026-08-01');await p.getByText(/Centre snow index unknown/).waitFor();
+await p.route('**/m4_lighting/snow?**',async r=>{await new Promise(resolve=>setTimeout(resolve,250));await r.fulfill({status:422,json:{}});});await p.getByLabel('Snow acquisition day UTC').selectOption('2025-01-01');await p.getByText('Snow unavailable. Retained record missing, expired or invalid.',{exact:true}).waitFor();assert.equal(await p.getByRole('img',{name:'Native MODIS snow grid'}).count(),0);assert.equal(await p.getByRole('slider',{name:'Provider valid time'}).inputValue(),clock);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(external,0);await p.close();console.log(width,'PASS retained snow, native QA, separate radiance, unknown cloud, keyboard, failure, clock and offline');}}finally{await browser.close();}

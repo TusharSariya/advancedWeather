@@ -1,0 +1,20 @@
+import { test, expect } from '@playwright/test';
+test('production local sources at frame 6 and gap', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto('/?offline=1');
+  await page.getByRole('combobox', { name: 'Explorer panel' }).selectOption('evidence');
+  await page.getByLabel('Illustrative evidence site').selectOption('st-johns');
+  const shell = page.locator('#extension-shell');
+  await expect(shell).toContainText('Present (1)');
+  await expect(shell).toContainText('Actual historical receipt unknown');
+  await expect(shell).not.toContainText('35 degrees');
+  const response = await page.request.get('/api/extensions/v1/track/sample?site=st-johns&validUTC=2027-01-10T01:30:00Z&target=jupiter');
+  const data = await response.json();
+  await expect(shell).toContainText(`${data.record.altitudeDeg.toFixed(2)}° AIRLESS altitude`);
+  await page.getByLabel('Illustrative evidence site').selectOption('whitbourne');
+  await expect(shell).toContainText('Absent (0)');
+  await page.locator('#seek').fill('7');
+  await page.locator('#seek').dispatchEvent('input');
+  await expect(shell).not.toContainText('° AIRLESS altitude;');
+  await expect(shell.locator('.evidence-card').nth(1)).toContainText('Unknown');
+});

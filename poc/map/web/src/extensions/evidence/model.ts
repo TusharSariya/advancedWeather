@@ -19,7 +19,7 @@ export function assessEvidence(record: EvidenceRecord) {
   const cutoff = instant(record.cutoff), receipt = instant(record.receipt), release = instant(record.release);
   let reason = record.missingReason;
   if (cutoff === null) reason = 'Invalid decision cutoff';
-  else if (receipt === null) reason = 'Actual receipt unknown';
+  else if (receipt === null) reason ||= 'Actual historical receipt unknown';
   else if (receipt > cutoff) reason = 'Received after frozen decision cutoff';
   else if (release !== null && release > receipt) reason = 'Release follows actual receipt';
   else if (!record.sourceId?.trim() || !record.method?.trim() || !record.coverage?.trim()) reason = 'Missing provenance';

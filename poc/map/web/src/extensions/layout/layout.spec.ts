@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,375],[640,450]]) test(`layout ${width}x${height}`, async ({ page }) => {
+for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[820,600],[667,375],[640,450]]) test(`layout ${width}x${height}`, async ({ page }) => {
  await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
  await page.setViewportSize({width,height});
  await page.goto('/?offline=1');
@@ -13,6 +13,9 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,37
  });
  expect(geometry.tip).toBeLessThan(geometry.timeline);
  expect(geometry.width).toBe(width);
+ await page.locator('.marker-whitbourne').focus();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#readout')).not.toContainText('Outside coverage');
  await page.getByLabel('Explorer panel').selectOption('kit');
  await expect(page.getByText('Reading the evidence')).toBeVisible();
  await expect.poll(() => page.evaluate(() => {
@@ -35,7 +38,7 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,37
   return [map.getCenter().lng, map.getCenter().lat, map.getZoom()];
  });
  await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.hidden = true; });
- if (width > 700) {
+ if (width > 1000) {
   await expect(page.locator('#timeline')).toBeHidden();
   await expect.poll(() => page.evaluate(() => {
    const panel = document.querySelector<HTMLElement>('#extension-shell')!;

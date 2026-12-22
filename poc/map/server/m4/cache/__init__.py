@@ -113,6 +113,9 @@ class Cache:
 
     def _get(self, db, key, now, cutoff=None):
         finite(now)
+        key.identity()
+        if cutoff is not None:
+            cutoff = utc(cutoff)
         if db.execute('SELECT 1 FROM revoked WHERE source=?', (key.source,)).fetchone():
             raise CacheError('rights revoked')
         row = db.execute('SELECT receipt,expires,rights,digest,payload,metadata FROM objects WHERE key=?', (key.identity(),)).fetchone()
@@ -149,13 +152,17 @@ class Cache:
         back metadata and bytes together. Missing/stale reads never call fetch.
         """
         permission(rights)
-        finite(expires)
+        expires = float(finite(expires))
+        key.identity()
+        json.dumps(rights, sort_keys=True, allow_nan=False)
         if expires <= time.time():
             raise CacheError('storage permission or retention unavailable')
         with self.transaction() as db:
             existing = self._get(db, key, time.time())
             if existing is not None:
                 return existing
+            if expires <= time.time():
+                raise CacheError('expired before acquisition')
             payload = fetch()
             if not isinstance(payload, bytes):
                 raise CacheError('complete bytes required')

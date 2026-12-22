@@ -120,3 +120,20 @@ class TransportTests(Tests):
         with sqlite3.connect(self.path) as db:
             db.execute("UPDATE objects SET rights='{}'")
         with self.assertRaises(CacheError): self.cache.get(KEY)
+
+
+class InputTests(Tests):
+    def test_integer_expiry(self):
+        result = self.cache.acquire(KEY, rights=RIGHTS, expires=int(time.time())+100, fetch=lambda: b'fixture')
+        self.assertEqual(result['payload'], b'fixture')
+        self.assertIsNotNone(self.cache.get(KEY))
+
+    def test_invalid_before_fetch(self):
+        from dataclasses import replace
+        from unittest.mock import Mock
+        fetch = Mock(return_value=b'fixture')
+        for key, rights in [(replace(KEY, valid='bad'), RIGHTS), (KEY, dict(RIGHTS, extra=float('nan')))]:
+            with self.assertRaises((ValueError, CacheError)):
+                self.cache.acquire(key, rights=rights, expires=time.time()+100, fetch=fetch)
+        fetch.assert_not_called()
+        with self.assertRaises(ValueError): self.cache.get(KEY, cutoff='')

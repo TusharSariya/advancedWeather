@@ -60,7 +60,7 @@ not switching between two independently captured real provider runs.
 Renderer failure must preserve numeric text and ordinary pointer activation of
 Retry map must restore the overlay. The first desktop run exposed Retry map
 being covered by Zoom out; this was reported to #371 without changing its code.
-Final combined results are recorded below after that prerequisite is corrected.
+The corrected prerequisite is included in the final passing run below.
 
 The [M2 geography evidence](../../newfoundland-map/README.md) records the prior
 2026-12-21 live island-fit/Avalon alignment check and its limits. This offline
@@ -91,7 +91,4 @@ readings at declared precision are:
 | 02:00 | 83.400 | 78.275 |
 | 03:00 | 90.725 | 87.700 |
 
-Initial full phone run passed in 3.3 seconds including local startup. Desktop
-passed numerical/pixel checks but failed ordinary Retry map pointer recovery
-because Zoom out intercepted clicks. This is an integration defect, not a
-provider data failure; completion remains pending the #371 correction.
+Final run on base `bfa80c7` passed both viewport cases (2/2) in 4.6 seconds including local startup, with the #371 pointer correction. All eight town comparisons and four crop-edge comparisons passed at each width, including zoom 9/11 pixels, independent decoder references, file-loss recovery, source switching, keyboard navigation and renderer recovery. No external browser requests were attempted. The production build passed with its existing large-chunk advisory. Relative report links and `git diff --check` passed.

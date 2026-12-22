@@ -25,7 +25,7 @@ for (const viewport of [{width:1280,height:900},{width:375,height:812}]) {
   const box=await input.boundingBox();
   if (!box || box.x<0 || box.x+box.width>viewport.width) throw Error('Input clipped');
   await input.fill('2027-01-10T03:30'); await input.press('Tab');
-  await page.waitForFunction(() => document.querySelector('.m4-sky [data-local]').textContent.includes('Jan 10, 2027')); 
+  await page.waitForFunction(() => document.querySelector('.m4-sky [data-local]').textContent.includes('Jan 10, 2027'));
   await page.screenshot({path:`/tmp/m4-sky-${viewport.width}.png`});
   console.log(JSON.stringify({viewport,keyboard:'pass',midnight:'pass',remoteAttempts:remote.length}));
   await page.close();

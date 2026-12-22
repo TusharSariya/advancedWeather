@@ -1,0 +1,59 @@
+[
+  {
+    "id": "synthetic-1",
+    "evidence": "synthetic",
+    "start": "2026-12-22T21:45:00Z",
+    "end": "2026-12-22T21:50:00Z",
+    "received_at": "2026-12-22T21:54:00Z",
+    "channel": "C13",
+    "revision": 1,
+    "footprint": [
+      -54,
+      47,
+      -52,
+      48
+    ],
+    "quality_mask": {
+      "47.56,-52.71": 0,
+      "47.42,-53.55": 0
+    }
+  },
+  {
+    "id": "synthetic-2",
+    "evidence": "synthetic",
+    "start": "2026-12-22T21:50:00Z",
+    "end": "2026-12-22T21:55:00Z",
+    "received_at": "2026-12-22T22:03:00Z",
+    "channel": "C13",
+    "revision": 1,
+    "footprint": [
+      -54,
+      47,
+      -52,
+      48
+    ],
+    "quality_mask": {
+      "47.56,-52.71": 0,
+      "47.42,-53.55": 0
+    }
+  },
+  {
+    "id": "synthetic-3",
+    "evidence": "synthetic",
+    "start": "2026-12-22T21:55:00Z",
+    "end": "2026-12-22T22:00:00Z",
+    "received_at": "2026-12-22T22:06:00Z",
+    "channel": "C13",
+    "revision": 1,
+    "footprint": [
+      -54,
+      47,
+      -52,
+      48
+    ],
+    "quality_mask": {
+      "47.56,-52.71": 0,
+      "47.42,-53.55": 0
+    }
+  }
+]

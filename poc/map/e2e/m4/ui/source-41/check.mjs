@@ -8,9 +8,11 @@ await p.goto(base+'/?offline=1&forecast=1');await p.waitForFunction(()=>document
 await p.waitForFunction(()=>document.querySelector('option[value="m4-source-41"]'));
 await p.getByLabel('Explorer panel').selectOption('m4-api');await p.getByRole('button',{name:'Inspect local catalogue'}).click();
 const row=p.locator('details').filter({has:p.locator('summary').filter({hasText:'ERA5 reanalysis'})});await row.locator('summary').press('Enter');await row.getByRole('button',{name:'Open source view'}).click();
-await p.getByRole('button',{name:'Inspect historical request'}).press('Enter');await p.getByText(/No qualified hourly sample/).waitFor();
-await p.getByLabel('Analysis statistic').selectOption('Monthly climatology');await p.getByRole('button',{name:'Inspect historical request'}).click();await p.getByText(/Requested monthly baseline 1991–2020/).waitFor();
-await p.getByLabel('Baseline first year').fill('2021');await p.getByRole('button',{name:'Inspect historical request'}).click();await p.getByText(/Select ordered baseline years/).waitFor();
+await p.getByRole('button',{name:'Read retained history'}).press('Enter');await p.getByText(/St. John’s · .* cloud fraction/).waitFor();
+await p.getByLabel('Analysis statistic').selectOption('Same-hour example baseline');await p.getByText(/10 samples/).first().waitFor();
+await p.getByLabel('Analysis statistic').selectOption('Monthly climatology');await p.getByText(/Monthly climatology unavailable/).waitFor();
+await p.getByLabel('Analysis statistic').selectOption('Individual historical hour');await p.getByLabel('Requested UTC hour').fill('2020-01-01T00:00');await p.getByText(/No exact retained/).waitFor();
+await p.route('**/m4_alternatives/history',r=>r.fulfill({status:503,body:'missing'}));await p.getByRole('button',{name:'Read retained history'}).click();await p.getByText(/Historical data unavailable/).waitFor();
 assert.equal(await p.getByRole('slider',{name:'Provider valid time'}).inputValue(),'0');
 assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
 await p.getByRole('button',{name:'Back to source catalogue'}).click();assert.equal(await p.getByRole('heading',{name:'ERA5 historical climate'}).count(),0);assert.equal(external,0);console.log('PASS',width,'catalogue, keyboard, statistics, adverse baseline, cleanup, zero external requests');await p.close();

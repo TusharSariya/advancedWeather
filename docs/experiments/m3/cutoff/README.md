@@ -10,7 +10,7 @@ Run from a clean checkout with Python 3 (standard library only):
 python3 -B -m unittest poc.map.server.m3.cutoff.test_cutoff -v
 ```
 
-Four tests passed on Python 3.15.2. Fixtures are the named IDENTITY and MANIFEST
+Five tests passed on Python 3.15.2. Fixtures are the named IDENTITY and MANIFEST
 constants in the focused test module; all payloads are synthetic empty arrays.
 No files need downloading. Tests create and remove temporary stores.
 
@@ -35,11 +35,12 @@ deleted, expired or corrupt evidence fails closed without reacquisition.
 
 Eligibility requires explicit complete receipt at or before departure, coherent
 run/issue/release/receipt ordering, and one frame for every requested lead.
-Explicit null release is allowed once receipt is known. Optional per-frame source,
+Explicit null issue and release are allowed once receipt is known; run must
+precede receipt. Null publication fields remain unchanged in the package. Optional per-frame source,
 run and revision declarations must agree with the package. Completeness is checked
 against the identity's lead list, not a provider schedule. Payload cell validation
 belongs to intake: this selector verifies immutable object bytes and frame metadata.
-Candidates rank by run, issue and complete receipt timestamps. Equal top ranks are
+Candidates rank by run, issue (or run when unknown) and complete receipt timestamps. Equal top ranks are
 excluded as unresolvable ties, regardless of revision label or catalogue order.
 
 ## Expected and actual evidence

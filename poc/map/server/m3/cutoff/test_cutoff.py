@@ -37,6 +37,16 @@ class CutoffTests(unittest.TestCase):
             self.assertEqual(fresh['selected']['packageId'], first['id'])
             self.assertEqual(fresh['excluded'][0]['reason'], 'received after cutoff')
 
+    def test_unknown_publication_with_observed_receipt(self):
+        p = self.put(issueUtc=None, releaseUtc=None)
+        self.assertEqual(self.freeze()['selected']['packageId'], p['id'])
+        self.assertIsNone(self.packages.get(p['id'])['manifest']['issueUtc'])
+        self.packages.delete(p['id'])
+        self.put('2', issueUtc=None, releaseUtc=None, fullReceiptUtc='2027-01-09T22:59:00Z')
+        result = self.freeze(revision='2')
+        self.assertIsNone(result['selected'])
+        self.assertEqual(result['excluded'][0]['reason'], 'invalid timing order')
+
     def test_unknown_partial_mixed_and_tie(self):
         for changes, reason in [({'fullReceiptUtc': None}, 'unknown complete receipt'),
                                 ({'frames': []}, 'incomplete run'),

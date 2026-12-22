@@ -24,9 +24,11 @@ class CutoffStore:
             raise CutoffError('manifest identity mismatch')
         if m.get('fullReceiptUtc') is None:
             raise CutoffError('unknown complete receipt')
-        receipt, issue, run = utc(m['fullReceiptUtc']), utc(m['issueUtc']), utc(i['run'])
+        receipt, run = utc(m['fullReceiptUtc']), utc(i['run'])
+        issue = utc(m['issueUtc']) if m['issueUtc'] is not None else None
         release = utc(m['releaseUtc']) if m['releaseUtc'] is not None else None
-        if run > issue or issue > receipt or release is not None and not issue <= release <= receipt:
+        if (run > receipt or issue is not None and not run <= issue <= receipt
+                or release is not None and not (issue or run) <= release <= receipt):
             raise CutoffError('invalid timing order')
         if receipt > cutoff:
             raise CutoffError('received after cutoff')
@@ -48,7 +50,7 @@ class CutoffStore:
                 raise CutoffError('invalid source hash')
             records.append({'file': f['file'], 'validUtc': f['validUtc'], 'sourceSha256': original_hash,
                             'sha256': p['objects'][f['file']]['sha256']})
-        return (run, issue, receipt), {'packageId': p['id'], 'revision': i['revision'], 'records': records}
+        return (run, issue or run, receipt), {'packageId': p['id'], 'revision': i['revision'], 'records': records}
 
     def freeze(self, decision_utc, revision, selector):
         """Freeze once per decision UTC/revision. selector is identity minus revision.

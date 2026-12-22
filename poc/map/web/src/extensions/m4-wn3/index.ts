@@ -1,3 +1,4 @@
+import { Marker } from "maplibre-gl";
 import type { Extension } from "../api";
 import { providerClock, local } from "../m3-clock/model";
 const labels = [
@@ -45,7 +46,7 @@ export default {
       mount(host) {
         host.classList.add("m4-wn3");
         host.innerHTML =
-          '<h2>WeatherNext 3 · summaries</h2><p>Google experimental precomputed summaries. All 64 member paths remain unavailable. Percentiles describe the supplied field, not trip success.</p><label>WeatherNext field<select data-field></select></label><label>WeatherNext statistic<select data-stat></select></label><p data-status role="status"></p><p data-legend></p><div data-ramp aria-hidden="true" style="height:14px;border-radius:4px;background:linear-gradient(to right,#163963,#f5d77b);display:none"></div><label>Inspect WeatherNext native cell<select data-cell></select></label><p data-point></p><div data-sites></div><details><summary>WeatherNext source details</summary><p data-source></p></details>';
+          '<h2>WeatherNext 3 · summaries</h2><p>Google experimental precomputed summaries. Separately acquired 64-member paths are available in the member view. This panel shows the provider’s precomputed summaries. Percentiles describe the supplied field, not trip success.</p><label>WeatherNext field<select data-field></select></label><label>WeatherNext statistic<select data-stat></select></label><p><strong>Active map layer · WeatherNext 3</strong>. The shared clock selects the hour. Its HRDPS package label identifies the clock reference only.</p><button data-fit>Fit WeatherNext region</button><label>Layer opacity<input data-opacity type="range" min="0.15" max="1" step="0.05" value="0.8"></label><p data-status role="status"></p><p data-legend></p><div data-ramp aria-hidden="true" style="height:14px;border-radius:4px;background:linear-gradient(to right,#163963,#f5d77b);display:none"></div><label>Inspect WeatherNext native cell<select data-cell></select></label><p data-point></p><div data-sites></div><details><summary>WeatherNext source details</summary><p data-source></p></details>';
         const node = (s: string) => host.querySelector<HTMLElement>(s)!;
         const field = host.querySelector<HTMLSelectElement>("[data-field]")!,
           stat = host.querySelector<HTMLSelectElement>("[data-stat]")!,
@@ -60,15 +61,18 @@ export default {
         host.style.overflowWrap = "anywhere";
         const cover = document.createElement("style");
         cover.textContent =
-          "canvas[data-provider-cloud]{visibility:hidden!important}";
+          `canvas[data-provider-cloud]{visibility:hidden!important}[data-persistent-clock]::before{content:"Shared forecast time · active layer WeatherNext 3";display:block;font-weight:bold;color:#edcf83;padding:8px 0}`;
         document.head.append(cover);
         let data: Data | null = null,
           gen = 0,
           abort: AbortController | undefined;
         const id = "m4-wn3-summary";
+        let markers: Marker[] = [];
+        const opacity=host.querySelector<HTMLInputElement>("[data-opacity]")!;
         const hidden = new Map<string, string>();
         let map = context.basemap.getMap();
         const clear = () => {
+          markers.forEach(marker=>marker.remove());markers=[];
           if (map?.getLayer(id)) map.removeLayer(id);
           if (map?.getSource(id)) map.removeSource(id);
           for (const [key, value] of hidden) {
@@ -153,9 +157,18 @@ export default {
                 lo + span,
                 "#f5d77b",
               ],
-              "fill-opacity": 1,
+              "fill-opacity": Number(opacity.value),
             },
           });
+          for(const [site,index] of Object.entries(data.sites)){
+            const c=data.cells[index],button=document.createElement('button');
+            const name=site==='st-johns'?'St. John’s':'Whitbourne';
+            button.textContent=name+' · '+(c.value===null?'masked':c.value.toFixed(2)+' '+data.units);
+            button.setAttribute('aria-label',name+' WeatherNext native cell');
+            button.style.cssText='max-width:150px;white-space:normal;min-height:44px;border:2px solid #f5d77b;border-radius:8px;background:#10252b;color:white;padding:6px;font-size:12px';
+            button.onclick=e=>{e.stopPropagation();cell.value=String(index);point();cell.focus();};
+            markers.push(new Marker({element:button,anchor:site==='st-johns'?'left':'right'}).setLngLat([c.lon,c.lat]).addTo(map));
+          }
           node("[data-ramp]").style.display = "block";
           node("[data-legend]").textContent =
             "WeatherNext " +
@@ -168,7 +181,7 @@ export default {
             hi.toFixed(2) +
             " " +
             data.units +
-            ". Masked cells transparent. The retained HRDPS clock supplies the selected hour.";
+            ". Masked cells transparent. Shared forecast time applies to this WeatherNext layer.";
         }
         async function read() {
           const n = ++gen;
@@ -282,6 +295,8 @@ export default {
         };
         map?.on("click", clicked);
         map?.on("style.load", draw);
+        node('[data-fit]').onclick=()=>map?.fitBounds([[-54.55,46.45],[-51.95,48.55]],{padding:35,duration:0});
+        opacity.oninput=()=>{if(map?.getLayer(id))map.setPaintProperty(id,'fill-opacity',Number(opacity.value));};
         field.onchange = read;
         stat.onchange = read;
         cell.onchange = point;

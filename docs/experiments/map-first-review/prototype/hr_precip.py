@@ -2,7 +2,9 @@
 from datetime import datetime, timedelta, timezone
 import math
 from functools import lru_cache
-from m4.cache import campaign_cache
+import sqlite3
+from m4.cache import CAMPAIGN_CACHE, CacheError
+from m4.aurora import Reader
 from m4.hrdps import key, RUN
 
 def qualify(meta, lead):
@@ -34,7 +36,7 @@ def decode(payload, lead):
         meta={k:ec.codes_get(h,k) for k in names};qualify(meta,lead)
         lat=ec.codes_get_array(h,'latitudes');lon=(ec.codes_get_array(h,'longitudes')+180)%360-180
         vals=ec.codes_get_values(h);missing=ec.codes_get(h,'missingValue')
-        indices=np.flatnonzero((lat>=46.8)&(lat<=48)&(lon>=-54.2)&(lon<=-52.6))
+        indices=np.flatnonzero((lat>=46.56)&(lat<=47.99)&(lon>=-54.14)&(lon<=-52.03))
         cells=[]
         for i in indices:
             corners=[]
@@ -55,10 +57,14 @@ def grid_at(field,valid):
         if when.tzinfo is None:raise ValueError('UTC required')
         hours=(when-RUN).total_seconds()/3600
         if field!='precipitation' or hours!=int(hours) or not 1<=hours<=48:raise ValueError('Unsupported precipitation time')
-        lead=int(hours);cache=campaign_cache()
+        lead=int(hours);cache=Reader(CAMPAIGN_CACHE)
         records=[cache.get(key(dict(field='APCP',level='Sfc',lead=h))) for h in (lead-1,lead)]
         if any(r is None for r in records):raise ValueError('Missing or expired precipitation interval')
-        a,b=[decode(r['payload'],h) for r,h in zip(records,(lead-1,lead))]
+        import eccodes as ec
+        try:
+            a,b=[decode(r['payload'],h) for r,h in zip(records,(lead-1,lead))]
+        except ec.CodesInternalError as exc:
+            raise ValueError('Malformed precipitation GRIB') from exc
         if a[1]!=b[1] or len(a[0])!=len(b[0]):raise ValueError('Grid mismatch')
         cells=[]
         for x,y in zip(a[0],b[0]):
@@ -71,7 +77,7 @@ def grid_at(field,valid):
                     expires=min(r['expires'] for r in records),statistic='deterministic',
                     unitsEvidence='ECCC APCP and GRIB2 0/1/8 = kg/m², numerically mm liquid-water equivalent',
                     decoderUnits=b[2]['units'])
-    except (ValueError,KeyError,TypeError,OverflowError) as exc:return dict(why=str(exc))
+    except (ValueError,KeyError,TypeError,OverflowError,CacheError,sqlite3.Error,OSError) as exc:return dict(why=str(exc))
 
 def grid(field,hour):
     if type(hour)!=int or not 0<=hour<=3:return dict(why='Unsupported precipitation hour')

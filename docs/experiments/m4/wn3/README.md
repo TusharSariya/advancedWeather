@@ -184,3 +184,13 @@ NumPy environment. Expected values derive independently from retained arrays.
 No forecast values or pictures enter Git. Run `node poc/map/e2e/m4/wn3/check.mjs`
 with BASE_URL for keyboard, all fields, percentiles, unavailable input and canvas
 restoration at 320 and 1280 pixels. Root accounts for acquisition and cost.
+
+Review added exact asset identity and native end-time checks, matching attribution
+on metadata and pixels, receipt ordering, expiry and unavailable responses for
+malformed arrays or local database errors. Local time, receipt age and expiry
+appear with provenance. Readable field and town labels, a continuous color ramp
+and the Weather group make the layer easier to inspect. The browser check moves
+the actual forecast clock and confirms changed retained values at both widths.
+Additional local adverse checks reject wrong validity, rights attribution and
+future receipts. Cache digests identify the retained revisions. Earth Engine
+does not provide a GCS object generation in these records.

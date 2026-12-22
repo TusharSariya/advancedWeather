@@ -3,6 +3,8 @@ import ast
 import json
 import math
 import struct
+import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
 from m4.cache import campaign_cache, Key, CacheError
 from . import FIELDS
@@ -42,12 +44,15 @@ def view(valid, field, statistic):
             if meta is None:
                 continue
             j=json.loads(meta['payload'])
-            if not j['name'].startswith('projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg/'):
-                raise ValueError('source identity mismatch')
             props=j['properties']
             init=datetime.fromisoformat(props['start_time'].replace('Z','+00:00'))
             if props['forecast_hour']!=h or init+timedelta(hours=h)!=instant:
                 continue
+            expected_asset='projects/gcp-public-data-weathernext/assets/weathernext_3_0_0_0p1deg/'+init.strftime('%Y%m%d%H%M')+'_'+instant.strftime('%Y%m%d%H%M')
+            if j['name']!=expected_asset or datetime.fromisoformat(props['end_time'].replace('Z','+00:00'))!=instant:
+                raise ValueError('asset or valid time mismatch')
+            if meta['rights']['attribution']!=expected_asset:
+                raise ValueError('metadata attribution mismatch')
             grids={b['id']:b['grid'] for b in j['bands']}
             expected={'crsCode':'EPSG:4326','dimensions':{'width':3600,'height':1801},
                       'affineTransform':{'scaleX':.1,'translateX':-180.05,'scaleY':-.1,'translateY':90.05}}
@@ -59,6 +64,13 @@ def view(valid, field, statistic):
             record=cache.get(Key(**records[0]['key']))
             if record is None:
                 raise ValueError('expired array')
+            if record['rights']['attribution']!=expected_asset:
+                raise ValueError('pixel attribution mismatch')
+            receipts=[datetime.fromisoformat(r['receipt'].replace('Z','+00:00')) for r in (meta,record)]
+            if any(t.utcoffset()!=timedelta(0) or t<init or t.timestamp()>time.time() for t in receipts):
+                raise ValueError('receipt invalid')
+            if any(not math.isfinite(r['expires']) or r['expires']<=time.time() for r in (meta,record)):
+                raise ValueError('expired')
             rows=decode(record['payload'])
             idx=BANDS.index(field+'_'+statistic)
             cloud=field.endswith('cloud_cover')
@@ -76,9 +88,9 @@ def view(valid, field, statistic):
             return dict(status='available',source='WeatherNext 3 experimental precomputed summaries',
                         field=field,statistic=statistic,units='%' if cloud else ('K' if 'temperature' in field else 'm/s'),
                         valid=instant.isoformat(),initialization=init.isoformat(),release=None,
-                        receipt=record['receipt'],digest=record['digest'],expires=record['expires'],
+                        receipt=record['receipt'],digest=record['digest'],expires=min(record['expires'],meta['expires']),metadataDigest=meta['digest'],
                         attribution='Google WeatherNext 3 via Earth Engine',membersAvailable=False,
                         cells=cells,sites={'st-johns':9*26+18,'whitbourne':11*26+9})
-    except (CacheError,ValueError,KeyError,TypeError,IndexError,SyntaxError,UnicodeError):
+    except (CacheError,ValueError,KeyError,TypeError,IndexError,SyntaxError,UnicodeError,struct.error,AttributeError,sqlite3.Error):
         pass
     return {'status':'unavailable','cells':[]}

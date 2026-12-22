@@ -32,3 +32,28 @@ for h in range(24,28):
         else:raise AssertionError('malformed array admitted')
 assert view('2026-12-24T00:00:00Z',FIELDS[0],'mean')['status']=='unavailable'
 print('PASS four hours, eight fields, four summaries, all native cells and masks, malformed arrays and missing time')
+
+from unittest.mock import patch
+import copy
+class Corrupt:
+    def __init__(self, change): self.change=change
+    def catalogue(self, **kw): return cache.catalogue(**kw)
+    def get(self, key):
+        record=copy.deepcopy(cache.get(key))
+        return self.change(record,key)
+def wrong_end(record,key):
+    if key.field.startswith('meta-'):
+        j=json.loads(record['payload'])
+        j['properties']['end_time']='2000-01-01T00:00:00Z'
+        record['payload']=json.dumps(j).encode()
+    return record
+def wrong_rights(record,key):
+    record['rights']['attribution']='unrelated'
+    return record
+def wrong_receipt(record,key):
+    record['receipt']='2100-01-01T00:00:00Z'
+    return record
+for change in (wrong_end,wrong_rights,wrong_receipt):
+    with patch('m4.wn3.summary.campaign_cache',return_value=Corrupt(change)):
+        assert view('2026-12-23T00:00:00Z',FIELDS[0],'mean')['status']=='unavailable'
+print('PASS mismatched validity, attribution and future receipt rejected')

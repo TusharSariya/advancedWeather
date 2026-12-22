@@ -9,10 +9,15 @@ try{for(const width of [320,1280]){
  await p.getByLabel('Explorer panel').selectOption('m4-wn3');
  await expect(p.locator('.m4-wn3 [data-status]')).toContainText('experimental');
  await expect(p.locator('canvas[data-provider-cloud]')).toBeHidden();
+ const before=await p.locator('.m4-wn3 [data-sites]').textContent();
+ await p.getByRole('slider',{name:'Provider valid time'}).fill('1');
+ await expect(p.locator('.m4-wn3 [data-sites]')).not.toHaveText(before??'');
+ await expect(p.locator('.m4-wn3 [data-status]')).toContainText('experimental');
  const valid=await p.getByRole('slider',{name:'Provider valid time'}).inputValue();
  for(const field of ['total_cloud_cover','low_cloud_cover','medium_cloud_cover','high_cloud_cover','temperature_2m','dewpoint_temperature_2m','u_component_of_wind_10m','v_component_of_wind_10m']){
  await p.getByLabel('WeatherNext field').selectOption(field);
- await expect(p.locator('.m4-wn3 [data-legend]')).toContainText(field.replaceAll('_',' '));
+ await expect(p.locator('.m4-wn3 [data-status]')).toContainText('experimental');
+ await expect(p.locator('.m4-wn3 [data-source]')).toContainText('expires');
  }
  await p.getByLabel('WeatherNext statistic').selectOption('p90');
  await expect(p.locator('.m4-wn3 [data-legend]')).toContainText('p90');

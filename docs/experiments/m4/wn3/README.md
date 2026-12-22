@@ -139,3 +139,58 @@ provider codec profile, normalized coordinates, three-hour paired-site extract,
 production transport and real cache replay remain unverified. #460 stays open.
 The local shard API can support a future approved capture once those inputs are
 established. #461, #474 and #475 must preserve the unavailable WeatherNext state.
+
+## Reviewed request manifest
+
+The subsequent access authorization permits root to investigate authenticated
+sources within the aggregate budget. This worker made no provider requests or
+ledger changes. Actual entitlement, prices and native metadata remain for review.
+
+`m4.wn3.plan` admits a manifest of generation-pinned byte ranges. It counts prior
+discovery against 32 requests and 256 MiB, deduplicates identical ranges shared
+by both sites, and rejects mixed object revisions. Its result retains the
+180-second limit. This calculation does not authorize transfer or quote a price.
+Cache hits may be omitted after the operator verifies integrity and expiry.
+
+Required metadata includes readiness, init_time, lead_time, sample, lat, lon,
+each field's units, dimensions, codecs and chunk layout, and pinned shard sizes.
+Eight indexes and eight payload ranges consume sixteen requests before discovery
+and coordinates. Additional member chunks or distinct site chunks increase this
+count. Prefer retained consolidated metadata where available. Actual native
+layout must establish whether both anchors share one chunk. The plan does not
+infer colocation from geographic proximity or merge disjoint ranges.
+
+Run `PYTHONPATH=poc/map/server python -B -m unittest m4.wn3.test_plan` in the
+existing NumPy/Zarr environment. Three tests cover shared ranges, prior usage,
+revision conflicts, invalid byte bounds and cap exhaustion. Native compressed
+codecs, CF time encoding and full extraction within these bounds remain unverified.
+
+## Retained summary display
+
+The local WeatherNext 3 summaries panel renders operator-retained experimental
+Earth Engine data on native geographic cells. Eight fields and mean, p10, p50
+and p90 share the retained forecast clock. Cloud fields display percentages,
+temperature kelvin and wind components metres per second. Member paths remain
+unavailable. Local noncommercial study is the permitted use.
+
+A standard-library NPY reader checks the structured float32 schema, grid and
+masks. Cache integrity, rights and expiry apply on every read. Unknown times
+clear values. The HRDPS canvas hides while this panel is mounted and returns on
+exit. Keyboard cell selection and map clicks inspect values. Receipt, validity,
+initialization and source identity remain visible. HTTP cannot acquire data.
+
+Run `PYTHONPATH=poc/map/server python -B -m m4.wn3.check_summary` in the existing
+NumPy environment. Expected values derive independently from retained arrays.
+No forecast values or pictures enter Git. Run `node poc/map/e2e/m4/wn3/check.mjs`
+with BASE_URL for keyboard, all fields, percentiles, unavailable input and canvas
+restoration at 320 and 1280 pixels. Root accounts for acquisition and cost.
+
+Review added exact asset identity and native end-time checks, matching attribution
+on metadata and pixels, receipt ordering, expiry and unavailable responses for
+malformed arrays or local database errors. Local time, receipt age and expiry
+appear with provenance. Readable field and town labels, a continuous color ramp
+and the Weather group make the layer easier to inspect. The browser check moves
+the actual forecast clock and confirms changed retained values at both widths.
+Additional local adverse checks reject wrong validity, rights attribution and
+future receipts. Cache digests identify the retained revisions. Earth Engine
+does not provide a GCS object generation in these records.

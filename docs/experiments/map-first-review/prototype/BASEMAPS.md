@@ -10,7 +10,7 @@ Run the prototype server with `--port 8792 --basemap-dir /path/to/private/assets
 
 [ESA WorldCover annual composites](https://esa-worldcover.org/en/data-access) provide Sentinel-2 true-colour imagery for 2021 through Terrascope. The layer is `esa-worldcover-s2rgbnir-10m-2021-v2_tcc`, under CC BY 4.0. The original composite has 10 m resolution. A rendered regional preview has coarser display resolution. It represents an annual composite, independent of the forecast slider.
 
-The initial Terrascope request returned HTTP 400. Satellite rendering is implemented with an explicit unavailable state pending a successful approved sample. This is an incomplete acceptance check.
+The initial Terrascope request returned HTTP 400. An approved continuation retrieved WMS capabilities and a 512 × 512 preview using WMS 1.3.0, EPSG:3857 and TIME=2021-01-01. Display resolution is approximately 310 m east-west and 460 m north-south in ground distance. Black patches over the ocean are provider gaps. A connection reset was conservatively charged at its full reserved byte limit. The successful image was 361,617 bytes.
 
 Both provider acquisitions use the shared SQLite cache and budget ledger. B01 permits one session per source, 32 requests, 16 MiB and 180 seconds, with zero monetary cost. Provider requests are separate from this read-only UI server. The private acquisition evidence records receipts and response sizes. Source assets and evidence remain local.
 

@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {BASELINE,calculate,instant} from './model.ts';
+const [home,now,later]=calculate(BASELINE);
+assert.equal(home.ready,'2027-01-10T00:15:00Z');
+assert.equal(now.ready,'2027-01-10T01:30:00Z');
+assert.equal(later.ready,'2027-01-10T01:45:00Z');
+assert.deepEqual([home.usableMinutes,now.usableMinutes,later.usableMinutes],[20,20,5]);
+assert.equal(calculate({...BASELINE,deadline:'2027-01-10T02:55:00Z'})[1].latestEnd,'2027-01-10T01:30:00Z');
+assert.throws(()=>calculate({...BASELINE,setup:-1}));
+assert.throws(()=>instant('2027-01-09T20:30:00'));
+assert.throws(()=>instant('2027-02-30T00:00:00Z'));
+const failed=calculate({...BASELINE,setup:300})[1]; assert.equal(failed.usableMinutes,0); assert.equal(failed.success,false);assert.ok(failed.reasons.length);
+const gaps=calculate(BASELINE,[['2027-01-10T01:30:00Z','2027-01-10T01:36:00Z'],['2027-01-10T01:40:00Z','2027-01-10T01:46:00Z']])[1];assert.equal(gaps.usableMinutes,12);assert.equal(gaps.continuousMinutes,6);assert.equal(gaps.success,false);
+console.log('Timeline acceptance assertions passed');

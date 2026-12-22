@@ -22,10 +22,13 @@ try{for(const width of [320,1280]){
  await page.evaluate(()=>document.querySelector('#app').addEventListener('selectionchange',e=>{window.testSite=e.detail.site;}));
  await page.keyboard.press('Enter');
  assert.equal(await page.evaluate(()=>window.testSite),'st-johns');
- const a=await page.getByRole('button',{name:'St. John’s IFS native point',exact:true}).boundingBox();
  await page.getByLabel('Comparison model').selectOption('pair');
- const b=await page.getByRole('button',{name:'St. John’s HRDPS native point',exact:true}).boundingBox();
- assert.ok(a&&b&&Math.abs(a.y-b.y)>30);
+ for(const town of ['St. John’s','Whitbourne']){
+  const a=await page.getByRole('button',{name:town+' IFS native point',exact:true}).boundingBox();
+  const b=await page.getByRole('button',{name:town+' HRDPS native point',exact:true}).boundingBox();
+  assert.ok(a&&b);
+  assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,town+' labels overlap');
+ }
  await page.route('**/m4_alternatives/replay',r=>r.fulfill({json:{status:'missing',points:[]}}));
  await page.getByRole('button',{name:'Read retained local IFS capture'}).click();
  await page.getByText('Local IFS evidence unavailable. No replacement was fetched.',{exact:true}).waitFor();

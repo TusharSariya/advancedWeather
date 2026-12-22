@@ -44,7 +44,7 @@ export default {id:'m4-alternatives',version:1,activate(context){
      const point=document.createElement('button');point.textContent=String(kind);point.setAttribute('aria-label',name+' '+kind+' native point');
      point.style.cssText='border:2px solid #9dffe1;background:#10252b;color:white;border-radius:20px;min-height:44px;padding:8px;z-index:3';
      point.onclick=e=>{e.stopPropagation();context.select({site});article.tabIndex=-1;article.focus();article.scrollIntoView({block:'nearest'});};
-     markers.push(new Marker({element:point,anchor:kind==='IFS'?'bottom':'top'}).setLngLat([Number(lon),Number(lat)]).addTo(map));
+     markers.push(new Marker({element:point,anchor:(site==='st-johns')===(kind==='IFS')?'top':'bottom'}).setLngLat([Number(lon),Number(lat)]).addTo(map));
     }
    }
   }

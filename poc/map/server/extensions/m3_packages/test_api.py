@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -86,7 +87,7 @@ class ApiTests(unittest.TestCase):
             first = build_fixture(root)
             second = build_fixture(root, '2')
             build_fixture(root, '3', 99)
-            client = TestClient(create_app(api_only=True), client=('127.0.0.1', 123))
+            client = TestClient(create_app(scene_dir=Path(root) / 'absent-scene', api_only=True), client=('127.0.0.1', 123))
             self.assertIn({'id':'m3_packages','version':1}, client.get('/api/extensions/v1').json()['features'])
             catalogue = client.get(BASE+'/catalogue')
             self.assertEqual(len(catalogue.json()['packages']),2)
@@ -105,7 +106,7 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual(r.status_code,404)
                 self.assertNotIn(root,r.text)
             self.assertEqual(client.get(BASE+'/private-path/times').status_code,404)
-            remote = TestClient(create_app(api_only=True),client=('192.0.2.1',123))
+            remote = TestClient(create_app(scene_dir=Path(root) / 'absent-scene', api_only=True),client=('192.0.2.1',123))
             self.assertEqual(remote.get(BASE+'/catalogue').status_code,403)
             self.assertEqual(client.get('/api/v1/scenes/newfoundland-evening').status_code,503)
 

@@ -22,7 +22,7 @@ for (const width of [320, 375, 1280]) test(`offline evidence ${width}`, async ({
   expect(await summary.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const a = await nav.boundingBox();
-  for (const selector of ['.map-tools', '#timeline']) {
+  for (const selector of ['.map-tools', '#timeline', '.marker-st-johns', '.marker-whitbourne']) {
     const b = await page.locator(selector).boundingBox();
     expect(a && b && (a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x)).toBeTruthy();
   }

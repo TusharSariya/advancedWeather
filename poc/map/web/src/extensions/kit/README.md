@@ -50,7 +50,7 @@ Results: build passed; three real-shell Chrome tests passed at 320, 375 and 1280
 CSS pixels, height 900. Tests block external requests, open `?offline=1`, inspect
 all seven states and distinct zero/unknown text, exercise forced colors, reduced
 motion, a long warning, keyboard disclosure activation and visible focus, verify
-navigation does not overlap Fit/zoom or timeline, and close/reopen the gallery.
+navigation does not overlap either town marker, Fit/zoom or timeline, and close/reopen the gallery.
 No horizontal document overflow. Negative case: absent local API produces an
 unavailable active-time message while the gallery remains usable (Vite logs a
 local proxy connection refusal). The initial test config used an incorrect cwd;

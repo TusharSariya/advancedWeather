@@ -1,5 +1,22 @@
 # Sky background experiment (#27)
 
+## Current provider-data status (2026-12-22)
+
+Under [ADR 0002](../../decisions/0002-provider-fidelity.md), calibrated camera frames, held-out nights and measured forecast skill are optional future research, not release gates for this context feature. The historical proposal below remains unchanged as research history; its empirical gates do not define current completion.
+
+**#27 remains open for genuine input coverage and integration.** No genuine Moon, snow or aerosol receipts at the forecast hours are exercised by this experiment. Existing arithmetic cannot establish provider capture, decoding, map rendering or disconnected replay. No provider requests or downloads were made for this revision; cost is $0.
+
+| Current acceptance | Evidence and remaining work |
+|---|---|
+| Fixed target/equipment, two bearings, Moon/snow assumptions | Eight local fixture checks include two explicitly invented directional baselines with unchanged SNR instrument/target settings and varied lunar/snow terms. These test arithmetic only; directional provider coverage is still missing. |
+| Missing, masked or invalid context stays unknown | Cloud-obscured snow and missing aerosol retain named unknown flags. Nonfinite, boolean and nonnumeric corrections also become unknown; invalid static backgrounds are rejected. Missing/invalid lunar geometry cannot silently mean no Moon. |
+| Source, coordinates, UTC/local time, receipt, units and quality | Still missing the integrated records from #26, #3 and #4 and genuine snow/aerosol inputs. This script consumes invented instrumental corrections; it is not a provider decoder or UI. No conversion from satellite radiance to optical background is established. |
+| Gap-filled age and replay | Require original acquisition time separately from release, availability and receipt; a gap-filled value must retain original age and mask. No corresponding genuine record is available here, so this acceptance remains open. Local fixture reruns do no network I/O but do not prove provider-cache replay. |
+
+Handoff to parent #7 and release verification #474/#475: obtain and trace permitted provider inputs through the actual context display, including the missing-input and gap-filled cases. Keep raw provider quantities and units distinct from these invented camera-background corrections. Do not require new camera observations or claim calibrated brightness/probabilities from this report.
+
+## Historical research proposal
+
 2026-12-22. **Design and synthetic executable proof only.** No permitted calibrated frames were provided or collected; real sample count is zero. No measured bias, accuracy, correction benefit or calibrated probability is established. All empirical acceptance gates remain outstanding. This local report hands a proposed camera-background interface to #7, not evidence of telescope stability or visual detectability.
 
 ## Inputs and dependencies
@@ -60,4 +77,4 @@ Transfer requires measured passband/throughput/color response, gain, pixel solid
 
 ## Rerun
 
-Run `python3 -B docs/experiments/27-sky-background/check.py` from the repository root. Five checks should pass. The seven stages have synthetic MAE 1.10, 1.05, 0.55, 0.45, 0.30, 0.25, 0.10 in reference units (n=2 each), with equal negative signed bias. Synthetic full predictions are 1.0 and 3.0 versus invented labels 1.1 and 3.1. Missing aerosol plus cloud-obscured snow returns 2.5 with two explicit baseline flags. These hand-selected increments demonstrate reporting machinery, not scientific improvement. No acceptance checkbox is empirically satisfied by this run.
+Run `python3 -B docs/experiments/27-sky-background/check.py` from the repository root. Eight checks should pass. The seven stages have synthetic MAE 1.10, 1.05, 0.55, 0.45, 0.30, 0.25, 0.10 in reference units (n=2 each), with equal negative signed bias. Synthetic full predictions are 1.0 and 3.0 versus invented labels 1.1 and 3.1. Missing aerosol plus cloud-obscured snow returns 2.5 with two explicit baseline flags. These hand-selected increments demonstrate reporting machinery, not scientific improvement. No acceptance checkbox is empirically satisfied by this run.

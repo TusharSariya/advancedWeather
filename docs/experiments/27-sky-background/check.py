@@ -3,17 +3,29 @@ import math
 import unittest
 
 
+def finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
 def predict(row, stage=7):
     keys = ('twilight', 'moon', 'snow', 'cloud', 'humidity', 'aerosol')
     flags = []
     value = row['static']
+    if not finite_number(value) or value < 0:
+        raise ValueError('static background must be finite and nonnegative')
     for key in keys[:stage - 1]:
         correction = row.get(key)
         if key == 'moon' and 'moon_direct' in row:
-            correction = row['moon_diffuse'] + (row['moon_direct'] if row['moon_alt'] > row['ridge_alt'] else 0.)
+            geometry = [row.get(key) for key in
+                        ('moon_direct', 'moon_diffuse', 'moon_alt', 'ridge_alt')]
+            if all(finite_number(value) for value in geometry):
+                direct, diffuse, altitude, ridge = geometry
+                correction = diffuse + (direct if altitude > ridge else 0.)
+            else:
+                correction = None
         if key == 'snow' and row.get('snow_obscured'):
             correction = None
-        if correction is None:
+        if not finite_number(correction):
             flags.append(key + '_unknown_baseline')
         else:
             value += correction
@@ -63,6 +75,33 @@ class Checks(unittest.TestCase):
     def test_unknown_not_zero(self):
         self.assertTrue(predict(dict(ROWS[1], aerosol=None))[1])
         self.assertFalse(predict(dict(ROWS[1], aerosol=0.))[1])
+
+    def test_invalid_predictors_are_unknown(self):
+        for bad in (float('nan'), float('inf'), 'unknown', True):
+            with self.subTest(bad=bad):
+                value, flags = predict(dict(ROWS[1], aerosol=bad))
+                self.assertAlmostEqual(value, 2.7)
+                self.assertEqual(flags, ['aerosol_unknown_baseline'])
+                with self.assertRaises(ValueError):
+                    predict(dict(ROWS[1], static=bad))
+
+    def test_missing_moon_geometry_is_unknown(self):
+        row = dict(ROWS[1], moon_direct=.6, moon_diffuse=.4, moon_alt=12)
+        self.assertEqual(predict(row)[1], ['moon_unknown_baseline'])
+        row['ridge_alt'] = float('nan')
+        self.assertEqual(predict(row)[1], ['moon_unknown_baseline'])
+
+    def test_fixed_target_two_bearings_and_assumptions(self):
+        # Invented directional baselines, not a measured bearing profile.
+        first = dict(ROWS[1], sector='synthetic-090-deg', static=1.)
+        second = dict(first, sector='synthetic-270-deg', static=2.)
+        self.assertAlmostEqual(predict(second)[0] - predict(first)[0], 1.)
+        self.assertGreater(snr(predict(first)[0]), snr(predict(second)[0]))
+        for row in (first, second):
+            reduced = dict(row, moon=0., snow=0.)
+            self.assertAlmostEqual(predict(row)[0] - predict(reduced)[0], 1.2)
+            self.assertEqual(row['moon'], 1.)
+            self.assertEqual(row['snow'], .2)
 
     def test_signal_background_separate(self):
         self.assertGreater(snr(1), snr(3, .8))

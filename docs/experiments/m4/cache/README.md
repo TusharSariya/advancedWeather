@@ -13,7 +13,7 @@ PYTHONPATH=poc/map/server python3 -B -m unittest m4.cache.test_cache -v
 git diff --check
 ```
 
-Three tests pass: two processes and a reopened cache fetch once; failed fetch
+Eleven offline checks pass (including inherited cache cases): two processes and a reopened cache fetch once; failed fetch
 rolls back; corruption fails closed; expired and post-cutoff records are unavailable;
 revision lookup, region-scoped deletion and source revocation behave as expected.
 Reads never acquire or fall back offline. SQLite BEGIN IMMEDIATE serializes all
@@ -25,7 +25,11 @@ logical SQLite deletion, not forensic erasure of disk blocks or backups.
 `m4.cache` exposes `Key`, `Cache`, `campaign_cache`, and `manual_acquire`.
 Fixture stores use explicit temporary paths. The campaign cache is fixed outside
 Git at `~/.local/state/advancedWeather/m4-cache.sqlite`; the transport uses the
-separate #457 campaign ledger. No ledger bootstrap occurs implicitly. Manual
+separate #457 campaign ledger. No ledger bootstrap occurs implicitly. A main-thread SIGALRM encloses all
+network work, including DNS; non-main-thread acquisition fails closed. Metadata
+checksums detect accidental edits to keys, rights, receipt and expiry; they do not
+provide adversarial authentication. `catalogue(source=, limit=, after=)` scans
+bounded indexed metadata pages without loading payloads. Manual
 transport requires an exact reviewed HTTPS URL allowlist and free storage rights;
 there is no default enabled endpoint. It disables redirects, queries, credentials,
 proxies and retries, validates response headers and caps body reads against the
@@ -37,6 +41,8 @@ Measured provider requests: 0. Provider bytes: 0. Cost: USD 0. Fixture payload:
 expiry, checked on reads and acquisition; expired rows remain until scoped deletion.
 
 Open evidence gaps: no real capture, field validation, provider rights review, or
-transport fake matrix yet. Caller-supplied allowlists and rights are review inputs,
+real network transport validation. The fake matrix covers success, cache reuse,
+short bodies, redirects, errors, absent/oversized/duplicate length, encoding,
+whole-operation timeout, unapproved URLs and queries. Caller-supplied allowlists and rights are review inputs,
 not independent proof of provider permission. Cache deletion cannot restore ledger
 headroom. The existing M3 package store remains read-only and is not migrated.

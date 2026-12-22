@@ -64,3 +64,59 @@ class Tests(unittest.TestCase):
         with self.assertRaises(CacheError): self.put()
 
 if __name__ == '__main__': unittest.main()
+
+class TransportTests(Tests):
+    def transport(self, headers=None, status=200, body=b'fixture', delay=0, url='https://fixture.invalid/data'):
+        from m4.cache import manual_acquire
+        from m4.budget import Ledger
+        import uuid
+        book = Ledger(Path(self.tmp.name)/(str(uuid.uuid4())+'.sqlite'))
+        class Response:
+            def getheaders(self): return headers if headers is not None else [('Content-Length','7')]
+            def getheader(self, name): return next((v for k,v in self.getheaders() if k.lower()==name.lower()), None)
+            def read1(self, n):
+                nonlocal body
+                result, body = body[:n],body[n:]
+                return result
+        Response.status = status
+        class Connection:
+            def __init__(self,*args,**kwargs): self.sock = self
+            def settimeout(self, seconds): pass
+            def request(self,*args,**kwargs):
+                self_test.assertIn('User-Agent',kwargs['headers'])
+                time.sleep(delay)
+            def getresponse(self): return Response()
+            def close(self): pass
+        self_test = self
+        return manual_acquire(self.cache, KEY, url=url, allowlist={'https://fixture.invalid/data'},rights=RIGHTS,expires=time.time()+100,byte_limit=10,product='fixture',ledger=book,connection_factory=Connection)
+
+    def test_success_cached(self):
+        self.assertEqual(self.transport()['payload'],b'fixture')
+        self.assertEqual(self.transport(status=500)['payload'],b'fixture')
+
+    def test_headers_fail_closed(self):
+        cases = [([],200),([('Content-Length','11')],200),([('Content-Length','7'),('Content-Length','7')],200),([('Content-Length','7'),('Content-Encoding','gzip')],200),([('Content-Length','7')],302),([('Content-Length','7')],500)]
+        for headers,status in cases:
+            with self.subTest(headers=headers,status=status):
+                with self.assertRaises(Exception): self.transport(headers,status)
+                self.assertIsNone(self.cache.get(KEY))
+
+    def test_short_and_unapproved(self):
+        with self.assertRaises(CacheError): self.transport(body=b'x')
+        for url in ['https://evil.invalid/data','https://fixture.invalid/data?q=x','https://u:p@fixture.invalid/data','https://fixture.invalid/%64ata']:
+            with self.assertRaises(CacheError): self.transport(url=url)
+
+    def test_deadline_dns_boundary(self):
+        from unittest.mock import patch
+        with patch('m4.budget.Ledger.remaining_seconds',return_value=.01):
+            with self.assertRaises(TimeoutError): self.transport(delay=.05)
+
+    def test_metadata_and_finite(self):
+        for value in [float('nan'),float('inf')]:
+            with self.assertRaises(CacheError): self.cache.get(KEY,now=value)
+            with self.assertRaises(CacheError): self.cache.acquire(KEY,rights=RIGHTS,expires=value,fetch=lambda:b'x')
+        self.put()
+        self.assertEqual(len(self.cache.catalogue(source='fixture')),1)
+        with sqlite3.connect(self.path) as db:
+            db.execute("UPDATE objects SET rights='{}'")
+        with self.assertRaises(CacheError): self.cache.get(KEY)

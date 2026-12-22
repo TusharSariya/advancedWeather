@@ -1,0 +1,26 @@
+import {test,expect} from '@playwright/test';
+import {difference} from './model';
+test('mismatched scenario suppresses differences',()=>{ expect(difference({key:{scenario:'A'}} as never,{key:{scenario:'B'}} as never,6)).toBeNull(); });
+for(const width of [320,375,1280]) test(`production comparison ${width}`,async({page})=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height:900});await page.goto('/?offline=1');
+ await page.getByRole('combobox',{name:'Explorer panel'}).selectOption('compare');
+ const panel=page.locator('.compare-panel');
+ await panel.getByRole('button',{name:'Add St. John’s',exact:true}).click();await panel.getByRole('button',{name:'Add Whitbourne',exact:true}).click();
+ await expect(panel.locator('tr[data-frame="6"]')).toContainText('60 pp');
+ await expect(panel.locator('[data-site="st-johns"]')).toContainText('80%');
+ await expect(panel.locator('[data-site="whitbourne"]')).toContainText('20%');
+ await expect(panel.locator('[data-site="st-johns"]')).toContainText('24.1° up');
+ await expect(panel.locator('[data-site="whitbourne"]')).toContainText('° bearing');
+ await panel.locator('tr[data-frame="14"] button').focus();await page.keyboard.press('Enter');
+ await expect(page.locator('#seek')).toHaveValue('14');await expect(panel.locator('[role=status]')).toContainText('Jan 10');
+ await expect(panel.locator('tr[data-frame="14"]')).toHaveAttribute('aria-current','true');
+ await panel.getByRole('button',{name:'Add Unsupported test point'}).click();await expect(panel.locator('[data-site="unsupported"]')).toContainText('Unknown');
+ await panel.getByRole('button',{name:'Remove Unsupported test point'}).click();await expect(panel.locator('[data-site="unsupported"]')).toHaveCount(0);
+ expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBeTruthy();
+ await page.route('**/fields/point/A/6?**',r=>r.request().url().includes('c=209')?r.fulfill({status:404,body:'missing'}):r.continue());
+ await panel.locator('tr[data-frame="6"] button').click();
+ await expect(panel.locator('tr[data-frame="6"]')).toContainText('Unavailable');
+ await expect(panel.locator('[data-site="st-johns"]')).toContainText('80%');
+ await panel.getByRole('button',{name:'Reset comparison'}).click();await expect(panel).toContainText('No sites are ranked');await expect(panel.locator('table')).toHaveCount(0);
+});

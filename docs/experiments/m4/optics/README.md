@@ -62,3 +62,11 @@ No shared cache write or provider request occurred in worker verification.
 Build, repository tests and the retained projection check pass. Browser rendering
 of the new region remains for review. CAMS, FireWork, native category definitions
 and additional valid hours remain unavailable. #467 stays open.
+
+Review verification adds a keyboard field selector for seeing and transparency.
+Only unmasked cells count as rendered. Invalid coordinates or codes withhold the
+response. Both the regional browser check and existing source-04 suite pass at
+320 and 1280 pixels with zero external requests. The new check uses the actual
+temp-copy projection response. Set OPTICS_TEST_RESPONSE when running
+m4.optics.check_regional to save that private response, then pass the same path
+and BASE_URL to poc/map/e2e/m4/optics/regional.mjs. No raw records enter Git.

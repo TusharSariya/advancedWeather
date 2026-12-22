@@ -13,4 +13,7 @@ with tempfile.TemporaryDirectory() as folder:
         for row in d['rows']:
             assert len(row['cells'])==63
             assert all(46<r['latitude']<49 and -55<r['longitude']<-52 for r in row['cells'])
+        import os
+        if os.environ.get('OPTICS_TEST_RESPONSE'):
+            Path(os.environ['OPTICS_TEST_RESPONSE']).write_text(json.dumps(d))
         print('PASS 126 native samples, indexed values, isolated projection and replay')

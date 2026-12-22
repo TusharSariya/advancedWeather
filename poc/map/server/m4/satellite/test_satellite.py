@@ -27,3 +27,13 @@ class RetainedTests(unittest.TestCase):
                     self.assertGreater(max(c[0] for c in corners),lon)
                     self.assertLess(min(c[1] for c in corners),lat)
                     self.assertGreater(max(c[1] for c in corners),lat)
+    def test_import_isolation_and_concurrency(self):
+        import sys
+        from concurrent.futures import ThreadPoolExecutor
+        paths = sys.path[:]
+        modules = {name: sys.modules.get(name) for name in ('decode','comparison','navigation')}
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: evidence(), range(2)))
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(sys.path, paths)
+        self.assertEqual({name: sys.modules.get(name) for name in modules}, modules)

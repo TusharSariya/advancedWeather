@@ -1,25 +1,46 @@
 """Read retained native GOES products through the verified offline decoder."""
-import importlib.util
-import sys
+import ast
+import types
+import threading
 import math
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5]
 REPORT = ROOT/'docs/experiments/24-native-scenes'
 
+_NATIVE_LOCK = threading.Lock()
+
+
+def _load_helper(name, navigation=None):
+    """Load the pinned repository helper without global import or path changes."""
+    path = REPORT / (name + '.py')
+    tree = ast.parse(path.read_text(), filename=str(path))
+    module = types.ModuleType('m4.satellite._' + name)
+    module.__file__ = str(path)
+    if navigation is not None:
+        imports = [node for node in tree.body
+                   if isinstance(node, ast.ImportFrom) and node.module == 'navigation']
+        if len(imports) != 1 or [(x.name, x.asname) for x in imports[0].names] != [('navigate', None)]:
+            raise ValueError('Unexpected native navigation import')
+        tree.body.remove(imports[0])
+        module.navigate = navigation.navigate
+    exec(compile(tree, str(path), 'exec'), module.__dict__)
+    return module
+
+
 def evidence():
-    # The existing decoder checks rights, expiry, metadata and payload digests.
-    # Its native library is optional. Absence produces unavailable through the API.
-    if str(REPORT) not in sys.path:
-        sys.path.insert(0, str(REPORT))
-    spec = importlib.util.spec_from_file_location('satellite_native_decoder', REPORT/'decode.py')
-    decoder = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(decoder)
+    # netCDF's process-wide state is serialized across all endpoint requests.
+    with _NATIVE_LOCK:
+        return _evidence()
+
+
+def _evidence():
+    navigation = _load_helper('navigation')
+    decoder = _load_helper('decode', navigation)
     from m4.cache import CAMPAIGN_CACHE
     objects = [decoder.sample(*record) for record in decoder.records(CAMPAIGN_CACHE)]
     if len(objects) != 9:
         raise ValueError('Incomplete retained scenes')
-    from comparison import build
-    comparisons = build(objects)
+    comparisons = _load_helper('comparison').build(objects)
     for obj in objects:
         m=obj['projection']
         a,b=m['semi_major_axis'],m['semi_minor_axis']

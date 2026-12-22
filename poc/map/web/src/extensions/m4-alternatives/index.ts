@@ -1,3 +1,4 @@
+import {historyView} from './history';
 import type { Extension } from '../api';
 import { providerClock, local } from '../m3-clock/model';
 import { Marker } from 'maplibre-gl';
@@ -18,6 +19,7 @@ export default {id:'m4-alternatives',version:1,activate(context){
   for(const c of [model,time,button])c.style.cssText='width:100%;min-height:44px;margin:6px 0';
   root.append(model,time,button,status,cards,details,el('p','Regional IFS cells and two-town comparisons share one retained hour. Provider release time remains unknown.'));
   host.append(root);
+  const closeHistory=historyView(context,root);
   let evidence:Evidence|null=null,generation=0,closed=false,abort=new AbortController(),markers:Marker[]=[];
   const layer='m4-ifs-regional';
   const clear=()=>{delete root.dataset.renderedCells;const map=context.basemap.getMap();if(map?.getLayer(layer))map.removeLayer(layer);if(map?.getSource(layer))map.removeSource(layer);markers.forEach(m=>m.remove());markers=[];cards.replaceChildren();};
@@ -79,6 +81,6 @@ export default {id:'m4-alternatives',version:1,activate(context){
   const off=providerClock.subscribe(render);context.app.addEventListener('mapstate',bindMap);
   bindMap();
   void providerClock.init().then(()=>{if(!closed)void read();});
-  return()=>{closed=true;generation++;abort.abort();off();clear();context.app.removeEventListener('mapstate',bindMap);observedMap?.off('style.load',render);root.remove();};
+  return()=>{closeHistory();closed=true;generation++;abort.abort();off();clear();context.app.removeEventListener('mapstate',bindMap);observedMap?.off('style.load',render);root.remove();};
  }});
 }} satisfies Extension;

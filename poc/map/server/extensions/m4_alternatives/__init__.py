@@ -20,3 +20,9 @@ def replay():
 
 
 from m4.alternatives.replay import read_replay
+
+@router.get('/history')
+def historical():
+    from m4.cache import CAMPAIGN_CACHE
+    from m4.alternatives.history import history
+    return history(CAMPAIGN_CACHE)

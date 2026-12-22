@@ -1,0 +1,67 @@
+# Other forecasts qualification (#463)
+
+Audit: 2026-12-22. No provider data acquired by this worker. A subsequent controller capture verified one shared hour at both towns; see the
+controller update below. Forecast skill and Canadian ensemble coverage remain unverified.
+
+[ECMWF open-data documentation](https://www.ecmwf.int/en/forecasts/datasets/open-data)
+qualifies total cloud cover, CC-BY-4 reuse with attribution, 0.25-degree IFS
+and a short rolling archive. Forecast cadence must be preserved; no hourly
+interpolation is justified. The target is 2026-12-23 00Z (December 22 20:30
+America/St_Johns), at St. John's (47.56, -52.71) and Whitbourne (47.42, -53.55).
+
+[Current ECCC notice](https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info%40comm.collab.science.gc.ca/2026/12/)
+plans REPS withdrawal early February 2028, with GEPS expected to improve to
+15 km. This supersedes the inventory's autumn 2027 expectation; historical
+audit entries were not edited. Cloud field/member coverage remains unverified.
+
+[ERA5 documentation](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels?tab=overview)
+describes hourly reanalysis with delayed updates. It is historical reference,
+never forecast-time evidence; its uncertainty ensemble is not a departure forecast.
+
+## Capture handoff
+
+Operator-only `poc/map/server/m4/alternatives/capture.py` proposes one index
+and one range request, 10 MiB total and 60 seconds, no redirects or retries,
+using the shared #458 cache and campaign ledger. The exact 20261222 00Z IFS
+control 24h file follows the [official naming contract](https://confluence.ecmwf.int/spaces/DAC/pages/738041084/ECMWF+open+data+file+naming+and+formats).
+The [single-field guide](https://confluence.ecmwf.int/spaces/DAC/pages/738041083/ECMWF+open+data+getting+the+data)
+verifies JSON lines with `_offset` and `_length`. Unknown level metadata fails
+closed. An operator must review and confirm preflight before invocation. Store
+locally with ECMWF attribution and explicit expiry; no refresh schedule. Decoder
+requires ecCodes >=2.42. Release remains unknown until supported by evidence.
+Capture has not been executed or transport-tested; review before use.
+
+The offline validator preserves member and UTC validity, rejects late receipt,
+missing anchors, stale and malformed values, and projects only public values.
+It consumes decoded points; it does not decode GRIB or establish provenance by
+itself. The integrated panel reports these gaps without silently fetching.
+Cache reuse and real decoder-to-panel integration remain unverified.
+
+## Verification
+
+`PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m4/alternatives -v`
+passed 7 synthetic contract tests. Fixtures are not field observations.
+`npm ci --offline --prefix poc/map/web --no-audit --no-fund` and
+`npm run build --prefix poc/map/web` passed (Vite 8.4.5; existing chunk-size warning).
+`git diff --check` passed. Worker acquisition requests/bytes/cost: 0/0/USD 0;
+public documentation browsing excluded. No private payload retained.
+
+## Controller capture update
+
+The orchestrator subsequently acquired 41,544 index bytes and 470,554 GRIB
+bytes in two anonymous GETs, USD 0. Independently read retained raw GRIB offline:
+ECMWF centre `ecmf`, edition 2, paramId 164 / tcc, `entireAtmosphere` level 0
+(index category `sfc`), fraction units, instantaneous step 24, initialization
+20261222 0000, validity 20261223 0000, fc/oper, regular_ll 1440 by 721.
+Receipt: 2026-12-22T15:16:10.704499Z; actual release unknown.
+Nearest town cells both report 100% cloud. M3 `demo/comparisons.json` at this
+same hour reports HRDPS 67.725% and 95.5%, differences +32.275 and +4.5
+percentage points. This is one forecast comparison, not measured skill.
+Native cadence is not resampled, and control is not an ensemble probability.
+
+The root-only `python -m m4.alternatives.project` writes a derived local #458
+cache entry after ecCodes decoding. It inherits raw rights and retention,
+retains raw receipt and unknown release. The browser reads derived JSON without
+ecCodes or acquisition. Earlier statements that capture and transport testing
+were unverified describe the initial checkpoint; synthetic transport tests now
+cover 18 HTTP/time combinations including redirects, denial and cache reuse.

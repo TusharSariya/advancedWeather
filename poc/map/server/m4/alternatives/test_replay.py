@@ -1,0 +1,28 @@
+import tempfile
+import unittest
+import time
+import json
+from pathlib import Path
+from dataclasses import replace
+from m4.cache import Cache
+from m4.alternatives.project import KEY
+from m4.alternatives.replay import read_replay
+
+class Replay(unittest.TestCase):
+    def test_missing(self):
+        self.assertEqual(read_replay(Path('/not-existing-cache'))['status'],'missing')
+    def test_integrity_revocation_and_binding(self):
+        for case in ('good','revoked','corrupt','binding','wrong-key'):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as d:
+                path=Path(d)/'cache.sqlite'; cache=Cache(path)
+                rights={'free':True,'store':True}; expires=time.time()+3600
+                raw=cache.acquire(KEY,rights=rights,expires=expires,fetch=lambda:b'fixture')
+                result=dict(status='retained-capture',rawDigest=raw['digest'],rawKey=KEY.normalized(),receipt=raw['receipt'],valid=KEY.valid,initialization=KEY.initialization,release=None,member=KEY.member,points=[{'site':'st-johns'},{'site':'whitbourne'}])
+                if case=='binding': result['rawDigest']='bad'
+                key=replace(KEY,field='tcc-points',member='other' if case=='wrong-key' else 'control')
+                cache.acquire(key,rights=rights,expires=expires,fetch=lambda:json.dumps(result).encode())
+                if case=='revoked': cache.revoke(KEY.source)
+                if case=='corrupt':
+                    with cache.transaction() as db: db.execute('UPDATE objects SET payload=? WHERE key=?',(b'corrupt',KEY.identity()))
+                status=read_replay(path)['status']
+                self.assertEqual(status=='retained-capture',case=='good')

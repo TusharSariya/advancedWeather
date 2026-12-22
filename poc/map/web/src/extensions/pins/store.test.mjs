@@ -17,3 +17,14 @@ test('unsubscribe releases observers', () => {
  const store = createPinStore(); let n = 0; const stop = store.subscribe(() => n++);
  stop(); store.add([0,0]); assert.equal(n, 1);
 });
+
+test('unchanged selections preserve subscribers and clearing releases coordinate identities', () => {
+ const store = createPinStore(); const id = store.add([1, 2]);
+ let updates = 0; store.subscribe(() => updates++);
+ store.select(id); store.add([1, 2]); assert.equal(updates, 1);
+ store.select(null); assert.equal(store.snapshot().active, null);
+ assert.equal(store.snapshot().pins.length, 1);
+ store.select(null); assert.equal(updates, 2);
+ assert.match(store.snapshot().pins[0].name, new RegExp(id));
+ store.clear(); assert.notEqual(store.add([1, 2]), id);
+});

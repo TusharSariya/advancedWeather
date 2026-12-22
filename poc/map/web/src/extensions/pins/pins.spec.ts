@@ -14,6 +14,9 @@ for (const width of [320, 375, 1280]) test(`session privacy and keyboard pins at
  const panel = page.getByRole('region', {name:'Session pins'});
  for (const name of ['St. John’s','Whitbourne','Unsupported test point']) await panel.getByRole('button',{name:`Add ${name}`,exact:true}).click();
  await expect(panel.locator('li')).toHaveCount(3);
+ await page.locator('#app').evaluate(el => el.dispatchEvent(new CustomEvent('siteselect', { detail: { id: null } })));
+ await expect(panel.getByRole('status')).toHaveText('No pins selected.');
+ await expect(panel.locator('li')).toHaveCount(3);
  const select = panel.locator('[data-pin="whitbourne"]');
  await select.focus(); await page.keyboard.press('Enter'); await page.keyboard.press('Enter');
  await expect(panel.locator('li')).toHaveCount(3);

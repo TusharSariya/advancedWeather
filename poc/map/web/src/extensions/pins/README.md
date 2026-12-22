@@ -14,10 +14,10 @@ request is used. Unknown access and clearance remain unknown.
 `PinSnapshot`. Consumers (#287–289) can call `subscribe(callback)` (immediate
 immutable snapshot, returns unsubscribe), `snapshot`, `add([longitude, latitude])`,
 `select(id)`, `remove(id)`, and `clear()`. IDs are stable within the session, including
-remove/re-add; town IDs are `st-johns` and `whitbourne`. Custom IDs are opaque.
+remove/re-add until clear; town IDs are `st-johns` and `whitbourne`. Custom IDs are opaque.
 The active ID is synchronized with the extension context's `site`; no time or
 cutoff is changed. Import the store directly to avoid importing presentation CSS.
-Subscribers must unsubscribe when disposed. Do not log or persist coordinates.
+Selecting null clears only active selection, preserving pins. Unchanged selections do not notify subscribers or replace focused controls. Clear discards coordinate-to-ID mappings. Subscribers must unsubscribe when disposed. Do not log or persist coordinates.
 
 Coverage here is a deliberately conservative fixture capability label, not a
 geospatial model: only the exact two illustrative coordinates are supported.
@@ -36,7 +36,7 @@ npm --prefix poc/map/web run build
 git diff --check
 ```
 
-Verified: two unit tests pass; production build passes; three Chrome production
+Verified: three unit tests pass; production build passes; three Chrome production
 browser tests pass at 320/375/1280 CSS pixels. Browser tests block external
 requests, stub the local API as unavailable, and use `?offline=1`. They check all
 three entries, repeated keyboard selection without duplicates, active removal

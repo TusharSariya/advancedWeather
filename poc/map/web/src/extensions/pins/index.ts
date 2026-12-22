@@ -14,7 +14,8 @@ export default {
       syncing = false;
     });
     const stopSelection = context.subscribe(selection => {
-      if (syncing) return;
+      if (syncing || selection.site === sessionPins.snapshot().active?.id) return;
+      if (selection.site === null) { sessionPins.select(null); return; }
       const example = examples.find(p => p.id === selection.site);
       if (example) sessionPins.add(example.coordinates);
       else if (selection.site) sessionPins.select(selection.site);

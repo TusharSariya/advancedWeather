@@ -26,12 +26,16 @@ export function createPinStore() {
       const key = `${lon},${lat}`;
       const id = example?.id ?? ids.get(key) ?? `pin-${++sequence}`;
       ids.set(key, id);
-      if (!pins.some(p => p.id === id)) pins.push(Object.freeze({ id, name: example?.name ?? 'Map point', coordinates: Object.freeze([lon, lat]) as readonly [number, number], coverage: example?.coverage ?? 'outside' }));
-      active = id; publish(); return id;
+      if (!pins.some(p => p.id === id)) pins.push(Object.freeze({ id, name: example?.name ?? `Map point ${id}`, coordinates: Object.freeze([lon, lat]) as readonly [number, number], coverage: example?.coverage ?? 'outside' }));
+      if (active !== id) { active = id; publish(); } return id;
     },
-    select(id: string) { if (!pins.some(p => p.id === id)) return false; active = id; publish(); return true; },
+    select(id: string | null) {
+      if (id !== null && !pins.some(p => p.id === id)) return false;
+      if (active !== id) { active = id; publish(); }
+      return true;
+    },
     remove(id: string) { const index = pins.findIndex(p => p.id === id); if (index < 0) return; pins = pins.filter(p => p.id !== id); if (active === id) active = pins[Math.min(index, pins.length - 1)]?.id ?? null; publish(); },
-    clear() { pins = []; active = null; publish(); },
+    clear() { pins = []; active = null; ids.clear(); publish(); },
   };
 }
 export const sessionPins = createPinStore();

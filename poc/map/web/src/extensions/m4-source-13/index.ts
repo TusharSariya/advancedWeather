@@ -3,7 +3,7 @@ export default {id:'m4-source-13',version:1,activate(context){
 return context.panel({id:'m4-source-13',title:'Historical station records',group:'Replay',mount(host){
 const root=document.createElement('section');root.style.cssText='overflow-wrap:anywhere;line-height:1.6';
 root.innerHTML=`<h2>Historical station records</h2><p>NOAA GHCNh and legacy ISD · retrospective evaluation</p>
-<label>Archive<select data-archive><option>GHCNh v1.1.0 PSV</option><option>Legacy full ISD</option></select></label>
+<label>Archive<select data-archive aria-label="Archive"><option>GHCNh v1.1.0 PSV</option><option>Legacy full ISD</option></select></label>
 <label>Historical station<input data-station placeholder="Enter archive station identifier"></label>
 <label>Interval start UTC<input data-start type="datetime-local" value="2026-12-21T00:00"></label>
 <label>Interval end UTC<input data-end type="datetime-local" value="2026-12-22T00:00"></label>

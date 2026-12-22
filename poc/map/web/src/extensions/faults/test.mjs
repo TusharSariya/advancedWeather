@@ -29,6 +29,9 @@ try {
  assert.equal(pixels,2); session.transport.flush(); await old; assert.equal(pixels,2);
  assert.match(session.trace.at(-1).result,/obsolete/);
  session.reset(); assert.equal(pixels,null); assert.equal(session.displayed,null); assert.equal(session.trace.length,0);
+ session.transport.preset='out-of-order';
+ const resetPending=session.request(selection); await Promise.resolve(); await Promise.resolve();
+ session.reset(); await resetPending; assert.equal(session.trace.length,0); assert.equal(pixels,null);
  const invalid = new FaultSession({id:'bad',async load(s){return {version:1,selection:{...s,scenario:'B'},data:3};}},()=>pixels=null,data=>pixels=data);
  await invalid.request(selection); assert.equal(pixels,null); assert.match(invalid.trace[0].result,/mismatched/);
  console.log('PASS: immutable decisions, receipt exclusion, timeout/missing/expired, seek-before-retry, out-of-order recovery, reset, normal validation; zero network calls');

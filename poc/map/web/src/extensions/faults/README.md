@@ -31,7 +31,10 @@ From the repository root, with Node 26 and Chrome installed:
 npm ci --prefix poc/map/web
 npm run build --prefix poc/map/web
 node poc/map/web/src/extensions/faults/test.mjs
-poc/map/web/node_modules/.bin/vite preview poc/map/web --host 127.0.0.1 --port 49298
+uv venv --python 3.14 poc/map/server/.venv
+uv pip install --python poc/map/server/.venv/bin/python -r poc/map/server/requirements.lock
+python3 -B poc/map/scene/generate.py poc/map/scene/output
+poc/map/server/.venv/bin/python -B -m poc.map.server.app --scene-dir poc/map/scene/output --port 49298
 # In another terminal:
 node poc/map/web/src/extensions/faults/browser.mjs
 git diff --check
@@ -42,11 +45,8 @@ receipt exclusion, timeout/missing/expired clearing, seek-before-retry,
 out-of-order latest-only recovery, reset and mismatched-envelope rejection.
 This test uses local adapters and makes zero network calls. The real registered
 UI test passed at 320, 375 and 1280 CSS pixels: disabled default, keyboard enable,
-timeout trace and reset. External requests are blocked by the browser test.
+healthy validated raster loading, timeout trace, seek to frame 7 with independent numeric point text, delayed old responses, recovery at frame 8 and reset. External requests are blocked by the browser test. Reset with a pending delayed response also leaves the trace empty.
 
-Limits: browser smoke checks do not validate successful raster rendering or a
-full UI seek/recovery sequence; those transport semantics are covered with
-local test doubles. A running local field API is needed for successful raster
-rendering. Faults target this panel's v2 cloud-total layer, not other extensions.
+The production test runs against FastAPI and its generated local fixtures. The default coastal-band-01 selection maps to synthetic scenario A, consistent with the existing cloud panel. Independent point text explicitly names illustrative grid cell 128,128; it is not a selected-site estimate. A running local field API is needed for successful raster rendering. Faults target this panel's v2 cloud-total layer, not other extensions.
 The revision demonstration is independent simulated evidence, not a mutation
 of retained M1 decisions or a forecast-skill observation. No percentage claims.

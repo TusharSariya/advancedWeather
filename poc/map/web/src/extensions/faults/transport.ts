@@ -15,17 +15,19 @@ export class ScriptedTransport<T> implements Adapter<T> {
   id = 'faults';
   preset: Preset = 'healthy';
   private pending: Array<() => void> = [];
+  private generation = 0;
   private local: Adapter<T>;
   constructor(local: Adapter<T>) { this.local = local; }
   async load(selection: Readonly<Selection>, signal: AbortSignal) {
     const preset = this.preset;
+    const generation = this.generation;
     if (preset === 'timeout' || preset === 'missing' || preset === 'expired') throw Error(`Simulated ${preset}`);
     const response = await this.local.load(selection, signal);
-    if (preset === 'out-of-order') await new Promise<void>(resolve => this.pending.push(resolve));
+    if (preset === 'out-of-order' && generation === this.generation && !signal.aborted) await new Promise<void>(resolve => this.pending.push(resolve));
     return response;
   }
   flush() { this.pending.splice(0).reverse().forEach(resolve => resolve()); }
-  reset() { this.preset = 'healthy'; this.flush(); }
+  reset() { this.generation++; this.preset = 'healthy'; this.flush(); }
 }
 export class FaultSession<T> {
   readonly transport: ScriptedTransport<T>;
@@ -34,6 +36,7 @@ export class FaultSession<T> {
   displayed: string | null = null;
   trace: Readonly<{requested:string; result:string}>[] = [];
   private epoch = 0;
+  private resetGeneration = 0;
   private clear: () => void;
   private show: (data:T) => void;
   constructor(adapter: Adapter<T>, clear: () => void, show: (data:T) => void) {
@@ -42,14 +45,16 @@ export class FaultSession<T> {
   }
   async request(selection: Selection) {
     const epoch = ++this.epoch;
+    const resetGeneration = this.resetGeneration;
     const id = `${selection.scene}/${selection.scenario}/${selection.validUTC}/${selection.generation}`;
     this.requested = id; this.displayed = null; this.clear();
     try {
       const committed = await this.latest.load(this.transport, selection, data => { this.show(data); this.displayed = id; });
+      if (resetGeneration !== this.resetGeneration) return;
       this.trace.push(Object.freeze({requested:id,result:committed ? 'displayed' : 'obsolete response excluded'}));
     } catch (error) {
       if (epoch === this.epoch) this.trace.push(Object.freeze({requested:id,result:String(error)}));
     }
   }
-  reset() { this.epoch++; this.latest.dispose(); this.transport.reset(); this.requested = this.displayed = null; this.trace = []; this.clear(); }
+  reset() { this.resetGeneration++; this.epoch++; this.latest.dispose(); this.transport.reset(); this.requested = this.displayed = null; this.trace = []; this.clear(); }
 }

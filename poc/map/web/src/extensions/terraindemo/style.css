@@ -1,0 +1,28 @@
+.terraindemo {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  line-height: 1.5;
+}
+.terraindemo label {
+  display: block;
+  padding-block: 0.5rem;
+}
+.terraindemo input,
+.terraindemo select {
+  font: inherit;
+  max-width: 100%;
+  min-height: 2.75rem;
+}
+.terraindemo svg {
+  width: 100%;
+  height: auto;
+  background: #122936;
+}
+.terraindemo fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.terraindemo :focus-visible {
+  outline: 3px solid #ffd479;
+  outline-offset: 2px;
+}

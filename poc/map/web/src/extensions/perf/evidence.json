@@ -1,0 +1,1534 @@
+{
+  "measuredAtUTC": "2026-12-22T02:36:01.043Z",
+  "node": "v26.5.0",
+  "original": "5977cb83423354dbc4f613298a7652e648dc0b98",
+  "expanded": "a5a77644d78b292e30337d38825a571e48ba6338",
+  "machine": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "release": "27.0.0",
+    "cpu": "Apple M4 Pro"
+  },
+  "modes": [
+    {
+      "mode": "original",
+      "seeks": {
+        "samples": [
+          {
+            "index": 7,
+            "ms": 46.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 34.20000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 34,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 35.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 34.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 34.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 36.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 32.1000000089407,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.200000002980232,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.600000008940697,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.30000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.700000002980232,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31.600000008940697,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 32.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31.200000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31.30000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.30000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.200000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 32.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.700000002980232,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 29.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.80000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.80000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.69999998807907,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.799999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.600000008940697,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 32.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.700000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 33.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.799999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.799999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.600000008940697,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.899999991059303,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 32.70000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.30000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.100000008940697,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.600000008940697,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.200000002980232,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.200000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.700000002980232,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31.200000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.80000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.69999998807907,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 31.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 32.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.899999991059303,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 32.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.100000008940697,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.200000002980232,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.900000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.299999997019768,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.19999998807907,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 30.599999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 30.399999991059303,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 31.100000008940697,
+            "error": null
+          }
+        ],
+        "peakDecodedBytes": 3145728,
+        "windDecodedBytes": 0,
+        "rasterCanvasBytes": 8388608,
+        "requests": 110,
+        "p50": 30.599999994039536,
+        "p95": 34.099999994039536
+      },
+      "stale": {
+        "delayedRequests": 1,
+        "elapsedMs": 1159.5,
+        "commits": [
+          6,
+          6
+        ],
+        "staleCommitted": false,
+        "finalStatus": "ready",
+        "textAndPixelsMatch": true,
+        "requests": 4
+      },
+      "cleanup": {
+        "cycles": [
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          }
+        ],
+        "afterDrainAnimationLoops": 0,
+        "deliberateLeakBytes": 68157440,
+        "deliberateLeakFlagged": true,
+        "requests": 29
+      },
+      "errors": [],
+      "warnings": [
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+      ],
+      "totalRequests": 147
+    },
+    {
+      "mode": "expanded",
+      "seeks": {
+        "samples": [
+          {
+            "index": 7,
+            "ms": 56.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.70000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 62,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.20000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 60.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.1000000089407,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 60.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59.1000000089407,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.8999999910593,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.1000000089407,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 56.70000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 56.6000000089407,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.69999998807907,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.6000000089407,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.8999999910593,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.30000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.19999998807907,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.3999999910593,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 60.1000000089407,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.80000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.19999998807907,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.70000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.6000000089407,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.3999999910593,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.900000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.599999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.20000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 56.8999999910593,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59.5,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.099999994039536,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.599999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.900000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.70000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.80000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.900000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 61,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.8999999910593,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.29999999701977,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.8999999910593,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 58.30000001192093,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.8999999910593,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.20000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.20000000298023,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.70000000298023,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.1000000089407,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.8999999910593,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.5,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.599999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.30000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.400000005960464,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.29999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.400000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 59,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 58.900000005960464,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.099999994039536,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 57.30000001192093,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 57.79999999701977,
+            "error": null
+          },
+          {
+            "index": 7,
+            "ms": 59.1000000089407,
+            "error": null
+          },
+          {
+            "index": 6,
+            "ms": 60.5,
+            "error": null
+          }
+        ],
+        "peakDecodedBytes": 4325376,
+        "windDecodedBytes": 1179648,
+        "rasterCanvasBytes": 8388608,
+        "requests": 550,
+        "p50": 58,
+        "p95": 60.1000000089407
+      },
+      "stale": {
+        "delayedRequests": 1,
+        "elapsedMs": 1193.199999988079,
+        "commits": [
+          6,
+          6
+        ],
+        "staleCommitted": false,
+        "finalStatus": "ready",
+        "textAndPixelsMatch": true,
+        "requests": 8
+      },
+      "cleanup": {
+        "cycles": [
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          },
+          {
+            "ready": true,
+            "cache": 0,
+            "sources": 0,
+            "layers": 0,
+            "listeners": 0,
+            "animationLoops": 0
+          }
+        ],
+        "afterDrainAnimationLoops": 0,
+        "deliberateLeakBytes": 68157440,
+        "deliberateLeakFlagged": true,
+        "requests": 140
+      },
+      "errors": [],
+      "warnings": [
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+        "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+      ],
+      "totalRequests": 706
+    }
+  ],
+  "browser": "159.0.8154.113"
+}

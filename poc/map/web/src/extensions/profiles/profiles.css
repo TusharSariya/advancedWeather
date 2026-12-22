@@ -1,0 +1,51 @@
+.profiles select {
+  display: block;
+  width: 100%;
+  margin-block: 8px;
+  min-height: 40px;
+}
+.profiles svg {
+  width: 100%;
+  height: auto;
+  background: #10252b;
+}
+.profiles svg path {
+  stroke: #7de2db;
+  stroke-width: 2;
+  fill: none;
+}
+.profiles svg circle {
+  fill: #fff;
+}
+.profiles-table {
+  overflow: auto;
+  max-height: 310px;
+}
+.profiles table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.profiles th,
+.profiles td {
+  padding: 7px;
+  text-align: left;
+  border-bottom: 1px solid #50666b;
+}
+.profiles th {
+  font-weight: normal;
+}
+.profiles thead {
+  position: sticky;
+  top: 0;
+  background: #10252b;
+}
+.profiles [aria-current] {
+  background: #234d56;
+}
+.profiles button {
+  min-height: 40px;
+}
+.profiles :focus-visible {
+  outline: 3px solid #ffdb82;
+  outline-offset: 2px;
+}

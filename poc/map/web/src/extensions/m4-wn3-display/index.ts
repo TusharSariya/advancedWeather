@@ -32,14 +32,15 @@ type Data = {
   initialization: string;
   digest: string;
   expires: number;
-  cells: { index: number; lat: number; lon: number; value: number | null }[];
+  cells: { index: number; lat: number; lon: number; value: number | null; u?: number | null; v?: number | null }[];
   sites: Record<string, number>;
 };
+let selectedField=fields[0], selectedStatistic="member-0";
 export default {
   id: "m4-wn3-display",
   version: 1,
   activate(context) {
-    return context.panel({
+    const panel: Parameters<typeof context.panel>[0] = {
       id: "m4-wn3-display",
       title: "WeatherNext 3 · members",
       group: "Weather",
@@ -55,6 +56,7 @@ export default {
         [...Array.from({length:64},(_,i)=>"member-"+i),"mean", "p10", "p50", "p90", "spread"].forEach((s) =>
           stat.add(new Option(s, s)),
         );
+        field.value=selectedField;stat.value=selectedStatistic;
         for (const e of [field, stat, cell])
           e.style.cssText =
             "display:block;width:100%;min-height:44px;margin:8px 0";
@@ -73,6 +75,8 @@ export default {
         let map = context.basemap.getMap();
         const clear = () => {
           markers.forEach(marker=>marker.remove());markers=[];
+          if (map?.getLayer(id+"-wind")) map.removeLayer(id+"-wind");
+          if (map?.getSource(id+"-wind")) map.removeSource(id+"-wind");
           if (map?.getLayer(id)) map.removeLayer(id);
           if (map?.getSource(id)) map.removeSource(id);
           for (const [key, value] of hidden) {
@@ -160,6 +164,13 @@ export default {
               "fill-opacity": Number(opacity.value),
             },
           });
+          const vectors=data.cells.filter(c=>c.index%4===0&&c.u!=null&&c.v!=null).map(c=>{
+            const u=c.u!,v=c.v!,speed=Math.hypot(u,v),scale=.035/Math.max(speed,1);
+            const dx=u*scale/Math.cos(c.lat*Math.PI/180),dy=v*scale;
+            const x=c.lon+dx,y=c.lat+dy;
+            return {type:'Feature' as const,properties:{},geometry:{type:'MultiLineString' as const,coordinates:[[[c.lon,c.lat],[x,y]],[[x-dx*.3-dy*.2,y-dy*.3+dx*.2],[x,y],[x-dx*.3+dy*.2,y-dy*.3-dx*.2]]]}};
+          });
+          if(vectors.length){map.addSource(id+'-wind',{type:'geojson',data:{type:'FeatureCollection',features:vectors}});map.addLayer({id:id+'-wind',type:'line',source:id+'-wind',paint:{'line-color':'#fff','line-width':2}});}
           for(const [site,index] of Object.entries(data.sites)){
             const c=data.cells[index],button=document.createElement('button');
             const name=site==='st-johns'?'St. John’s':'Whitbourne';
@@ -297,8 +308,8 @@ export default {
         map?.on("style.load", draw);
         node('[data-fit]').onclick=()=>map?.fitBounds([[-54.55,46.45],[-51.95,48.55]],{padding:35,duration:0});
         opacity.oninput=()=>{if(map?.getLayer(id))map.setPaintProperty(id,'fill-opacity',Number(opacity.value));};
-        field.onchange = read;
-        stat.onchange = read;
+        field.onchange = ()=>{selectedField=field.value;void read();};
+        stat.onchange = ()=>{selectedStatistic=stat.value;void read();};
         cell.onchange = point;
         const off = providerClock.subscribe(() => void read());
         void read();
@@ -313,6 +324,9 @@ export default {
           host.classList.remove("m4-wn3-display");
         };
       },
-    });
+    };
+    const main=context.panel(panel);
+    const catalogue=context.panel({...panel,id:'m4-source-01',title:'WeatherNext 3 · native source'});
+    return ()=>{main();catalogue();};
   },
 } satisfies Extension;

@@ -42,6 +42,10 @@ def view(valid,field='total_cloud_cover',statistic='member-0'):
                 x=quant(.9)-quant(.1) if statistic=='spread' else quant(int(statistic[1:])/100)
             return x*100 if field.endswith('cloud_cover') else (x-273.15 if 'temperature' in field and statistic!='spread' else x)
         cells=[dict(**cell,value=value(i)) for i,cell in enumerate(p['cells'])]
+        if 'wind_10m' in field and statistic in ('mean',*(f'member-{i}' for i in range(64))):
+            for axis,name in [('u','u_component_of_wind_10m'),('v','v_component_of_wind_10m')]:
+                a=p['fields'][name]
+                for i,cell in enumerate(cells):cell[axis]=value(i)
         return dict(status='available',source=p['source'],field=field,statistic=statistic,units='%' if field.endswith('cloud_cover') else ('°C' if 'temperature' in field else 'm/s'),valid=times[t],initialization=p['initialization'],receipt=p['receipt'],expires=p['expires'],digest=r['digest'],release=None,members=p['members'],times=times,cells=cells,sites={'st-johns':252,'whitbourne':295})
     except (ValueError,KeyError,TypeError,IndexError,CacheError):return unavailable
 if __name__=='__main__':

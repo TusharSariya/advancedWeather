@@ -19,3 +19,5 @@ git diff --check
 The browser check accepts BASE_URL for another loopback port. Chrome at 320 and 1280 pixels passed retained cloud/wind, all three shared hours, missing weather at 03 UTC, preserved cloud, native markers and keyboard focus with zero external attempts or horizontal overflow. The build passed with its existing large bundle advisory.
 
 Shared persistent map/camera state and catalogue navigation are owned by #551 and need combined verification. These checks establish UI consistency with retained forecasts. They supply no forecast skill or new observations. Cost and acquired provider bytes are zero.
+
+Review correction adds an unmount guard around clock initialization, checks the active real HRDPS run before admitting any weather field, pauses playback on manual hour changes and places markers above the provider canvas. Browser checks also hold a weather response while leaving the panel and confirm that no markers reappear. Keyboard Enter activates the native town marker. These checks passed at both widths.

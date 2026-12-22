@@ -12,6 +12,7 @@ export default {id:'m4-hrdps',version:1,activate(context) {
   const time=document.createElement('select');time.setAttribute('aria-label','HRDPS valid hour');
   for(const hour of ['00','01','02','03'])time.add(new Option(`December 23 ${hour}:00 UTC`,`2026-12-23T${hour}:00:00Z`));
   const output=el('div','');output.setAttribute('aria-live','polite');root.append(field,time,output);host.append(root);
+  let disposed=false;
   let generation=0, controller:AbortController|undefined;
   let markers:Marker[]=[];
   const clear=()=>{markers.forEach(m=>m.remove());markers=[];};
@@ -19,21 +20,25 @@ export default {id:'m4-hrdps',version:1,activate(context) {
   for(const control of [field,time]){control.style.width='100%';control.style.minHeight='44px';}
   let points:Area|undefined;
   function draw(){
-   clear();const map=context.basemap.getMap();if(!map||!points)return;
+   clear();const map=context.basemap.getMap();if(disposed||!map||!points)return;
    for(const name of ['stjohns','whitbourne']){
     const p=points.cells.find(c=>c.index===points!.sites[name]);if(!p)continue;
     const button=document.createElement('button');button.type='button';button.dataset.hrdpsMarker=name;
     button.textContent=(name==='stjohns'?'St. John’s':'Whitbourne')+' · '+(p.value===null?'Unknown':p.value.toFixed(3)+' '+points.units);
-    button.style.cssText='color:#edf6f6;background:#143c47;border:2px solid #93e5d3;border-radius:8px;padding:8px;min-height:44px;max-width:170px;font:12px system-ui';
+    button.style.cssText='z-index:3;color:#edf6f6;background:#143c47;border:2px solid #93e5d3;border-radius:8px;padding:8px;min-height:44px;max-width:170px;font:12px system-ui';
     button.onclick=e=>{e.stopPropagation();context.select({site:name==='stjohns'?'st-johns':name});};
     markers.push(new Marker({element:button,anchor:'bottom'}).setLngLat([p.lon,p.lat]).addTo(map));
    }
   }
   context.app.addEventListener('mapstate',draw);
   async function render() {
+   if(disposed)return;
    const current=++generation;controller?.abort();controller=new AbortController();output.replaceChildren();points=undefined;clear();
    const clock=providerClock.state;const valid=clock?.validUtc;
    if(clock?.loading){output.append(el('p','Reading local forecast…'));return;}
+   const allowed=!!clock&&!clock.error&&clock.area?.provenance.source==='HRDPS'&&clock.area.provenance.synthetic===false&&Date.parse(clock.run)===Date.parse('2026-12-22T00:00:00Z')&&Date.parse(clock.area.provenance.run)===Date.parse(clock.run);
+   field.disabled=!allowed;time.disabled=!allowed;
+   if(!allowed){output.append(el('p','Select the retained December 22 HRDPS run in Provider forecast.'));return;}
    if(!valid){output.append(el('p','Select an HRDPS hour.'));return;}
    const matched=Array.from(time.options).find(o=>Date.parse(o.value)===Date.parse(valid));time.value=matched?.value??'';
    if(!matched){output.append(el('p','Unavailable: no qualified retained layer at this hour.'));return;}
@@ -66,7 +71,7 @@ export default {id:'m4-hrdps',version:1,activate(context) {
     output.append(table,el('p',`Initialization December 22 00:00 UTC; release unknown; local projection receipt ${data.fullReceiptUtc}. Query cutoff ${cutoffUtc}.`),el('p','This current retained replay uses a later cutoff than the historical M3 decision. Cloud sublevels unavailable; precipitation, fog and visibility unqualified.'));
    }catch {if(current===generation){points=undefined;clear();output.replaceChildren(el('p','Unavailable: qualified local cache data are missing, expired or invalid. No replacement is fetched.'));}}
   }
-  field.onchange=()=>{void render();};time.onchange=()=>{context.select({validUTC:time.value});const index=providerClock.times.findIndex(t=>Date.parse(t)===Date.parse(time.value));if(index>=0)void providerClock.select(index);};const stop=providerClock.subscribe(()=>{void render();});void providerClock.init().then(()=>render());
-  return ()=>{generation++;controller?.abort();stop();clear();context.app.removeEventListener('mapstate',draw);root.remove();};
+  field.onchange=()=>{void render();};time.onchange=()=>{providerClock.pause();context.select({validUTC:time.value});const index=providerClock.times.findIndex(t=>Date.parse(t)===Date.parse(time.value));if(index>=0)void providerClock.select(index);};const stop=providerClock.subscribe(()=>{void render();});void providerClock.init().then(()=>{if(!disposed&&!providerClock.state)void render();});
+  return ()=>{disposed=true;generation++;controller?.abort();stop();clear();context.app.removeEventListener('mapstate',draw);root.remove();};
  }});
 }} satisfies Extension;

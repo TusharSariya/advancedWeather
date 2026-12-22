@@ -23,10 +23,21 @@ try {for(const width of [320,1280]){
  assert.equal(await page.locator('[data-hrdps-marker]').count(),0);
  await field.selectOption('TCDC');
  await page.getByRole('cell',{name:'90.725 %',exact:true}).waitFor();
- await field.focus();await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');
+ await page.locator('[data-hrdps-marker=stjohns]').focus();await page.keyboard.press('Enter');
  await field.selectOption('TMP');
+ 
  await page.getByText(/Unavailable: qualified local/).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await time.selectOption('2026-12-23T01:00:00Z');
+ await page.getByRole('table').waitFor();
+ let release;
+ const held=new Promise(resolve=>{release=resolve});
+ await page.route('**/m4_api/cache/area?*',async route=>{const response=await route.fetch();await held;await route.fulfill({response}).catch(()=>{});});
+ await field.selectOption('WIND');
+ await page.getByLabel('Explorer panel').selectOption('m4-api');
+ release();
+ await page.waitForTimeout(150);
+ assert.equal(await page.locator('[data-hrdps-marker]').count(),0);
  assert.equal(external,0);await page.close();
  console.log('PASS HRDPS clock, markers, cloud, weather gaps and keyboard',width);
 }}finally{await browser.close();}

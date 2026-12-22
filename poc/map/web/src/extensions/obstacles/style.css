@@ -1,0 +1,5 @@
+.obstacles-view { overflow-wrap: anywhere; }
+.obstacles-view svg { width: 100%; height: auto; border: 1px solid currentColor; }
+.obstacles-view label { display: flex; align-items: center; gap: .7rem; min-height: 44px; }
+.obstacles-view input { width: 20px; height: 20px; }
+.obstacles-view fieldset { min-width: 0; }

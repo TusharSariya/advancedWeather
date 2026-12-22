@@ -62,3 +62,30 @@ window code withholds missing ephemerides. No new model or guessed values added.
 Satellite inputs are wholly unsupported, including stale elements. This tests
 withholding rather than claiming an implemented element-age validator. Additional
 real capture and independent dynamical validation remain open under offline scope.
+
+## Bounded Sun and Moon capture preparation
+
+The operator adapter in `m4.sky.capture` fixes four public Horizons queries for
+Sun and Moon at the two anchors, December 23, 2026 00–03 UTC at hourly cadence.
+It checks free storage rights before I/O and uses the shared cache and ledger.
+Limits are four attempts, 65,536 bytes each and 60 seconds in total. Each reply
+must have unambiguous length, valid API signature, matching target and geodetic
+site, airless UT angles and exactly the four requested instants. Invalid input
+stops the sequence. No redirects or retries are implemented.
+
+The root operator's first Sun request stopped on ambiguous transfer metadata.
+One attempt charged 65,536 bytes against the transfer allowance conservatively.
+Actual response bytes are unknown. Cost was USD 0. The session is stopped and
+must not be retried. No qualified Sun or Moon records were retained. Their
+existing unavailable display remains correct. Jupiter behavior is unchanged.
+The key's first timestamp is a storage partition only. It is not forecast
+initialization or actual receipt. A future eligible reader must retain the
+cache receipt and distinguish it from the computed valid instants.
+
+Four offline adapter tests cover fixed parameters, cache-before-transfer,
+invalid response size, rejected rights and an invalid API envelope stopping
+before the next query. Existing sky and Jupiter reference checks pass. Run
+`PYTHONPATH=poc/map/server python -B -m unittest m4.sky.test_capture m4.sky.test_sky`
+and `python3 -B docs/experiments/18-jupiter-track/proof.py` with server dependencies.
+No worker provider calls, dependency additions or spending occurred. #469,
+#474 and #475 retain the Sun/Moon evidence gap.

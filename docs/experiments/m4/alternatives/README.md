@@ -102,3 +102,30 @@ The map subscribes to style readiness and clears its layer on hour changes.
 The regional browser check verifies successful source/layer creation and removal.
 The existing #502 browser suite also passes at both widths against the unchanged
 shared cache.
+
+## ERA5 historical view
+
+The read-only history endpoint returns thirteen retained 9×11 ERA5 crops,
+four hourly frames on December 23, 2025 and the 01 UTC frame for 2016–2024.
+Eight fields retain native fractions, kelvins and wind components in m/s.
+The decoder verifies NPY shape, field order, byte order, native masks,
+metadata time and grid before exposing cells. Receipt and digest accompany
+each frame. No operational forecast clock consumes this historical product.
+
+The historical controls display native cells and a total-cloud mean for the
+same December 23 hour across ten years including 2025. It is an example
+baseline, not a climate normal. Individual masks and sample counts survive.
+The initial centre sample for 2025 at 00 UTC is 0.999237060546875 total cloud.
+Its ten-year 01 UTC baseline is 0.7582310229539871 from ten samples.
+
+Eleven Python tests and the production build pass. The real retained browser
+check at 320 and 1280 passed keyboard activation, hour and variable changes,
+regional rendering and missing-data handling with outbound traffic denied.
+Run the alternatives unittest discovery and e2e/m4/alternatives/history.mjs
+with BASE_URL pointing to the local server. No data was downloaded, projected
+into production or published as raw records by this worker. Cost was zero.
+
+The API /api/extensions/v1/m4_alternatives/history supports #538 with fields,
+units, frames, per-cell values/masks and the baseline/count array.
+Canadian ensemble capture remains open. Earlier ERA5 gaps above describe
+the earlier checkpoint.

@@ -9,4 +9,4 @@
 .aurora-source table{border-collapse:collapse;font-size:13px}
 .aurora-source td,.aurora-source th{padding:6px 3px;text-align:left;border-bottom:1px solid #45666c}
 .aurora-source :focus-visible,.aurora-point:focus-visible{outline:3px solid #a0ffce;outline-offset:3px}
-.aurora-point{background:#143b30;color:#c0ffdc;border:2px solid #9be5bf;border-radius:20px;padding:8px 12px;min-height:44px;font:600 15px system-ui;cursor:pointer}
+.aurora-point{z-index:3;background:#143b30;color:#c0ffdc;border:2px solid #9be5bf;border-radius:20px;padding:8px 12px;min-height:44px;font:600 15px system-ui;cursor:pointer}

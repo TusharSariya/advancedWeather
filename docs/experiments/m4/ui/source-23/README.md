@@ -24,3 +24,9 @@ loopback server. Production TypeScript/Vite build and Chrome checks pass at
 validity, response failure, no overflow and zero external attempts.
 The missing response is an explicit test fixture. Successful values come from
 the existing retained SQLite evidence. No provider access or cache writes occur.
+
+The explicit Fit OVATION points control frames the native points with space for
+the desktop panel and phone controls. Panel navigation leaves the camera alone.
+Marker buttons sit above the cloud canvas. Browser checks activate the fit
+control by keyboard, verify both horizontal screen bounds and reject a delayed
+successful response after readiness changes.

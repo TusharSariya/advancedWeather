@@ -10,10 +10,21 @@ export default {
       root.className='aurora-source';
       host.append(root); let generation=0, retainedSelection=true;
       const markers: Marker[]=[];
-      const clear=()=>{markers.splice(0).forEach(m=>m.remove());};
+      const clear=()=>{markers.splice(0).forEach(m=>m.remove());fit.disabled=true;};
       let points: {site:string;longitude:number;latitude:number;nativeIntensity:number}[]=[];
+      const fit=document.createElement('button');fit.textContent='Fit OVATION points';fit.disabled=true;
+      root.insertBefore(fit,root.querySelector('p[aria-live]'));
+      fit.onclick=()=>{
+        const map=context.basemap.getMap();if(!map||points.length!==2)return;
+        const coords=points.map(a=>[a.longitude>180?a.longitude-360:a.longitude,a.latitude]);
+        const box=map.getContainer().getBoundingClientRect();
+        const shell=context.app.querySelector('#extension-shell')?.getBoundingClientRect();
+        const right=window.innerWidth>1000&&shell?Math.min(box.width*.5,Math.max(48,box.right-shell.left+36)):40;
+        map.fitBounds([[Math.min(...coords.map(a=>a[0])),Math.min(...coords.map(a=>a[1]))],[Math.max(...coords.map(a=>a[0])),Math.max(...coords.map(a=>a[1]))]],{padding:{top:Math.min(90,box.height*.2),bottom:Math.min(70,box.height*.2),left:40,right},duration:0});
+      };
       const draw=()=>{
         clear();const map=context.basemap.getMap();if(!map)return;
+        fit.disabled=points.length!==2;
         for(const a of points){
           const node=document.createElement('button');node.className='aurora-point';
           node.textContent='◉ '+a.nativeIntensity;
@@ -67,7 +78,7 @@ export default {
       root.querySelector('button')!.onclick=()=>void read();
       root.querySelector('input')!.oninput=()=>{generation++;points=[];clear();rows.replaceChildren();status.textContent='Readiness changed. Read local evidence to check coverage.';}; root.querySelector('select')!.onchange=()=>void read();
       root.querySelector<HTMLButtonElement>('[data-retained]')!.onclick=()=>void read(true);
-      const off=context.subscribe(()=>{if(!retainedSelection){generation++;rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
+      const off=context.subscribe(()=>{if(!retainedSelection){generation++;points=[];clear();rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
       status.textContent='Local evidence only. Read to inspect source availability. Camera, visual and telescope outcomes remain distinct and unknown.';
       void read(true);
       return ()=>{generation++;off();clear();context.app.removeEventListener('mapstate',draw);root.remove();};

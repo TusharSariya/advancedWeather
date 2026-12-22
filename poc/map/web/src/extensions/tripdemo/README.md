@@ -41,3 +41,10 @@ Limits: no field observations, travel safety or real permission verification.
 Only the frozen ordered site pair is supported. Timing inputs are controlled
 scenarios here; the shared timeline module supplies the calculation. Production
 bundle reports the existing large-chunk advisory. No CSV or relative links added.
+
+Review verification additionally anchors all three scenario minute values at the
+start of each option summary, including both zero-minute away options at the
+23:25 deadline. Return and global exit preserve nondefault frame 9. Global exit
+clears results and resets shared sandbox constraints. Incompatible retained
+content (wrong target with valid version) also produces no comparison. Unknown
+access and clearance explicitly request confirmation in plain language.

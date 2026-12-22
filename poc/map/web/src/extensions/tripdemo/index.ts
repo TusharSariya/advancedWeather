@@ -32,8 +32,8 @@ export default { id: 'tripdemo', version: 1, activate(context) {
       const rows=computeTrip(state.inputs, (scenario==='home-cloudy'||scenario==='unobserved'?scenario:'baseline') as Counterfactual, (scenario==='unknown'?'withheld':scenario==='clearance'?'sightline':'assumed') as Scenario);
       for(const row of rows) {
         const card=document.createElement('article'); card.dataset.option=row.id;
-        const title=document.createElement('h3'); title.textContent=row.id;
-        const summary=document.createElement('p'); summary.textContent=`${row.usableMinutes ?? 'Unknown'} usable minutes · ${row.extraMinutes ?? 'Unknown'} extra minutes · ${row.success===null?'Unknown outcome; no ranking':row.success?'Goal fits':'Goal missed'} · ${row.access.state}. ${row.binding} ${row.access.reasons.join(', ')}`;
+        const title=document.createElement('h3'); title.textContent=({home:'Stay home','leave-now':'Leave now','leave-later':'Leave later'} as Record<string,string>)[row.id];
+        const summary=document.createElement('p'); summary.textContent=`${row.usableMinutes ?? 'Unknown'} usable minutes · ${row.extraMinutes ?? 'Unknown'} extra minutes · ${row.success===null?'Unknown outcome; no ranking':row.success?'Goal fits':'Goal missed'} · ${row.access.state}. ${row.binding} ${row.access.state === 'confirmation-required' ? 'Confirm access and local clearance before considering this destination.' : row.access.state === 'excluded' ? 'Destination excluded by access constraints.' : 'Access assumed for this simulation only.'}`;
         const trace=document.createElement('p'); trace.textContent=`Ready ${local(row.option.ready)}; latest observing end ${local(row.option.latestEnd)}. `+row.option.phases.map(p=>`${p.name}: ${local(p.start)}–${local(p.end)}`).join(' · ');
         card.append(title,summary,trace);
         if(row.journey) { const route=document.createElement('p'); route.textContent=`St. John’s → synthetic waypoint → Whitbourne → St. John’s. Waypoint ${row.journey.passageUTC}: ${row.journey.condition}. Release ${row.journey.sample?.releaseUTC ?? 'unknown'}; available ${row.journey.sample?.availableUTC ?? 'unknown'}.`; card.append(route); }
@@ -43,7 +43,7 @@ export default { id: 'tripdemo', version: 1, activate(context) {
     select.onchange=()=>{ state.reset(); if(select.value==='delay') state.set({...state.inputs,delay:15}); if(select.value==='deadline') state.set({...state.inputs,deadline:'2027-01-10T02:55:00Z'}); render(); };
     root.querySelector<HTMLButtonElement>('[data-reset]')!.onclick=()=>{select.value='baseline';state.reset();render();};
     root.querySelector<HTMLButtonElement>('[data-return]')!.onclick=()=>{mode.exit();context.openPanel('sitedemo');queueMicrotask(()=>context.app.querySelector<HTMLButtonElement>('.sitedemo-panel button[type=submit]')?.focus());};
-    const off=state.subscribe(render), offMode=mode.subscribe(()=>{render();if(loaded&&!mode.active) status.textContent="Trip closed. No comparison displayed.";});
+    const off=state.subscribe(render), offMode=mode.subscribe(()=>{render();if(loaded&&!mode.active) { state.reset(); status.textContent="Trip closed. No comparison displayed."; }});
     void loadReplay(abort.signal).then(replay=>{if(abort.signal.aborted)return;
       const trace=replay.retained.trace;
       if(replay.target!=='jupiter'||replay.site_aliases['st-johns']!=='stjohns'||replay.site_aliases.whitbourne!=='whitbourne'||replay.success_rule.continuous_minutes!==10||Date.parse(trace.decision_utc)!==Date.parse('2027-01-10T00:00:00Z')||trace.forecast_selection.selected!=='A') throw Error('Incompatible replay');
@@ -53,7 +53,7 @@ export default { id: 'tripdemo', version: 1, activate(context) {
         if(!retained || retained.usable_minutes!==baseline[i].usableMinutes || retained.success!==baseline[i].success) throw Error('Baseline differs from retained trace');
       }
       loaded=true; state.reset(); mode.enter(); render(); root.querySelector<HTMLElement>('h2')!.focus();}).catch(()=>{if(!abort.signal.aborted){loaded=false;results.replaceChildren();status.textContent='Retained evidence missing or invalid. No comparison available.';}});
-    return ()=>{abort.abort();off();offMode();mode.exit();root.remove();queueMicrotask(()=>context.app.querySelector<HTMLSelectElement>('[aria-label="Explorer panel"]')?.focus());};
+    return ()=>{abort.abort();off();offMode();mode.exit();state.reset();root.remove();queueMicrotask(()=>context.app.querySelector<HTMLSelectElement>('[aria-label="Explorer panel"]')?.focus());};
   }});
   return ()=>{unregister();unpanel();};
 }} satisfies Extension;

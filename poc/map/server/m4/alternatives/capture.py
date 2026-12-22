@@ -18,9 +18,14 @@ def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False, c
     if len(chosen) != 1:
         raise ValueError('unique surface tcc metadata required')
     row = chosen[0]
-    for name, expected in {'date': '20261222', 'time': '0', 'step': '24', 'stream': 'oper', 'type': 'fc', 'class': 'od'}.items():
+    for name, expected in {'date': '20261222', 'step': '24', 'stream': 'oper', 'type': 'fc', 'class': 'od'}.items():
         if str(row.get(name)) != expected:
             raise ValueError('index identity mismatch: '+name)
+    if str(row.get('time')) not in ('0', '00', '0000'):
+        raise ValueError('index must represent midnight')
+    for component in ('hour', 'minute', 'second'):
+        if component in row and str(row[component]) not in ('0', '00', '0000'):
+            raise ValueError('conflicting time component')
     if 'number' in row and str(row['number']) != '0':
         raise ValueError('not control')
     if 'edition' in row and str(row['edition']) != '2':
@@ -42,7 +47,7 @@ def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False, c
                 raise ValueError('expired session')
             with deadline(min(60, remaining)):
                 conn = (connection_factory or http.client.HTTPSConnection)('data.ecmwf.int', timeout=ledger.remaining_seconds(product))
-                conn.request('GET', STEM.removeprefix('https://data.ecmwf.int')+'.grib2', headers={'Range': f'bytes={start}-{end}', 'Accept-Encoding': 'identity'})
+                conn.request('GET', STEM.removeprefix('https://data.ecmwf.int')+'.grib2', headers={'Range': f'bytes={start}-{end}', 'Accept-Encoding': 'identity', 'User-Agent': 'AdvancedWeather-M4/1.0 (manual research acquisition)'})
                 response = conn.getresponse()
                 headers = response.getheaders()
                 lengths = [v for k,v in headers if k.lower() == 'content-length']

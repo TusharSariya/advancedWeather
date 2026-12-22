@@ -18,9 +18,9 @@ class Response:
 
 class Transport(unittest.TestCase):
     def test_matrix(self):
-        for status in (200,206,302,403,404,500):
-            with self.subTest(status=status), tempfile.TemporaryDirectory() as d:
-                row=dict(param='tcc',levtype='sfc',date='20261222',time='0',step='24',stream='oper',type='fc',**{'class':'od'},_offset=10,_length=4)
+        for status, midnight in [(s, t) for s in (200,206,302,403,404,500) for t in ('0','00','0000')]:
+            with self.subTest(status=status, midnight=midnight), tempfile.TemporaryDirectory() as d:
+                row=dict(param='tcc',levtype='sfc',date='20261222',time=midnight,step='24',stream='oper',type='fc',**{'class':'od'},_offset=10,_length=4)
                 body=json.dumps(row).encode()
                 responses=[Response(200,body,{'Content-Length':str(len(body))}), Response(status,b'abcd',{'Content-Length':'4','Content-Range':'bytes 10-13/100'})]
                 calls=[]

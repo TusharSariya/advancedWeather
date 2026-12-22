@@ -1,18 +1,27 @@
 import { chromium } from '../../../web/node_modules/playwright-core/index.mjs';
-const browser = await chromium.launch({headless:true, channel:"chrome"});
+const base=process.env.BASE_URL || "http://127.0.0.1:49469";
+const browser = await chromium.launch({headless:true, channel:"chrome", args:["--enable-unsafe-swiftshader"]});
 try {
-for (const viewport of [{width:1280,height:900},{width:375,height:812}]) {
+for (const viewport of [{width:1280,height:900},{width:320,height:812}]) {
   const page = await browser.newPage({viewport});
+  page.setDefaultTimeout(7000);
   const remote=[];
   await page.route('**/*', route => {
-    if (!route.request().url().startsWith('http://127.0.0.1:49569/')) {remote.push(route.request().url()); return route.abort();}
+    if (!route.request().url().startsWith(base+'/')) {remote.push(route.request().url()); return route.abort();}
     return route.continue();
   });
-  await page.goto('http://127.0.0.1:49569/?offline=1');
+  await page.goto(base+'/?offline=1&forecast=1');
   const nav=page.getByLabel('Explorer panel');
   await nav.selectOption('m4-sky');
   await page.locator('.m4-sky [data-results]').getByText('st-johns: Jupiter', {exact:false}).waitFor();
   const input=page.getByLabel('Date and time (UTC)');
+  const summary=page.locator('.m4-sky summary');
+  const before=await page.locator('.m4-sky [data-plot]').innerHTML();
+  const instant=await input.inputValue();
+  await summary.press('Enter');
+  await page.getByText('Independent IERS precision is unknown.',{exact:false}).waitFor();
+  if(await input.inputValue()!==instant || await page.locator('.m4-sky [data-plot]').innerHTML()!==before)throw Error('Disclosure changed geometry');
+  await summary.press('Enter');
   await input.focus();
   await page.keyboard.press('Tab');
   // Native datetime controls have browser-specific segments; focus the next button explicitly.
@@ -26,6 +35,12 @@ for (const viewport of [{width:1280,height:900},{width:375,height:812}]) {
   if (!box || box.x<0 || box.x+box.width>viewport.width) throw Error('Input clipped');
   await input.fill('2027-01-10T03:30'); await input.press('Tab');
   await page.waitForFunction(() => document.querySelector('.m4-sky [data-local]').textContent.includes('Jan 10, 2027'));
+  await page.locator('.m4-sky [data-target]').selectOption('moon');
+  await page.locator('.m4-sky [data-results]').getByText('st-johns: Unavailable',{exact:false}).waitFor();
+  await summary.press('Enter');
+  if(await page.locator('.m4-sky [data-plot] svg').count())throw Error('Unsupported target acquired a plot');
+  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Overflow');
+  if(remote.length)throw Error('External requests');
   await page.screenshot({path:`/tmp/m4-sky-${viewport.width}.png`});
   console.log(JSON.stringify({viewport,keyboard:'pass',midnight:'pass',remoteAttempts:remote.length}));
   await page.close();

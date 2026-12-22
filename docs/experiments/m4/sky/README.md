@@ -89,3 +89,18 @@ before the next query. Existing sky and Jupiter reference checks pass. Run
 and `python3 -B docs/experiments/18-jupiter-track/proof.py` with server dependencies.
 No worker provider calls, dependency additions or spending occurred. #469,
 #474 and #475 retain the Sun/Moon evidence gap.
+
+## Inline reference disclosure
+
+The sky panel now provides native expandable reference and time details beside
+the retained readout. They describe apparent topocentric airless angles, true
+north, assumed 50 m ellipsoid height, UTC and America/St_Johns, receipt versus
+valid time and unknown independent IERS precision, with an official manual link.
+Opening the disclosure makes no calculation or request and preserves selection.
+
+The production build and offline Chrome checks passed at 320 and 1280 pixels.
+Keyboard Enter opens and closes the disclosure without changing the selected
+instant or plot. Missing-date and Moon selections remain unavailable. Local
+midnight, overflow and zero external requests pass. Rerun with
+`BASE_URL=http://127.0.0.1:49469 node poc/map/e2e/m4/sky/check.mjs` against the local
+server. No provider access, ledger writes or spending occurred.

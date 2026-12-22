@@ -1,0 +1,144 @@
+{
+  "evidence": "local simulation; separate motion control",
+  "scans": [
+    {
+      "case": "earlier",
+      "site": [
+        47.56,
+        -52.71
+      ],
+      "selected": "earlier",
+      "reason": null,
+      "local": "2026-12-22T22:00:00-03:30"
+    },
+    {
+      "case": "earlier",
+      "site": [
+        47.42,
+        -53.55
+      ],
+      "selected": "earlier",
+      "reason": null,
+      "local": "2026-12-22T22:00:00-03:30"
+    },
+    {
+      "case": "gap",
+      "site": [
+        47.56,
+        -52.71
+      ],
+      "selected": null,
+      "reason": "not_yet_available",
+      "local": "2026-12-22T22:00:00-03:30"
+    },
+    {
+      "case": "gap",
+      "site": [
+        47.42,
+        -53.55
+      ],
+      "selected": null,
+      "reason": "not_yet_available",
+      "local": "2026-12-22T22:00:00-03:30"
+    },
+    {
+      "case": "before_receipt",
+      "site": [
+        47.56,
+        -52.71
+      ],
+      "selected": "earlier",
+      "reason": null,
+      "local": "2026-12-22T22:02:00-03:30"
+    },
+    {
+      "case": "before_receipt",
+      "site": [
+        47.42,
+        -53.55
+      ],
+      "selected": "earlier",
+      "reason": null,
+      "local": "2026-12-22T22:02:00-03:30"
+    },
+    {
+      "case": "received",
+      "site": [
+        47.56,
+        -52.71
+      ],
+      "selected": "delayed",
+      "reason": null,
+      "local": "2026-12-22T22:03:00-03:30"
+    },
+    {
+      "case": "received",
+      "site": [
+        47.42,
+        -53.55
+      ],
+      "selected": "delayed",
+      "reason": null,
+      "local": "2026-12-22T22:03:00-03:30"
+    },
+    {
+      "case": "expired",
+      "site": [
+        47.56,
+        -52.71
+      ],
+      "selected": null,
+      "reason": "excessive_age",
+      "local": "2026-12-22T22:21:00-03:30"
+    },
+    {
+      "case": "expired",
+      "site": [
+        47.42,
+        -53.55
+      ],
+      "selected": null,
+      "reason": "excessive_age",
+      "local": "2026-12-22T22:21:00-03:30"
+    }
+  ],
+  "motion": {
+    "evidence": "synthetic",
+    "status": "measured",
+    "dx_cells": 2,
+    "dy_cells": 0,
+    "elapsed_seconds": 600.0,
+    "support_pixels": 16,
+    "scan_ids": [
+      "synthetic-0",
+      "synthetic-1"
+    ],
+    "units": "cells, not calibrated probability"
+  },
+  "overhead": {
+    "height_km": 1,
+    "east_range_km": 0,
+    "second_scan_xy": [
+      2.0,
+      3
+    ],
+    "first_scan_xy": [
+      0.0,
+      3
+    ],
+    "inside_pair": true
+  },
+  "low_elevation": {
+    "height_km": 1,
+    "east_range_km": 5.671281819617709,
+    "second_scan_xy": [
+      3.1342563639235417,
+      3
+    ],
+    "first_scan_xy": [
+      1.1342563639235417,
+      3
+    ],
+    "inside_pair": true
+  }
+}

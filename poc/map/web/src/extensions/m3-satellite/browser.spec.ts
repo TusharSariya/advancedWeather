@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+for(const width of [320,1280])test(`offline satellite ${width}`,async({page})=>{
+ await page.setViewportSize({width,height:900});
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.goto('/?offline=1');
+ await page.getByLabel('Explorer panel',{exact:true}).selectOption('m3-satellite');
+ const root=page.locator('.m3-satellite');
+ await expect(root).toContainText('Scan earlier');
+ await page.getByLabel('Synthetic forecast validity').selectOption({index:1});
+ await expect(root).toContainText('Scan earlier');
+ await page.getByLabel('Show observation').uncheck();
+ await expect(root).toContainText('selected validity preserved');
+ await expect(root.locator('.sat-schematic')).toContainText('70%');
+ await page.getByLabel('Show observation').check();
+ await page.getByLabel('Evidence scenario').selectOption('gap');
+ await expect(root.locator('.sat-schematic')).toBeEmpty();
+ await expect(root).toContainText('no eligible observation');
+ await page.getByLabel('Evidence scenario').selectOption('delayed');
+ await expect(root).toContainText('Scan delayed');
+ await page.getByLabel('Evidence scenario').selectOption('expired');
+ await expect(root.locator('.sat-schematic')).toBeEmpty();
+ await expect(root).toContainText('Observation expired');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});

@@ -1,0 +1,40 @@
+.relief-panel {
+  padding: 16px;
+  color: var(--kit-text, #e9eff7);
+}
+.relief-panel p {
+  line-height: 1.5;
+}
+.relief-controls {
+  display: grid;
+  gap: 12px;
+}
+.relief-controls label {
+  display: grid;
+  gap: 5px;
+}
+.relief-controls input,
+.relief-controls select,
+.relief-controls button {
+  max-width: 100%;
+  min-width: 0;
+}
+.relief-panel svg {
+  width: 100%;
+  background: radial-gradient(ellipse at center, #233544, #101b29);
+  border: 1px solid #607985;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.relief-panel svg[hidden] {
+  display: none;
+}
+.relief-panel [data-samples] {
+  max-height: 160px;
+  overflow: auto;
+  line-height: 1.7;
+}
+.relief-controls :focus-visible {
+  outline: 3px solid #ffd479;
+  outline-offset: 3px;
+}

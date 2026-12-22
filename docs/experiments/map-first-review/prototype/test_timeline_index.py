@@ -45,6 +45,21 @@ class Timeline(unittest.TestCase):
         self.assertEqual(len(r['interval']),2)
         self.assertEqual(select(idx,model='hrdps',field='temperature',valid=r['valid'])['status'],'outside_coverage')
 
+    def test_frame_cutoffs_and_window(self):
+        early=record(revision='early', receipt='2026-12-22T07:00:00Z')
+        late=record(revision='late', receipt='2026-12-22T13:00:00Z')
+        idx=build([early,late,record(revision='unready',ready=1),record(revision='futureobs',observationTime='2026-12-22T13:00:00Z')])
+        self.assertEqual(len(idx['records']),1)
+        args=dict(model='wn3',field='temperature')
+        self.assertEqual(select(idx,valid='2026-12-23T01:00:00Z',**args)['revision'],'early')
+        missing=select(idx,valid='2026-12-23T00:00:00Z',**args)
+        self.assertEqual(missing['status'],'uncached')
+        self.assertIsNone(missing['receipt'])
+        self.assertIsNone(missing['ageSeconds'])
+        self.assertEqual(missing['metadataReceipt'],early['receipt'])
+        old=record(initialization='2026-12-01T00:00:00Z',validTimes=['2026-12-20T00:00:00Z'],cachedTimes=['2026-12-20T00:00:00Z'])
+        self.assertEqual(select(build([old]),valid='2026-12-20T00:00:00Z',**args)['status'],'outside_coverage')
+
     def test_dst_and_baseline(self):
         self.assertEqual(local('2026-03-08T05:29:00Z')['iso'][11:16],'01:59')
         self.assertEqual(local('2026-03-08T05:30:00Z')['iso'][11:16],'03:00')

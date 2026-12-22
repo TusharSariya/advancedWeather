@@ -43,7 +43,8 @@ def build_index(records, *, anchor, cutoff, now):
         parents = [stamp(v) for v in r.get('parentReceipts', [])]
         captured = max([receipt, *parents])
         published = stamp(r['published']) if r.get('published') else None
-        if init > c or captured > c or expires <= n or (published and published > c) or not r.get('ready', False):
+        observed = stamp(r['observationTime']) if r.get('observationTime') else None
+        if init > c or captured > c or expires <= n or (published and published > c) or r.get('ready') is not True or (observed and observed > c):
             continue
         times = sorted(set(stamp(v) for v in r['validTimes']))
         cached = set(stamp(v) for v in r.get('cachedTimes', []))
@@ -79,6 +80,8 @@ def select(index, *, model, field, valid, statistic='mean', grid=None, run=None)
     substitute another model, interpolate a step, or extend a short run.
     """
     t = stamp(valid)
+    if t < stamp(index['start']) or t > stamp(index['end']):
+        return dict(status='outside_coverage', valid=utc(t), model=model, field=field)
     eligible = [r for r in index['records'] if r['model'] == model and r['field'] == field
                 and r['statistic'] == statistic and (grid is None or r['grid'] == grid)
                 and (run is None or stamp(r['initialization']) == stamp(run))]
@@ -90,8 +93,9 @@ def select(index, *, model, field, valid, statistic='mean', grid=None, run=None)
         return dict(status='missing_step' if inside else 'outside_coverage', valid=utc(t), model=model, field=field)
     exact.sort(key=lambda r: (stamp(r['initialization']), stamp(r['receipt']), r['revision']), reverse=True)
     r = exact[0]
+    cached = utc(t) in r['cachedTimes']
     return dict(status='cached' if utc(t) in r['cachedTimes'] else 'uncached', valid=utc(t),
                 local=local(utc(t)), **{k: r[k] for k in IDENTITY},
-                receipt=r['receipt'], published=r['published'], observationTime=r.get('observationTime'),
+                receipt=r['receipt'] if cached else None, metadataReceipt=r['receipt'], published=r['published'], observationTime=r.get('observationTime'),
                 parentReceipts=r['parentReceipts'], expires=r['expires'], kind='forecast',
-                interval=r['intervals'].get(utc(t)), ageSeconds=(stamp(index['now'])-stamp(r['receipt'])).total_seconds())
+                interval=r['intervals'].get(utc(t)), ageSeconds=(stamp(index['now'])-stamp(r['receipt'])).total_seconds() if cached else None)

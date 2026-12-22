@@ -89,3 +89,10 @@ Last page and out-of-range offsets are covered by check_retained.py.
 The earlier field-study handoff is historical. Current handoff to #23, #474 and
 #475 concerns provider record fidelity and display. Aviation, marine and upper-air
 captures remain missing, so #465 stays open.
+
+Review correction adds America/St_Johns timestamps alongside UTC in every history
+row and distinguishes historical visibility labels from the station summary.
+Changing the reference time or provider clock resets paging. A delayed old page
+cannot overwrite the latest cutoff result. Both the observations browser suite
+and the existing source-39 suite pass at 320/1280 with zero external requests.
+No Python bytecode or __pycache__ paths are tracked.

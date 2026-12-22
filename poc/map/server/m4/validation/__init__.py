@@ -154,17 +154,20 @@ class PersistentStore(Store):
             raise
         os.close(fd)
         import fcntl
-        lock_fd = os.open(str(self.path) + ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        fcntl.flock(lock_fd, fcntl.LOCK_EX)
-        self._fd = lock_fd
-        self.db = sqlite3.connect(self.path)
-        self.db.execute('PRAGMA secure_delete=ON')
-        self.db.execute('CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
-        self.db.execute('CREATE TABLE IF NOT EXISTS withdrawn (subject INTEGER PRIMARY KEY)')
-        self.db.commit()
-        for ident, payload in self.db.execute('SELECT id,payload FROM records'):
-            self._records[ident] = checked(json.loads(payload))
-        self._withdrawn = {r[0] for r in self.db.execute('SELECT subject FROM withdrawn')}
+        self._fd = None
+        self.db = None
+        try:
+            self._fd = os.open(str(self.path) + ".lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+            fcntl.flock(self._fd, fcntl.LOCK_EX)
+            self.db = sqlite3.connect(self.path)
+            self.db.execute('PRAGMA secure_delete=ON')
+            self.db.execute('CREATE TABLE IF NOT EXISTS records (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)')
+            self.db.execute('CREATE TABLE IF NOT EXISTS withdrawn (subject INTEGER PRIMARY KEY)')
+            self.db.commit()
+            load_rows(self, self.db)
+        except Exception:
+            self.close()
+            raise InvalidRecord() from None
 
     def _save(self):
         with self.db:
@@ -192,5 +195,48 @@ class PersistentStore(Store):
 
     def close(self):
         import os
-        self.db.close()
-        os.close(self._fd)
+        if self.db is not None:
+            self.db.close()
+            self.db = None
+        if self._fd is not None:
+            os.close(self._fd)
+            self._fd = None
+
+
+def load_rows(store, db):
+    store._withdrawn = {r[0] for r in db.execute('SELECT subject FROM withdrawn')}
+    if any(type(s) is not int or not 0 <= s < 1000000 for s in store._withdrawn):
+        raise InvalidRecord()
+    for ident, payload in db.execute('SELECT id,payload FROM records'):
+        item = checked(json.loads(payload))
+        if ident != item['id']:
+            raise InvalidRecord()
+        # Withdrawal wins even if a stale/corrupt row was reinserted.
+        if item['subject'] not in store._withdrawn:
+            Store.put(store, item)
+
+
+def read_view(path, cutoff, now):
+    """Read-only consistent SQLite snapshot; no lockfile, schema or expiry writes."""
+    import sqlite3
+    from pathlib import Path
+    candidate = Path(path).absolute()
+    if candidate.is_symlink():
+        raise InvalidRecord()
+    candidate = candidate.resolve()
+    if (candidate.is_relative_to(Path(__file__).resolve().parents[5])
+            or not candidate.is_file() or candidate.stat().st_mode & 0o077
+            or candidate.parent.stat().st_mode & 0o077):
+        raise InvalidRecord()
+    db = None
+    try:
+        db = sqlite3.connect(candidate.as_uri() + '?mode=ro', uri=True)
+        db.execute('BEGIN')
+        store = Store()
+        load_rows(store, db)
+        return store.view(cutoff, now)
+    except Exception:
+        raise InvalidRecord() from None
+    finally:
+        if db is not None:
+            db.close()

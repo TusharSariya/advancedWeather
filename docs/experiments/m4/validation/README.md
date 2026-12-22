@@ -11,13 +11,12 @@ label retention. No camera pilot or collection is authorized by this component.
 From repository root:
 
 ```sh
-PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m4/validation -v
+PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B -m unittest discover -s poc/map/server/m4/validation -v
 python3 -B docs/experiments/38-paired-camera-plan/check.py
 git diff --check
 ```
 
-Eight unit tests passed on Python 3.14.3, including CLI opt-in and lifecycle across restarts. No third-party packages are required for the
-store tests. The optional read-only FastAPI extension uses the existing server
+Nine unit/API tests passed on Python 3.14.3, including CLI opt-in and lifecycle across restarts. Store tests use the standard library; API checks use the existing locked FastAPI/httpx environment. The optional read-only FastAPI extension uses the existing server
 runtime. `/api/extensions/v1/m4_validation/quality` reads `M4_VALIDATION_STORE` on loopback; missing configuration remains unavailable. It never imports records. Query
 parameters are rejected without reflection. The CLI requires `--opt-in-fictional` and seeds only built-in fictional records. There is no raw file import or HTTP write route. The Validation quality panel reads the aggregate quality and modality outcomes only when its button is pressed.
 
@@ -41,7 +40,7 @@ repository-authored; no external data rights are exercised.
 
 ## Protection and remaining gaps
 
-The PersistentStore uses SQLite outside the checkout, requires a private parent directory, and creates a mode-0600 file. It rejects symlinks and serializes access with a process lock. SQLite secure deletion is enabled. Records and withdrawal tombstones survive restarts. Expiry removes records on view; this is not an unattended retention scheduler. No backups are created. The base Store remains available for ephemeral unit fixtures. Exports contain only fixed
+The PersistentStore uses SQLite outside the checkout, requires a private parent directory, and creates a mode-0600 file. It rejects symlinks and serializes access with a process lock. SQLite secure deletion is enabled. Records and withdrawal tombstones survive restarts. The CLI view prunes expired records durably. HTTP GET opens SQLite with `mode=ro`, takes a consistent read transaction, and filters expiry without file writes or creating a lockfile; this is not an unattended retention scheduler. No backups are created. The base Store remains available for ephemeral unit fixtures. Exports contain only fixed
 vocabulary quality/outcome aggregates, never record IDs, subjects, event IDs or
 precise times. Do not use this sandbox for real participants: encrypted storage,
 authenticated multi-user access, copy deletion confirmations,
@@ -80,3 +79,11 @@ no seeded marker appeared in captured server output. Production build passed
 with the existing large-bundle warning. The full map integration and real
 participant privacy remain outside this fixture evidence. Node 26.5.0,
 Playwright 1.66.1, TypeScript 7.1.2, SQLite via Python standard library.
+
+Read-only review checks additionally verify unchanged database bytes and directory
+contents after GET and expired reads, foreign Host/Origin rejection, persisted
+row-ID consistency, withdrawal overriding reinserted rows, corrupted private
+marker rejection, and lock cleanup after constructor failure. HTTP never creates
+a schema or persists deletion. Use the explicit CLI lifecycle commands for
+physical deletion. The read snapshot may become stale after a concurrent write;
+repeat the user-triggered read to observe the next committed state.

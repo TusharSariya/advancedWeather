@@ -1,0 +1,6 @@
+.light-panel { min-width: 0; overflow-wrap: anywhere; }
+.light-panel select { max-width: 100%; min-height: 44px; }
+.light-strip { overflow: auto; max-width: 100%; margin-block: 1rem; }
+.light-strip table { border-collapse: collapse; font-size: .85rem; }
+.light-strip th, .light-strip td { padding: .5rem; text-align: left; border-bottom: 1px solid #66758a; }
+.light-strip:focus-visible { outline: 3px solid #69cfff; outline-offset: 2px; }

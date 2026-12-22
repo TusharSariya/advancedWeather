@@ -21,3 +21,5 @@ Actual: three tests pass, TypeScript and production build pass. Synthetic 2027-0
 No external requests, bytes or spend ($0). Fixtures are in-memory synthetic metadata with no retained provider payload. Runtime performs one local catalogue request on first mount and one local area request per selection; no acquisition, polling or tile caching. Response bytes depend on retained cells. No new disk retention.
 
 Remaining integration evidence: actual browser keyboard operation, 320/1280 layouts, M2 restoration and real retained-package playback belong to combined cloud/clock walkthrough. Model tests do not establish those visual results, provider accuracy or field performance. The one-hour gap annotation is specific to the hourly HRDPS scope.
+
+Review refinement: compact local time rail and selected local date, night-color playback buttons, and collapsed UTC provenance details. Package options update only when the catalogue changes. Empty or rejected frames explicitly say unavailable. Four model tests now pass, including changed source/synthetic/revision/receipt/units and malformed-cell rejection. Local cached Prettier formatted the module; no package download.

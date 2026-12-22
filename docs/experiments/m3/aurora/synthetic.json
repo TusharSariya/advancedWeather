@@ -1,0 +1,248 @@
+{
+  "synthetic": true,
+  "decisionUtc": "2027-01-10T21:00:00Z",
+  "cases": [
+    {
+      "name": "short-interval",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T21:20:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": "2027-01-10T22:00:00Z",
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "short-interval",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": true,
+        "remainingLeadMinutes": -10,
+        "kind": "forecast"
+      }
+    },
+    {
+      "name": "long-point",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T22:00:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "long-point",
+        "setupCompleteUtc": "2027-01-10T23:10:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": -70,
+        "kind": "forecast"
+      }
+    },
+    {
+      "name": "short-before-point",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T22:00:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "short-before-point",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": 30,
+        "kind": "forecast"
+      }
+    },
+    {
+      "name": "point-exact",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T22:00:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "point-exact",
+        "setupCompleteUtc": "2027-01-10T22:00:00Z"
+      },
+      "expected": {
+        "arrivalSupport": true,
+        "remainingLeadMinutes": 0,
+        "kind": "forecast"
+      }
+    },
+    {
+      "name": "zero-lead",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T21:00:00Z",
+        "mode": "kp",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-kp"
+      },
+      "option": {
+        "id": "zero-lead",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": -30,
+        "kind": "contemporaneous"
+      }
+    },
+    {
+      "name": "zero-lead-home",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T21:00:00Z",
+        "mode": "kp",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-kp"
+      },
+      "option": {
+        "id": "zero-lead-home",
+        "setupCompleteUtc": "2027-01-10T21:00:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": 0,
+        "kind": "contemporaneous"
+      }
+    },
+    {
+      "name": "missing-target",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": null,
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "missing-target",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": null,
+        "kind": "unknown"
+      }
+    },
+    {
+      "name": "late-receipt",
+      "record": {
+        "observed": "2027-01-10T21:25:00Z",
+        "issued": "2027-01-10T21:26:00Z",
+        "received": "2027-01-10T21:29:00Z",
+        "target": "2027-01-10T22:30:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-update"
+      },
+      "option": {
+        "id": "late-receipt",
+        "setupCompleteUtc": "2027-01-10T22:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": null,
+        "kind": "unknown"
+      }
+    },
+    {
+      "name": "expired-end",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:00:00Z",
+        "received": "2027-01-10T21:00:00Z",
+        "target": "2027-01-10T22:00:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": "2027-01-10T22:30:00Z",
+        "id": "synthetic-oval"
+      },
+      "option": {
+        "id": "expired-end",
+        "setupCompleteUtc": "2027-01-10T22:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": -30,
+        "kind": "forecast"
+      }
+    },
+    {
+      "name": "observation",
+      "record": {
+        "observed": "2027-01-10T20:55:00Z",
+        "issued": "2027-01-10T20:56:00Z",
+        "received": "2027-01-10T20:57:00Z",
+        "target": null,
+        "mode": "observation",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-wind"
+      },
+      "option": {
+        "id": "observation",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": null,
+        "kind": "contemporaneous"
+      }
+    },
+    {
+      "name": "delayed-stj",
+      "record": {
+        "observed": "2027-01-10T21:00:00Z",
+        "issued": "2027-01-10T21:10:00Z",
+        "received": "2027-01-10T21:15:00Z",
+        "target": null,
+        "mode": "observation",
+        "quality": "provisional",
+        "valid_end": null,
+        "id": "synthetic-stj"
+      },
+      "option": {
+        "id": "delayed-stj",
+        "setupCompleteUtc": "2027-01-10T21:30:00Z"
+      },
+      "expected": {
+        "arrivalSupport": false,
+        "remainingLeadMinutes": null,
+        "kind": "unknown"
+      }
+    }
+  ]
+}

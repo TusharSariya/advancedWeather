@@ -13,7 +13,7 @@ class DecodeTests(unittest.TestCase):
             self.g.create_array(name, data=np.array(data))
         self.expected = np.arange(64*3*2*2).reshape(1,3,64,2,2).astype('float32') / 1000
         for name in FIELDS:
-            self.g.create_array(name, data=self.expected, dimension_names=('init_time','lead_time','sample','lat','lon'))
+            self.g.create_array(name, data=self.expected, dimension_names=('init_time','lead_time','sample','lat','lon'), attributes={'units':'1' if name.endswith('cloud_cover') else ('K' if 'temperature' in name else 'm/s')})
         self.args = dict(init_index=0, expected_init=99, expected_members=np.arange(64), expected_leads=[24,25,26], sentinel_present=True, release_utc='2026-12-22T08:00:00Z', receipt_utc='2026-12-22T09:00:00Z')
 
     def test_values(self):
@@ -62,26 +62,25 @@ class NativeTests(unittest.TestCase):
                 ledger=Ledger(directory+'/budget')
                 ledger.open_product('fixture')
                 cache=Cache(directory+'/cache')
-                key=Key('wn3','2026-12-22T00:00:00Z','2026-12-23T00:00:00Z','fixture','all','cloud','surface','native','pair')
-                reads=[]
-                class Response:
-                    generation='123'
-                    content_range='bytes 0-3/8'
-                    def read(self,n):
-                        reads.append(n)
-                        return b'abcd'
-                Response.status=status
-                Response.length=length
-                @contextmanager
-                def reader(*args):
-                    yield Response()
-                args=dict(ledger=ledger,cache=cache,key=key,product='fixture',token='one',bounds=(0,3),generation='123',object_size=8,reader=reader,rights=dict(store=True,free=True),expires=time.time()+60)
+                import hashlib, json
+                revision=hashlib.sha256(json.dumps(['fixture-object','123',(0,3),8],separators=(',', ':')).encode()).hexdigest()
+                key=Key('wn3','2026-12-22T00:00:00Z','2026-12-23T00:00:00Z',revision,'all','cloud','surface','native','pair')
+                from m4.wn3 import FixtureReader
+                reader=FixtureReader(b'abcd',status=status,length=length)
+                reads=reader.reads
+                args=dict(simulation=True,object_path='fixture-object',attestations=dict(price_verified=True,permission_verified=True,taxes_verified=True,conversion_verified=True,cost_minor=0),ledger=ledger,cache=cache,key=key,product='fixture',token='one',bounds=(0,3),generation='123',object_size=8,reader=reader,rights=dict(store=True,free=True),expires=time.time()+60)
                 with self.assertRaises(PermissionError):
                     read_range(**args)
                 if status==206 and length==4:
                     self.assertEqual(read_range(**args,permission_verified=True)['payload'],b'abcd')
                     read_range(**args,permission_verified=True)
-                    self.assertEqual(reads,[5])
+                    self.assertEqual(reads,[4])
+                    with self.assertRaises(ValueError):
+                        read_range(**(args | {'bounds':(1,4)}),permission_verified=True)
+                    with self.assertRaises(PermissionError):
+                        read_range(**(args | {'simulation':False}),permission_verified=True)
+                    with self.assertRaises(PermissionError):
+                        read_range(**(args | {'attestations':None}),permission_verified=True)
                 else:
                     with self.assertRaises(Exception):
                         read_range(**args,permission_verified=True)

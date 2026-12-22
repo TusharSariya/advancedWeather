@@ -36,7 +36,7 @@ def extract(path, *, init_index, expected_init, expected_members, expected_leads
         raise ValueError('release after receipt')
     root = Path(path).resolve(strict=True)
     group = zarr.open_group(store=zarr.storage.LocalStore(root, read_only=True), mode='r')
-    if sentinel_present is not True or not bool(group['is_processed'][init_index]):
+    if sentinel_present is not True or group['is_processed'][init_index] != True:
         raise ValueError('incomplete run')
     if group['init_time'][init_index] != expected_init:
         raise ValueError('stale or wrong initialization')
@@ -44,6 +44,9 @@ def extract(path, *, init_index, expected_init, expected_members, expected_leads
     if len(members) != 64 or len(set(members.tolist())) != 64 or not np.array_equal(members, expected_members):
         raise ValueError('missing or shuffled members')
     leads = np.asarray(group['lead_time'][:])
+    maximum = group['max_lead_hours'][init_index]
+    if leads.ndim != 1 or not np.issubdtype(leads.dtype, np.number) or not np.all(np.isfinite(leads)) or not np.all(np.diff(leads) == 1) or not np.isfinite(maximum):
+        raise ValueError('invalid lead metadata')
     indexes = []
     if len(expected_leads) != 3 or not np.all(np.diff(expected_leads) == 1):
         raise ValueError('three consecutive hourly leads required')
@@ -56,10 +59,15 @@ def extract(path, *, init_index, expected_init, expected_members, expected_leads
     for c, limits in zip(coords, ((-90, 90), (0, 360))):
         if c.ndim != 1 or not np.all(np.isfinite(c)) or not np.all(np.diff(c) > 0) or c[0] < limits[0] or c[-1] > limits[1]:
             raise ValueError('unsupported native coordinates')
+    if any(not coords[0][0] <= lat <= coords[0][-1] or not coords[1][0] <= lon <= coords[1][-1] for lat,lon in SITES):
+        raise ValueError('site outside retained grid')
     cells = [(int(np.argmin(abs(coords[0]-lat))), int(np.argmin(abs(coords[1]-lon)))) for lat, lon in SITES]
     output = {}
     for name in FIELDS:
         array = group[name]
+        expected_units = '1' if name.endswith('cloud_cover') else ('K' if 'temperature' in name else 'm/s')
+        if array.attrs.get('units') != expected_units:
+            raise ValueError('unverified native units')
         dims = tuple(array.metadata.dimension_names or ())
         if set(dims) != {'init_time', 'lead_time', 'sample', 'lat', 'lon'} or len(dims) != 5:
             raise ValueError('unsupported dimensions')
@@ -128,8 +136,29 @@ def display_pair(result, field, member, hour, latitudes, longitudes):
     return dict(units=units, cells=cells, sites=dict(stjohns=0, whitbourne=1))
 
 
+class FixtureReader:
+    """In-memory response only; no arbitrary transport callback is accepted."""
+    def __init__(self, payload, *, status=206, length=None, content_range='bytes 0-3/8', generation='123'):
+        self.payload = payload
+        self.status = status
+        self.length = len(payload) if length is None else length
+        self.content_range = content_range
+        self.generation = generation
+        self.reads = []
+
+    def read(self, count):
+        self.reads.append(count)
+        return self.payload[:count]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+
 def read_range(*, ledger, cache, key, product, token, bounds, generation,
-               object_size, reader, permission_verified=False, rights=None, expires=None):
+               object_size, reader, object_path, attestations=None, simulation=False, permission_verified=False, rights=None, expires=None):
     """Injected two-phase transport; no network implementation or implicit permission.
 
     reader(bounds, generation, timeout) returns a context manager response with
@@ -137,7 +166,15 @@ def read_range(*, ledger, cache, key, product, token, bounds, generation,
     Headers are validated before read. Reader must enforce socket timeouts.
     """
     from m4.cache import deadline
-    import time
+    from m4.budget import CAMPAIGN_PATH
+    import hashlib, json
+    if type(reader) is not FixtureReader or simulation is not True or Path(ledger.path).resolve() == CAMPAIGN_PATH.resolve():
+        raise PermissionError('offline fixture ledger only')
+    if attestations != dict(price_verified=True, permission_verified=True, taxes_verified=True, conversion_verified=True, cost_minor=0):
+        raise PermissionError('independent zero-cost fixture attestations required')
+    identity = hashlib.sha256(json.dumps([object_path, generation, bounds, object_size], separators=(',', ':')).encode()).hexdigest()
+    if not object_path or key.revision != identity:
+        raise ValueError('cache revision must bind object path generation range and size')
     if permission_verified is not True:
         raise PermissionError('separate provider access authorization required')
     if not isinstance(generation, str) or not generation or any(type(n) is not int for n in bounds) or len(bounds) != 2:
@@ -147,19 +184,18 @@ def read_range(*, ledger, cache, key, product, token, bounds, generation,
         raise ValueError('invalid bounds')
     limit = end-start+1
     def fetch():
-        if not ledger.reserve(product, token, limit, price_verified=True, permission_verified=True,
-                              taxes_verified=True, conversion_verified=True):
+        if not ledger.reserve(product, token, limit, **attestations):
             raise ValueError('reservation already consumed')
         try:
             seconds = ledger.remaining_seconds(product)
             if seconds <= 0:
                 raise TimeoutError('session expired')
-            with deadline(seconds), reader(bounds, generation, seconds) as response:
+            with deadline(seconds), reader as response:
                 ledger.guard_response(token, status=response.status, content_length=response.length,
                                       content_range=response.content_range, expected_range=bounds)
                 if response.generation != generation or response.content_range != f'bytes {start}-{end}/{object_size}':
                     raise ValueError('object changed')
-                payload = response.read(limit+1)
+                payload = response.read(limit)
                 if not isinstance(payload, bytes) or len(payload) != limit or ledger.remaining_seconds(product) <= 0:
                     raise ValueError('partial, oversized or late body')
                 ledger.reconcile(token, len(payload), 0)

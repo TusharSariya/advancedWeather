@@ -98,3 +98,15 @@ fraction is multiplied by 100 only at this boundary, and longitude becomes signe
 It does not publish or create cache entries. A caller must retain native axes and
 verified cache identity (initialization, validity, revision, member and field) when
 writing the display representation. Real provenance remains blocked as above.
+
+### Review hardening
+
+The range adapter is now **simulation-only**: it accepts exactly the built-in
+in-memory `FixtureReader`, rejects arbitrary callbacks and the campaign ledger,
+and requires separate explicit zero-cost fixture attestations. It is not a
+production transport. Each cache revision must equal SHA-256 of compact JSON
+`[object_path, generation, [start,end], object_size]`; mismatched ranges cannot
+reuse entries. Reads request exactly the reserved byte count. Native extraction
+also rejects non-finite readiness horizons, malformed hourly coordinates, sites
+outside retained coverage, and absent or incorrect field units. A future real
+transport needs separate reviewed implementation and access authorization.

@@ -89,11 +89,15 @@ def catalogue_records(version):
         if any(reader.get(Key(**p)) is None for p in d['parentKeys']):continue
         rec=dict(model=k['member'],field=k['field'],statistic='mean',grid='avalon',source=d['source'],initialization=k['initialization'],revision=r['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(r['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']])
         if k['field']=='precipitation':rec['intervals']={k['valid']:[d['intervalStart'],d['intervalEnd']]}
+        if k['member']=='wn':
+            cells={c['index']:c for c in d.get('cells',[])}
+            rec['pointValues']=[cells.get(d.get('sites',{}).get(n),{}).get('value') for n in ('stjohns','whitbourne')]
         records.append(rec)
     for row in rows(reader,'wx652-wn3-precipitation'):
         k=row['key'];d=grid_at('wn','precipitation',k['valid'])
         if 'why' in d:continue
-        records.append(dict(model='wn',field='precipitation',statistic='mean',grid='avalon',source=d['source'],initialization=d['initialization'],revision=row['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(d['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']],intervals={k['valid']:[d['intervalStart'],d['intervalEnd']]}))
+        cells={c['index']:c for c in d.get('cells',[])}
+        records.append(dict(model='wn',field='precipitation',statistic='mean',grid='avalon',pointValues=[cells.get(d['sites'].get(n),{}).get('value') for n in ('stjohns','whitbourne')],source=d['source'],initialization=d['initialization'],revision=row['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(d['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']],intervals={k['valid']:[d['intervalStart'],d['intervalEnd']]}))
     native_rows=rows(reader,'HRDPS')
     existing={(r['key']['field'],r['key']['valid']):r for r in native_rows if r['key']['region']=='full-grid' and r['key']['initialization']=='2026-12-22T00:00:00+00:00' and r['key']['member']=='deterministic' and r['key']['geometry']=='hrdps-continental'}
     for (code,valid),r in existing.items():

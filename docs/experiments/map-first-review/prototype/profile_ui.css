@@ -48,3 +48,7 @@
 #geo{min-height:310px}
 @media(min-width:701px){main{min-height:670px}body{overflow:auto}#legend{max-height:55px}}
 @media(max-width:700px){.profile-toolbar{flex-wrap:wrap}.profile-toolbar b{flex-basis:100%}.profile-toolbar button{font-size:11px;min-height:44px}.profile-toolbar #profile-reference{padding-inline:4px}}
+#study{display:none}
+main{height:auto!important;min-height:calc(100dvh - 62px)}
+@media(min-width:701px){main,.B main,.C main{grid-template-rows:auto auto minmax(310px,1fr) auto;min-height:calc(100dvh - 62px);padding-bottom:0}.clock{grid-row:4;grid-column:2}#geo{grid-row:3}aside,article{max-height:none}body{padding-bottom:0}}
+@media(max-width:700px){main{height:auto!important}.clock{width:100%}}

@@ -3,6 +3,7 @@ import threading,time
 from datetime import datetime,timedelta,timezone
 from range_cache import fingerprint,ANCHOR,grid_at,catalogue
 _locks={}
+_catalogue_lock=threading.Lock()
 _cache={}
 def profile(model,field,fallback):
  if model not in ('wn','hr') or field not in ('cloud','low','mid','high','wind','humidity','temperature','precipitation'):raise ValueError('Unsupported profile')
@@ -12,9 +13,17 @@ def profile(model,field,fallback):
   if hit and hit[0]>time.time():return hit[1]
   start=datetime.fromisoformat(ANCHOR.replace('Z','+00:00'))-timedelta(hours=24)
   frames=[];expiry=time.time()+60
-  times=catalogue()['steps']
+  with _catalogue_lock:index=catalogue()
+  times=index['steps']
+  records=[r for r in index['records'] if r['model']==model and r['field']==field and 'pointValues' in r]
   for valid in times:
-   try:d=hr_point(field,valid) if model=='hr' and field!='cloud' else grid_at(model,field,valid)
+   try:
+    native=field in ('temperature','humidity') and valid in ('2026-12-23T01:00:00Z','2026-12-23T02:00:00Z','2026-12-23T03:00:00Z')
+    candidates=sorted((r for r in records if valid in r['cachedTimes']),key=lambda r:(r['initialization'],r['receipt']),reverse=True)
+    if model=='wn' and candidates and not native:
+     r=candidates[0]
+     d=dict(cells=[dict(index=i,value=v) for i,v in enumerate(r['pointValues'])],sites=dict(stjohns=0,whitbourne=1),receipt=r['receipt'],initialization=r['initialization'],statistic=r['statistic'],expires=datetime.fromisoformat(r['expires'].replace('Z','+00:00')).timestamp())
+    else:d=hr_point(field,valid) if model=='hr' and field!='cloud' else grid_at(model,field,valid)
    except Exception:d={'why':'Source frame unavailable'}
    if 'why' in d and valid.startswith('2026-12-23T0') and valid[12:13] in '0123':
     

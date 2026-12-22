@@ -1,0 +1,12 @@
+.aurora-source{color:#edf7f5;line-height:1.6}
+.aurora-source h2{font-size:24px;margin:8px 0}
+.aurora-source label{display:block;margin:12px 0}
+.aurora-source input,.aurora-source select,.aurora-source button{box-sizing:border-box;max-width:100%;min-height:44px;background:#193c44;color:#edf7f5;border:1px solid #83b2b0;border-radius:7px;padding:9px;font:inherit}
+.aurora-source input{width:100%}
+.aurora-source button{margin:4px 4px 8px 0}
+.aurora-source details{border-top:1px solid #45666c;padding:12px 0}
+.aurora-source summary{cursor:pointer}
+.aurora-source table{border-collapse:collapse;font-size:13px}
+.aurora-source td,.aurora-source th{padding:6px 3px;text-align:left;border-bottom:1px solid #45666c}
+.aurora-source :focus-visible,.aurora-point:focus-visible{outline:3px solid #a0ffce;outline-offset:3px}
+.aurora-point{z-index:3;background:#143b30;color:#c0ffdc;border:2px solid #9be5bf;border-radius:20px;padding:8px 12px;min-height:44px;font:600 15px system-ui;cursor:pointer}

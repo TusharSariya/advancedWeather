@@ -37,7 +37,7 @@ export default {
         "p",
         "Illustrative travel plan · Dec 22, 2026. Common window 19:00–01:00 NST (22:30Z–04:30Z). Forecast evidence remains frozen at its original receipt.",
       );
-      const label = el("label", "Additional wait "),
+      const label = el("label", "Additional wait beyond the base 15 minutes "),
         delay = document.createElement("select");
       delay.setAttribute("aria-label", "Additional wait");
       [0, 60].forEach((n) => delay.add(new Option(`${n} minutes`, String(n))));
@@ -181,14 +181,21 @@ export default {
             card.append(
               el(
                 "p",
-                "Schedule eligible: " +
+                "Dec 22 · eligible (NST): " +
                   frames
                     .filter((f) => {
                       const n =
                         (Date.parse(f.validUtc) - Date.parse(at(0))) / 60000;
                       return n >= start && n <= end;
                     })
-                    .map((f) => local(f.validUtc))
+                    .map((f) =>
+                      new Intl.DateTimeFormat("en-CA", {
+                        timeZone: "America/St_Johns",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hourCycle: "h23",
+                      }).format(new Date(f.validUtc)),
+                    )
                     .join("; "),
               ),
             );
@@ -232,8 +239,12 @@ export default {
         }
       }
       root.ontoggle = () => {
-        if (root.open) void read();
-        else {
+        if (root.open) {
+          root
+            .querySelector("summary")
+            ?.scrollIntoView({ block: "start", behavior: "instant" });
+          void read();
+        } else {
           serial++;
           cards.replaceChildren();
         }

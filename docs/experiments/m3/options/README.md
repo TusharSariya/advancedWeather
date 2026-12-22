@@ -19,7 +19,7 @@ continuous clear minutes, success odds or measured forecast skill is claimed.
 
 ## Reproduction
 
-Use cache-only dependency setup described in the repository handoff, then from root:
+Use the [published cache-only dependency setup](../demo/README.md#reproduce-offline), then from root:
 
 ```sh
 poc/map/server/.venv/bin/python -m docs.experiments.m3.options.extract
@@ -39,7 +39,7 @@ committed. Evidence sources: [capture](../capture/README.md),
 [terrain](../horizon/result.json), [permission](../permission/synthetic.json),
 [trajectory](../trajectory/README.md). Synthetic permission never authorizes town anchors.
 
-Production Chrome checks passed at 320 and 1280 pixels, including delay,
+Production Chrome checks passed at 320×720 and 1280×900 pixels, including delay,
 keyboard re-read, two original site cards and page overflow. M1 proof and
 integration pass independently. Python 3.14.3, TypeScript 7.1.2, Vite 8.4.5,
 Playwright 1.66.1. Reads: four loopback area requests per explicit read, no retry

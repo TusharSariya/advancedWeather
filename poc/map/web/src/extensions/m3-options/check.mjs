@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   for (const width of [320, 1280]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const page = await browser.newPage({
+      viewport: { width, height: width === 320 ? 720 : 900 },
+    });
     await page.route("**/*", (r) =>
       new URL(r.request().url()).hostname === "127.0.0.1"
         ? r.continue()
@@ -18,6 +20,11 @@ try {
       .getByText("No supported recommendation:", { exact: false })
       .waitFor();
     assert.equal(await page.locator("[data-trip-option]").count(), 3);
+    const box = await page.locator(".m3-options > summary").boundingBox();
+    assert(
+      box && box.y >= 0 && box.y < 400,
+      "Trip disclosure scrolls into view",
+    );
     assert.equal(await page.locator(".m3-selection article").count(), 2);
     await page.getByLabel("Additional wait").selectOption("60");
     await page

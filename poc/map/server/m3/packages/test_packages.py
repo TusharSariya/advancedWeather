@@ -2,6 +2,8 @@ from datetime import datetime, timezone
 import multiprocessing
 from pathlib import Path
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from unittest.mock import patch
 from m3.packages import PackageStore, PackageError
@@ -87,6 +89,23 @@ class PackagesTest(unittest.TestCase):
         self.assertFalse((self.store.blobs / expiring['objects']['a']['sha256']).exists())
         self.assertEqual(self.store.get(retained['id']), retained)
         self.assertEqual(unrelated.read_bytes(), b'untouched')
+
+    def test_delete_waits_for_reader(self):
+        one = self.store.put(IDENTITY, MANIFEST, {'a': b'read'})
+        entered = threading.Event()
+        release = threading.Event()
+        original = self.store._read
+        def paused(row):
+            entered.set()
+            self.assertTrue(release.wait(5))
+            return original(row)
+        with ThreadPoolExecutor(2) as pool, patch.object(self.store, '_read', side_effect=paused):
+            reader = pool.submit(self.store.get, one['id'])
+            self.assertTrue(entered.wait(5))
+            remover = pool.submit(self.store.delete, one['id'])
+            release.set()
+            self.assertEqual(reader.result(5), one)
+            self.assertTrue(remover.result(5))
 
     def test_permission_and_immutable_identity(self):
         with self.assertRaises(PackageError):

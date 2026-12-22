@@ -9,13 +9,13 @@ Run from repository root:
 PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m3/packages -v
 ```
 
-Five tests pass: two revisions sharing a filename reopen with their original
+Six tests pass: two revisions sharing a filename reopen with their original
 bytes under denied sockets; repeated import deduplicates; restart preserves the
 complete receipt; three competing processes call the producer exactly once;
 corruption and expired retention fail closed; interrupted staging publishes no
 catalogue entry; deletion leaves the other revision readable. Shared objects survive deletion until
 the final reference is removed; expiry purge preserves indefinite packages and
-unrelated files.
+unrelated files. A concurrent reader completes before deletion unlinks its bytes.
 
 ## Consumer API
 

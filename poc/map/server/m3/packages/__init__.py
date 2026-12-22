@@ -85,6 +85,7 @@ class PackageStore:
 
     def get(self, package_id):
         with self._db() as db:
+            db.execute('BEGIN')
             return self._read(db.execute('SELECT receipt FROM packages WHERE id=?', (package_id,)).fetchone())
 
     def catalogue(self):

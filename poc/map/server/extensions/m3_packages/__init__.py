@@ -16,6 +16,8 @@ try:
 except ImportError:  # app.py launched directly
     from m3.packages import PackageStore
 
+SAFE_MISSING_REASONS = frozenset({"masked_cell", "missing_value", "outside_coverage"})
+
 VERSION = 1
 router = APIRouter()
 
@@ -135,7 +137,11 @@ def slice_read(package_id, run, validUtc, cutoffUtc, generation):
             raise ValueError()
         if len(c['corners']) != 4 or any(len(v) != 2 or not all(number(n) for n in v) or not -180 <= v[0] <= 180 or not -90 <= v[1] <= 90 for v in c['corners']):
             raise ValueError()
-        result.append({k: c[k] for k in ('index', 'lat', 'lon', 'corners', 'value')})
+        cell = {k: c[k] for k in ('index', 'lat', 'lon', 'corners', 'value')}
+        reason = c.get('missingReason')
+        cell['missingReason'] = None if c['value'] is not None else (
+            reason if isinstance(reason, str) and reason in SAFE_MISSING_REASONS else 'masked_cell')
+        result.append(cell)
     if len({c['index'] for c in result}) != len(result):
         raise ValueError()
     return {'provenance': {**metadata(p), 'originalSha256': frame['sha256'], 'validUtc': validUtc, 'cutoffUtc': cutoffUtc}, 'generation': generation, 'sites': {k: v for k, v in frame.get('sites', {}).items() if k in ('stjohns', 'whitbourne') and type(v) is int}, 'cells': result}

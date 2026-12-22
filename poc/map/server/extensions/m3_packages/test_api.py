@@ -21,6 +21,30 @@ def build_fixture(root, revision='1', version=1):
 
 
 class ApiTests(unittest.TestCase):
+    def test_missing_reason_projection(self):
+        with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, M3_STORE=root):
+            store = PackageStore(root)
+            base = store.get(build_fixture(root))
+            client = TestClient(create_app(api_only=True), client=('127.0.0.1', 123))
+            cases = [(25, '/private/hidden', None), (None, 'masked_cell', 'masked_cell'),
+                     (None, 'missing_value', 'missing_value'), (None, 'outside_coverage', 'outside_coverage'),
+                     (None, None, 'masked_cell'), (None, '/private/hidden', 'masked_cell'),
+                     (None, {'private': 'hidden'}, 'masked_cell')]
+            for ordinal, (value, reason, expected) in enumerate(cases, 2):
+                cells = json.loads(base['files']['1.json'])
+                cells[0].update(value=value)
+                if reason is not None:
+                    cells[0]['missingReason'] = reason
+                payload = json.dumps(cells).encode()
+                package_id = store.put({**base['identity'], 'revision': str(ordinal)}, base['manifest'], {'1.json': payload, '2.json': payload})['id']
+                query = dict(run=RUN, validUtc='2030-01-01T01:00:00Z', cutoffUtc=RUN, generation=1)
+                for route, spatial in [('point', {'lat':47.56,'lon':-52.71}), ('area', {'west':-53,'east':-52,'south':47,'north':48})]:
+                    response = client.get(f'{BASE}/{package_id}/{route}', params={**query, **spatial})
+                    self.assertEqual(response.status_code, 200)
+                    self.assertEqual(response.json()['cells'][0]['missingReason'], expected)
+                    self.assertNotIn('private', response.text)
+                    self.assertEqual(response.json()['coverage']['missingCount'], int(value is None))
+
     def test_identity_and_chronology(self):
         with tempfile.TemporaryDirectory() as root, patch.dict(os.environ, M3_STORE=root):
             store = PackageStore(root)

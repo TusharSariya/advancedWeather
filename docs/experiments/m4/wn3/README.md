@@ -139,3 +139,28 @@ provider codec profile, normalized coordinates, three-hour paired-site extract,
 production transport and real cache replay remain unverified. #460 stays open.
 The local shard API can support a future approved capture once those inputs are
 established. #461, #474 and #475 must preserve the unavailable WeatherNext state.
+
+## Reviewed request manifest
+
+The subsequent access authorization permits root to investigate authenticated
+sources within the aggregate budget. This worker made no provider requests or
+ledger changes. Actual entitlement, prices and native metadata remain for review.
+
+`m4.wn3.plan` admits a manifest of generation-pinned byte ranges. It counts prior
+discovery against 32 requests and 256 MiB, deduplicates identical ranges shared
+by both sites, and rejects mixed object revisions. Its result retains the
+180-second limit. This calculation does not authorize transfer or quote a price.
+Cache hits may be omitted after the operator verifies integrity and expiry.
+
+Required metadata includes readiness, init_time, lead_time, sample, lat, lon,
+each field's units, dimensions, codecs and chunk layout, and pinned shard sizes.
+Eight indexes and eight payload ranges consume sixteen requests before discovery
+and coordinates. Additional member chunks or distinct site chunks increase this
+count. Prefer retained consolidated metadata where available. Actual native
+layout must establish whether both anchors share one chunk. The plan does not
+infer colocation from geographic proximity or merge disjoint ranges.
+
+Run `PYTHONPATH=poc/map/server python -B -m unittest m4.wn3.test_plan` in the
+existing NumPy/Zarr environment. Three tests cover shared ranges, prior usage,
+revision conflicts, invalid byte bounds and cap exhaustion. Native compressed
+codecs, CF time encoding and full extraction within these bounds remain unverified.

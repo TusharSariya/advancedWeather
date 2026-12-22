@@ -1,0 +1,5 @@
+#app[data-replay-mode="active"] #timeline,
+#app[data-replay-mode="active"] #readout,
+#app[data-replay-mode="active"] #layer-controls { display: none !important; }
+.replay-mode-exit { position: absolute; left: 12px; bottom: 65px; z-index: 8; max-width: calc(100vw - 24px); padding: 12px; background: #173e45; color: white; border: 1px solid #bce9df; }
+.replay-mode-exit[hidden] { display: none; }

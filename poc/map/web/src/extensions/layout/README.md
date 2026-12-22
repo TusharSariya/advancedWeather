@@ -1,0 +1,80 @@
+# Responsive application layout
+
+Auto-discovered layout extension, with no additional panel. Retains the native
+Explorer panel selector so all registered named features remain keyboard reachable.
+Escape or Close feature unmounts the selected panel and returns to the selector.
+The phone panel becomes a scrollable nonmodal inline sheet; clock, attribution
+and readings remain in the document. Existing control IDs and state are retained.
+
+Uses kit placement tokens and theme colors. Observes timeline dimensions for panel height only and
+map recovery for initial camera fitting, replaces the public basemap fit hook and its existing Fit island
+listener, and restores both on disposal. Camera padding reserves the measured
+timeline height. Phone map is its own 330px region instead of sitting behind the
+entire document. Map, then time, precede extended readings and attribution.
+
+Run from repository root:
+
+```sh
+npm ci --prefix poc/map/web
+npm run build --prefix poc/map/web
+poc/map/web/node_modules/.bin/playwright test -c poc/map/web/src/extensions/layout/playwright.config.ts
+git diff --check
+```
+
+Tests use offline Chrome with external requests blocked: 320, 375, 1280 widths,
+667x375 landscape and 640x450 reflow equivalent to a 1280x900 viewport at 200%.
+Assertions cover projected southern tip above the timeline, horizontal overflow,
+long evidence panel, Escape/focus return, graphics failure and retry. This is
+synthetic rendering evidence, not field observations or forecast skill.
+
+Limitations: local weather API is absent in this harness, exercising unavailable
+clock text. The controls fixture suite passed 6/6, including pending seek, render failure
+with retained text, and recovery. These are simulated inputs. Browser zoom itself and
+screen-reader output have not been manually checked. No live map host requests.
+
+Validation results: build passed, layout 6/6, existing kit 3/3, shell 7/7,
+and controls 6/6.
+The first layout run caught a selector/Fit overlap on desktop; navigation now
+reserves the map tool column. A later first-load race in panel expansion was
+fixed by synchronizing the initial selected value on activation. A simultaneous
+kit run was rejected by Vite's project lock; sequential rerun passed.
+
+Existing shell regressions at the isolated layout port:
+
+```sh
+poc/map/web/node_modules/.bin/playwright test -c poc/map/web/src/extensions/layout/shell.config.ts
+```
+
+Controls fixtures require the web directory as their working directory:
+
+```sh
+(cd poc/map/web && npx playwright test -c src/extensions/layout/controls.config.ts)
+```
+
+The unmodified native select scales to registered option counts without a grid
+of 25 buttons. This base contains only the kit and track views; the full combined
+25-panel application must be rechecked after integration.
+
+Follow-up overlap checks cover both markers, timeline and attribution while a
+long panel is open, including 1280x800. Desktop fitting permanently reserves the
+measured feature lane, so opening or closing features never moves a manual
+camera. Timeline resizing/visibility only remeasures panel height, never fits the
+map. The mobile sheet stays inline so all map, clock and attribution controls
+remain reachable without dismissal. Tests Tab into the long panel disclosure,
+activate it with Enter, dismiss with Escape and assert focus return. Manual
+camera center/zoom remain unchanged after timeline hiding.
+
+Follow-up verification: layout 6/6 and shell 7/7 pass with build and diff checks.
+Chrome intermittently logs a ResizeObserver undelivered-notifications warning on
+phone layout changes; geometry and interaction assertions pass. This warning is
+recorded as a remaining diagnostic limitation, not treated as a passing console
+cleanliness check.
+
+Replay follow-up: hidden or display-none timelines use the footer/viewport as the
+panel and explicit-fit lower boundary. Hidden attribute changes are observed
+without refitting the camera; CSS honors the timeline hidden attribute. Desktop
+regressions assert the exact footer-derived panel max-height and usable height
+while the timeline is hidden. Phone fit reserves 64px below geography for the
+southern marker. Layout readiness is exposed as `data-layout-ready` after the
+initial fit; geometry assertions wait for asynchronous marker placement rather
+than sampling a pre-layout frame. Build and 18/18 repeated layout cases passed.

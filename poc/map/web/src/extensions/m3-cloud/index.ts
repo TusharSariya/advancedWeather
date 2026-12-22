@@ -58,6 +58,7 @@ export default {
           status = el("p", "Connecting to local forecast…"),
           details = el("div", ""),
           failure = el("p", "");
+        clock.dataset.persistentClock = "";
         status.setAttribute("role", "status");
         failure.setAttribute("role", "status");
         const legend = el("div", "");

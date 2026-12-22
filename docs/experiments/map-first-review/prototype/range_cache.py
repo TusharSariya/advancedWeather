@@ -35,11 +35,23 @@ def grid_at(model,field,valid):
     try:
         instant=datetime.fromisoformat(valid.replace('Z','+00:00'))
         if instant.tzinfo is None:raise ValueError()
-        if model=='wn' and field in ('precipitation','temperature','humidity'):
+        native_hour=instant in {datetime(2026,12,23,h,tzinfo=timezone.utc) for h in (1,2,3)}
+        if model=='wn' and (field=='precipitation' or (native_hour and field in ('temperature','humidity'))):
             if field=='precipitation':from wn_precip import grid_at as native
             else:from wn_humidity import grid_at as native
             result=native(field,valid)
-            if 'why' not in result:return result
+            if 'why' not in result:
+                if field=='humidity':
+                    projection=rows(reader,'wn3-display-461')
+                    if len(projection)==1:
+                        raw=reader.get(Key(**projection[0]['key']))
+                        needed=set(json.loads(raw['payload'])['digests']) if raw else set()
+                        parents=[reader.get(Key(**r['key'])) for r in rows(reader,'wn3-native-460') if r['digest'] in needed]
+                        if parents and all(p is not None for p in parents):
+                            result['parentReceipts']=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],receipt=p['receipt'],role='native member source') for p in parents]
+                            if max(p['receipt'] for p in parents)!=result['receipt']:
+                                raise ValueError('Native receipt mismatch')
+                return result
         candidates=[r for r in metadata(SOURCE,fingerprint()) if r['key']['field']==field and r['key']['member']==model and datetime.fromisoformat(r['key']['valid'])==instant]
         candidates.sort(key=lambda r:r['key']['initialization'],reverse=True)
         for row in candidates:
@@ -50,11 +62,15 @@ def grid_at(model,field,valid):
             if any(p is None for p in parents):continue
             result={k:v for k,v in d.items() if k!='parentKeys'}
             result['parentReceipts']=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],receipt=p['receipt'],role='forecast source chunk') for p in parents]
+            if field=='humidity':
+                result.update(derived=True,method='Bolton 1980 over liquid water, applied to provider mean temperature and dew point; -35..35 C domain')
+            if field=='wind':
+                result.update(statistic='provider mean wind vector',method='Speed is magnitude of the provider mean U/V vector')
             return result
         if model=='wn' and field=='precipitation':
             from wn_precip import grid_at as native
             return native(field,valid)
-        if model=='wn' and field in ('temperature','humidity'):
+        if model=='wn' and native_hour and field in ('temperature','humidity'):
             from wn_humidity import grid_at as native
             return native(field,valid)
         if model=='hr':

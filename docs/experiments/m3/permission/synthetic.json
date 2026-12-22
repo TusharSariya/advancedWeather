@@ -1,0 +1,87 @@
+{
+  "synthetic": true,
+  "cutoffUtc": "2027-01-09T23:00:00Z",
+  "trip": {
+    "siteId": "synthetic-site",
+    "returnDeadlineUtc": "2027-01-10T04:00:00Z",
+    "legs": [
+      {
+        "id": "arrival_setup",
+        "startUtc": "2027-01-10T00:40:00Z",
+        "endUtc": "2027-01-10T01:00:00Z",
+        "permission": [
+          "site"
+        ],
+        "physical": [
+          "site"
+        ]
+      },
+      {
+        "id": "observing",
+        "startUtc": "2027-01-10T01:00:00Z",
+        "endUtc": "2027-01-10T02:00:00Z",
+        "permission": [
+          "site"
+        ],
+        "physical": [
+          "site"
+        ]
+      },
+      {
+        "id": "teardown_exit",
+        "startUtc": "2027-01-10T02:00:00Z",
+        "endUtc": "2027-01-10T02:20:00Z",
+        "permission": [
+          "site"
+        ],
+        "physical": [
+          "site"
+        ]
+      }
+    ]
+  },
+  "records": [
+    {
+      "id": "permission",
+      "siteId": "synthetic-site",
+      "kind": "permission",
+      "segment": "site",
+      "status": "open",
+      "sourceTimezone": "America/St_Johns",
+      "issuedUtc": "2027-01-09T18:00:00Z",
+      "completeReceiptUtc": "2027-01-09T18:05:00Z",
+      "effectiveUtc": [
+        "2027-01-09T00:00:00Z",
+        "2027-01-11T00:00:00Z"
+      ],
+      "expiresUtc": "2027-01-11T00:00:00Z",
+      "openingUtc": [
+        [
+          "2027-01-10T00:30:00Z",
+          "2027-01-10T02:30:00Z"
+        ]
+      ]
+    },
+    {
+      "id": "physical",
+      "siteId": "synthetic-site",
+      "kind": "physical",
+      "segment": "site",
+      "status": "open",
+      "sourceTimezone": "America/St_Johns",
+      "issuedUtc": "2027-01-09T18:00:00Z",
+      "completeReceiptUtc": "2027-01-09T18:05:00Z",
+      "effectiveUtc": [
+        "2027-01-09T00:00:00Z",
+        "2027-01-11T00:00:00Z"
+      ],
+      "expiresUtc": "2027-01-11T00:00:00Z",
+      "openingUtc": [
+        [
+          "2027-01-10T00:30:00Z",
+          "2027-01-10T02:30:00Z"
+        ]
+      ]
+    }
+  ]
+}

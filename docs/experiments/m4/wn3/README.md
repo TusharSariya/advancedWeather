@@ -1,0 +1,73 @@
+# WN3 bounded extraction readiness (#460)
+
+2026-12-22: offline implementation only. Real acceptance remains blocked.
+The [official access guide](https://developers.google.com/weathernext/guides/gcs)
+identifies both full ensemble buckets as Requester Pays. The anonymous free-only
+grant therefore does not permit even their metadata reads. No provider requests,
+bytes, billing, credentials or campaign ledger writes occurred in this experiment.
+Statistics are a separate capability and cannot substitute for 64 member paths.
+
+The local decoder handles eight native surface fields, three consecutive hourly
+leads, 64 ordered member identities and paired illustrative St. John's/Whitbourne
+cells. It validates readiness, coordinate order, dimensions, finite values and
+native 0–1 cloud scale. Units and coordinate encodings must still be verified
+against real array metadata before use. It expects normalized hourly lead values;
+raw CF duration coordinates need a reviewed conversion before this interface.
+It uses a local-only Zarr store and has no acquisition fallback. Synthetic tests
+use a direct NumPy oracle, not an independent real-data decoder.
+
+## Proposed manual acquisition, currently held
+
+Target canonical ensemble `res_0p1`, initialization 2026-12-22 00Z, leads 24–26.
+The middle hour is 2026-12-23 01Z, December 22 21:30 America/St_Johns, matching
+the M3 reference. Preserve provider release and complete receipt separately.
+Do not infer release from initialization or array shape. Require the group's
+success sentinel, matching initialization, `is_processed`, and sufficient
+`max_lead_hours`; latest-run or summary fallback is forbidden.
+
+After separate billing/access authorization, first inventory metadata requests
+and reserve each through `m4.budget`. Read through `m4.cache` only; replay cache
+misses must stop, never fetch. Retain restricted payloads outside Git with explicit
+rights and expiry. No retention or redistribution permission is established here.
+Use one session, at most 32 requests, 256 MiB and 180 seconds including metadata,
+discovery and retries. These ceilings do not establish that the extract fits.
+
+Inspect actual Zarr v3 codec metadata; do not guess chunk or shard dimensions.
+For indexed shards, calculate index size from chunks-per-shard times 16 bytes,
+plus the declared checksum overhead. Fetch the exact start/end index range using
+a generation-pinned object size. Validate its checksum with the declared codec.
+For each selected inner chunk decode offset/length, reject missing uint64 markers,
+index overlap and out-of-object ranges. `chunk_range` checks these bounds; it does
+not decode indexes or implement transport. Deduplicate paired-site chunks and
+reserve the aggregate request/byte plan before any payload access. Stop if the
+remaining cap cannot cover all eight fields and all members.
+
+Existing shared transport lacks Range support. Before capture it must enforce
+206, exact Content-Range, object generation and size, no redirects, body caps and
+the shared deadline. Call `Ledger.guard_response(expected_range=...)` before
+reading bodies; reject a 200/full-object response. This component does not alter
+shared transport or open production ledgers.
+
+## Verification and remaining gaps
+
+Run from repository root:
+
+```sh
+PYTHONPATH=poc/map/server /tmp/aw15-py313/bin/python -m unittest m4.wn3.test_wn3 -v
+```
+
+Environment: Python 3.13, Zarr 3.1.5, NumPy 2.5.5. Three fixture tests exercise all
+field values against NumPy, shuffled member expectations, stale initialization,
+incomplete readiness, missing cloud values and invalid ranges. No measured M3
+baseline differences or forecast skill are available.
+
+For genuine second-decoder evidence use TensorStore on the same retained local
+Zarr objects (no GCS driver), compare metadata shapes and every selected value
+with Zarr Python. Record both versions and tolerances. Xarray using Zarr Python
+is not independent codec evidence. This strategy has not been executed. Native
+sharding codecs, raw time encoding, missing objects, real scale metadata, cache
+replay/cost evidence and real decoder agreement remain acceptance gaps.
+
+References reviewed 2026-12-22: [field names and units](https://developers.google.com/weathernext/guides/models),
+[Zarr indexed sharding specification](https://zarr-specs.readthedocs.io/en/latest/v3/codecs/sharding-indexed/index.html).
+Prior source inventory audit dates are unchanged; no provider coverage was added.

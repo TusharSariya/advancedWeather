@@ -6,7 +6,7 @@ validity overlap or baseline difference measured. Acceptance remains incomplete.
 [ECMWF open-data documentation](https://www.ecmwf.int/en/forecasts/datasets/open-data)
 qualifies total cloud cover, CC-BY-4 reuse with attribution, 0.25-degree IFS
 and a short rolling archive. Forecast cadence must be preserved; no hourly
-interpolation is justified. The target is 2026-12-23 00Z (December 22 21:30
+interpolation is justified. The target is 2026-12-23 00Z (December 22 20:30
 America/St_Johns), at St. John's (47.56, -52.71) and Whitbourne (47.42, -53.55).
 
 [Current ECCC notice](https://comm.collab.science.gc.ca/mailman3/hyperkitty/list/dd_info%40comm.collab.science.gc.ca/2026/12/)

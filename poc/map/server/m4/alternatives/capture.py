@@ -7,16 +7,26 @@ from m4.cache import manual_acquire, deadline
 
 STEM = 'https://data.ecmwf.int/forecasts/20261222/00z/ifs/0p25/oper/20261222000000-24h-oper-fc'
 
-def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False):
+def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False, connection_factory=None):
     if preflight_confirmed is not True:
         raise ValueError('operator must confirm terms, bounds and campaign preflight')
     product = 'ecmwf-ifs-463'
     ledger.open_product(product, attempts=2, bytes_limit=10*1024*1024, seconds=60)
-    index = manual_acquire(cache, replace(key, field='index'), url=STEM+'.index', allowlist={STEM+'.index'}, rights=rights, expires=expires, byte_limit=2*1024*1024, product=product, ledger=ledger)
+    index = manual_acquire(cache, replace(key, field='index'), url=STEM+'.index', allowlist={STEM+'.index'}, rights=rights, expires=expires, byte_limit=2*1024*1024, product=product, ledger=ledger, connection_factory=connection_factory)
     rows = [json.loads(line) for line in index['payload'].decode('utf-8').splitlines()]
     chosen = [r for r in rows if r.get('param') == 'tcc' and r.get('levtype') == 'sfc']
     if len(chosen) != 1:
         raise ValueError('unique surface tcc metadata required')
+    row = chosen[0]
+    for name, expected in {'date': '20261222', 'time': '0', 'step': '24', 'stream': 'oper', 'type': 'fc', 'class': 'od'}.items():
+        if str(row.get(name)) != expected:
+            raise ValueError('index identity mismatch: '+name)
+    if 'number' in row and str(row['number']) != '0':
+        raise ValueError('not control')
+    if 'edition' in row and str(row['edition']) != '2':
+        raise ValueError('not GRIB2')
+    if 'expver' in row and str(row['expver']) not in ('1', '0001'):
+        raise ValueError('unexpected version')
     start, length = chosen[0]['_offset'], chosen[0]['_length']
     if type(start) is not int or type(length) is not int or start < 0 or not 0 < length <= 8*1024*1024:
         raise ValueError('invalid or oversized field')
@@ -27,8 +37,11 @@ def capture(cache, key, ledger, rights, expires, *, preflight_confirmed=False):
             raise ValueError('reservation denied')
         conn = None
         try:
-            with deadline(ledger.remaining_seconds(product)):
-                conn = http.client.HTTPSConnection('data.ecmwf.int', timeout=ledger.remaining_seconds(product))
+            remaining = ledger.remaining_seconds(product)
+            if remaining <= 0:
+                raise ValueError('expired session')
+            with deadline(min(60, remaining)):
+                conn = (connection_factory or http.client.HTTPSConnection)('data.ecmwf.int', timeout=ledger.remaining_seconds(product))
                 conn.request('GET', STEM.removeprefix('https://data.ecmwf.int')+'.grib2', headers={'Range': f'bytes={start}-{end}', 'Accept-Encoding': 'identity'})
                 response = conn.getresponse()
                 headers = response.getheaders()

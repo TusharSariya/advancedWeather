@@ -1,0 +1,25 @@
+# Routes and access (#472)
+
+2026-12-22 offline experiment. The interactive Routes and access panel compares home, leave now and wait against one return deadline, with departure, setup, complete exit and return times displayed in America/St_Johns. UTC arithmetic starts at the M3 reference, December 22 at 21:30 NST. Durations and gate cases are explicitly fictional. Real access remains unknown.
+
+Retained dated evidence is reused from [access research](../../32-access-evidence/README.md) and [trip comparison](../../33-trip-options/README.md), the inputs for parent #10. Their historical audit dates are unchanged. Building hours, year-round grounds and stargazing designation cannot establish nighttime gate, parking or road permission. No actual sailing, traffic estimate, camera frame or route was retrieved. No provider onboarding occurs.
+
+Compared with the earlier offline scripts, this adds a discoverable interactive panel and shared deadline control. Gate closure before complete exit makes both away options ineligible; missing, stale and malformed evidence yield unknown, including home rather than assuming permission. An impossible deadline excludes all three options. Setup, observation and packing durations are visible assumptions. This does not calculate weather skill or continuous travel safety.
+
+Reproduce from repository root:
+
+```sh
+npm ci --offline --prefix poc/map/web --no-audit --no-fund
+python3.14 -m venv poc/map/server/.venv
+uv pip install --offline --python poc/map/server/.venv/bin/python -r poc/map/server/requirements.lock
+PYTHONPATH=poc/map/server python3 -B -m unittest m4.routes.test_routes -v
+PYTHONPATH=poc/map/server python3 -B poc/map/run.py --port 49578
+# Separate terminal, installed Chrome:
+node poc/map/e2e/m4/routes/check.mjs
+```
+
+Three unit checks pass; production TypeScript/Vite build passes with the existing bundle warning. Browser check exercises 320/1280 widths, missing evidence and gate exclusion. External requests are blocked; the base application's startup can attempt an external request, but route interaction attempts none. Python 3.14.3, Node 26.5.0, locked frontend dependencies. No remote bytes, credentials, private coordinates, camera frames, cloud operations or campaign writes. Cost $0. Only source code and synthetic tests are retained indefinitely in Git.
+
+## Open gaps
+
+Real source captures remain blocked by absent approved acquisition and unresolved visit-specific permission. The new component does not claim to satisfy real capture acceptance. #458 Cache is not instantiated: there are no provider payloads or qualifying complete-receipt records to cache, and inventing meteorological initialization/validity keys for static documentation would misrepresent provenance. Repeated local comparison is deterministic and never fetches a provider. Cache reuse for future qualified route payloads remains unverified. Provider release and complete receipt are null, never inferred from the audit date. Ferry cutoffs, parking capacity and traffic routing remain unknown. No new official documentation retrieval was needed for these preserved audit statements.

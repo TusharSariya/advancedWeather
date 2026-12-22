@@ -1,0 +1,126 @@
+{
+  "synthetic": true,
+  "catalogue_version": "synthetic-horizontal-v1",
+  "background_adu_per_pixel": 10,
+  "controls": [
+    {
+      "az": 0,
+      "alt": 40,
+      "x": 5.2335956242943835,
+      "y": 99.86295347545739
+    },
+    {
+      "az": 50,
+      "alt": 50,
+      "x": 63.890840803783426,
+      "y": 48.145201852163865
+    },
+    {
+      "az": 100,
+      "alt": 60,
+      "x": 58.462203887114114,
+      "y": -13.497063260631903
+    }
+  ],
+  "stars": [
+    {
+      "id": "0",
+      "epoch": "2026-12-01T00:00:00Z",
+      "az": 135,
+      "alt": 45,
+      "az_rate": 0.001,
+      "alt_rate": 0,
+      "passband": "synthetic-R",
+      "magnitude": 4
+    },
+    {
+      "id": "1",
+      "epoch": "2026-12-01T00:00:00Z",
+      "az": 155,
+      "alt": 45,
+      "az_rate": 0.001,
+      "alt_rate": 0,
+      "passband": "synthetic-R",
+      "magnitude": 4
+    }
+  ],
+  "cases": [
+    {
+      "name": "clear",
+      "overrides": {},
+      "detections": [
+        [
+          60.221754572297264,
+          -66.88303429296546
+        ],
+        [
+          33.714593407432105,
+          -83.44654691101086
+        ]
+      ],
+      "independent_label": "clear",
+      "instrument": 0
+    },
+    {
+      "name": "cloud",
+      "overrides": {},
+      "detections": [],
+      "independent_label": "obscured",
+      "instrument": 1
+    },
+    {
+      "name": "disagreement",
+      "overrides": {},
+      "detections": [
+        [
+          60.221754572297264,
+          -66.88303429296546
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "independent_label": "clear",
+      "instrument": 1
+    },
+    {
+      "name": "masked",
+      "overrides": {
+        "weather_flags": [
+          "masked_horizon"
+        ]
+      },
+      "detections": [],
+      "independent_label": "unknown",
+      "instrument": 0
+    },
+    {
+      "name": "empty",
+      "overrides": {
+        "sector": {
+          "azimuth_deg": [
+            200,
+            240
+          ],
+          "altitude_deg": [
+            25,
+            65
+          ]
+        }
+      },
+      "detections": [],
+      "independent_label": "unknown",
+      "instrument": 0
+    },
+    {
+      "name": "offline",
+      "overrides": {
+        "sensor_health": "offline"
+      },
+      "detections": [],
+      "independent_label": "unknown",
+      "instrument": 1
+    }
+  ]
+}

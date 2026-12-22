@@ -1,0 +1,36 @@
+#profile-panel{grid-column:1/-1;width:100%;min-width:0}
+.profile-toolbar{display:flex;gap:8px;align-items:center;margin:6px 0}.profile-toolbar b{margin-right:auto}
+.profile-toolbar button{min-height:34px;border:1px solid #395463;background:#183443;font-size:12px}
+#profile-chart{display:grid;grid-template-columns:165px minmax(0,1fr);gap:8px}
+.profile-keys{display:flex;flex-direction:column}
+.profile-keys button{text-align:left;min-height:29px;font-size:12px;padding:3px 5px;background:none;border:0}
+.profile-keys b{float:right}.profile-keys small{display:block;font-size:9px;color:#a9bfcd}
+.profile-keys button[aria-pressed=true]{background:#274451;outline:1px solid currentColor}
+.profile-lines{min-height:80px;cursor:ew-resize;position:relative;background:repeating-linear-gradient(90deg,transparent 0,transparent 6.5%,#2b4351 6.6%)}
+.profile-lines>svg{position:absolute;width:100%;height:100%;inset:0}
+.profile-lines>div{height:37px;border-bottom:1px solid #2b4351}
+.profile-lines>div>svg{width:100%;height:100%}
+#profile-chart.rows .profile-keys button{height:37px}
+.profile-ticks{margin:0 0 6px 173px;height:21px;display:flex;cursor:ew-resize;gap:.5px}
+.profile-ticks>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.profile-ticks i,.profile-pick i{flex:1}
+.profile-hours{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:4px;margin-top:8px}
+.profile-pick{font-size:11px;padding:5px 2px;overflow-wrap:normal;min-height:44px;background:#153342}
+.profile-pick[aria-pressed=true]{outline:2px solid #fff}
+.profile-pick span{display:flex;flex-direction:column;width:12px;height:23px;gap:1px;margin:4px auto}
+.clock{max-height:52vh;overflow:auto}
+@media(max-width:700px){#profile-chart{grid-template-columns:113px minmax(0,1fr);gap:5px}.profile-ticks{margin-left:118px;gap:0}.profile-keys button{font-size:10px;min-height:30px;padding:2px}.profile-keys b{font-size:11px}.profile-toolbar button{min-height:44px;padding:4px}.clock{max-height:none}.profile-pick{font-size:10px}.profile-toolbar{font-size:12px}}
+.clock{display:block;max-height:none;overflow:visible;padding:10px 18px}
+.clock>div:first-child{display:flex;align-items:center;gap:10px;min-height:32px}
+.clock>div:nth-child(2){display:none}
+.clock>div:first-child br{display:none}
+#capture-track{display:none!important}
+#profile-panel .captures{max-height:140px;padding:0;font-size:11px}
+#profile-panel .captures .capture-title,#profile-panel .captures .capture-row{display:none}
+.profile-ticks{position:relative;height:28px}
+.profile-ticks input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;appearance:none;background:transparent;cursor:ew-resize;z-index:2}
+.profile-ticks input::-webkit-slider-thumb{appearance:none;background:#fff;border:3px solid #183b49;border-radius:50%;width:16px;height:28px}
+.profile-ticks input::-moz-range-thumb{background:white;border:3px solid #183b49;border-radius:50%;width:12px;height:24px}
+.profile-ticks input:focus-visible{outline:2px solid #ffcf78}
+#profile-chart.overlay .profile-lines{min-height:95px;max-height:166px}
+@media(max-width:700px){.clock{padding:8px 11px}.clock>div:first-child{display:block}.clock>div:first-child small{font-size:10px}.profile-keys small{display:none}.profile-keys button{height:28px}.profile-lines>div,#profile-chart.rows .profile-keys button{height:31px}}

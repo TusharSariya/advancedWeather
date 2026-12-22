@@ -125,10 +125,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}' or self.headers.get('Sec-Fetch-Site') == 'cross-site':
             return self.send_error(403)
         path = url.urlsplit(self.path).path
-        files = {'/': 'index.html', '/features': 'features.html'}
+        files = {'/': 'index.html', '/features': 'features.html', '/profile_ui.js':'profile_ui.js', '/profile_ui.css':'profile_ui.css'}
         mime = 'text/html; charset=utf-8'
         if path in files:
             body = (ROOT / files[path]).read_bytes()
+            if path.endswith('.js'):mime='text/javascript'
+            if path.endswith('.css'):mime='text/css'
         elif path in ('/map.json','/satellite.json','/satellite.png') and BASEMAP_DIR:
             asset = BASEMAP_DIR / path[1:]
             if not asset.is_file():
@@ -141,6 +143,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_error(404)
             except (OSError, ValueError, KeyError, TypeError):
                 return self.send_error(404)
+        elif path == '/profile':
+            mime='application/json'
+            try:
+                from point_profile import profile
+                q=url.parse_qs(url.urlsplit(self.path).query)
+                body=json.dumps(profile(q['model'][0],q['field'][0],grid_at),allow_nan=False).encode()
+            except Exception:body=b'{"why":"Profile unavailable"}'
         elif path == '/timeline':
             from range_cache import catalogue
             mime='application/json'
@@ -172,7 +181,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', mime)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
-        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)

@@ -1,0 +1,66 @@
+"""Bounded, read-only town profiles from qualified local adapters."""
+import threading,time
+from datetime import datetime,timedelta,timezone
+from range_cache import fingerprint,ANCHOR,grid_at,catalogue
+_locks={}
+_cache={}
+def profile(model,field,fallback):
+ if model not in ('wn','hr') or field not in ('cloud','low','mid','high','wind','humidity','temperature','precipitation'):raise ValueError('Unsupported profile')
+ version=fingerprint();key=(model,field,version)
+ with _locks.setdefault((model,field),threading.Lock()):
+  hit=_cache.get(key)
+  if hit and hit[0]>time.time():return hit[1]
+  start=datetime.fromisoformat(ANCHOR.replace('Z','+00:00'))-timedelta(hours=24)
+  frames=[];expiry=time.time()+60
+  times=catalogue()['steps']
+  for valid in times:
+   try:d=hr_point(field,valid) if model=='hr' and field!='cloud' else grid_at(model,field,valid)
+   except Exception:d={'why':'Source frame unavailable'}
+   if 'why' in d and valid.startswith('2026-12-23T0') and valid[12:13] in '0123':
+    
+    try:d=fallback(model,field,valid)
+    except Exception:d={'why':'Source frame unavailable'}
+   cells={c['index']:c for c in d.get('cells',[])}
+   sites=d.get('sites',{})
+   vals=[cells.get(sites.get(n,sites.get('st-johns') if n=='stjohns' else None),{}).get('value') for n in ('stjohns','whitbourne')]
+   frames.append(dict(valid=valid,values=vals,receipt=d.get('receipt'),initialization=d.get('initialization'),statistic=d.get('statistic'),why=d.get('why')))
+   if isinstance(d.get('expires'),(int,float)):expiry=min(expiry,d['expires'])
+  result=dict(model=model,field=field,frames=frames,expires=expiry)
+  if len(_cache)>16:_cache.clear()
+  _cache[key]=(expiry,result)
+  return result
+
+def hr_point(field,valid):
+ from m4.aurora import Reader
+ from m4.cache import CAMPAIGN_CACHE
+ from m4.hrdps import key,RUN
+ import eccodes as ec,math
+ from hr_surface import FIELDS
+ from hr_precip import qualify,difference
+ dt=datetime.fromisoformat(valid.replace('Z','+00:00'));lead=(dt-RUN).total_seconds()/3600
+ if lead!=int(lead) or not 1<=lead<=48:return {'why':'HRDPS hour unavailable'}
+ lead=int(lead);reader=Reader(CAMPAIGN_CACHE)
+ code,level=('APCP','Sfc') if field=='precipitation' else FIELDS[field][:2]
+ records=[];values=[]
+ for h in ([lead-1,lead] if field=='precipitation' else [lead]):
+  r=reader.get(key(dict(field=code,level=level,lead=h)))
+  if r is None:return {'why':'HRDPS source missing'}
+  records.append(r);g=ec.codes_new_from_message(r['payload'])
+  try:
+   expected=dict(gridType='rotated_ll',Ni=2540,Nj=1290,dataDate=20261222,dataTime=0,endStep=h)
+   if field=='precipitation':
+    names='edition discipline parameterCategory parameterNumber tablesVersion localTablesVersion centre typeOfLevel level stepType startStep endStep typeOfStatisticalProcessing gridType Ni Nj dataDate dataTime validityDate validityTime units'.split()
+    qualify({n:ec.codes_get(g,n) for n in names},h)
+   else:
+    _,level,cat,num,unit=FIELDS[field]
+    expected.update(discipline=0,parameterCategory=cat,parameterNumber=num,typeOfLevel='heightAboveGround',level=10 if field=='wind' else 2,stepType='instant',units={'wind':'m s**-1','temperature':'K','humidity':'%'}[field])
+   if any(ec.codes_get(g,k)!=v for k,v in expected.items()):raise ValueError('Metadata mismatch')
+   missing=ec.codes_get(g,'missingValue')
+   vals=[]
+   for lat,lon in [(47.56,-52.71),(47.42,-53.55)]:
+    v=ec.codes_grib_find_nearest(g,lat,lon)[0]['value']
+    vals.append(v if math.isfinite(v) and v!=missing else None)
+   values.append(vals)
+  finally:ec.codes_release(g)
+ v=[difference(a,b) for a,b in zip(*values)] if field=='precipitation' else values[0]
+ return dict(cells=[dict(index=i,value=x) for i,x in enumerate(v)],sites=dict(stjohns=0,whitbourne=1),receipt=max(r['receipt'] for r in records),expires=min(r['expires'] for r in records),initialization=RUN.isoformat(),statistic='deterministic')

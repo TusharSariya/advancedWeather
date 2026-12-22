@@ -70,3 +70,38 @@ response. Both the regional browser check and existing source-04 suite pass at
 temp-copy projection response. Set OPTICS_TEST_RESPONSE when running
 m4.optics.check_regional to save that private response, then pass the same path
 and BASE_URL to poc/map/e2e/m4/optics/regional.mjs. No raw records enter Git.
+
+## Retained CAMS optical depth
+
+The CAMS panel displays ten native aerosol optical-depth bands at 00 and 03 UTC
+on December 23, from the December 21 12 UTC initialization. Each crop has
+48 native cells. The selected band names the species and wavelength. Values are
+dimensionless column optical depth, with native masks and unknown forecast error.
+They do not establish local seeing or telescope performance.
+
+The read-only endpoint /api/extensions/v1/m4_optics/cams returns frames with
+asset, valid time, initialization, receipt and digest, and layers with band,
+units and cells. Each cell retains longitude, latitude, value and mask.
+Metadata and NPY records pass existing cache integrity, rights and expiry checks.
+The standard-library decoder validates little-endian float32 shape and paired
+masks. All 960 values matched an independent NumPy decode offline. Crop placement
+uses native affine coordinates with half-pixel centers and the recorded crop
+offsets. Attribution is Copernicus / ECMWF via Google Earth Engine.
+
+Build, two retained/corrupt tests and Chrome at 320/1280 passed. The browser
+checks band selection, both valid hours, missing hour, missing response and
+zero external requests. Existing RDPS source-04 checks also pass.
+Run PYTHONPATH=poc/map/server python -B -m unittest m4.optics.test_cams and
+BASE_URL pointing to the local server with node poc/map/e2e/m4/optics/cams.mjs.
+No worker provider requests, credential reads, shared-cache writes or spending.
+#507 can use this endpoint. FireWork and physical RDPS category definitions
+remain unavailable. Broader #467 acceptance stays open.
+
+Review checks bind each crop to its exact public asset attribution and require
+metadata receipt before pixel receipt. Native initialization, lead hour and
+valid time must agree. All selected band grids and dimensions must match.
+The API includes atmospheric-column level, numeric wavelength in nm, species,
+retention expiry and the retained usage terms and local noncommercial role.
+The panel shows UTC alongside America/St_Johns, initialization and expiry.
+Loading, missing and invalid inputs disable band controls. Build, retained
+checks and both browser suites pass again.

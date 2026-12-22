@@ -1,6 +1,28 @@
 # Native navigation follow-up (#403)
 
-## Retained native results (supersedes acquisition/decode gaps below)
+## Accepted provider-data checks
+
+Checked 2026-12-22 against the revised #403 scope. All three retained GOES
+comparisons reproduce from the local cache. The provider-data checks below pass.
+No new download or spending was needed. Attribution is NOAA GOES-R ABI.
+
+| Requirement | Evidence and result |
+|---|---|
+| Three native scenes, identifiers, values and masks | Nine retained C13, ACM and HT objects decode byte-for-byte to [native evidence](native-evidence.json). Each source has a pinned generation, receipt, scan interval, native grid and quality metadata. |
+| Native placement and height sensitivity | [Comparisons](comparisons.json) reproduce exactly for all three scans. They retain native footprint differences, categorical masks, assumed height vectors and UTC angular sectors. The forward-coordinate fixture checks the projection at the reference site. |
+| Observer range diagnostic | The flat 2 km layer at 10 degrees gives 11.342563639 km. The horizontal range tends to zero at zenith. This is an assumed geometry calculation. |
+| Missing or invalid input | Twelve tests cover failed retrievals, bad quality, invalid pixels and heights, missing or mismatched products, changed units and projection metadata. Hidden lower cloud remains unknown. |
+| Offline reproduction | The decoder reads retained SQLite rows in read-only mode and checks integrity, expiry and digests. Both regenerated JSON outputs match the committed artifacts. |
+
+This satisfies the revised local evidence requirements of #403. The orchestrator
+can review this evidence for closure after merge. Handoff to #6, #25, #466, #474
+and #475 is the small native grid and the comparison artifact, with their source
+times, units and uncertainty intact. Regional imagery and UI rendering remain
+downstream work. The actual scans show high cloud. They establish neither fog
+absence nor a clear lower layer. No field campaign, external coastline landmark
+or prescribed weather-case mix is a release prerequisite for this issue.
+
+## Retained native results
 
 The orchestrator acquired nine native objects and nine listings: 151,735,838 bytes, USD 0. This worker made no provider requests. [Decoder](decode.py) opened only retained `goes19-native-403` rows using SQLite `mode=ro`, checked database integrity, rights, expiry and metadata/content digests, then read netCDF in memory with local libnetcdf. It never constructs the writable cache or changes campaign state. Raw payloads remain outside Git.
 
@@ -16,15 +38,15 @@ All are G19 full disk, with roughly 9.5-minute scan intervals retained separatel
 
 CMI/ACM nearest site center is 47.570364 N, 52.717286 W (row 531, column 3470). HT nearest center is 47.636600 N, 52.715204 W (row 106, column 694): these are different footprints. The shift calculation explicitly assumes the coarse nearest HT applies to the CMI/ACM apparent point. [Comparison code](comparison.py) intersects the apparent-pixel-to-satellite ray with constant geodetic height using an iterative ellipsoid coordinate conversion. It reports local east/north displacements of the corrected cloud subpoint (southwest here), without conflating that vector with the assumed eastward observer ray. Observer ranges remain flat 10-degree sensitivity examples, not Jupiter ephemerides or cloud-base intersections. No measured HT error bar is available.
 
-**The chosen windows do not demonstrate the required daytime low-cloud or nighttime fog cases.** Retrieved high tops and cold C13 values support high cloud at these sampled locations; hidden low cloud and fog remain unknown. DQF good means native retrieval quality, not calibrated observing confidence. ACM categorical mask values retain probably-clear/probably-cloudy semantics; bad or missing quality becomes unknown. The grid is a small local sample, not a regional clear-sky claim. No visible channel or clear independent coast landmark was retained, so measured coast registration remains pending. Projection round-trip agreement is functional evidence only.
+**The chosen windows show high cloud at the sampled locations.** Retrieved high tops and cold C13 values support high cloud at these sampled locations; hidden low cloud and fog remain unknown. DQF good means native retrieval quality, not calibrated observing confidence. ACM categorical mask values retain probably-clear/probably-cloudy semantics; bad or missing quality becomes unknown. The grid is a small local sample, not a regional clear-sky claim. No visible channel or clear independent coast landmark was retained, so no measured coast registration is claimed. Projection round-trip agreement is functional evidence only.
 
 Independent post-hoc station context is documented in the [M4 observations report](https://github.com/TusharSariya/advancedWeather/blob/64d9031dc92a75d57b68c0215d0813fa8742a46a/docs/experiments/m4/observations/README.md): station 8403505 at 47.62 N, 52.75 W reports 24.1 km visibility and -2.5 C at December 21 23:30 LST = December 22 03:00 UTC. Its blank flags are not independent instrument QC. This provides nearby context against assuming station fog; it neither establishes marine fog absence nor cloud-base conditions at the reference site. Archive receipt was after the scan; no historical trip availability is claimed. Attribution: Environment and Climate Change Canada. No station payload was read or copied by this worker.
 
-Reproduce native decoding offline on this host: `python3 -B docs/experiments/24-native-scenes/decode.py` (JSON to stdout; requires retained unexpired cache and `/opt/homebrew/lib/libnetcdf.dylib`). Reproduce comparisons with `python3 -B docs/experiments/24-native-scenes/comparison.py`. Eleven tests pass with `python3 -B -m unittest discover -s docs/experiments/24-native-scenes -v`; the checked-in derived artifacts can be tested without native payloads. Unknown/missing/failed retrieval tests and 11.34-km flat diagnostic pass. Native scene IDs, quality, time and high-cloud comparisons are now evidenced; required low-cloud/fog cases, coast registration and calibrated confidence remain open. Do not close #403 or #24.
+Reproduce native decoding offline on this host: `python3 -B docs/experiments/24-native-scenes/decode.py` (JSON to stdout; requires retained unexpired cache and `/opt/homebrew/lib/libnetcdf.dylib`). Reproduce comparisons with `python3 -B docs/experiments/24-native-scenes/comparison.py`. Twelve tests pass with `python3 -B -m unittest discover -s docs/experiments/24-native-scenes -v`; the checked-in derived artifacts can be tested without native payloads. Unknown/missing/failed retrieval tests and 11.34-km flat diagnostic pass. Native scene IDs, quality, time and high-cloud comparisons are evidenced. Independent fog confirmation, coast registration and observing confidence were not measured. These are limitations of interpretation and optional future research under the revised scope.
 
 ## Earlier planning and acquisition record
 
-The following records pre-capture limitations and the bounded plan. Its missing-input statements describe that earlier stage; the results above govern current evidence.
+The following is a historical record of pre-capture limitations and the earlier bounded plan. Its missing-input statements and release gates describe that earlier stage. The accepted provider-data checks above govern current scope and evidence.
 
 Checked 2026-12-22. **Partial: all three real-scene gates remain open.**
 The [M3 diagnostic](../24-satellite-alignment/README.md) and its height/shift table

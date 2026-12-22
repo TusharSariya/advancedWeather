@@ -1,12 +1,19 @@
 import type {Extension} from '../api';
-export default {id:'m4-source-48',version:1,activate(context){return context.panel({id:'m4-source-48',title:'WorldCover land classes',group:'Site',mount(host){
-const root=document.createElement('section');root.style.cssText='line-height:1.6;overflow-wrap:anywhere';
-root.innerHTML='<h2>Land cover along a bearing</h2><p>ESA WorldCover · static categorical context</p><label>Land cover edition<select data-edition><option>2021 v200</option><option>2020 v100</option></select></label><label>Land cover site<select data-site><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label><label>Land cover bearing<input data-bearing type="range" min="0" max="360" value="0" step="1"></label><p data-selection></p><p role="status">Layer unavailable. No qualified native WorldCover tile is retained.</p><button disabled>Show land cover layer</button><h3>Classification reference</h3><p>Nominal 10 m support. Code 10 denotes tree cover. The native pixel, footprint and mask must be verified before mapping a class. Tree cover supplies no tree height or access permission.</p><p>Edition changes include algorithm changes. Differences between v100 and v200 cannot establish vegetation change alone. Masked or unclassified cells remain unknown. Category codes must never be interpolated.</p><p>Native class, receipt, pixel geometry, quality and uncertainty are unavailable. Retain a permitted Map tile with CRS, transform, masks, edition and attribution to enable a categorical overlay. Source forecast time is inapplicable.</p><button data-terrain>Open terrain coverage</button><button data-back>Back to source catalogue</button>';
-root.querySelectorAll<HTMLElement>('select,input,button').forEach(e=>e.style.cssText='display:block;width:100%;min-height:44px;margin:8px 0;box-sizing:border-box');
-const site=root.querySelector<HTMLSelectElement>('[data-site]')!,edition=root.querySelector<HTMLSelectElement>('[data-edition]')!,bearing=root.querySelector<HTMLInputElement>('[data-bearing]')!;
-const render=()=>{root.querySelector('[data-selection]')!.textContent='Requested '+edition.value+' at '+(site.value==='whitbourne'?'Whitbourne':'St. John’s')+' along '+bearing.value+'° clockwise from true north. Land classes and boundary crossings remain unknown.';};
-const off=context.subscribe(s=>{if(s.site==='st-johns'||s.site==='whitbourne')site.value=s.site;render();});
-site.onchange=()=>{context.select({site:site.value});render();};edition.onchange=bearing.oninput=render;
-root.querySelector<HTMLButtonElement>('[data-terrain]')!.onclick=()=>context.openPanel('m4-terrain');
-root.querySelector<HTMLButtonElement>('[data-back]')!.onclick=()=>context.openPanel('m4-api');host.append(root);render();return()=>{off();root.remove();};
-}});}} satisfies Extension;
+import {worldcover} from '../m4-terrain/worldcover';
+export default {id:'m4-source-48',version:1,activate(context){return context.panel({
+ id:'m4-source-48',title:'WorldCover land classes',group:'Site',mount(host){
+ const root=document.createElement('section');
+ root.style.cssText='line-height:1.6;overflow-wrap:anywhere';
+ root.innerHTML='<h2>Land cover along a bearing</h2><p>ESA WorldCover 2021 v200 · nominal 10 m classes. Annual coverage is independent of the weather clock.</p><label>Land cover site<select data-site><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label><label>Land cover bearing<input data-bearing type="range" min="0" max="360" value="0" step="1"></label><p data-selection></p><div data-evidence></div><p>Tree cover supplies no tree height or access permission. Masked and unclassified cells remain unknown. Category codes are never blended.</p><button data-back>Back to source catalogue</button>';
+ root.querySelectorAll<HTMLElement>('select,input,button').forEach(e=>e.style.cssText='display:block;width:100%;min-height:44px;margin:8px 0;box-sizing:border-box');
+ const site=root.querySelector<HTMLSelectElement>('[data-site]')!;
+ const bearing=root.querySelector<HTMLInputElement>('[data-bearing]')!;
+ site.value=context.getSelection().site==='whitbourne'?'whitbourne':'st-johns';
+ const evidence=worldcover(root.querySelector<HTMLElement>('[data-evidence]')!,()=>context.basemap.getMap());
+ const render=()=>{root.querySelector('[data-selection]')!.textContent='Direction '+bearing.value+'° clockwise from true north.';void evidence.update(site.value,Number(bearing.value),true);};
+ const off=context.subscribe(s=>{if((s.site==='st-johns'||s.site==='whitbourne')&&site.value!==s.site){site.value=s.site;render();}});
+ site.onchange=()=>{context.select({site:site.value});render();};bearing.oninput=render;
+ root.querySelector<HTMLButtonElement>('[data-back]')!.onclick=()=>context.openPanel('m4-api');
+ host.append(root);render();
+ return()=>{off();evidence.destroy();root.remove();};
+ }});}} satisfies Extension;

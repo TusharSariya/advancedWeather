@@ -29,6 +29,7 @@ try {
     const product=page.getByLabel('Inspect Canadian product');
     await product.focus();await product.press('r');await product.press('Tab');
     await expect(product).toHaveValue('REPS');
+    await expect(page.getByLabel('Canadian forecast run')).toHaveValue('REPS · no qualified run');
     await expect(page.getByText('Retirement status:',{exact:false})).toContainText('2028');
     await page.getByLabel('Canadian cloud field').selectOption('High cloud');
     await expect(page.getByText('High cloud: unavailable for REPS.',{exact:false})).toBeVisible();

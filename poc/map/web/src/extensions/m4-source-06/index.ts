@@ -40,6 +40,7 @@ export default {
       product.onchange=render;field.onchange=render;render();
       const run=selection('Canadian forecast run',['GEPS · no qualified run','REPS · no qualified run']);
       run.disabled=true;
+      product.onchange=()=>{run.selectedIndex=product.selectedIndex;render();};
       add('p','To enable runs: retain a qualified product/version manifest with cloud parameter, units, grid, member IDs, complete receipt and shared UTC valid hour. Compare each product only against its own manifest; never transfer members or statistics between GEPS and REPS.');
       const clock=add('p','Active forecast time unavailable. Canadian comparison remains unavailable.');
       const off=providerClock.subscribe(state=>{

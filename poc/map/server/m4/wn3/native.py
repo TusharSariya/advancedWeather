@@ -97,7 +97,7 @@ def main():
     parser=argparse.ArgumentParser(description='Write an operator-only private member projection without provider access.')
     parser.add_argument('--output',required=True)
     args=parser.parse_args()
-    path=Path(args.output).expanduser().absolute()
+    path=Path(args.output).expanduser().resolve()
     repository=Path(__file__).resolve().parents[5]
     if path.is_relative_to(repository):
         parser.error('output must be outside the repository')

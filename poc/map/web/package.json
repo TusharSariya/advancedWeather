@@ -1,0 +1,19 @@
+{
+  "name": "advanced-weather-map",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.23.1"
+  },
+  "devDependencies": {
+    "vite": "8.4.5",
+    "typescript": "7.1.2",
+    "@playwright/test": "1.66.1"
+  }
+}

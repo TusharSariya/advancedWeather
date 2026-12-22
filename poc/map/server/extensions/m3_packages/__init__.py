@@ -1,6 +1,6 @@
 """Read-only, loopback local-package projection; no acquisition or fallback."""
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 import ipaddress
 import json
 import math
@@ -54,21 +54,28 @@ def package(store, package_id):
     for key in ('provider', 'field', 'level', 'member', 'grid', 'revision'):
         if not re.fullmatch(r'[A-Za-z0-9_. -]{1,120}', identity[key]):
             raise ValueError()
-    for key in ('fullReceiptUtc',):
-        utc(m[key])
-    if m['releaseUtc'] is not None:
-        utc(m['releaseUtc'])
-    utc(identity['run'])
-    if (m['issueUtc'] is not None and utc(identity['run']) != utc(m['issueUtc'])) or m['source'] != identity['provider']:
+    run = utc(identity['run'])
+    chronology = [run] + [utc(m[k]) for k in ('issueUtc', 'releaseUtc') if m[k] is not None] + [utc(m['fullReceiptUtc'])]
+    if chronology != sorted(chronology) or m['source'] != identity['provider']:
         raise ValueError()
-    # Do not expose arbitrary attribution, URLs, filenames or extra metadata.
+    for key in ('run', 'revision'):
+        if key in m and m[key] != identity[key]:
+            raise ValueError()
     frames = m['frames']
-    if not frames or len({f['validUtc'] for f in frames}) != len(frames):
+    leads = identity['leads']
+    if not leads or any(not number(v) or v < 0 for v in leads) or len(set(leads)) != len(leads):
+        raise ValueError()
+    expected = {run + timedelta(hours=lead) for lead in leads}
+    if (not frames or len(frames) != len(expected)
+            or {utc(f['validUtc']) for f in frames} != expected
+            or len({f['file'] for f in frames}) != len(frames)):
         raise ValueError()
     for f in frames:
-        utc(f['validUtc'])
-        if not re.fullmatch('[0-9a-f]{64}', f['sha256']):
+        if f['file'] not in p['files'] or not re.fullmatch('[0-9a-f]{64}', f['sha256']):
             raise ValueError()
+        for key in ('run', 'revision'):
+            if key in f and f[key] != identity[key]:
+                raise ValueError()
     return p
 
 
@@ -148,20 +155,24 @@ def contains(c, lon, lat):
 
 
 @router.get('/{package_id}/point')
-def point(request: Request, package_id: str, run: str, validUtc: str, cutoffUtc: str, generation: int, lat: float, lon: float):
+def point(request: Request, package_id: str, run: str, validUtc: str, cutoffUtc: str, generation: int, lat: float, lon: float, revision: str | None = None):
     def read():
         if not number(lat) or not number(lon) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
             raise ValueError()
         data = slice_read(package_id, run, validUtc, cutoffUtc, generation)
+        if revision is not None and revision != data["provenance"]["revision"]:
+            raise ValueError()
         return response(data, sorted([c for c in data['cells'] if contains(c, lon, lat)], key=lambda c: c['index'])[:1])
     return guard(request, read)
 
 
 @router.get('/{package_id}/area')
-def area(request: Request, package_id: str, run: str, validUtc: str, cutoffUtc: str, generation: int, west: float, south: float, east: float, north: float):
+def area(request: Request, package_id: str, run: str, validUtc: str, cutoffUtc: str, generation: int, west: float, south: float, east: float, north: float, revision: str | None = None):
     def read():
         if not all(number(v) for v in (west, south, east, north)) or not -180 <= west <= east <= 180 or not -90 <= south <= north <= 90:
             raise ValueError()
         data = slice_read(package_id, run, validUtc, cutoffUtc, generation)
+        if revision is not None and revision != data["provenance"]["revision"]:
+            raise ValueError()
         return response(data, [c for c in data['cells'] if west <= c['lon'] <= east and south <= c['lat'] <= north])
     return guard(request, read)

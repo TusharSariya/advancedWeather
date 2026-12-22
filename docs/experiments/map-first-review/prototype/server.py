@@ -64,7 +64,11 @@ def legacy_grid(model,f,h):
         except Exception:pass
     if not (d['units']==('K' if f=='temperature' else 'm/s' if f=='wind' else '%')):
         raise ValueError("Incompatible local record")
-    return dict(cells=d['cells'],sites=d['sites'],receipt=receipt)
+    result=dict(cells=d['cells'],sites=d['sites'],receipt=receipt,valid=valid,initialization=d.get('initialization','2026-12-22T00:00:00Z'),source='WeatherNext 3' if model=='wn' else 'HRDPS',units=d['units'],statistic='mean' if model=='wn' else 'deterministic')
+    result.update({k:d[k] for k in ('expires','release','digest','metadataDigest','revision','parentReceipts') if k in d})
+    if model=='hr' and f=='cloud':
+        result.update(release=metadata.get('releaseUtc'),published=metadata.get('issueUtc'),revision=metadata['revision'])
+    return result
 
 def grid_at(model, field, valid):
     from datetime import datetime, timezone
@@ -94,6 +98,25 @@ def grid_at(model, field, valid):
 def grid(model, field, hour):
     return grid_at(model, field, f'2026-12-23T0{hour}:00:00Z')
 
+
+def legacy_catalogue():
+    # Local-only adapters qualify short baseline coverage. No transport to providers.
+    records=[]
+    for model, fields in [('wn', ('low','mid','high','wind','humidity','temperature')), ('hr', ('cloud',))]:
+        for field in fields:
+            for hour in range(4):
+                valid=f'2026-12-23T0{hour}:00:00Z'
+                try:
+                    d=grid_at(model,field,valid)
+                    if not d.get('cells'):continue
+                    record={k:d[k] for k in ('source','initialization','receipt','expires','release','published','parentReceipts') if k in d}
+                    if isinstance(record.get('expires'),(float,int)):
+                        record['expires']=datetime.datetime.fromtimestamp(record['expires'],datetime.timezone.utc).isoformat()
+                    record.update(model=model,field=field,statistic='mean' if model=='wn' else 'deterministic',grid='avalon',revision=d.get('revision',d.get('digest','retained-baseline')),ready=True,validTimes=[valid],cachedTimes=[valid],kind='forecast')
+                    records.append(record)
+                except Exception:continue
+    return records
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Do not log local data or request details.
@@ -118,6 +141,24 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_error(404)
             except (OSError, ValueError, KeyError, TypeError):
                 return self.send_error(404)
+        elif path == '/timeline':
+            from range_cache import catalogue
+            mime='application/json'
+            index=catalogue()
+            index['records'].extend(legacy_catalogue())
+            body=json.dumps(index).encode()
+        elif path == '/frame':
+            mime='application/json'
+            try:
+                q=url.parse_qs(url.urlsplit(self.path).query)
+                model,field,valid=(q[k][0] for k in ('model','field','valid'))
+                if model not in ('hr','wn') or field not in ('cloud','low','mid','high','wind','humidity','temperature','precipitation'):raise ValueError()
+                from range_cache import grid_at as extended
+                with GRID_LOCK:
+                    result=extended(model,field,valid)
+                    if 'why' in result:result=grid_at(model,field,valid)
+                    body=json.dumps(result,allow_nan=False).encode()
+            except Exception:body=b'{"why":"Frame unavailable"}'
         elif match := re.fullmatch('/grid/(wn|hr)/(cloud|low|mid|high|wind|humidity|temperature|precipitation)/([0-3])', path):
             mime = 'application/json'
             try:

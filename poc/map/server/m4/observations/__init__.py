@@ -62,7 +62,7 @@ def parse_station(payload, *, station, latitude, longitude, receipt, cutoff, syn
             'distanceKm':{key:distance(latitude,longitude,key) for key in ANCHORS}}
 
 
-def climate_archive(payload, receipt, cutoff):
+def climate_archive(payload, receipt, cutoff, offset=0):
     """ECCC native hourly CSV. Newfoundland LST is fixed UTC-03:30."""
     import csv
     import io
@@ -75,7 +75,10 @@ def climate_archive(payload, receipt, cutoff):
             raise ValueError('unexpected station')
         valid = datetime.strptime(row['Date/Time (LST)'], '%Y-%m-%d %H:%M').replace(tzinfo=timezone(-timedelta(hours=3,minutes=30))).astimezone(timezone.utc)
         parsed.append((valid,row))
-    valid, row = max(parsed,key=lambda pair:pair[0])
+    if type(offset) is not int or offset < 0 or offset >= len(parsed):
+        raise ValueError('invalid history offset')
+    parsed.sort(key=lambda pair:pair[0], reverse=True)
+    valid, row = parsed[offset]
     departure = utc(cutoff)
     received = datetime.fromisoformat(receipt)
     if received.tzinfo is None: raise ValueError('receipt timezone required')
@@ -86,7 +89,17 @@ def climate_archive(payload, receipt, cutoff):
         if not math.isfinite(result): raise ValueError('nonfinite native value')
         return result
     lat,lon = value('Latitude (y)'),value('Longitude (x)')
-    return {'station':'8403505 / CYYT','latitude':lat,'longitude':lon,
+    history = []
+    for stamp, item in parsed[offset:offset+24]:
+        values = {}
+        for field, key in [('Temp (°C)', 'temperatureC'), ('Visibility (km)', 'visibilityKm')]:
+            raw = item[field]
+            values[key] = None if raw == '' else float(raw)
+            if values[key] is not None and not math.isfinite(values[key]):
+                raise ValueError('nonfinite history')
+        history.append(dict(validUtc=stamp.isoformat().replace('+00:00','Z'), **values,
+                            nativeFlags={'temperature':item['Temp Flag'],'visibility':item['Visibility Flag'],'record':item['Flag']}))
+    return {'offset':offset,'history':history,'station':'8403505 / CYYT','latitude':lat,'longitude':lon,
             'validUtc':valid.isoformat().replace('+00:00','Z'),'nativeTimeLST':row['Date/Time (LST)'],
             'fullReceiptUtc':receipt,'releaseUtc':None,'sensorHeightM':None,
             'visibilityKm':value('Visibility (km)'),'temperatureC':value('Temp (°C)'),

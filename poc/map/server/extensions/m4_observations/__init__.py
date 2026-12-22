@@ -21,7 +21,7 @@ def evidence():
             'acquisition':'disabled','initializationUtc':None,'releaseUtc':None,'fullReceiptUtc':None}
 
 # Deliberately bypass Cache.__init__/transaction: browser reads must never write DB.
-def retained(cutoff):
+def retained(cutoff, offset=0):
     import sqlite3
     import time
     from m4.cache import Cache, Key, CAMPAIGN_CACHE
@@ -32,14 +32,14 @@ def retained(cutoff):
         row=cache._get(db,key,time.time())
     if row is None: return None
     if row['rights'].get('role')!='historical_archive_only': raise ValueError('archive rights missing')
-    result=climate_archive(row['payload'],row['receipt'],cutoff)
+    result=climate_archive(row['payload'],row['receipt'],cutoff,offset)
     result['digest']=row['digest']
     return result
 
 @router.get('/archive')
-def archive(cutoffUtc: str='2026-12-23T01:00:00Z'):
+def archive(cutoffUtc: str='2026-12-23T01:00:00Z', offset: int=0):
     try:
-        station=retained(cutoffUtc)
+        station=retained(cutoffUtc,offset)
         return {'version':1,'stations':[station] if station else [],'sources':SOURCES,
                 'attribution':'Data Source: Environment and Climate Change Canada'}
     except (ValueError,KeyError,UnicodeError,OSError,sqlite3.Error,CacheError):

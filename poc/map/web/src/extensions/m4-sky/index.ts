@@ -6,7 +6,7 @@ export default {
   activate(context) {
     return context.panel({ id: 'm4-sky', title: 'Dated sky geometry', group: 'M4', mount(host) {
       host.classList.add('m4-sky');
-      host.innerHTML = `<h2>Dated sky geometry</h2><p>Retained calculated positions · NASA/JPL Horizons. No live requests.</p>
+      host.innerHTML = `<button type="button" data-catalogue>Back to source catalogue</button><h2>Dated sky geometry</h2><p>Retained calculated positions · NASA/JPL Horizons. No live requests.</p>
       <label>Date and time (UTC)<input type="datetime-local" step="1800" value="2027-01-10T00:00"></label>
       <button type="button" data-m3>M3 reference time</button><button type="button" data-track>Retained track start</button>
       <label>Target<select data-target><option value="jupiter">Jupiter</option><option value="sun">Sun</option><option value="moon">Moon</option></select></label><label>Selected site<select data-site><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label><button data-active>Use forecast time</button><div data-plot></div><p data-local></p><div data-results aria-live="polite"></div>
@@ -14,6 +14,7 @@ export default {
       <p>Airless topocentric angles; true north clockwise. Assumed ellipsoid height 50 m. No terrain, visibility or probability claim. Exact half-hour samples only; no interpolation.</p>
       <a href="https://github.com/TusharSariya/advancedWeather/blob/acaae221c1fb9b458aac3ce97b2600dd625a6e80/docs/experiments/18-jupiter-track/README.md">Dated source and comparison evidence (#18)</a>
       <a href="https://ssd.jpl.nasa.gov/horizons/manual.html">Horizons reference manual</a>`;
+      host.querySelector<HTMLButtonElement>('[data-catalogue]')!.onclick=()=>context.openPanel('m4-api');
       const input = host.querySelector('input')!;
       const target=host.querySelector<HTMLSelectElement>('[data-target]')!, site=host.querySelector<HTMLSelectElement>('[data-site]')!, plot=host.querySelector<HTMLElement>('[data-plot]')!;
       let generation = 0;
@@ -59,7 +60,7 @@ export default {
       }
       input.onchange = render;
       target.onchange=render;
-      site.onchange=()=>{context.select({site:site.value});void render();};
+      site.onchange=()=>{void render();};
       host.querySelector<HTMLButtonElement>('[data-active]')!.onclick=()=>{const t=providerClock.state?.validUtc;if(t){input.value=t.slice(0,16);void render();}};
       const stop=context.subscribe(s=>{if(s.site&&['st-johns','whitbourne'].includes(s.site)&&s.site!==site.value){site.value=s.site;void render();}});
       host.querySelector<HTMLButtonElement>('[data-m3]')!.onclick = () => {input.value = '2026-12-23T01:00'; void render();};

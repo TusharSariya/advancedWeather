@@ -4,10 +4,15 @@ const base=process.env.BASE_URL||'http://127.0.0.1:49499',browser=await chromium
 try{for(const width of [320,1280]){
 const p=await browser.newPage({viewport:{width,height:900}});let external=0;
 await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++;return r.abort();}return r.continue();});
+let release;const held=new Promise(resolve=>release=resolve);
+await p.route('**/assets/m4-wn3-display-*.js',async r=>{await held;await r.continue();});
 await p.goto(base+'/?offline=1&forecast=1');
 await p.getByRole('slider',{name:'Provider valid time'}).fill('1');
 const panel=p.getByLabel('Explorer panel');
 await panel.selectOption('m4-source-02');
+await p.getByText('Eligible retained run. Member map is still loading.',{exact:true}).waitFor();
+await expect(p.getByRole('button',{name:'Open eligible member map'})).toBeDisabled();
+release();
 await expect(p.getByRole('button',{name:'Open eligible member map'})).toBeEnabled();
 const frozen=await p.getByLabel('Decision time UTC').inputValue();
 await p.getByRole('button',{name:'Open eligible member map'}).press('Enter');

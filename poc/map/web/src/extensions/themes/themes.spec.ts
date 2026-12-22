@@ -38,3 +38,26 @@ for (const width of [320, 375, 1280]) test(`offline themes ${width}`, async ({ p
   await page.getByLabel('Explorer panel').selectOption('themes');
   await expect(page.getByLabel('Display mode')).toHaveValue('dark');
 });
+test('red mode covers dynamic emphasized text, marker and popup surfaces', async ({ page }) => {
+  await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
+  await page.goto('/?offline=1');
+  await expect(page.locator('#app')).toHaveAttribute('data-map-state', 'ready');
+  await page.getByLabel('Explorer panel').selectOption('themes');
+  await page.getByLabel('Display mode').selectOption('red');
+  // Simulate loaded readouts and a MapLibre popup without a live scene API.
+  await page.evaluate(() => {
+    document.querySelector('#readings')!.innerHTML = '<div><strong>St. John’s</strong><span>80% synthetic cloud</span></div>';
+    document.querySelector('#valid-time')!.textContent = '22:00 NST · synthetic';
+    const popup = document.createElement('div');
+    popup.className = 'maplibregl-popup maplibregl-popup-anchor-bottom';
+    popup.innerHTML = '<div class="maplibregl-popup-tip"></div><div class="maplibregl-popup-content"><strong>Synthetic popup</strong></div>';
+    document.querySelector('#map')!.append(popup);
+  });
+  for (const selector of ['#readings strong', '#valid-time', '#coordinates', '.intro h1', '.maplibregl-popup-content strong', '.site-marker']) {
+    for (const node of await page.locator(selector).all()) await expect(node).toHaveCSS('color', 'rgb(255, 178, 168)');
+  }
+  for (const selector of ['.site-marker', '.maplibregl-popup-content']) {
+    for (const node of await page.locator(selector).all()) await expect(node).toHaveCSS('background-color', 'rgb(22, 7, 7)');
+  }
+  await expect(page.locator('.maplibregl-popup-tip')).toHaveCSS('border-top-color', 'rgb(22, 7, 7)');
+});

@@ -34,3 +34,22 @@
 @media (prefers-reduced-motion: reduce) {
   #app[data-theme] *, #app[data-theme] *::before, #app[data-theme] *::after { transition: none !important; animation: none !important; }
 }
+/* Include dynamically rendered strong/time/div text, not only initial markup. */
+#app:is([data-theme='dark'], [data-theme='red']) * {
+  color: var(--night-text) !important;
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(.site-marker, .maplibregl-popup-content) {
+  background: var(--night-bg) !important;
+  border-color: var(--night-line) !important;
+  box-shadow: none;
+}
+#app:is([data-theme='dark'], [data-theme='red']) .site-marker::after {
+  background: var(--night-line);
+}
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-tip {
+  border-color: transparent;
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) :is(.maplibregl-popup-anchor-bottom, .maplibregl-popup-anchor-bottom-left, .maplibregl-popup-anchor-bottom-right) .maplibregl-popup-tip { border-top-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--night-bg); }

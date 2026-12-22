@@ -1,6 +1,8 @@
 """Offline WeatherNext 3 hourly precipitation adapter. No acquisition side effects."""
 import json
 import math
+import sqlite3
+from m4.cache import CacheError
 from datetime import datetime, timedelta, timezone
 
 SOURCE = 'wx652-wn3-precipitation'
@@ -42,23 +44,36 @@ def grid_at(field,valid):
     if field!='precipitation':
         return dict(why='Unsupported WeatherNext 3 field')
     try:
-        from m4.cache import campaign_cache, Key
-        c=campaign_cache()
+        from m4.cache import CAMPAIGN_CACHE, Key
+        from m4.aurora import Reader
+        c=Reader(CAMPAIGN_CACHE)
         target=stamp(valid)
-        rows=[r for r in c.catalogue(source=SOURCE) if stamp(r['key']['valid'])==target]
-        if len(rows)!=1:
+        init='2026-12-22T00:00:00+00:00'
+        lead=(target-stamp(init)).total_seconds()/3600
+        if not lead.is_integer() or not 1<=lead<=360:
             return dict(why='WeatherNext 3 precipitation is not cached for this hour')
-        rec=c.get(Key(**rows[0]['key']))
+        rec=c.get(Key(SOURCE,init,target.isoformat(),'statistics-v1','mean','precipitation','surface','0p1','avalon'))
         if rec is None:
-            return dict(why='WeatherNext 3 precipitation cache expired')
+            return dict(why='WeatherNext 3 precipitation cache missing or expired')
         data=json.loads(rec['payload'])
-        parents=data.get('parents',[])
+        block=(int(lead)-1)//48
+        prefix='zarr/predictions.zarr/'
+        fields=[prefix+'zarr.json']+[prefix+'res_0p1/'+n+'/c/0None' for n in ('init_time','lead_time','lat','lon','is_processed','max_lead_hours')]
+        shard=prefix+'res_0p1/'+FIELD+'/c/26064/'+str(block)+'/3/8bytes='
         raw=c.catalogue(source='wx652-wn3-statistics')
-        present={r['digest'] for row in raw if (r:=c.get(Key(**row['key']))) is not None}
-        if not parents or not set(parents).issubset(present):
-            return dict(why='WeatherNext 3 precipitation parent record unavailable')
-        return convert(data,valid)
-    except (ValueError,KeyError,TypeError,OverflowError):
+        keys=[row['key'] for row in raw if row['key']['field'] in fields or row['key']['field'].startswith(shard)]
+        if len(keys)!=9 or len({k['field'] for k in keys})!=9 or not set(fields).issubset({k['field'] for k in keys}):
+            raise ValueError('missing parent metadata')
+        parents=[c.get(Key(**key)) for key in keys]
+        if any(p is None for p in parents):
+            raise ValueError('expired parent')
+        if not {p['digest'] for p in parents if p['key']['field']!=fields[0]}.issubset(data['parents']):
+            raise ValueError('incompatible parent')
+        result=convert(dict(data,receipt=max(p['receipt'] for p in parents)),valid)
+        result['parentReceipts']=[dict(field=p['key']['field'],receipt=p['receipt'],digest=p['digest']) for p in parents]
+        result['expires']=min(rec['expires'],*(p['expires'] for p in parents))
+        return result
+    except (ValueError,KeyError,TypeError,OverflowError,CacheError,sqlite3.Error,OSError):
         return dict(why='WeatherNext 3 precipitation record unavailable or incompatible')
 
 def grid(field,hour):

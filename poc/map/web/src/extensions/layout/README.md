@@ -78,3 +78,33 @@ while the timeline is hidden. Phone fit reserves 64px below geography for the
 southern marker. Layout readiness is exposed as `data-layout-ready` after the
 initial fit; geometry assertions wait for asynchronous marker placement rather
 than sampling a pre-layout frame. Build and 18/18 repeated layout cases passed.
+
+## Integrated application regression pass
+
+The integrated application now uses the inline layout up to 1000 CSS pixels,
+including 820x600. Map tools form a single row above the town markers. Replay
+Exit participates in normal grid/flex flow instead of covering town buttons.
+Feature selects inherit their panel font and have a minimum 44px height.
+Marker click/keydown/keyup propagation is stopped at the native button, preserving
+its own selection handler while preventing synthetic keyboard clicks from
+creating a contradictory map pin. Listeners are cleaned up on disposal.
+
+Verification against the combined application: build passed; original shell 7/7,
+layout 8/8, controls/failure 6/6, and production/API integration 5/5. Production
+checks use the built application and real local scene API, block external
+requests, select Whitbourne with Enter while Pins is active, assert its active
+name and no Outside coverage, traverse the long evidence panel by keyboard,
+check marker/timeline/footer overlap, and enter/exit replay without covering the
+town buttons. Layout tests also cover 667x375 landscape and 820x600. These results
+supersede the earlier base-only integration limitation above.
+
+For production integration, generate the scene, build the web application and
+start the local server as documented in [the server guide](../../../../server/README.md), then run:
+
+```sh
+poc/map/web/node_modules/.bin/playwright test -c poc/map/web/src/extensions/layout/production.config.ts
+```
+
+The production build deliberately omits development map test hooks. Production
+assertions therefore exercise DOM and native keyboard behavior; camera/failure
+injection remains in the unchanged development-hook layout and controls suites.

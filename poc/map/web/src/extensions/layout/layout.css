@@ -9,7 +9,7 @@
 .layout-close { width: 100%; margin-bottom: 8px; }
 #extension-shell:not([data-expanded='true']) .layout-close { display: none; }
 #extension-shell > select { position: sticky; top: 0; z-index: 1; }
-@media (max-width: 700px) {
+@media (max-width: 1000px) {
   #app.layout-app { gap: 10px; padding: 0 12px 12px; }
   .layout-app header { order: -10; margin: 0 -12px; padding: 12px; }
   #app.layout-app #map { position: relative; inset: auto; height: 330px; flex: none; order: -8; margin: 0 -12px; width: calc(100% + 24px); }
@@ -19,14 +19,20 @@
   #app.layout-app #timeline { order: -7; padding: 10px; }
   .layout-app .transport { flex-wrap: nowrap; gap: 4px; }
   .layout-app .scrubber { flex-basis: auto; }
-  .layout-app .map-tools { top: 150px; right: 12px; z-index: 2; }
+  .layout-app .map-tools { top: 125px; right: 12px; z-index: 2; display: flex; }
   #app.layout-app #extension-shell { position: relative !important; inset: auto !important; width: 100% !important; max-width: 100% !important; order: -6; --kit-shell-height: 55svh; }
   #app.layout-app .map-status { order: -5; }
   #app.layout-app[data-map-state='ready'] .map-status { display: none; }
   .layout-app footer { font-size: 11px; }
 }
-@media (max-height: 500px) and (max-width: 700px) {
+@media (max-height: 500px) and (max-width: 1000px) {
   #app.layout-app #map { height: 250px; }
 }
 
 #app.layout-app #timeline[hidden] { display: none !important; }
+
+#app.layout-app .replay-mode-exit { position: relative; inset: auto; grid-column: 1/-1; order: -5; width: fit-content; }
+#app.layout-app #extension-shell select { min-height: 44px; max-width: 100%; width: 100%; font: inherit; padding: 8px; }
+@media (min-width: 701px) and (max-width: 1000px) {
+ #app.layout-app { display: flex; flex-direction: column; }
+}

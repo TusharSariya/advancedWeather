@@ -26,13 +26,28 @@ export default {
       const visible = !timeline.hidden && timeline.getClientRects().length > 0;
       return Math.min(window.innerHeight, (visible ? timeline : footer).getBoundingClientRect().top);
     };
+    // Native marker activation must not become a map click at synthetic (0,0).
+    const markerCleanups: (() => void)[] = [];
+    const boundMarkers = new WeakSet<Element>();
+    const bindMarkers = () => {
+      app.querySelectorAll('.site-marker').forEach(marker => {
+        if (boundMarkers.has(marker)) return;
+        boundMarkers.add(marker);
+        const stop = (event: Event) => event.stopPropagation();
+        for (const type of ['click', 'keydown', 'keyup']) marker.addEventListener(type, stop);
+        markerCleanups.push(() => { for (const type of ['click', 'keydown', 'keyup']) marker.removeEventListener(type, stop); });
+      });
+    };
+    const markerObserver = new MutationObserver(bindMarkers);
+    markerObserver.observe(app.querySelector('#map')!, { childList: true, subtree: true });
+    bindMarkers();
     const originalFit = context.basemap.fit;
     const fit = () => {
       const map = context.basemap.getMap();
       if (!map) return;
       map.resize();
       const bounds = map.getContainer().getBoundingClientRect();
-      const phone = bounds.width <= 700;
+      const phone = bounds.width <= 1000;
       const panel = shell.getBoundingClientRect();
       const desiredLeft = phone ? 24 : Math.min(380, bounds.width * .32);
       const desiredRight = phone ? 48 : Math.max(90, bounds.right - panel.left + 36);
@@ -53,7 +68,7 @@ export default {
     // The right feature lane is reserved even when closed, so opening a panel
     // does not move a manually positioned map either.
     const measurePanel = () => {
-      if (window.innerWidth <= 700) { shell.style.removeProperty('--kit-shell-height'); return; }
+      if (window.innerWidth <= 1000) { shell.style.removeProperty('--kit-shell-height'); return; }
       const top = shell.getBoundingClientRect().top;
       shell.style.setProperty('--kit-shell-height', `${Math.max(80, lowerBoundary() - top - 12)}px`);
     };
@@ -80,6 +95,6 @@ export default {
     const state = new MutationObserver(ready);
     state.observe(app, { attributes: true, attributeFilter: ['data-map-state'] });
     ready();
-    return () => { cancelAnimationFrame(frame); state.disconnect(); measurements.disconnect(); timelineVisibility.disconnect(); cancelAnimationFrame(measurementFrame); window.removeEventListener('resize', measurePanel); sync.disconnect(); fitButton.removeEventListener('click', fit); fitButton.addEventListener('click', originalFit); context.basemap.fit = originalFit; close.remove(); nav.removeEventListener('change', change); shell.removeEventListener('keydown', keys); app.classList.remove('layout-app'); delete app.dataset.layoutReady; };
+    return () => { markerObserver.disconnect(); markerCleanups.forEach(cleanup => cleanup()); cancelAnimationFrame(frame); state.disconnect(); measurements.disconnect(); timelineVisibility.disconnect(); cancelAnimationFrame(measurementFrame); window.removeEventListener('resize', measurePanel); sync.disconnect(); fitButton.removeEventListener('click', fit); fitButton.addEventListener('click', originalFit); context.basemap.fit = originalFit; close.remove(); nav.removeEventListener('change', change); shell.removeEventListener('keydown', keys); app.classList.remove('layout-app'); delete app.dataset.layoutReady; };
   },
 } satisfies Extension;

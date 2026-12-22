@@ -1,0 +1,2 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({ testDir: '.', testMatch: '*.spec.ts', outputDir: '/tmp/weather-pins-results', workers: 1, use: { baseURL: 'http://127.0.0.1:49285', channel: 'chrome', launchOptions: { args: ['--enable-unsafe-swiftshader'] } }, webServer: { command: 'npm run build && npx vite preview --host 127.0.0.1 --port 49285', cwd: '../../..', url: 'http://127.0.0.1:49285' } });

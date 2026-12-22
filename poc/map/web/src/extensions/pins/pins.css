@@ -1,0 +1,6 @@
+.pins-panel .pins-choices,.pins-panel .pins-list li{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
+.pins-panel .pins-list{padding:0;list-style:none}
+.pins-panel button{min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.pins-panel button[aria-pressed=true]{outline:2px solid #83dfca}
+.pins-panel button[aria-pressed=true]::before{content:'Active · '}
+.pins-panel button:focus-visible{outline:3px solid #fff;outline-offset:2px}

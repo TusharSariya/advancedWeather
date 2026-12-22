@@ -60,3 +60,8 @@ $ node --experimental-strip-types --test poc/map/e2e/m2/adapter.test.mjs poc/map
 ℹ pass 3
 ℹ fail 0
 PASS clean replay; owned archive removed
+
+Accounting correction supplied by orchestrator after the initial run above:
+Merged correction: 3de0eeb; https://github.com/TusharSariya/advancedWeather/pull/452
+Corrected production verification at each width (320 and 1280): 144 completed reads; 33,222,780 parsed response bytes; zero external attempts.
+The initial 32,988,539-byte totals above are historical undercounts from the response-collection race, superseded by this corrected accounting. This is separate orchestrator verification, not a new full clean-run result from this worker.

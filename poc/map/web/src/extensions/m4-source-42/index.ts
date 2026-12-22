@@ -1,3 +1,4 @@
+import {productMatches} from './model';
 import type {Extension} from '../api';
 import {readEvidence,selectScan} from '../m4-source-07/model';
 export default {id:'m4-source-42',version:1,activate(context){
@@ -10,8 +11,8 @@ export default {id:'m4-source-42',version:1,activate(context){
  function render(){out.replaceChildren();const rows=groups.get(picker.value)||[];
  for(const field of ['CMI','ACM','HT']){
  const matches=rows.filter(p=>p.field===field),p=matches[0],box=document.createElement('article'),title=document.createElement('h3');title.textContent=field;box.append(title);
- const valid=matches.length===1&&p.metadata.platform_ID==='G19'&&p.metadata.time_coverage_start===picker.value&&Date.parse(p.metadata.time_coverage_end)>Date.parse(picker.value)&&p.grid_5x5?.flat().length===25&&p.quality?.flag_meanings;
- const text=document.createElement('p');text.textContent=valid?`Scan ${local(picker.value)} to ${local(p.metadata.time_coverage_end)}. Created ${local(p.metadata.date_created)}. Received ${local(p.receipt)}. ${p.units}. 5 × 5 native cells. Generation ${new URL(p.source).searchParams.get('generation')||'unknown'}. SHA-256 ${p.sha256}. Quality ${p.quality.flag_meanings}`:'Product missing or mismatched. Diagnostic unavailable.';box.append(text);
+ const valid=matches.length===1&&productMatches(p,picker.value);
+ const text=document.createElement('p');text.textContent=valid?`Scan ${local(picker.value)} to ${local(p.metadata.time_coverage_end)}. Created ${local(p.metadata.date_created)}. Received ${local(p.receipt)}. ${p.field==='ACM'?'Categorical cloud mask':p.units}. 5 × 5 native cells. Generation ${new URL(p.source).searchParams.get('generation')||'unknown'}. SHA-256 ${p.sha256}. Quality ${p.quality.flag_meanings}`:'Product missing or mismatched. Diagnostic unavailable.';box.append(text);
  const open=document.createElement('button');open.textContent='Open '+field+' scan';open.disabled=!valid;open.onclick=()=>{selectScan(picker.value,field);context.openPanel('m4-source-07');};box.append(open);out.append(box);
  }}
  picker.onchange=render;

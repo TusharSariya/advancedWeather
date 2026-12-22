@@ -18,5 +18,7 @@ try{for(const width of [320,1280]){
  const d=await(await page.request.get(base+'/api/extensions/v1/m4_satellite/evidence')).json();d.objects=d.objects.filter(p=>!(p.field==='HT'&&p.metadata.time_coverage_start===value));
  await page.route('**/m4_satellite/evidence',r=>r.fulfill({json:d}));await page.getByRole('button',{name:'Read local archive'}).click();await page.waitForFunction(v=>Array.from(document.querySelector('[aria-label="Archive scan interval"]').options).some(o=>o.value===v&&o.textContent.includes('2/3')),value);
  await picker.selectOption(value);assert(await page.getByRole('button',{name:'Open HT scan'}).isDisabled());assert(await page.getByRole('button',{name:'Open CMI scan'}).isEnabled());
+ d.objects.find(p=>p.field==='CMI'&&p.metadata.time_coverage_start===value).source=d.objects.find(p=>p.field==='ACM'&&p.metadata.time_coverage_start===value).source;
+ await page.getByRole('button',{name:'Read local archive'}).click();await page.waitForTimeout(150);await picker.selectOption(value);assert(await page.getByRole('button',{name:'Open CMI scan'}).isDisabled());assert(await page.getByRole('button',{name:'Open ACM scan'}).isEnabled());
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);assert.equal(external,0);await page.close();console.log(width,'exact archive handoff and missing product passed');
 }}finally{await browser.close();}

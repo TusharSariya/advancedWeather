@@ -50,6 +50,10 @@ class Aurora(unittest.TestCase):
         def read():
             return evidence(Fixture(),data['Forecast Time'],'2026-12-22T15:10:00Z','2026-12-22T15:10:00Z','camera')['rows'][0]
         self.assertEqual([(a['longitude'],a['latitude']) for a in read()['anchors']],[(307,48),(306,47)])
+        grid=read()['regional']
+        self.assertEqual(len(grid),272)
+        self.assertEqual(grid[0],dict(longitude=-60,latitude=42,nativeIntensity=0))
+        self.assertEqual(grid[-1],dict(longitude=-45,latitude=58,nativeIntensity=0))
         data['coordinates'].pop()
         self.assertIn('Malformed',read()['reason'])
         data['coordinates'].append(data['coordinates'][0])

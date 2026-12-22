@@ -71,7 +71,9 @@ def evidence(cache, target, setup, cutoff, method, *, now=None):
         for name, lon, lat in [('St. John’s',307.29,47.56),('Whitbourne',306.45,47.42)]:
             cell = min(coordinates, key=lambda x: (min(abs(x[0]-lon),360-abs(x[0]-lon)))**2+(x[1]-lat)**2)
             anchors.append(dict(site=name, longitude=cell[0], latitude=cell[1], nativeIntensity=cell[2]))
-        rows[0].update(anchors=anchors, originalReceipt=record['rights'].get('source_receipt'),
+        regional = [dict(longitude=lon-360, latitude=lat, nativeIntensity=value)
+                    for lon,lat,value in coordinates if 300 <= lon <= 315 and 42 <= lat <= 58]
+        rows[0].update(regional=regional, gridSpacingDegrees=1, anchors=anchors, originalReceipt=record['rights'].get('source_receipt'),
                        observationUtc=data['Observation Time'], retentionExpires=record['expires'],status='supporting evidence',reason='Driver method unknown; no confirmed forecast lead or local visibility',
                        observationAgeMinutes=(s-observation)/60, receipt=record['receipt'], initialization=record['key']['initialization'],
                        release=record['key']['release'], valid=target, digest=record['digest'])

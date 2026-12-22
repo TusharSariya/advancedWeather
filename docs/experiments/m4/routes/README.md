@@ -25,3 +25,21 @@ Three unit checks pass; production TypeScript/Vite build passes with the existin
 This offline delivery leaves real source captures and visit-specific permission unverified. No acquisition was performed in this work package. The new component does not claim to satisfy real capture acceptance. #458 Cache is not instantiated: there are no provider payloads or qualifying complete-receipt records to cache, and inventing meteorological initialization/validity keys for static documentation would misrepresent provenance. Repeated local comparison is deterministic and never fetches a provider. Cache reuse for future qualified route payloads remains unverified. Provider release and complete receipt are null, never inferred from the audit date. Ferry cutoffs, parking capacity and traffic routing remain unknown. No new official documentation retrieval was needed for these preserved audit statements.
 
 The panel now includes concrete retained #32 examples: Cape Spear grounds open year-round, with 2027 building hours explicitly separated from unverified gate hours, night parking and winter surface; and Sandy Pond stargazing designation with unresolved endpoint, gate, walk and telescope permissions. Both remain UNKNOWN_ACCESS. Their source modification dates (2026-11-19 and 2025-03-10 respectively) and 2026-12-21 audit date are displayed separately. These are retained documentation facts, not current access observations.
+
+## Selected trip date and retained access reference
+
+The comparison now follows the selected provider hour. All three fictional options
+share that departure basis and return deadline. The retained Parks Canada reference
+from #32 is shown with its original checked and modified dates, local visit date,
+listed building season and unresolved gate/parking/exit permission. Dates inside
+the listed season remain unknown for actual access. Exact receipt and historical
+availability are unknown, so this reference cannot authorize a past departure.
+
+Four route tests pass, including summer/winter boundaries, offset rejection,
+gate exclusion and the common deadline. The build and Chrome checks at 320 and
+1280 pixels pass for provider-hour changes, keyboard comparison, layout and zero
+external requests. Run the existing routes check with BASE_URL and the standard
+local server. No provider requests or spending occurred.
+
+Keep #472 open for missing actual route, sailing, camera and dated access captures.
+#474 and #475 own combined navigation and release evidence.

@@ -1,0 +1,62 @@
+"""Offline station METAR subset. No imports or code paths perform acquisition."""
+from datetime import datetime, timezone, timedelta
+from fractions import Fraction
+import math
+import re
+
+ANCHORS = {'st-johns': (47.56, -52.71), 'whitbourne': (47.42, -53.55)}
+
+
+def utc(value):
+    if not isinstance(value, str) or not value.endswith('Z'):
+        raise ValueError('UTC Z timestamp required')
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def distance(lat, lon, anchor):
+    a, b = ANCHORS[anchor]
+    p, q = map(math.radians, (lat, a))
+    h = math.sin((q-p)/2)**2 + math.cos(p)*math.cos(q)*math.sin(math.radians(b-lon)/2)**2
+    return round(6371 * 2 * math.asin(min(1, math.sqrt(h))), 2)
+
+
+def parse_station(payload, *, station, latitude, longitude, receipt, cutoff, synthetic=False):
+    """TGFTP date line supplies month/year; raw DDHHMMZ must agree exactly.
+
+    Visibility subset: statute mile tokens only. Unsupported groups stay unknown.
+    AUTO/COR are native report markers, not claims of passed instrument QC.
+    """
+    if not re.fullmatch('[A-Z]{4}', station) or type(synthetic) is not bool:
+        raise ValueError('station or evidence kind invalid')
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in (latitude, longitude)) or not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        raise ValueError('invalid coordinates')
+    if not isinstance(payload, bytes) or len(payload) > 65536:
+        raise ValueError('bounded bytes required')
+    lines = payload.decode('ascii').strip().splitlines()
+    if len(lines) != 2:
+        raise ValueError('expected date line and single report')
+    valid = datetime.strptime(lines[0], '%Y/%m/%d %H:%M').replace(tzinfo=timezone.utc)
+    raw = lines[1]
+    match = re.match(r'^(?:(?:METAR|SPECI) )?'+station+r' (\d{6})Z(?: |$)', raw)
+    if not match or match[1] != valid.strftime('%d%H%M'):
+        raise ValueError('station/date mismatch')
+    received, departure = utc(receipt), utc(cutoff)
+    if received < valid:
+        raise ValueError('receipt before observation')
+    visibility = None
+    vm = re.search(r'(?:^| )([MP]?)(\d+ \d+/\d+|\d+/\d+|\d+)SM(?: |$)', raw)
+    if vm:
+        try:
+            value = sum(float(Fraction(part)) for part in vm[2].split())
+        except (ValueError, ZeroDivisionError):
+            raise ValueError('invalid visibility') from None
+        visibility = {'value': value, 'units': 'statute_mile', 'qualifier': {'M':'less_than','P':'greater_than','':'exact'}[vm[1]]}
+    age = (departure-valid).total_seconds()
+    status = 'late' if received > departure else 'future' if age < 0 else 'stale' if age > 7200 else 'available'
+    return {'station':station, 'latitude':latitude,'longitude':longitude,'raw':raw,
+            'validUtc':valid.isoformat().replace('+00:00','Z'),'fullReceiptUtc':receipt,
+            'releaseUtc':None,'initializationUtc':None,'sensorHeightM':None,
+            'visibility':visibility,'nativeFlags':[x for x in ('AUTO','COR') if x in raw.split()],
+            'qc':'not independently verified','ageSeconds':age,'status':status,
+            'synthetic':synthetic,'role':'station proxy, not site outcome',
+            'distanceKm':{key:distance(latitude,longitude,key) for key in ANCHORS}}

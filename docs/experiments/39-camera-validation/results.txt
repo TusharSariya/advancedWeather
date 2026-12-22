@@ -1,0 +1,129 @@
+PASS: projection, calibration, six labelled cases, five #38 cases, cutoff and quality negatives
+{
+  "synthetic": true,
+  "yaw_deg": 3.0,
+  "pixels_per_degree": 2.0,
+  "calibration_residual_deg": 4.440892098500626e-16,
+  "results": [
+    {
+      "case": "clear",
+      "site_alias": "COAST-A",
+      "sector": {
+        "azimuth_deg": [
+          120,
+          180
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "clear",
+      "label": "clear",
+      "reason": "star_counts",
+      "matches": 2,
+      "misses": 0,
+      "false_detections": 0
+    },
+    {
+      "case": "cloud",
+      "site_alias": "INLAND-B",
+      "sector": {
+        "azimuth_deg": [
+          120,
+          180
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "obscured",
+      "label": "obscured",
+      "reason": "star_counts",
+      "matches": 0,
+      "misses": 2,
+      "false_detections": 0
+    },
+    {
+      "case": "disagreement",
+      "site_alias": "INLAND-B",
+      "sector": {
+        "azimuth_deg": [
+          120,
+          180
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "clear",
+      "label": "obscured",
+      "reason": "star_counts",
+      "matches": 1,
+      "misses": 1,
+      "false_detections": 1
+    },
+    {
+      "case": "masked",
+      "site_alias": "COAST-A",
+      "sector": {
+        "azimuth_deg": [
+          120,
+          180
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "unknown",
+      "label": "unknown",
+      "reason": "masked_horizon",
+      "matches": 0,
+      "misses": 0,
+      "false_detections": 0
+    },
+    {
+      "case": "empty",
+      "site_alias": "COAST-A",
+      "sector": {
+        "azimuth_deg": [
+          200,
+          240
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "unknown",
+      "label": "unknown",
+      "reason": "empty_catalogue",
+      "matches": 0,
+      "misses": 0,
+      "false_detections": 0
+    },
+    {
+      "case": "offline",
+      "site_alias": "INLAND-B",
+      "sector": {
+        "azimuth_deg": [
+          120,
+          180
+        ],
+        "altitude_deg": [
+          25,
+          65
+        ]
+      },
+      "independent_label": "unknown",
+      "label": "unknown",
+      "reason": "offline",
+      "matches": 0,
+      "misses": 0,
+      "false_detections": 0
+    }
+  ]
+}

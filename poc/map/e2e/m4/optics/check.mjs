@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {qualify,sources} from '../../../web/src/extensions/m4-optics/model.ts';
+const s={level:'EAtm',unit:'index',value:3,initialized:'2026-12-22T00:00Z',released:'2026-12-22T02:00Z',received:'2026-12-22T03:00Z',valid:'2026-12-23T01:00Z',quality:'verified'};
+const q=x=>qualify(x,'2026-12-22T12:00Z',s.valid,'EAtm','index');
+assert.equal(q(s),'qualified');assert.equal(q(null),'missing');
+assert.equal(q({...s,level:'unknown'}),'unknown or mismatched level');
+assert.equal(q({...s,initialized:'2026-12-20T00:00Z'}),'stale');
+assert.equal(q({...s,value:NaN}),'malformed');
+assert.equal(q({...s,received:'2026-12-23T00:00Z'}),'unavailable at cutoff');
+assert.equal(q({...s,unit:'percent'}),'unit mismatch');
+assert.equal(q({...s,quality:'unknown'}),'unqualified quality');
+assert.equal(q({...s,valid:'2026-12-23T02:00Z'}),'validity mismatch');
+assert.equal(sources.length,3);console.log('PASS: 10 offline optics assertions; synthetic only');

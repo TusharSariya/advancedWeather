@@ -240,3 +240,11 @@ billing. This worker incurred no provider calls, ledger changes or spending.
 The next UI work can use fields[variable][member][hour][cell], member identifiers,
 lead hours, grid centres, original timestamps and masks. Member map integration
 and combined release evidence remain assigned to their downstream tickets.
+
+Review corrected a one-row error in the Whitbourne native-site lookup. Site
+indices now derive from decoded coordinate axes, with a small float32 rounding
+tolerance and the lower-longitude cell selected at a tie. The correct offsets
+within the retained chunk are row 26, column 13 for St. John’s and row 24,
+column 4 for Whitbourne. All 3,072 town member values agree with their display
+projection cells. Additional rejection cases shuffle member identities, clear
+run readiness and corrupt a latitude coordinate. Independent verification passes.

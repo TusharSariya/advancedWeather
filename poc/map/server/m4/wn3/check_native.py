@@ -14,6 +14,11 @@ for field,a in r['arrays'].items():
     assert np.array_equal(a,values,equal_nan=True)
     for site,(y,x) in r['sites'].items():
         assert np.isfinite(a[:,:,y,x]).all()
+    for site,cell_index in [('st-johns',252),('whitbourne',295)]:
+        y,x=r['sites'][site]
+        for member in range(64):
+            for hour in range(3):
+                assert p['fields'][field][member][hour][cell_index]==float(a[member,hour,y,x])
     for hour,lead in enumerate(r['leads']):
         valid='2026-12-23T'+str(lead-24).zfill(2)+':00:00Z'
         summary=view(valid,field,'mean')
@@ -38,8 +43,22 @@ class BadCache:
         if key.field.endswith('-suffix') and self.mode=='checksum':
             rec['payload']=rec['payload'][:-1]+bytes([rec['payload'][-1]^1])
         if '-inner-' in key.field and self.mode=='generation':rec['key']['revision']='wrong'
+        from numcodecs import Zstd
+        for name in ('sample','is_processed','lat'):
+            if ('/'+name+'/c/0-axis-') in key.field and self.mode==name:
+                dtype={'sample':'int64','is_processed':'bool','lat':'float32'}[name]
+                # Decode using retained metadata's declared dtype.
+                metadata=next(x for x in base.catalogue(source='wn3-native-460') if x['key']['field']=='zarr/predictions.zarr/zarr.json')
+                from m4.cache import Key
+                info=json.loads(base.get(Key(**metadata['key']))['payload'])['consolidated_metadata']['metadata']
+                dtype=info['res_0p1/'+name]['data_type']
+                values=np.frombuffer(Zstd().decode(rec['payload']),dtype=dtype).copy()
+                if name=='sample':values[:2]=values[1::-1]
+                elif name=='is_processed':values[26064]=0
+                else:values[1376]+=1
+                rec['payload']=Zstd().encode(values.tobytes())
         return rec
-for mode in ('missing','checksum','generation'):
+for mode in ('missing','checksum','generation','sample','is_processed','lat'):
     try:extract_native(BadCache(mode))
     except ValueError:pass
     else:raise AssertionError(mode)

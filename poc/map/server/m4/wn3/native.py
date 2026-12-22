@@ -40,6 +40,16 @@ def extract_native(cache=None):
     sentinel=read(lambda f:f=='zarr/sentinels/2026-12-22T00/res_0p1/success')
     sj=json.loads(sentinel['payload'])
     if sj['name']!='zarr/sentinels/2026-12-22T00/res_0p1/success' or not str(sj['generation']).isdigit():raise ValueError('sentinel')
+    sites={}
+    for name,lat,lon in [('st-johns',47.56,307.29),('whitbourne',47.42,306.45)]:
+        offsets=[]
+        for axis,target,origin in [(axes['lat'],lat,1350),(axes['lon'],lon,3060)]:
+            distances=np.abs(axis.astype(np.float64)-target)
+            # Float32 coordinate rounding can perturb an exact half-cell tie.
+            candidates=np.flatnonzero(distances<=float(distances.min())+2e-5)
+            offsets.append(int(candidates[0])-origin)
+        if any(not 0<=x<45 for x in offsets):raise ValueError('site outside chunk')
+        sites[name]=tuple(offsets)
     arrays={};compressed={}
     for f in FIELDS:
         m=info['res_0p1/'+f];q=m['codecs'][0]['configuration']
@@ -67,7 +77,7 @@ def extract_native(cache=None):
     return dict(arrays=arrays,compressed=compressed,members=list(range(64)),leads=[25,26,27],
                 initialization=init.isoformat(),receipt=max(r['receipt'] for r in used),
                 expires=min(r['expires'] for r in used),digests=[r['digest'] for r in used],
-                sites={'st-johns':(26,13),'whitbourne':(25,4)})
+                sites=sites)
 
 def projection(result):
     """JSON-ready local crop. Missing western cells retain null masks."""

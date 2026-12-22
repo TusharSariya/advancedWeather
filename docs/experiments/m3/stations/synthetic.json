@@ -1,0 +1,8 @@
+{
+  "evidence": "synthetic only; no observed station rows or receipt history",
+  "cutoffUtc": "2026-11-01T01:10:00Z",
+  "rows": [
+    {"stationId":"synthetic-airport", "stationCoordinates":[47.62,-52.75], "observationUtc":"2026-11-01T01:00:00Z", "issueUtc":null,"releaseUtc":null,"fullReceiptUtc":"2026-11-01T01:05:00Z", "reportPresent":true,"recordFlag":null,"fields":{"visibility":{"value":0,"units":"km","qualityFlag":"","censoring":"none"},"temperature":{"value":null,"units":"°C","qualityFlag":null,"censoring":"none"}}},
+    {"stationId":"synthetic-airport", "stationCoordinates":[47.62,-52.75], "observationUtc":"2026-11-01T02:00:00Z", "issueUtc":null,"releaseUtc":null,"fullReceiptUtc":"2026-11-01T02:05:00Z", "reportPresent":true,"recordFlag":null,"fields":{"visibility":{"value":24000,"units":"m","qualityFlag":"","censoring":"lower_bound"}}}
+  ]
+}

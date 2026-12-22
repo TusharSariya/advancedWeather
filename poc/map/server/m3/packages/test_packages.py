@@ -95,10 +95,10 @@ class PackagesTest(unittest.TestCase):
         entered = threading.Event()
         release = threading.Event()
         original = self.store._read
-        def paused(row):
+        def paused(row, *args):
             entered.set()
             self.assertTrue(release.wait(5))
-            return original(row)
+            return original(row, *args)
         with ThreadPoolExecutor(2) as pool, patch.object(self.store, '_read', side_effect=paused):
             reader = pool.submit(self.store.get, one['id'])
             self.assertTrue(entered.wait(5))
@@ -106,6 +106,27 @@ class PackagesTest(unittest.TestCase):
             release.set()
             self.assertEqual(reader.result(5), one)
             self.assertTrue(remover.result(5))
+
+    def test_valid_receipt_swap_is_rejected(self):
+        one = self.store.put(IDENTITY, MANIFEST, {'a': b'one'})
+        two = self.store.put({**IDENTITY, 'revision': '2'}, MANIFEST, {'a': b'two'})
+        with self.store._db() as db:
+            raw = db.execute('SELECT receipt FROM packages WHERE id=?', (two['id'],)).fetchone()[0]
+            db.execute('UPDATE packages SET receipt=? WHERE id=?', (raw, one['id']))
+        for action in (
+            lambda: self.store.get(one['id']),
+            lambda: self.store.get_or_create(IDENTITY, lambda: self.fail('factory called')),
+            lambda: self.store.put(IDENTITY, MANIFEST, {'a': b'one'}),
+        ):
+            with self.assertRaises(PackageError):
+                action()
+        self.assertEqual(self.store.get(two['id']), two)
+
+    def test_invalid_identity_fields(self):
+        for changes in ({'leads': []}, {'leads': [-1]}, {'leads': [True]},
+                        {'leads': ['1']}, {'provider': ''}, {'grid': None}):
+            with self.assertRaises(PackageError):
+                self.store.put({**IDENTITY, **changes}, MANIFEST, {'a': b'a'})
 
     def test_permission_and_immutable_identity(self):
         with self.assertRaises(PackageError):

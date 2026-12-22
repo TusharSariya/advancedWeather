@@ -9,7 +9,7 @@ Run from repository root:
 PYTHONPATH=poc/map/server python3 -B -m unittest discover -s poc/map/server/m3/packages -v
 ```
 
-Six tests pass: two revisions sharing a filename reopen with their original
+Eight tests pass: two revisions sharing a filename reopen with their original
 bytes under denied sockets; repeated import deduplicates; restart preserves the
 complete receipt; three competing processes call the producer exactly once;
 corruption and expired retention fail closed; interrupted staging publishes no
@@ -22,7 +22,7 @@ unrelated files. A concurrent reader completes before deletion unlinks its bytes
 Import `PackageStore, PackageError` from `m3.packages`. Construct with a persistent
 local directory outside any git checkout. `put(identity, manifest, files)` accepts
 JSON metadata and a mapping of logical filenames to bytes. Identity requires
-provider, run, leads (list), field, level, member, grid and revision. Additional
+provider, run, leads (nonempty list of nonnegative numbers), field, level, member, grid and revision. Additional
 identity keys are significant. Manifest requires
 `rights: {retention_permitted: true}`; `expires_at` is an optional timezone-aware
 ISO timestamp. Absent/null expiry means indefinite permitted derived retention.
@@ -44,7 +44,8 @@ wait). Factory work holds the writer lock for the entire store: callers should
 bound factory runtime and must not recursively write this store. Hash-verified
 files are staged, flushed, renamed and directory-flushed before the transaction
 publishes the receipt. Failed publication can leave unreferenced immutable files;
-these are never automatically opened. Receipt integrity is verified on open.
+these are never automatically opened. Receipt integrity and binding to the catalogue ID and identity are verified on open.
+Swapping another valid receipt into a row fails closed; empty identities are rejected.
 
 ## Limits
 

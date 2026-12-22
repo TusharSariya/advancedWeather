@@ -46,6 +46,10 @@ class PackageStore:
         required = {'provider', 'run', 'leads', 'field', 'level', 'member', 'grid', 'revision'}
         if not isinstance(identity, dict) or not required <= identity.keys() or not isinstance(identity['leads'], list):
             raise PackageError('Incomplete identity; leads must be a list')
+        if not identity['leads'] or any(isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0 for v in identity['leads']):
+            raise PackageError('Leads must be nonempty nonnegative numbers')
+        if any(not isinstance(identity[k], str) or not identity[k].strip() for k in required - {'leads'}):
+            raise PackageError('Identity fields must be nonempty strings')
         return canonical(identity)
 
     @staticmethod
@@ -61,11 +65,15 @@ class PackageStore:
             except (ValueError, TypeError, AttributeError):
                 raise PackageError('Invalid or expired retention') from None
 
-    def _read(self, row):
+    def _read(self, row, expected_id=None, expected_identity=None):
         if row is None:
             raise PackageError('Unknown package')
         try:
             receipt = json.loads(row[0])
+            if expected_id is not None and receipt['id'] != expected_id:
+                raise PackageError('Catalogue ID mismatch')
+            if expected_identity is not None and canonical(receipt['identity']) != expected_identity:
+                raise PackageError('Catalogue identity mismatch')
             unsigned = {k: v for k, v in receipt.items() if k != 'id'}
             if digest(canonical(unsigned).encode()) != receipt['id']:
                 raise PackageError('Manifest integrity failure')
@@ -86,7 +94,8 @@ class PackageStore:
     def get(self, package_id):
         with self._db() as db:
             db.execute('BEGIN')
-            return self._read(db.execute('SELECT receipt FROM packages WHERE id=?', (package_id,)).fetchone())
+            row = db.execute('SELECT receipt, identity FROM packages WHERE id=?', (package_id,)).fetchone()
+            return self._read(row, package_id, row[1] if row else None)
 
     def catalogue(self):
         # Inspection exposes metadata only; opening always verifies policy and bytes.
@@ -133,9 +142,9 @@ class PackageStore:
         key = self._identity(identity)
         with self._db() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT receipt FROM packages WHERE identity=?', (key,)).fetchone()
+            row = db.execute('SELECT receipt, id FROM packages WHERE identity=?', (key,)).fetchone()
             if row:
-                existing = self._read(row)
+                existing = self._read(row, row[1], key)
                 if existing['manifest'] != manifest or existing['files'] != files:
                     raise PackageError('Identity already has different immutable content')
                 return existing
@@ -145,9 +154,9 @@ class PackageStore:
         key = self._identity(identity)
         with self._db() as db:
             db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT receipt FROM packages WHERE identity=?', (key,)).fetchone()
+            row = db.execute('SELECT receipt, id FROM packages WHERE identity=?', (key,)).fetchone()
             if row:
-                return self._read(row)
+                return self._read(row, row[1], key)
             manifest, files = factory()
             return self._publish(db, key, manifest, files)
 

@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "cutoff": "2027-01-10T01:00:00Z",
+  "validAt": "2027-01-10T01:30:00Z",
+  "records": [
+    {
+      "synthetic": true,
+      "source": "synthetic-optics-v1",
+      "cadenceVerified": true,
+      "issueUtc": "2027-01-09T23:30:00Z",
+      "completeReceiptUtc": "2027-01-10T00:00:00Z",
+      "validFromUtc": "2027-01-10T00:30:00Z",
+      "field": "transparency",
+      "quantity": "synthetic transparency index",
+      "level": "total column",
+      "units": "index 0\u20131",
+      "methods": [
+        "visual",
+        "camera",
+        "telescope"
+      ],
+      "value": 0.8,
+      "validUntilUtc": "2027-01-10T02:30:00Z"
+    },
+    {
+      "synthetic": true,
+      "source": "synthetic-optics-v1",
+      "cadenceVerified": true,
+      "issueUtc": "2027-01-09T23:30:00Z",
+      "completeReceiptUtc": "2027-01-10T00:00:00Z",
+      "validFromUtc": "2027-01-10T00:30:00Z",
+      "field": "seeing",
+      "quantity": "atmospheric blur",
+      "level": "integrated atmosphere",
+      "units": "arcsec",
+      "methods": [
+        "telescope"
+      ],
+      "value": 1.4,
+      "validUntilUtc": "2027-01-10T01:15:00Z"
+    }
+  ]
+}

@@ -6,21 +6,35 @@ try {
     const page=await browser.newPage({viewport:{width,height:900}});
     page.setDefaultTimeout(7000);
     const external=[];
-    await page.route('**/*',route=>{
+    let releaseCatalogue;
+    const catalogueGate=new Promise(resolve=>{releaseCatalogue=resolve;});
+    let delayed=0;
+    await page.route('**/*',async route=>{
       const url=new URL(route.request().url());
-      if(url.origin===new URL(base).origin)return route.continue();
+      if(url.origin===new URL(base).origin){
+        if(url.pathname==='/api/extensions/v1/m3_packages/catalogue'){delayed++;await catalogueGate;}
+        return route.continue();
+      }
       external.push(url.href);return route.abort();
     });
     await page.goto(base+'/?offline=1&forecast=1');
     const nav=page.getByLabel('Explorer panel');
     await nav.selectOption('m3-cloud');
+    await expect.poll(()=>delayed).toBeGreaterThan(0);
+    await expect(page.getByLabel('Forecast package',{exact:true})).toBeDisabled();
+    releaseCatalogue();
+    await expect(page.getByLabel('Forecast package',{exact:true})).toBeEnabled();
+    await expect(page.getByLabel('Forecast package',{exact:true})).toHaveValue(/.+/);
+    await expect(page.getByLabel('Provider valid time',{exact:true})).toBeEnabled();
+    await expect(page.getByLabel('Provider valid time',{exact:true})).toHaveValue(/.+/);
+    await expect(page.getByText('Native hourly frames · missing values remain masked.',{exact:true})).toBeVisible();
     const packageBefore=await page.getByLabel('Forecast package',{exact:true}).inputValue();
     const timeBefore=await page.getByLabel('Provider valid time',{exact:true}).inputValue();
     await nav.selectOption('m4-api');
     const open=async()=>{
       await page.getByRole('button',{name:'Inspect local catalogue'}).click();
       const row=page.locator('details').filter({has:page.locator('summary').filter({hasText:'GEPS and REPS'})});
-      await row.locator('summary').click();
+      await row.locator('summary').press('Enter');
       await row.getByRole('button',{name:'Open source view'}).click();
     };
     await open();
@@ -48,7 +62,7 @@ try {
     await expect(page.getByLabel('Forecast package',{exact:true})).toHaveValue(packageBefore);
     await expect(page.getByLabel('Provider valid time',{exact:true})).toHaveValue(timeBefore);
     if(external.length)throw Error('Unexpected external traffic: '+external.join(', '));
-    console.log(`PASS ${width}px: catalogue, keyboard, separate missing products, field selection, cleanup, overflow, zero external requests`);
+    console.log(`PASS ${width}px: delayed retained catalogue, ready baseline, keyboard, separate missing products, field selection, cleanup, overflow, zero external requests`);
     await page.close();
   }
 } finally {await browser.close();}

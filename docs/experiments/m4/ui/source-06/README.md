@@ -55,3 +55,19 @@ supply a product/version manifest, members, parameter and units, native grid,
 shared UTC validity and complete receipt before enabling a run. Recheck dated
 notice status through that source work; UI inspection itself performs no
 refresh. Keep #503 open for those real evidence checks.
+
+## Combined-check startup regression
+
+The combined release review found a test race: the initial package baseline
+could be empty while the retained catalogue was still loading. The test now
+holds the local provider catalogue response until it observes disabled package
+controls, then releases the unchanged response. It waits for nonempty, enabled
+package/time controls and the ready native-frame status before capturing the
+baseline. This exercises delayed local loading without fabricated provider
+values. Catalogue summaries use keyboard Enter to avoid layout-shift clicks.
+
+Three consecutive runs of the browser command above passed at both 320 and
+1280 px (six cases), including unchanged package/time after navigation and zero
+external requests. The launcher build and `git diff --check` passed. Only the
+test and this report changed; the Canadian evidence gaps and #474/#475 handoff
+remain as recorded above. No provider access or incremental spending occurred.

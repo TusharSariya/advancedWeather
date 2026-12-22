@@ -61,9 +61,54 @@ try {
     assert.equal(await page.locator(".m3-cloud").count(), 0);
     await page.getByRole("button", { name: "Forecast", exact: true }).click();
     assert.equal(await slider.inputValue(), "3");
+    // Hold a real local response after the server has produced it. No fixture values.
+    let release;
+    let held;
+    const heldRead = new Promise((resolve) => {
+      held = resolve;
+    });
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route("**/m3_packages/*/area?**", async (route) => {
+      const response = await route.fetch();
+      held();
+      await gate;
+      await route.fulfill({ response });
+    });
+    await slider.fill("0");
+    await heldRead;
+    await page
+      .getByRole("button", { name: "Compare sites", exact: true })
+      .click();
+    assert.equal(await page.locator(".m3-selection article").count(), 0);
+    assert.match(
+      await page.locator(".m3-selection [role=status]").textContent(),
+      /Loading selected forecast/,
+    );
+    await page
+      .getByRole("button", { name: "Close feature · Esc", exact: true })
+      .click();
+    const completed = page.waitForResponse((response) =>
+      response.url().includes("/area?"),
+    );
+    release();
+    await completed;
+    await page.waitForTimeout(150);
+    assert.equal(
+      await page
+        .locator(".m3-cloud, .m3-selection, [data-provider-cloud]")
+        .count(),
+      0,
+    );
+    assert.equal(await page.locator("#timeline").isVisible(), true);
+    assert.equal(
+      await page.locator('#timeline input[type="range"]').getAttribute("max"),
+      "18",
+    );
     assert.equal(external, 0);
     console.log(
-      `${width}px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, zero external requests PASS`,
+      `${width}px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, delayed read cleared through exit, 19-frame timeline, zero external requests PASS`,
     );
     await page.close();
   }

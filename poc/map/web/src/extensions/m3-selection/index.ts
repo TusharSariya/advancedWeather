@@ -38,7 +38,10 @@ export default {
             node.tagName !== "STYLE" &&
             !(
               node.getAttribute("role") === "status" &&
-              node === root.querySelectorAll('[role="status"]')[2]
+              node ===
+                Array.from(
+                  root.querySelectorAll(':scope > p[role="status"]'),
+                ).at(-1)
             )
           ) {
             hidden.set(node, node.hidden);

@@ -1,0 +1,29 @@
+import type {Extension} from '../api';
+import {local} from '../m3-clock/model';
+type Cell={row:number;col:number;lat:number;lon:number;radiance:number|null;eligible:boolean;reason:string;ageDays:number|null;quality:number|null;cloudMask:number|null;snow:number|null;gapFilled:number|null;inSector:boolean;distanceKm:number};
+type Data={site:string;product:string;day:string;bearing:number;source:string;units:string;receipt:string;expires:number;digest:string;attribution:string;limitations:string;cells:Cell[];mean:number|null;eligible:number;total:number;bands:{label:string;eligible:number;total:number;mean:number|null;ageMin:number|null;ageMax:number|null}[]};
+const text=(tag:string,value:string)=>{const e=document.createElement(tag);e.textContent=value;return e;};
+const val=(x:number|null)=>x===null?'Unknown':String(x);
+export default {id:'m4-source-33',version:1,activate(context){return context.panel({id:'m4-source-33',title:'Black Marble daily radiance',group:'Lighting',mount(host){
+host.style.overflowWrap='anywhere';
+host.innerHTML='<h2>Black Marble daily radiance</h2><p>Historical satellite radiance. Ground sky brightness and local lamp glare remain unknown.</p><label>Radiance site<select data-site><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label><label>Observation date UTC<select data-day><option>2026-01-01</option><option>2025-01-01</option><option>2026-08-01</option><option>2025-08-01</option></select></label><label>Radiance bearing from true north<input data-bearing type="range" min="0" max="359" value="0"></label><p role="status"></p><div data-result></div><button data-back>Back to source catalogue</button>';
+host.querySelectorAll<HTMLElement>('input,select,button').forEach(e=>e.style.cssText='display:block;width:100%;min-height:44px;box-sizing:border-box;margin:8px 0');
+const site=host.querySelector<HTMLSelectElement>('[data-site]')!,day=host.querySelector<HTMLSelectElement>('[data-day]')!,bearing=host.querySelector<HTMLInputElement>('[data-bearing]')!,status=host.querySelector('[role=status]')!,out=host.querySelector<HTMLElement>('[data-result]')!;
+site.value=context.getSelection().site==='whitbourne'?'whitbourne':'st-johns';
+let gen=0,abort:AbortController|undefined;
+function show(d:Data){
+ if(d.site!==site.value||d.day!==day.value||d.product!=='daily'||d.bearing!==Number(bearing.value)||d.cells.length!==2401||!Number.isFinite(d.expires)||d.expires*1000<=Date.now())throw Error();
+ status.textContent='Retained daily radiance · '+d.day+' · bearing '+d.bearing+'°';
+ out.append(text('p',d.source+' · '+d.units),text('p','Observation day '+d.day+' UTC. Forecast time does not change this daily record.'),text('p','Sector mean '+val(d.mean)+' · eligible '+d.eligible+' of '+d.total+' cells. Sector spans ±30° around the bearing.'));
+ for(const b of d.bands)out.append(text('p',b.label+' km · mean '+val(b.mean)+' · eligible '+b.eligible+' of '+b.total+' · retrieval age '+val(b.ageMin)+'–'+val(b.ageMax)+' days'));
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=294;canvas.style.cssText='width:100%;max-width:294px;image-rendering:pixelated';canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Native radiance grid, north up');const ctx=canvas.getContext('2d')!;
+ const max=Math.max(1,...d.cells.filter(c=>c.eligible&&c.radiance!==null).map(c=>c.radiance!));
+ for(const c of d.cells){if(!Number.isInteger(c.row)||!Number.isInteger(c.col)||c.row<0||c.row>48||c.col<0||c.col>48||(c.radiance!==null&&!Number.isFinite(c.radiance)))throw Error();ctx.fillStyle=c.eligible&&c.radiance!==null?'hsl(45 85% '+(15+65*Math.max(0,c.radiance)/max)+'%)':'#455766';ctx.fillRect(c.col*6,c.row*6,6,6);if(c.inSector){ctx.strokeStyle='#9cc7db';ctx.strokeRect(c.col*6,c.row*6,6,6);}}
+ out.append(canvas,text('p','Dark to yellow · eligible radiance from zero to '+max+' '+d.units+'. Grey · excluded or unknown. Blue outlines · selected sector. Inspect raw flags below.'));
+ const label=text('label','Inspect native radiance cell'),select=document.createElement('select');select.style.cssText='width:100%;min-height:44px';for(const c of d.cells)select.add(new Option(c.row+', '+c.col+(c.eligible?' · eligible':' · excluded'),String(c.row*49+c.col)));label.append(select);const detail=text('p','');detail.dataset.cell='';
+ const inspect=()=>{const c=d.cells[Number(select.value)];detail.textContent='Cell '+c.row+', '+c.col+' · '+c.lat+', '+c.lon+' · radiance '+val(c.radiance)+' '+d.units+' · '+(c.eligible?'eligible':c.reason)+' · QC '+val(c.quality)+' · cloud mask '+val(c.cloudMask)+' · snow '+val(c.snow)+' · age '+val(c.ageDays)+' days · gap-filled estimate '+val(c.gapFilled)+' · distance '+c.distanceKm+' km';};select.onchange=inspect;out.append(label,detail);inspect();
+ out.append(text('p','Received '+d.receipt+' ('+local(d.receipt)+'). Expires '+local(new Date(d.expires*1000).toISOString())+'. Digest '+d.digest),text('p',d.attribution),text('p',d.limitations));
+}
+async function read(){const token=++gen;abort?.abort();abort=new AbortController();out.replaceChildren();status.textContent='Reading retained daily radiance…';try{const r=await fetch('/api/extensions/v1/m4_lighting/sector?'+new URLSearchParams({site:site.value,product:'daily',day:day.value,bearing:bearing.value}),{signal:abort.signal});const d=await r.json();if(token!==gen)return;if(!r.ok)throw Error();show(d);}catch{if(token===gen){out.replaceChildren();status.textContent='Daily radiance unavailable. Values withheld.';}}}
+site.onchange=()=>{context.select({site:site.value});void read();};day.onchange=()=>void read();bearing.oninput=()=>void read();host.querySelector<HTMLButtonElement>('[data-back]')!.onclick=()=>context.openPanel('m4-api');void read();return()=>{gen++;abort?.abort();host.replaceChildren();};
+}});}} satisfies Extension;

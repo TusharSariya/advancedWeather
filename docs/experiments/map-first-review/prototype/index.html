@@ -52,30 +52,35 @@ article{padding:12px 9px}td small{font-size:11px}
 @media(max-width:700px){#geo{height:390px}#background{top:54px!important}#credit{font-size:9px!important}}
 #background{position:static!important;display:flex;gap:14px;max-width:none!important;border-radius:0!important;grid-column:2}#background label{display:flex;align-items:center;gap:6px}#credit{padding:4px 12px;max-width:none!important;grid-column:2;color:#abc1cf}main{grid-template-rows:auto auto minmax(0,1fr) auto}#geo{grid-column:2}aside{grid-row:1/5}.B article,.C article{grid-row:1/5}@media(max-width:700px){#background{order:-2;justify-content:space-between;gap:6px}#background label{font-size:12px;gap:4px}#background select{max-width:104px;padding:6px}#credit{order:1}#geo{height:350px}.clock{order:2}aside,article{order:3}}
 .B main,.C main{grid-template-rows:auto auto minmax(0,1fr) auto}#background output{min-width:28px;font-size:11px}@media(max-width:700px){#background label{display:flex;flex-wrap:wrap;font-size:11px}#background input{width:65px!important}#background label:last-child{max-width:145px}}
+ .options{display:flex;gap:16px;margin-top:9px;font-size:12px}.options label{display:flex;align-items:center;gap:5px;min-height:30px}.options input{width:17px;height:17px}.meta{margin-top:5px;overflow-wrap:anywhere}
 </style>
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/features" target="_blank" rel="noopener">All features ↗</a></header>
-<main><aside></aside><article></article><div id="geo"><canvas></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Cloud opacity <input aria-label="Cloud opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="pins"></div><div id="legend" aria-live="polite"></div></div><div class="clock"></div></main>
+<main><aside></aside><article></article><div id="geo"><canvas></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Map opacity <input aria-label="Map opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="pins"></div><div id="legend" aria-live="polite"></div></div><div class="clock"></div></main>
 <div id="study"></div>
 <script>
 const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],town=['St. John’s','Whitbourne'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=['20:30','21:30','22:30','23:30']
 let base=new URLSearchParams(location.search).get('background')==='satellite'?'satellite':'map',opacity=.45,geography=null,satellite=null,satelliteMeta=null
 const merc=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI
 Promise.all([fetch('/map.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/satellite.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([m,sm])=>{geography=m&&Array.isArray(m.features)&&m.features.every(f=>f?.geometry&&f.properties&&Array.isArray(f.geometry.coordinates))&&Array.isArray(m.bounds)&&m.bounds.length===4&&m.bounds.every(Number.isFinite)&&m.bounds[0]<m.bounds[2]&&m.bounds[1]<m.bounds[3]?m:null;satelliteMeta=sm&&sm.year===2021&&Array.isArray(sm.bounds)&&sm.bounds.length===4&&sm.bounds.every(Number.isFinite)&&sm.bounds[0]<sm.bounds[2]&&sm.bounds[1]<sm.bounds[3]?sm:null;sm=satelliteMeta;if(sm){const im=new Image();im.onload=()=>{satellite=im;paint()};im.src='/satellite.png'}paint()})
-let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='hr',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false},source={cloud:'',wind:'wn',humidity:'',temperature:''},epoch=0,results={},start=0,end=3
+let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='hr',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3
 if(!variants.includes(view))view='A'
 $('[aria-label=Background]').value=base
-const layers={cloud:'Cloud cover',wind:'Wind',humidity:'Humidity',temperature:'Temperature'},levels={cloud:'Total cloud',low:'Low cloud',mid:'Middle cloud',high:'High cloud'}
+const layers={cloud:'Cloud cover',wind:'Wind',humidity:'Humidity',temperature:'Temperature',precipitation:'Precipitation'},levels={cloud:'Total cloud',low:'Low cloud',mid:'Middle cloud',high:'High cloud'}
 const enabled=()=>Object.keys(layers).filter(k=>active[k]),model=k=>source[k]||def,src=k=>models[model(k)],field=k=>k==='cloud'?level:k
 const choose=(values,current)=>Object.entries(values).map(([k,v])=>'<option value="'+k+'" '+(current==k?'selected':'')+'>'+v+'</option>').join('')
-const reason=(k,h)=>model(k)==='wn'?(k==='humidity'?'Humidity missing in this extract':k==='wind'&&!h?'No native vectors at 20:30':''):(k==='cloud'&&level!=='cloud'?'Only total cloud available':k!=='cloud'&&h===3?'No sample at 23:30':'')
-const get=(k,h=hour)=>results[k+h],ready=(k,h=hour)=>get(k,h)?.cells,unit=k=>k==='temperature'?'°C':k==='wind'?' m/s':'%'
+const reason=(k,h)=>k==='cloud'&&model(k)==='hr'&&level!=='cloud'?'Only total cloud available':''
+let shaded='cloud',arrows=true,windNumbers=false,numbers={cloud:false,humidity:true,temperature:true,precipitation:true}
+const limits={cloud:[0,100],humidity:[0,100],temperature:[-20,20],precipitation:[0,5]}
+function color(k,v){const [lo,hi]=limits[k],t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return k==='temperature'?`hsl(${220-220*t} 65% 55%)`:k==='humidity'?`hsl(${45+130*t} 60% ${25+45*t}%)`:k==='precipitation'?`hsl(${220-70*t} 75% ${25+40*t}%)`:`rgb(${22+t*160},${54+t*172},${84+t*152})`}
+
+const get=(k,h=hour)=>results[k+h],ready=(k,h=hour)=>get(k,h)?.cells,unit=k=>k==='temperature'?'°C':k==='wind'?' m/s':k==='precipitation'?' mm':'%'
 function value(c,k){if(!Number.isFinite(c?.value))return null
 if(k==='wind'&&model(k)==='wn')return Number.isFinite(c.u)&&Number.isFinite(c.v)?Math.hypot(c.u,c.v):null
 return k==='temperature'?c.value-273.15:c.value}
 function sample(k,i,h=hour){const d=get(k,h);if(!d?.cells)return d?'—':'…'
 const idx=i?d.sites.whitbourne:(d.sites.stjohns??d.sites['st-johns']),v=value(d.cells.find(c=>c.index===idx),k)
-return v==null?'—':v.toFixed(1)+unit(k)}
-const mode=k=>k==='wind'?(model(k)==='wn'?'Arrows':'Speed labels'):k==='cloud'?'Shading':k==='humidity'?'Gold labels':'Coral labels'
+return v==null?'—':v.toFixed(k==='precipitation'?3:1)+unit(k)}
+const mode=k=>k==='wind'?'10 m':k===shaded?'Shaded map':'Labels'
 const label=k=>k==='cloud'?levels[level]:layers[k],extra=k=>model(k)==='wn'?(k==='wind'?' · mean vector':' · mean'):''
 function go(v){view=v;history.replaceState(null,'','?variant='+v);window.scrollTo(0,0);render()}
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
@@ -89,9 +94,9 @@ function load(){
 const focus=document.activeElement,idx=[...document.querySelectorAll('aside input,aside select')].indexOf(focus),key=focus.getAttribute('aria-label')||focus.id
 const n=++epoch;results={};render()
 if(idx>=0){const controls=[...document.querySelectorAll('aside input,aside select')];(key?controls.find(c=>(c.getAttribute('aria-label')||c.id)===key):controls[idx])?.focus({preventScroll:true})}
-for(const k of enabled())for(let h=0;h<4;h++){
+for(const h of [hour,...[0,1,2,3].filter(h=>h!==hour)])for(const k of enabled()){
 const why=reason(k,h);if(why){results[k+h]={why};continue}
-read('/grid/'+model(k)+'/'+field(k)+'/'+h).then(d=>{if(n!==epoch)return;results[k+h]=d.cells?d:{why:'Local sample unavailable'};update()})
+read('/grid/'+model(k)+'/'+field(k)+'/'+h).then(d=>{if(n!==epoch)return;results[k+h]=d.cells?d:{why:d.why||'Local sample unavailable'};update()})
 }update()}
 function setTime(h){hour=+h;update();clock();document.querySelectorAll(".ticks button")[hour].focus({preventScroll:true})}
 function clock(){$('.clock').innerHTML='<div><strong>'+hours[hour]+' NST</strong><br><small>Tue 22 Dec 2026 · 0'+hour+':00 UTC +1d</small></div><div><input aria-label="Forecast time" type="range" min="0" max="3" value="'+hour+'" oninput="hour=+this.value;update();this.parentNode.previousSibling.querySelector(\'strong\').textContent=hours[hour]+\' NST\';this.parentNode.previousSibling.querySelector(\'small\').textContent=\'Tue 22 Dec 2026 · 0\'+hour+\':00 UTC +1d\';this.nextSibling.querySelectorAll(\'button\').forEach((b,i)=>b.classList.toggle(\'sel\',i===hour))"><div class="ticks">'+hours.map((h,i)=>'<button class="'+(i===hour?'sel':'')+'" onclick="setTime('+i+')">'+h+'</button>').join('')+'</div></div>'}
@@ -101,15 +106,15 @@ $('nav').innerHTML=variants.map((v,i)=>'<button aria-pressed="'+(v===view)+'" on
 $('#study').innerHTML='<button aria-label="Previous design" onclick="cycle(-1)">←</button>Design study · '+view+' / '+names[variants.indexOf(view)]+'<button aria-label="Next design" onclick="cycle(1)">→</button>'
 $('aside').innerHTML=`<div class="row"><h1>Layers</h1><small>${enabled().length} selected</small></div><div class="default"><label class="caps" for="default">Default forecast model</label><select id="default" onchange="def=this.value;load()">${choose(models,def)}</select></div>`+
 Object.keys(layers).map(k=>`<div class="field"><div class="row"><label class="check"><input type="checkbox" ${active[k]?'checked':''} onchange="active['${k}']=this.checked;load()">${layers[k]}</label><span class="mode">${active[k]?mode(k):''}</span></div>
-${active[k]?`<select aria-label="${layers[k]} model" class="${source[k]?'override':''}" onchange="source['${k}']=this.value;load()">${choose({'':'Default · '+models[def],hr:'Override · HRDPS',wn:'Override · WeatherNext 3'},source[k])}</select>${k==='cloud'?`<select aria-label="Cloud level" onchange="level=this.value;load()">${choose(levels,level)}</select>`:''}<div id="s-${k}" class="meta"></div>`:''}</div>`).join('')+
-`<div class="field"><label class="check"><input disabled type="checkbox">Precipitation</label><small>Accumulation unavailable in this replay</small></div><section id="values"></section><details><summary>Source details &amp; limits</summary><div id="details"></div></details>`
+${active[k]?`<select aria-label="${layers[k]} model" class="${source[k]?'override':''}" onchange="source['${k}']=this.value;load()">${choose({'':'Default · '+models[def],hr:'Override · HRDPS',wn:'Override · WeatherNext 3'},source[k])}</select>${k==='cloud'?`<select aria-label="Cloud level" onchange="level=this.value;load()">${choose(levels,level)}</select>`:''}${k==='wind'?`<div class="options"><label><input type="checkbox" aria-label="Wind arrows" ${arrows?'checked':''} onchange="arrows=this.checked;update()"> Arrows</label><label><input type="checkbox" aria-label="Wind numbers" ${windNumbers?'checked':''} onchange="windNumbers=this.checked;update()"> Numbers</label></div>`:`<div class="options"><label><input type="radio" name="shading" aria-label="${layers[k]} shaded map" ${shaded===k?'checked':''} onchange="shaded='${k}';render()"> Shaded map</label><label><input type="checkbox" aria-label="${layers[k]} numbers" ${numbers[k]?'checked':''} onchange="numbers['${k}']=this.checked;update()"> Numbers</label></div>`}<div id="s-${k}" class="meta"></div>`:''}</div>`).join('')+
+`<p class="muted">One shaded map at a time. Other selected layers retain their numbers and arrows.</p><section id="values"></section><details><summary>Source details &amp; limits</summary><div id="details"></div></details>`
 clock();update()}
 function update(){
 const on=enabled(),visible=on.filter(k=>ready(k))
-for(const k of on){const d=get(k),s=$('#s-'+k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Precomputed ensemble mean'):k==='wind'?'10 m · speed only':'')}
+for(const k of on){const d=get(k),s=$('#s-'+k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):d.method||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid'))}
 $('#values').innerHTML='<div class="row"><h2>'+town[site]+'</h2><small>'+hours[hour]+' NST</small></div>'+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
 $('#details').innerHTML='<p>Local replay · 22 Dec 2026 00 UTC run. Retained records have separate receipt times. Fixed retained basemap footprint. Blank weather areas have no displayed sample.</p>'+on.map(k=>'<p>'+label(k)+' · '+(model(k)==='wn'?'Google WeatherNext 3 experimental':'Environment and Climate Change Canada, HRDPS')+extra(k)+'<br>Received '+(get(k)?.receipt||'—')+'</p>').join('')+'<p>Wind vectors point toward movement. Speed is the magnitude of the mean vector. Towns are illustrative. Cloud cover is an area fraction.</p>'
-$('#legend').innerHTML='<div class="tags">'+visible.map(k=>'<span>'+({cloud:'0% <i class="ramp"></i> 100% ',wind:model(k)==='wn'?'↗ ':'123 ',humidity:'<b class="gap">%</b> ',temperature:'<b style="color:#ff9989">°C</b> '})[k]+label(k)+' · '+src(k)+extra(k)+(k==='wind'?' · m/s':'')+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')+(on.length?'':'Choose a layer to begin')
+$('#legend').innerHTML='<div class="tags">'+visible.map(k=>'<span>'+label(k)+' · '+src(k)+extra(k)+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+color(k,limits[k][0])+','+color(k,limits[k][1])+')"></i> '+limits[k][1]+unit(k):k==='wind'?' · m/s':'')+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')
 const table=(i)=>'<h2>'+town[i]+'</h2><table><tr><th>Layer</th>'+hours.map((h,t)=>'<th class="'+(hour===t?'sel':'')+'"><button onclick="setTime('+t+')">'+h+'</button></th>').join('')+'</tr>'+on.map(k=>'<tr><td>'+label(k)+'<small>'+src(k)+extra(k)+'</small></td>'+hours.map((_,h)=>'<td class="'+(h===hour?'sel':'')+'">'+sample(k,i,h)+'</td>').join('')+'</tr>').join('')+'</table>'
 if(view==='B')$('article').innerHTML='<h3>Same layers · Same hours</h3><h1>Compare places</h1>'+table(0)+table(1)+'<p>— Sample unavailable · All hours NST</p><button onclick="go(\'A\')">Edit layers</button>'
 if(view==='C')$('article').innerHTML=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1><div class="step"><h3>01 / Location</h3><p><select aria-label="Destination" onchange="site=+this.value;update()">${choose(town,site)}</select></p></div><div class="step"><h3>02 / Local time · Dec 22</h3><p><select aria-label="From" onchange="start=+this.value;update()">${choose(hours,start)}</select> to <select aria-label="Until" onchange="end=+this.value;update()">${choose(hours,end)}</select> NST</p></div><div class="step"><h3>03 / Conditions at destination</h3>${start>=end?'<p class="gap">Choose an end after the start.</p>':on.map(k=>'<p>'+label(k)+' · '+src(k)+extra(k)+'</p>'+hours.map((h,i)=>i>=start&&i<=end?'<div class="row"><button onclick="setTime('+i+')">'+h+'</button><b>'+sample(k,site,i)+'</b></div>':'').join('')).join('')}</div><p>— No sample. Access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p><button onclick="go('B')">Compare both places</button>`
@@ -141,8 +146,8 @@ const link=(text,href)=>'<a style="padding:0;border:0;background:none;font-size:
 $('#credit').innerHTML=(base==='satellite'?(satellite?'2021 Sentinel-2 · ≈310 m/px preview · black ocean patches unavailable · '+link('© ESA WorldCover / modified Copernicus Sentinel data (2021), ESA WorldCover consortium','https://esa-worldcover.org/en/data-access')+' · '+link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):'Satellite sample unavailable'):'')+(geography?(base==='satellite'?' · ':'')+link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')+' · '+link('OpenMapTiles','https://openmaptiles.org/')+' · '+link('OpenFreeMap','https://openfreemap.org/'):(base==='satellite'?' · ':'')+'Map sample unavailable')+' · Fixed offline area'
 
 const baseContext=g,weather=document.createElement('canvas');weather.width=cv.width;weather.height=cv.height;g=weather.getContext('2d');g.scale(ratio,ratio)
-for(const c of pts('cloud')){
-const t=c.value/100;g.fillStyle=g.strokeStyle='rgb('+[22+t*160,54+t*172,84+t*152].join(',')+')'
+for(const c of active[shaded]?pts(shaded):[]){
+const v=value(c,shaded);if(shaded==='precipitation'&&v===0)continue;g.fillStyle=g.strokeStyle=color(shaded,v)
 g.beginPath();for(const [x,y] of c.corners||[[c.lon-.05,c.lat-.05],[c.lon+.05,c.lat-.05],[c.lon+.05,c.lat+.05],[c.lon-.05,c.lat+.05]])g.lineTo(X(x),Y(y))
 g.closePath();g.fill();g.stroke()}
 g=baseContext;g.globalAlpha=opacity;g.drawImage(weather,0,0,w,h);g.globalAlpha=1;vectors(true)
@@ -154,16 +159,20 @@ $('#pins').innerHTML=[[-52.71,47.56],[-53.55,47.42]].map(([x,y],i)=>'<button cla
  const box=cv.getBoundingClientRect()
  const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#legend,#background'),n=>n.getBoundingClientRect())
  const used=[]
-for(const k of ['humidity','temperature','wind']){
+for(const k of ['wind','humidity','temperature','precipitation','cloud']){
+ if(!active[k]||(k==='wind'?!arrows&&!windNumbers:!numbers[k]))continue
  const dist=k==='wind'?Math.max(48,Math.min(65,w/12)):Math.max(84,w/6)
  for(const c of pts(k)){
  const x=X(c.lon),y=Y(c.lat),v=value(c,k)
  if(named.some(([a,b,c])=>x>a-25&&x<a+c+25&&Math.abs(y-b)<20)||x<20||x>w-20||y<20||y>h-20||avoid.some(b=>x+box.left>b.left-21&&x+box.left<b.right+21&&y+box.top>b.top-20&&y+box.top<b.bottom+24)||used.some(([a,b,l])=>Math.hypot(x-a,y-b)<(l===k?dist:40)))continue
  used.push([x,y,k]);g.save();g.translate(x,y)
- if(k==='wind'&&model(k)==='wn'&&v>.05){
- g.rotate(Math.atan2(-c.v,c.u));const len=Math.max(4,Math.min(w<600?10:19,v*(w<600?1:1.65)));g.beginPath();g.moveTo(-len,0);g.lineTo(len,0);g.lineTo(len-5,-4);g.moveTo(len,0);g.lineTo(len-5,4);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#092338dd';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.6;g.stroke()
- }else{
- g.fillStyle='#102632';g.beginPath();g.roundRect(k==='humidity'?-24:-17,-10,k==='humidity'?48:34,20,9);g.fill();g.fillStyle=k==='humidity'?'#ffce81':k==='wind'?'white':'#ff9989';g.font='600 11px system-ui';g.textAlign='center';g.fillText(k==='humidity'?'RH '+Math.round(v)+'%':v.toFixed(1)+(k==='temperature'?'°':''),0,4)}
+ if(k==='wind'&&arrows&&Number.isFinite(c.u)&&Number.isFinite(c.v)&&v>.05){
+ g.save();
+ g.rotate(Math.atan2(-c.v,c.u));const len=Math.max(4,Math.min(w<600?10:19,v*(w<600?1:1.65)));g.beginPath();g.moveTo(-len,0);g.lineTo(len,0);g.lineTo(len-5,-4);g.moveTo(len,0);g.lineTo(len-5,4);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#092338dd';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.6;g.stroke();g.restore()
+ }
+ if(k!=='wind'||windNumbers){
+ if(k==='wind'&&arrows)g.translate(0,17)
+ g.fillStyle='#102632';g.beginPath();g.roundRect(k==='humidity'?-24:-17,-10,k==='humidity'?48:34,20,9);g.fill();g.fillStyle=k==='humidity'?'#ffce81':k==='wind'?'white':'#ff9989';g.font='600 11px system-ui';g.textAlign='center';g.fillText(k==='humidity'?'RH '+Math.round(v)+'%':v.toFixed(k==='precipitation'?3:1)+(k==='temperature'?'°':k==='precipitation'?' mm':k==='cloud'?'%':''),0,4)}
  g.restore()
  }}
 }

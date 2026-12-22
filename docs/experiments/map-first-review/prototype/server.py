@@ -28,7 +28,7 @@ def fetch(endpoint, **query):
     with OPENER.open(target + '?' + url.urlencode(query), timeout=5) as response:
         return json.load(response)
 
-def grid(model,f,h):
+def legacy_grid(model,f,h):
     valid=f'2026-12-23T0{h}:00:00Z'
     utc=datetime.datetime.now(datetime.timezone.utc).isoformat()
     if model=='wn':
@@ -66,6 +66,34 @@ def grid(model,f,h):
         raise ValueError("Incompatible local record")
     return dict(cells=d['cells'],sites=d['sites'],receipt=receipt)
 
+def grid_at(model, field, valid):
+    from datetime import datetime, timezone
+    instant = datetime.fromisoformat(valid.replace('Z', '+00:00'))
+    if instant.tzinfo is None:
+        return dict(why='Timezone required')
+    if model == 'hr' and field in ('wind', 'humidity', 'temperature'):
+        from hr_surface import grid_at as native
+        return native(field, valid)
+    if model == 'hr' and field == 'precipitation':
+        from hr_precip import grid_at as native
+        return native(field, valid)
+    if model == 'wn' and field in ('humidity', 'temperature'):
+        from wn_humidity import grid_at as native
+        return native(field, valid)
+    if field == 'precipitation':
+        try:
+            from wn_precip import grid_at as native
+        except ImportError:
+            return dict(why='WN3 precipitation capture unavailable')
+        return native(field, valid)
+    hour = (instant.astimezone(timezone.utc)-datetime(2026,12,23,tzinfo=timezone.utc)).total_seconds()/3600
+    if hour not in range(4):
+        return dict(why='Forecast hour unavailable')
+    return legacy_grid(model, field, str(int(hour)))
+
+def grid(model, field, hour):
+    return grid_at(model, field, f'2026-12-23T0{hour}:00:00Z')
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Do not log local data or request details.
@@ -90,7 +118,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_error(404)
             except (OSError, ValueError, KeyError, TypeError):
                 return self.send_error(404)
-        elif match := re.fullmatch('/grid/(wn|hr)/(cloud|low|mid|high|wind|humidity|temperature)/([0-3])', path):
+        elif match := re.fullmatch('/grid/(wn|hr)/(cloud|low|mid|high|wind|humidity|temperature|precipitation)/([0-3])', path):
             mime = 'application/json'
             try:
                 with GRID_LOCK:

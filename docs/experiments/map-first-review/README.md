@@ -25,3 +25,5 @@ Without compatible replay records, the design remains navigable and explicitly s
 The existing application is unchanged. Use its own startup instructions and the local replay's `/?offline=1&forecast=1` route for comparison. Neither this package nor the feature register authorizes new work, spending, publication of local data, deployment or closure of data requirements.
 
 B01 adds retained Avalon backgrounds and cloud opacity. See [background sources and limitations](prototype/BASEMAPS.md).
+
+The [weather display controls](prototype/DISPLAY.md) separate model selection from wind arrows, numbers and scalar shading.

@@ -23,9 +23,10 @@ export default {id:'m4-alternatives',version:1,activate(context){
   function render(){
    clear();const s=providerClock.state;
    time.replaceChildren(...providerClock.times.map(t=>new Option(local(t),t)));time.value=s?.validUtc??'';
-   const valid=s?.validUtc;const paired=evidence&&valid&&Date.parse(evidence.valid)===Date.parse(valid);
+   const valid=s?.validUtc;const trusted=s?.area?.provenance.source==='HRDPS'&&s.area.provenance.synthetic===false&&s.run===s.area.provenance.run;const paired=trusted&&evidence&&valid&&Date.parse(evidence.valid)===Date.parse(valid)&&Date.parse(s.run)===Date.parse(evidence.initialization);
    status.textContent=s?.loading?'Loading selected hour…':paired?'retained-capture · '+local(valid!):'IFS unavailable at this hour. HRDPS remains independently available.';
    if(!s||s.loading||s.error)return;
+   if(!trusted){status.textContent='Qualified HRDPS comparison unavailable. Model or run does not match.';return;}
    for(const [site,key,name] of [['st-johns','stjohns','St. John’s'],['whitbourne','whitbourne','Whitbourne']]){
     const h=s.area?.cells.find(c=>c.index===s.area?.sites[key]);
     const p=paired?evidence!.points.find(p=>p.site===site):undefined;
@@ -41,9 +42,9 @@ export default {id:'m4-alternatives',version:1,activate(context){
     for(const [kind,lon,lat] of [...(p&&model.value!=='hrdps'?[['IFS',p.gridPoint[1],p.gridPoint[0]]]:[]),...(h&&model.value!=='ifs'?[['HRDPS',h.lon,h.lat]]:[])]){
      if(!map)continue;
      const point=document.createElement('button');point.textContent=String(kind);point.setAttribute('aria-label',name+' '+kind+' native point');
-     point.style.cssText='border:2px solid #9dffe1;background:#10252b;color:white;border-radius:20px;min-height:44px;padding:8px';
-     point.onclick=e=>{e.stopPropagation();context.select({site:key});article.tabIndex=-1;article.focus();article.scrollIntoView({block:'nearest'});};
-     markers.push(new Marker({element:point,anchor:'bottom'}).setLngLat([Number(lon),Number(lat)]).addTo(map));
+     point.style.cssText='border:2px solid #9dffe1;background:#10252b;color:white;border-radius:20px;min-height:44px;padding:8px;z-index:3';
+     point.onclick=e=>{e.stopPropagation();context.select({site});article.tabIndex=-1;article.focus();article.scrollIntoView({block:'nearest'});};
+     markers.push(new Marker({element:point,anchor:kind==='IFS'?'bottom':'top'}).setLngLat([Number(lon),Number(lat)]).addTo(map));
     }
    }
   }

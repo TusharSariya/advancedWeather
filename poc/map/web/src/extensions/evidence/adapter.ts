@@ -21,7 +21,8 @@ export function createEvidenceAdapter(): Adapter<EvidenceRecord[]> {
       { ...common, label: 'Site access', kind: 'unknown', sourceId: null, value: null, coverage: null, method: null, missingReason: 'Real access and local clearance unknown' },
     ];
     const coordinates = selection.site === 'st-johns' ? [-52.71, 47.56] : selection.site === 'whitbourne' ? [-53.55, 47.42] : null;
-    const unavailable = !coordinates ? 'Selected site unsupported' : !selection.validUTC ? 'Active valid time unavailable' : null;
+    const scenario = selection.scenario === 'coastal-band-01' ? 'A' : selection.scenario;
+    const unavailable = scenario !== 'A' && scenario !== 'B' ? 'Selected scenario unsupported' : !coordinates ? 'Selected site unsupported' : !selection.validUTC ? 'Active valid time unavailable' : null;
     if (unavailable) {
       for (const r of records.slice(0, 3)) r.missingReason = unavailable;
     } else {
@@ -30,7 +31,7 @@ export function createEvidenceAdapter(): Adapter<EvidenceRecord[]> {
           try {
             const [c, r] = cellForCoordinate(coordinates![0], coordinates![1])!;
             const frame = frameForUTC(selection.validUTC!);
-            const point = await fields.point(selection.scenario === 'B' ? 'B' : 'A', frame, c, r, 0, signal);
+            const point = await fields.point(scenario === 'B' ? 'B' : 'A', frame, c, r, 0, signal);
             records[0].value = point.values.fog === null ? null : point.values.fog === 1 ? 'Present (1)' : 'Absent (0)';
             records[0].coverage = `Scenario ${point.scenario}, frame ${frame}, cell ${c},${r}, surface`;
             if (point.values.fog === null) records[0].missingReason = 'Fog unavailable in selected grid cell';

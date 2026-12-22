@@ -81,3 +81,10 @@ Jupiter altitude matches the retained API record rather than 35°. Moving to fra
 readings remain excluded from the frozen decision because receipt is unknown.
 This supersedes the earlier limitation about successful local API frame coverage;
 there are still no live-provider or field-observation claims.
+
+Final review checks: five unit/offline UI tests and one production test pass.
+The adapter accepts only coastal-band-01 (mapped explicitly to A), A and B;
+retained-m1 and unknown scenarios return unsupported without fetching fallback
+scenario A. Visible cards distinguish source kind from frozen-decision eligibility.
+Source kind is unknown when source, method, coverage, value or coverage evidence
+is missing; missing provenance never receives a verified-metadata label.

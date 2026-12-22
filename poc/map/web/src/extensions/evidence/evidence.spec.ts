@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { assessEvidence, exampleEvidence } from './model';
+import { createEvidenceAdapter } from './adapter';
 test('provenance and frozen cutoff', () => {
   const records = exampleEvidence('st-johns', '2027-01-10T01:30:00Z', '2027-01-10T00:00:00Z');
   expect(records).toHaveLength(4);
@@ -44,4 +45,14 @@ for (const width of [320, 375, 1280]) test(`real shell ${width}`, async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await nav.selectOption(''); await expect(shell.locator('.evidence-card')).toHaveCount(0);
   await nav.selectOption('evidence'); await expect(shell.locator('.evidence-card')).toHaveCount(4);
+});
+
+test('unsupported scenarios never use scenario A', async () => {
+  for (const scenario of ['retained-m1', 'unknown']) {
+    const response = await createEvidenceAdapter().load({
+      scene: 'test', scenario, source: 'test', site: 'st-johns', target: 'jupiter',
+      cutoff: '2027-01-10T00:00:00Z', validUTC: '2027-01-10T01:30:00Z', frameStatus: 'ready', generation: 1,
+    }, new AbortController().signal);
+    expect(response.data.slice(0, 3).every(r => r.value === null && r.missingReason === 'Selected scenario unsupported')).toBe(true);
+  }
 });

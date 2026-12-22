@@ -6,6 +6,10 @@ test('production local sources at frame 6 and gap', async ({ page }) => {
   await page.getByLabel('Illustrative evidence site').selectOption('st-johns');
   const shell = page.locator('#extension-shell');
   await expect(shell).toContainText('Present (1)');
+  await expect(shell).toContainText('Source kind: simulated');
+  await expect(shell).toContainText('Source kind: computed');
+  await expect(shell).toContainText('Source kind: verified metadata');
+  await expect(shell).toContainText('Frozen-decision eligibility: unknown or excluded');
   await expect(shell).toContainText('Actual historical receipt unknown');
   await expect(shell).not.toContainText('35 degrees');
   const response = await page.request.get('/api/extensions/v1/track/sample?site=st-johns&validUTC=2027-01-10T01:30:00Z&target=jupiter');

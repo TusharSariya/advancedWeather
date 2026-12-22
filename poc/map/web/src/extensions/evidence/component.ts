@@ -6,6 +6,9 @@ const time = (value: string | null) => value && Number.isFinite(Date.parse(value
 export function evidenceCard(record: EvidenceRecord): HTMLElement {
   const result = assessEvidence(record);
   const card = textElement('article', '', 'evidence-card');
+  const hasOrigin = Boolean(record.sourceId?.trim() && record.method?.trim() && record.coverage?.trim() && record.value !== null && !record.missingReason);
+  card.append(textElement('p', `Source kind: ${hasOrigin ? record.kind === 'verified' ? 'verified metadata' : record.kind : 'unknown'}`));
+  card.append(textElement('p', `Frozen-decision eligibility: ${result.value === null ? 'unknown or excluded' : 'eligible'}`));
   card.append(statusRow(result.state, record.label, result.value === null ? null : `${result.value}${record.units ? ` ${record.units}` : ''}`));
   if (result.reason) card.append(textElement('p', result.reason, 'kit-warning'));
   const list = document.createElement('dl');

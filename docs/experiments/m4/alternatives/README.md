@@ -1,7 +1,7 @@
 # Other forecasts qualification (#463)
 
-Audit: 2026-12-22. No provider data acquired by this worker. No real shared
-validity overlap or baseline difference measured. Acceptance remains incomplete.
+Audit: 2026-12-22. No provider data acquired by this worker. A subsequent controller capture verified one shared hour at both towns; see the
+controller update below. Forecast skill and Canadian ensemble coverage remain unverified.
 
 [ECMWF open-data documentation](https://www.ecmwf.int/en/forecasts/datasets/open-data)
 qualifies total cloud cover, CC-BY-4 reuse with attribution, 0.25-degree IFS

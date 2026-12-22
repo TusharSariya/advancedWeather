@@ -1,8 +1,8 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from '../../../web/node_modules/@playwright/test/index.mjs';
 test('actual retained comparison and missing replay', async ({page}) => {
   await page.route('**/*', r => new URL(r.request().url()).hostname==='127.0.0.1' ? r.continue() : r.abort());
   await page.goto('/?offline=1');
-  await page.locator('#extension-shell select').selectOption('m4-alternatives');
+  await page.getByLabel('Explorer panel').selectOption('m4-alternatives');
   await page.getByRole('button',{name:'Read retained local IFS capture'}).click();
   await expect(page.getByText(/retained-capture/)).toContainText('67.725%');
   await expect(page.getByText(/retained-capture/)).toContainText('95.500%');

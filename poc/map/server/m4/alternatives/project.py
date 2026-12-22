@@ -32,7 +32,7 @@ def project():
     for p in points:
         p['hrdpsReference']=baseline[p['site']]
         p['differencePoints']=p['value']-baseline[p['site']]
-    result=dict(status='retained-capture',valid=KEY.valid,initialization=KEY.initialization,
+    result=dict(rawDigest=raw['digest'],rawKey=KEY.normalized(),status='retained-capture',valid=KEY.valid,initialization=KEY.initialization,
                 release=None,receipt=raw['receipt'],member='control',points=points,
                 hrdpsReceipt=receipt_match[1]+'Z', hrdpsCitation='docs/experiments/m3/demo/comparisons.json (pinned SHA-256)',
                 nativeLevel='IFS entireAtmosphere level 0; index category sfc; HRDPS total-cloud reference',

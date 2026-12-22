@@ -6,7 +6,10 @@ try{for(const width of [320,1280]){
 const p=await b.newPage({viewport:{width,height:900}});p.setDefaultTimeout(7000);let external=0;
 await p.route('**/*',r=>{if(new URL(r.request().url()).origin!==base){external++;return r.abort()}return r.continue()});
 await p.goto(base+'/?offline=1&forecast=1');
-const nav=p.getByLabel('Explorer panel');await nav.selectOption('m4-validation');
+const nav=p.getByLabel('Explorer panel');await nav.selectOption('m4-source-38');
+await p.getByText('Open paired outcomes from the authorized local validation view.').waitFor();
+assert.equal(await p.getByLabel('Observing method').count(),0);
+await nav.selectOption('m4-validation');
 await p.getByRole('button',{name:'Read local validation',exact:true}).click();
 await p.getByText('Local validation unavailable. Outcomes unknown.').waitFor();
 assert.equal(await p.getByRole('button',{name:'Inspect paired outcomes'}).count(),0);

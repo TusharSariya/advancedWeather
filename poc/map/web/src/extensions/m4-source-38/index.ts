@@ -42,7 +42,7 @@ export default {id:'m4-source-38',version:1,activate(context){
         body.append(label,detail,withdraw,refresh);
       }catch{if(token===generation&&!controller.signal.aborted)status.textContent='Local authorization unavailable. Protected details cleared.';}
     }
-    if(requested){requested=false;void check();}else status.textContent='Open instruments from the authorized local validation view.';
+    if(requested){requested=false;void check();}else status.textContent='Open paired outcomes from the authorized local validation view.';
     return()=>{++generation;controller.abort();root.remove();};
   }});
   return()=>{observer.disconnect();entry?.remove();unregister();};

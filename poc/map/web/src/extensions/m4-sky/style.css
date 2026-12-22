@@ -2,3 +2,6 @@
 .m4-sky input,.m4-sky button { display:block; max-width:100%; margin:8px 0; padding:8px; }
 .m4-sky a { display:block; color:#8de6ff; margin:12px 0; }
 .m4-sky :focus-visible { outline:3px solid #ffd580; outline-offset:2px; }
+.m4-sky select{display:block;min-height:44px;width:100%;background:#19353e;color:#fff;border:1px solid #7895a2;border-radius:6px;padding:8px}
+.m4-sky button,.m4-sky input{min-height:44px;box-sizing:border-box}
+.m4-sky svg{width:100%;margin:12px 0}

@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test';
+for (const width of [320, 375, 1280]) test(`production snapshot ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto('/?offline=1');
+  await page.getByRole('combobox', { name: 'Explorer panel' }).selectOption('details');
+  await page.getByLabel('Detail site').selectOption('');
+  await expect(page.locator('.site-details')).toContainText('Unknown selection');
+  await page.getByLabel('Detail site').selectOption('st-johns');
+  const card = page.locator('.site-details');
+  await expect(card).toContainText('80.0%');
+  await expect(card).toContainText('Present (1)');
+  await expect(card).toContainText('24.1° up');
+  await expect(card).toContainText('Terrain-only');
+  await expect(card).toContainText('Unknown / unknown');
+  await expect(card).toContainText('1500 m AGL');
+  expect(await card.evaluate(e => e.scrollWidth <= e.clientWidth)).toBeTruthy();
+  await page.locator('#seek').fill('7'); await page.locator('#seek').dispatchEvent('input');
+  await expect(card).toContainText('no exact computed sample');
+  await expect(card).not.toContainText('° up');
+  await expect(card).toContainText('unknown° · coarse');
+  await page.locator('#seek').fill('6'); await page.locator('#seek').dispatchEvent('input');
+  await expect(card).toContainText('24.1° up');
+  await page.route('**/api/extensions/**', async route => { await new Promise(r => setTimeout(r, 300)); await route.continue(); });
+  await page.getByLabel('Detail site').selectOption('whitbourne');
+  await page.getByLabel('Detail site').selectOption('unsupported');
+  await expect(card).toContainText('Unsupported test point');
+  await expect(card).toContainText('Selected site unsupported');
+  await expect(card).not.toContainText('24.1° up');
+  await expect(card).not.toContainText('80.0%');
+  await expect(card).toContainText('unknown° · coarse');
+  await page.getByRole('button', { name: 'Time & altitude', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Profile site')).toBeVisible();
+});
+
+test('frozen trip excludes exploratory values', async ({ page }) => {
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto('/?offline=1');
+  const panel = page.getByRole('combobox', { name: 'Explorer panel' });
+  await panel.selectOption('replay');
+  await page.getByRole('button', { name: 'Enter trip mode' }).click();
+  await panel.selectOption('details');
+  await page.getByLabel('Detail site').selectOption('st-johns');
+  await expect(page.locator('.site-details')).toContainText('retained-m1');
+  await expect(page.locator('.site-details')).toContainText('unknown° · coarse');
+  await expect(page.locator('.site-details')).not.toContainText('80.0%');
+});

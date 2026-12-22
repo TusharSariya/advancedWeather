@@ -1,0 +1,10 @@
+.site-details { container-type: inline-size; }
+.site-details article { margin-block: 1rem; border: 1px solid var(--kit-border, #65828f); border-radius: 12px; padding: 1rem; background: var(--kit-surface, #142a35); }
+.site-details article h3 { margin-top: 0; color: var(--kit-accent, #9ce5d0); }
+.site-details dl { display: grid; gap: .4rem 1rem; margin: 0; overflow-wrap: anywhere; }
+.site-details dt { font-weight: 700; margin-top: .6rem; }
+.site-details dd { margin: 0; line-height: 1.5; }
+.site-details nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+.site-details button, .site-details select { min-height: 44px; max-width: 100%; }
+.site-details :focus-visible { outline: 3px solid #ffce6a; outline-offset: 3px; }
+@container (min-width: 560px) { .site-details dl { grid-template-columns: minmax(130px, 1fr) 2fr; } .site-details dt { margin-top: 0; } }

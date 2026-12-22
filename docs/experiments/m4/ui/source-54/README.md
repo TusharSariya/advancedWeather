@@ -21,3 +21,19 @@ No provider acquisition, cache mutation or spending. Real forecast values come f
 The catalogue now observes the panel selector while mounted. It updates only source buttons when an installed panel appears or disappears, preserving expanded entries and the search text. Search entered before inspection applies to the returned entries. The observer disconnects during panel cleanup. Rows 15, 38 and 53 remain excluded even if a matching option is present.
 
 The existing browser script now removes the HRDPS option before inspection, restores it afterward, removes and restores it a second time, and checks link availability each time. It also checks pre-inspection filtering, preserved expansion and private exclusions with injected options. Both 320 and 1280 px checks pass using the real retained forecast and zero external requests. Production build and whitespace checks pass. This correction does not add data acquisition or change forecast selection.
+
+## Local style failure verification
+
+December 22, 2026 follow-up replaces the earlier untested style-failure limitation.
+Run `node poc/map/e2e/m4/ui/source-54/failure.mjs` with BASE_URL pointing to the
+local server. The browser substitutes a 503 response for the local test style.
+At both 320 and 1280 pixels the map becomes unavailable after exactly one style
+attempt. The selected HRDPS hour and 98.975% readout survive catalogue, station
+and weather-panel navigation. The unavailable canvas is withheld. Returning to
+Forecast retains the real source and value. All three geography attribution links
+remain present. No external request or horizontal overflow occurs.
+
+The existing catalogue and forecast persistence suite also passes at both widths.
+No application change was needed. This checks a controlled local style failure.
+It does not contact the live basemap or verify new geographic coverage. Handoff
+to #474 and #475 retains their combined release requirements.

@@ -1,0 +1,40 @@
+.m3-selection {
+  overflow-wrap: anywhere;
+}
+.m3-selection [hidden] {
+  display: none !important;
+}
+.m3-selection article {
+  padding: 12px;
+  border: 1px solid #567681;
+  border-radius: 10px;
+  background: #16323c;
+  margin: 10px 0;
+}
+.m3-selection article h3 {
+  margin: 0 0 8px;
+  color: #edcf83;
+}
+.m3-selection article p,
+.m3-selection-note {
+  font-size: 12px;
+  color: #c1d5dc;
+}
+.m3-selection button,
+[data-compare-sites] {
+  min-height: 44px;
+  padding: 8px 12px;
+  background: #244956;
+  color: #fff;
+  border: 1px solid #87acb6;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.m3-selection :focus-visible,
+[data-compare-sites]:focus-visible {
+  outline: 3px solid #edcf83;
+  outline-offset: 2px;
+}
+.m3-selection details {
+  margin: 12px 0;
+}

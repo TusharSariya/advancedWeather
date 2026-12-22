@@ -96,3 +96,12 @@ BASE_URL pointing to the local server with node poc/map/e2e/m4/optics/cams.mjs.
 No worker provider requests, credential reads, shared-cache writes or spending.
 #507 can use this endpoint. FireWork and physical RDPS category definitions
 remain unavailable. Broader #467 acceptance stays open.
+
+Review checks bind each crop to its exact public asset attribution and require
+metadata receipt before pixel receipt. Native initialization, lead hour and
+valid time must agree. All selected band grids and dimensions must match.
+The API includes atmospheric-column level, numeric wavelength in nm, species,
+retention expiry and the retained usage terms and local noncommercial role.
+The panel shows UTC alongside America/St_Johns, initialization and expiry.
+Loading, missing and invalid inputs disable band controls. Build, retained
+checks and both browser suites pass again.

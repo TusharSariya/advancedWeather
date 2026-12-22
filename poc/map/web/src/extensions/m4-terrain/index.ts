@@ -1,3 +1,4 @@
+import { sector } from './sector';
 import { Marker } from 'maplibre-gl';
 import type { Extension } from '../api';
 import { panel, textElement as el } from '../kit/primitives';
@@ -16,10 +17,21 @@ export default {id:'m4-terrain',version:1,activate(context) {
  for(const [label,input] of [['Town',site],['Direction',heading],['Height above ground (m)',height],['Evidence mode',fault]] as const){const l=el('label',label); l.append(input);root.append(l);}
  const output=el('div','');output.setAttribute('aria-live','polite');root.append(output);host.append(root);
  let marker:Marker|undefined;
+ const layer='m4-terrain-sector';
+ let observed:ReturnType<typeof context.basemap.getMap>;
+ const clearSector=()=>{if(observed?.getLayer(layer))observed.removeLayer(layer);if(observed?.getSource(layer))observed.removeSource(layer);delete root.dataset.sector;};
+
  function draw(){
- marker?.remove();marker=undefined;
+ marker?.remove();marker=undefined;clearSector();
  if(fault.value!=='retained')return;
  const r=evidence[Number(site.value)],map=context.basemap.getMap();if(!map)return;
+ if(observed!==map){observed?.off('style.load',draw);observed=map;map.on('style.load',draw);}
+ if(map.isStyleLoaded()){
+ const geometry=sector(r.latitude,r.longitude,Number(heading.value));
+ map.addSource(layer,{type:'geojson',data:{type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:geometry.rays}}});
+ map.addLayer({id:layer,type:'line',source:layer,paint:{'line-color':'#edcf83','line-width':2,'line-dasharray':[3,2]}});
+ root.dataset.sector=geometry.left+','+geometry.right;
+ }
  const b=document.createElement('button');b.className='terrain-bearing';
  b.setAttribute('aria-label','Inspect terrain anchor and bearing');
  const arrow=document.createElement('span');arrow.textContent='↑';b.append(arrow);
@@ -37,6 +49,7 @@ export default {id:'m4-terrain',version:1,activate(context) {
  if(fault.value!=='retained'){output.append(el('p',`${fault.value}: withheld terrain values. Restore retained evidence using Evidence mode.`));return;}
  const left=Math.floor(az/7.5),right=(left+1)%48, a=r.bearings[left],b=r.bearings[right];
  const interpolated=a[1]+(az-a[0])/7.5*(b[1]-a[1]);
+ output.append(el('p','Dashed map rays show the selected bearing and its two native 7.5° PVGIS brackets. Their 10 km display length is arbitrary and does not describe coverage or clearance.'));
  output.append(el('h3','Horizon direction'),el('p',`PVGIS coarse interpolation ${interpolated.toFixed(2)}°; samples ${a[0]}°: ${a[1]}° and ${b[0]}°: ${b[1]}°. These are not uncertainty bounds.`));
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 360 100');svg.setAttribute('role','img');svg.setAttribute('aria-label','Coarse terrain horizon, north at both ends, elevation scale 0 to 20 degrees');
  const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',[...r.bearings,[360,r.bearings[0][1]]].map(([x,y])=>`${x},${100-y*5}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');svg.append(line);const bearing=document.createElementNS(svg.namespaceURI,'line');bearing.setAttribute('x1',String(az));bearing.setAttribute('x2',String(az));bearing.setAttribute('y1','0');bearing.setAttribute('y2','100');bearing.setAttribute('stroke','#edcf83');bearing.setAttribute('stroke-dasharray','3 2');bearing.setAttribute('data-bearing',String(az));svg.append(bearing);output.append(svg,el('p','N 0° · E 90° · S 180° · W 270° · N 360°. Elevation scale 0–20°.'));
@@ -53,6 +66,6 @@ export default {id:'m4-terrain',version:1,activate(context) {
  const selection=context.getSelection().site;if(selection==='whitbourne')site.value='1';
  site.onchange=()=>{context.select({site:site.value==='0'?'st-johns':'whitbourne'});render();};
  [site,heading,height,fault].forEach(c=>c.addEventListener('input',render));render();
- return ()=>{marker?.remove();context.app.removeEventListener('mapstate',draw);root.remove();};
+ return ()=>{clearSector();observed?.off('style.load',draw);marker?.remove();context.app.removeEventListener('mapstate',draw);root.remove();};
  }});
 }} satisfies Extension;

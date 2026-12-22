@@ -1,6 +1,7 @@
 """Throwaway, read-only loopback design server; no bundled forecast data."""
 import argparse
 import hashlib
+import math
 import time
 import datetime
 import json
@@ -82,7 +83,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 manifest = json.loads((BASEMAP_DIR / 'manifest.json').read_text())
                 body = asset.read_bytes()
-                if manifest['expires'] <= time.time() or hashlib.sha256(body).hexdigest() != manifest['files'].get(path[1:]):
+                if not isinstance(manifest.get('files'), dict) or not isinstance(manifest.get('expires'), (float, int)) or not math.isfinite(manifest['expires']) or manifest['expires'] <= time.time() or hashlib.sha256(body).hexdigest() != manifest['files'].get(path[1:]):
                     return self.send_error(404)
             except (OSError, ValueError, KeyError, TypeError):
                 return self.send_error(404)

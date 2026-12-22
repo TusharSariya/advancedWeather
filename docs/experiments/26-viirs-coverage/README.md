@@ -115,3 +115,55 @@ Three tests pass with invented cells. The earlier `check.py` remains a historica
 conservative policy test. No real raster has been decoded for this revision.
 Two-site/date comparisons, terrain sensitivity, native age checks and the
 lighting UI remain open for the root capture and #471 handoff.
+
+## Retained Earth Engine samples
+
+Root subsequently supplied 24 retained 49 × 49 crops and 12 metadata responses.
+Read-only verification matched all payload and metadata integrity checks, rights,
+expiry, band order and per-band masks. Each crop retains 2,401 native cells at
+15 arc-second spacing around its public anchor. Native EPSG:4326 transforms
+locate the centres. The earlier 0.04-degree proposal was superseded by the
+operator's 49-cell crop. Collection date is distinct from receipt and release.
+
+Run `python -B docs/experiments/26-viirs-coverage/retained.py` with the existing
+NumPy environment and permitted local cache. The script has no network path and
+opens SQLite read-only. It prints every crop's native identity, valid and excluded
+counts, four 60-degree sectors, daily age range and snow count. No payload is
+committed. Native masks precede any analysis. The conservative daily selection
+requires quality code 0, snow 0 and confidently clear cloud bits. This application
+filter does not declare every other code a failed observation.
+
+Annual `NOAA/VIIRS/DNB/ANNUAL_V22/20230101` and `/20240101` supply
+`median_masked` radiance in nW/sr/cm². Both crops have 2,401 eligible cells.
+East and west sectors are centred at 90° and 270°, each with half-width 30°.
+
+| Site | Year | East mean | West mean | East count | West count |
+|---|---|---|---|---|---|
+| St. John’s | 2023 | 1.763813 | 16.231698 | 241 | 227 |
+| St. John’s | 2024 | 1.522777 | 16.367661 | 241 | 227 |
+| Whitbourne | 2023 | 0.450441 | 0.013079 | 234 | 234 |
+| Whitbourne | 2024 | 0.462532 | 0.022174 | 234 | 234 |
+
+The directional ordering persists across these annual windows. These are
+unweighted means of upward radiance within finite crops. They do not model
+terrain attenuation, scattered light, lamp glare or observed sky brightness.
+Terrain sensitivity remains unavailable because no aligned obstruction field
+accompanies these crops. A shielded lamp cannot imply zero scattered light.
+
+Monthly January, April and August 2025 and 2026 retain `avg_rad` and `cf_cvg`.
+Both August 2026 crops have zero eligible coverage and all sector means stay
+unknown. April 2026 has 1,436 eligible cells at St. John’s and 2,080 at Whitbourne.
+Composite counts never become a daily retrieval age.
+
+Daily `NASA/VIIRS/002/VNP46A2/2026_01_01` has 758 snow-flagged cells near
+St. John’s and 1,296 near Whitbourne. The conservative selection retains 968
+and 280 cells respectively. Their retrieval-age ranges are 0–11 and 0–3 days.
+The August 2026 St. John’s crop retains ages through 17 days, even though only
+one cell passes the full selection. January and August 2025 and August 2026
+have sparse or absent directional coverage. Masks and gap ages are retained
+without promoting the product date to a fresh observation date.
+
+Native capture and two-site/year directional comparison now have real evidence.
+The north seam and missing-band cases pass offline fixtures. Further lighting
+integration belongs to #471. Native terrain sensitivity remains open in #404.
+No worker acquisition, credentials, provider calls or spending occurred.

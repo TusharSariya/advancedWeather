@@ -85,7 +85,13 @@ def series(request: Request, packageId: str, run: str, revision: str, cutoffUtc:
 
 @router.get('/budget')
 def budget(request: Request):
-    return guard(request, lambda: {'status': 'acquisition_disabled', 'providerRequests': 0, 'providerBytes': 0, 'spend': 0, 'campaignBalance': None, 'note': 'No campaign ledger opened; balance unknown'})
+    def action():
+        try:
+            from ...m4.api import budget_snapshot
+        except ImportError:
+            from m4.api import budget_snapshot
+        return budget_snapshot()
+    return guard(request, action)
 
 @router.get('/preflight')
 def preflight(request: Request, packageId: str):
@@ -95,7 +101,7 @@ def preflight(request: Request, packageId: str):
     return guard(request, read)
 
 @router.get('/cache/area')
-def cache_area(request: Request, source: str, initialization: str, valid: str, revision: str, member: str, field: str, level: str, geometry: str, region: str, cutoffUtc: str, release: str | None = None):
+def cache_area(request: Request, source: str, initialization: str, valid: str, revision: str, member: str, field: str, level: str, geometry: str, region: str, cutoffUtc: str, release: str | None = None, generation: int = 0):
     def action():
         try:
             from ...m4.api import read
@@ -103,5 +109,42 @@ def cache_area(request: Request, source: str, initialization: str, valid: str, r
         except ImportError:
             from m4.api import read
             from m4.cache import Key
-        return read(Key(source, initialization, valid, revision, member, field, level, geometry, region, release), cutoffUtc)
+        if generation < 0:
+            raise ValueError()
+        return {**read(Key(source, initialization, valid, revision, member, field, level, geometry, region, release), cutoffUtc), 'generation': generation}
+    return guard(request, action)
+
+@router.get('/cache/layers')
+def cache_layers(request: Request, cutoffUtc: str):
+    def action():
+        try:
+            from ...m4.api import catalogue
+        except ImportError:
+            from m4.api import catalogue
+        return {'layers': catalogue(cutoffUtc), 'cutoffUtc': cutoffUtc}
+    return guard(request, action)
+
+@router.get('/cache/point')
+@router.get('/cache/coverage')
+@router.get('/cache/series')
+def cache_view(request: Request, source: str, initialization: str, revision: str, member: str, field: str, level: str, geometry: str, region: str, cutoffUtc: str, generation: int, valid: str | None = None, site: str = 'stjohns', release: str | None = None):
+    def action():
+        try:
+            from ...m4.api import catalogue, read, Key
+        except ImportError:
+            from m4.api import catalogue, read, Key
+        if generation < 0 or site not in ('stjohns','whitbourne'):
+            raise ValueError()
+        selection=dict(source=source,initialization=initialization,revision=revision,member=member,field=field,level=level,geometry=geometry,region=region,release=release)
+        rows=[i for i in catalogue(cutoffUtc) if all(i['key'][k]==v for k,v in Key(**selection, valid=valid or initialization).normalized().items() if k!='valid')]
+        if request.url.path.endswith('/coverage'):
+            return dict(selection=selection,cutoffUtc=cutoffUtc,generation=generation,nativeTimes=[i['key']['valid'] for i in rows])
+        if request.url.path.endswith('/point'):
+            rows=[dict(key=Key(**selection,valid=valid).normalized())]
+        frames=[]
+        for row in rows:
+            item=read(Key(**row['key']),cutoffUtc)
+            item['cells']=[c for c in item['cells'] if c['index']==item['sites'].get(site)]
+            frames.append(item)
+        return dict(selection=selection,cutoffUtc=cutoffUtc,generation=generation,frames=frames)
     return guard(request, action)

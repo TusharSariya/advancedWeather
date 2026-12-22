@@ -11,7 +11,10 @@ export default {
       const output = element('div', 'Select inspect to read cached evidence.');
       output.style.overflowWrap = 'anywhere';
       output.setAttribute('aria-live', 'polite');
-      host.append(heading, note, button, output);
+      const search = document.createElement('input');
+      search.type = 'search'; search.placeholder = 'Filter sources'; search.setAttribute('aria-label','Filter sources');
+      search.oninput = () => { output.querySelectorAll('details').forEach(e => { e.hidden = !e.textContent?.toLowerCase().includes(search.value.toLowerCase()); }); };
+      host.append(heading, note, search, button, output);
       let generation = 0;
       const controller = new AbortController();
       button.onclick = async () => {
@@ -20,7 +23,7 @@ export default {
         try {
           const [a,b] = await Promise.all(['/layers','/budget'].map(p => fetch(base+p, {signal: controller.signal}).then(r => {if (!r.ok) throw Error(); return r.json();})));
           if (token !== generation) return;
-          output.replaceChildren(element('p', `Provider requests: ${b.providerRequests}; bytes: ${b.providerBytes}; spend: $${b.spend}. Campaign balance unknown.`));
+          output.replaceChildren(element('p', b.status === 'available' ? `Campaign requests/reservations: ${b.providerRequests}; bytes: ${b.providerBytes}; spend: $${b.spend} USD. Pending reservations: ${b.pendingReservations}.` : 'Campaign ledger unavailable; requests, bytes and spend unknown.'));
           for (const p of a.packages) output.append(element('p', `${p.provenance.source} · run ${p.provenance.run} · revision ${p.provenance.revision} · receipt ${p.provenance.fullReceiptUtc} · ${p.nativeTimes.length} cached hours`));
           if (!a.packages.length) output.append(element('p', 'No verified local weather package available.'));
           for (const s of a.sources) {

@@ -9,7 +9,7 @@ for(const width of [320,1280]) {
  await page.goto('http://127.0.0.1:49559/?offline=1');
  await page.locator('select').filter({has:page.locator('option[value="m4-api"]')}).selectOption('m4-api');
  await page.getByRole('button',{name:'Inspect local catalogue',exact:true}).click();
- await page.getByText('Provider requests: 0;', {exact:false}).waitFor();
+ await page.getByText(/Campaign requests\/reservations:|Campaign ledger unavailable/).waitFor();
  assert.equal(external,0);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.close();

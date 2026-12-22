@@ -1,13 +1,14 @@
-"""Explicit offline preflight; no purchase or acquisition path."""
+"""Offline bounded expected-key comparison; never purchases or acquires."""
 import argparse
 import json
-from extensions.m3_packages import Reader, package
-p = argparse.ArgumentParser()
-p.add_argument('--package', required=True)
-args = p.parse_args()
+from . import preflight
+p=argparse.ArgumentParser()
+p.add_argument('--keys',required=True,help='JSON file containing 1–100 expected cache Key objects')
+p.add_argument('--cutoff',required=True)
+a=p.parse_args()
 try:
-    item = package(Reader(), args.package)
-    print(json.dumps({'cachedFrames':len(item['manifest']['frames']), 'missingSubset':[], 'admitted':False, 'reason':'Acquisition disabled', 'providerRequests':0}))
+    with open(a.keys) as stream: keys=json.load(stream)
+    print(json.dumps(preflight(keys,a.cutoff)))
 except Exception:
-    print(json.dumps({'admitted':False,'reason':'Package unavailable', 'providerRequests':0}))
+    print(json.dumps({'admitted':False,'reason':'Invalid bounded key input or unavailable cache'}))
     raise SystemExit(1)

@@ -29,11 +29,32 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError): read(later,first['receipt'],ReadOnlyCache(path))
             with self.assertRaises(ValueError): read(key,first['receipt'],ReadOnlyCache(path),now=time.time()+7200)
             self.assertEqual(before,path.read_bytes())
+    def test_concurrent_invalid_http(self):
+        from concurrent.futures import ThreadPoolExecutor
+        app=FastAPI(); app.include_router(router)
+        client=TestClient(app,base_url='http://127.0.0.1',client=('127.0.0.1',1234))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            codes=list(pool.map(lambda n: client.get('/point',params=dict(packageId='invalid',run='2026-01-01T00:00:00Z',revision=str(n),validUtc='2026-01-02T00:00:00Z',cutoffUtc='2026-01-01T00:00:00Z',generation=n,site='stjohns')).status_code,range(12)))
+        self.assertEqual(codes,[404]*12)
+
+    def test_selected_point_types(self):
+        from extensions.m4_api import selected, town
+        fixture={'provenance':{'revision':'r1'},'cells':[{'index':1,'value':None}], 'sites':{'stjohns':1},'generation':4}
+        with patch('extensions.m4_api.slice_read',return_value=fixture):
+            result=selected('id','run','r1','valid','cutoff',4)
+            self.assertIsInstance(result,dict)
+            self.assertEqual(result['selection']['generation'],4)
+            point=town(result,'stjohns')
+            self.assertIsInstance(point['cells'],list)
+            self.assertEqual(point['coverage']['missingCount'],1)
+        with patch('extensions.m4_api.slice_read',return_value={'provenance':{'revision':'r2'}}):
+            with self.assertRaises(ValueError): selected('id','run','r1','valid','cutoff',4)
+
     def test_http(self):
         app=FastAPI(); app.include_router(router)
         client=TestClient(app,base_url='http://127.0.0.1',client=('127.0.0.1',1234))
         self.assertEqual(client.get('/layers').status_code,200)
-        self.assertEqual(client.get('/budget').json()['providerRequests'],0)
+        self.assertIn(client.get('/budget').json()['status'], ('available','unknown'))
         self.assertEqual(client.get('/budget',headers={'origin':'https://evil.example'}).status_code,403)
         self.assertEqual(client.get('/coverage',params={'packageId':'../../private'}).status_code,404)
         self.assertEqual(client.post('/preflight').status_code,405)

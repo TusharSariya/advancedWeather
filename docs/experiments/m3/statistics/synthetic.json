@@ -1,0 +1,218 @@
+[
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T00:00:00Z",
+    "leadHours": 12,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "mean",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "st-johns",
+    "coordinates": [
+      47.56,
+      -52.71
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.4,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T00:00:00Z",
+    "leadHours": 12,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "standard_deviation",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "st-johns",
+    "coordinates": [
+      47.56,
+      -52.71
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.1,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T01:00:00Z",
+    "leadHours": 13,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "mean",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "st-johns",
+    "coordinates": [
+      47.56,
+      -52.71
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.4,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T01:00:00Z",
+    "leadHours": 13,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "standard_deviation",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "st-johns",
+    "coordinates": [
+      47.56,
+      -52.71
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.2,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T00:00:00Z",
+    "leadHours": 12,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "mean",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "whitbourne",
+    "coordinates": [
+      47.42,
+      -53.55
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.6,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T00:00:00Z",
+    "leadHours": 12,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "standard_deviation",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "whitbourne",
+    "coordinates": [
+      47.42,
+      -53.55
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.1,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T01:00:00Z",
+    "leadHours": 13,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "mean",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "whitbourne",
+    "coordinates": [
+      47.42,
+      -53.55
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.6,
+    "missingReason": null
+  },
+  {
+    "kind": "summary",
+    "source": "weathernext-synthetic",
+    "runUtc": "2027-01-09T12:00:00Z",
+    "issueUtc": "2027-01-09T12:00:00Z",
+    "releaseUtc": null,
+    "fullReceiptUtc": "2027-01-09T20:00:00Z",
+    "validUtc": "2027-01-10T01:00:00Z",
+    "leadHours": 13,
+    "level": {
+      "type": "surface",
+      "value": 0,
+      "units": "m"
+    },
+    "field": "cloud_total",
+    "statistic": "standard_deviation",
+    "units": "fraction",
+    "resolutionDegrees": 0.1,
+    "site": "whitbourne",
+    "coordinates": [
+      47.42,
+      -53.55
+    ],
+    "coordinateOrder": "lat_lon",
+    "value": 0.2,
+    "missingReason": null
+  }
+]

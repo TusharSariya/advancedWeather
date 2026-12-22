@@ -1,0 +1,34 @@
+.m3-options {
+  border: 1px solid #75939e;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.m3-options summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 700;
+}
+.m3-options section {
+  border-top: 1px solid #75939e;
+  padding: 12px 0;
+}
+.m3-options pre {
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.m3-options :focus-visible {
+  outline: 3px solid #edcf83;
+  outline-offset: 3px;
+}
+.m3-options select {
+  margin: 8px;
+}
+.m3-options h3 {
+  margin: 0;
+}
+.m3-options p {
+  margin: 8px 0;
+}

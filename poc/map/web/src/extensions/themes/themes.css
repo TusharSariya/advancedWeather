@@ -1,0 +1,55 @@
+/* Colour-only overrides: no positioning or map style mutation. */
+#app[data-theme='dark'] {
+  --night-bg: #0b141b; --night-raised: #142631; --night-text: #e4eef3;
+  --night-line: #95b5c4; --night-focus: #adffe1;
+}
+#app[data-theme='red'] {
+  --night-bg: #160707; --night-raised: #2b1010; --night-text: #ffb2a8;
+  --night-line: #e58e84; --night-focus: #ffc7bd;
+}
+#app:is([data-theme='dark'], [data-theme='red']) {
+  color: var(--night-text); background: var(--night-bg); color-scheme: dark;
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(header, footer, .intro, #readout, #timeline, .map-status, #layer-controls, #extension-shell, dialog, button, select, input, summary) {
+  background: var(--night-bg) !important;
+  color: var(--night-text) !important;
+  border-color: var(--night-line) !important;
+  accent-color: var(--night-text);
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(p, a, span, small, label, h1, h2, h3, li, .eyebrow, .kit-warning, .kit-muted, .kit-badge) {
+  color: var(--night-text) !important;
+}
+#app:is([data-theme='dark'], [data-theme='red']) #extension-shell {
+  --kit-surface: var(--night-bg); --kit-raised: var(--night-raised);
+  --kit-text: var(--night-text); --kit-muted: var(--night-text);
+  --kit-border: var(--night-line); --kit-focus: var(--night-focus);
+}
+#app:is([data-theme='dark'], [data-theme='red']) :focus-visible {
+  outline: 3px solid var(--night-focus) !important; outline-offset: 2px;
+}
+#app[data-theme='dark'] .maplibregl-canvas { filter: brightness(.5); }
+#app[data-theme='red'] .maplibregl-canvas { filter: grayscale(1) sepia(1) saturate(8) hue-rotate(315deg) brightness(.4); }
+#app[data-theme-schematic='true'] #map { background: #160707; }
+#app[data-theme-schematic='true'] .maplibregl-canvas { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  #app[data-theme] *, #app[data-theme] *::before, #app[data-theme] *::after { transition: none !important; animation: none !important; }
+}
+/* Include dynamically rendered strong/time/div text, not only initial markup. */
+#app:is([data-theme='dark'], [data-theme='red']) * {
+  color: var(--night-text) !important;
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(.site-marker, .maplibregl-popup-content) {
+  background: var(--night-bg) !important;
+  border-color: var(--night-line) !important;
+  box-shadow: none;
+}
+#app:is([data-theme='dark'], [data-theme='red']) .site-marker::after {
+  background: var(--night-line);
+}
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-tip {
+  border-color: transparent;
+}
+#app:is([data-theme='dark'], [data-theme='red']) :is(.maplibregl-popup-anchor-top, .maplibregl-popup-anchor-top-left, .maplibregl-popup-anchor-top-right) .maplibregl-popup-tip { border-bottom-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) :is(.maplibregl-popup-anchor-bottom, .maplibregl-popup-anchor-bottom-left, .maplibregl-popup-anchor-bottom-right) .maplibregl-popup-tip { border-top-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--night-bg); }
+#app:is([data-theme='dark'], [data-theme='red']) .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--night-bg); }

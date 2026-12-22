@@ -7,7 +7,7 @@ try {
   let external=0;
   await page.route('**/*',route=>{if(new URL(route.request().url()).hostname!=='127.0.0.1'){external++;return route.abort();}return route.continue();});
   await page.goto('http://127.0.0.1:49577/?offline=1');
-  await page.getByRole('button',{name:'Optical conditions',exact:true}).click();
+  await page.getByLabel('Explorer panel').selectOption('m4-optics');
   await page.getByRole('button',{name:'Read retained astronomy evidence'}).click();
   await page.getByText('St. John’s: raw code 2 (native cell 578860)',{exact:true}).waitFor();
   await page.getByText('Whitbourne: raw code 1 (native cell 573155)',{exact:true}).waitFor();

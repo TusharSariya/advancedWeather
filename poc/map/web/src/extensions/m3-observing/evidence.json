@@ -1,0 +1,916 @@
+{
+  "synthetic": true,
+  "cutoff": "2026-12-23T01:00:00Z",
+  "optics": {
+    "ready": {
+      "visual": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      },
+      "camera": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      },
+      "telescope": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": {
+              "value": 0.8,
+              "units": "index 0\u20131"
+            },
+            "coverage": "synthetic-valid",
+            "reasons": [],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "expired"
+            ],
+            "localTime": "2026-12-22T22:00:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      }
+    },
+    "delayed": {
+      "visual": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      },
+      "camera": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "not applicable to observing method",
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      },
+      "telescope": {
+        "fixture": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ],
+        "unsupported": [
+          {
+            "record": {
+              "synthetic": true,
+              "source": "synthetic-optics-v1",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "transparency",
+              "quantity": "synthetic transparency index",
+              "level": "total column",
+              "units": "index 0\u20131",
+              "methods": [
+                "visual",
+                "camera",
+                "telescope"
+              ],
+              "value": 0.8,
+              "validUntilUtc": "2026-12-23T02:30:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Transparency describes clarity, not telescope image steadiness or success odds."
+          },
+          {
+            "record": {
+              "synthetic": true,
+              "source": "unverified-feed",
+              "cadenceVerified": true,
+              "issueUtc": "2026-12-22T23:30:00Z",
+              "completeReceiptUtc": "2026-12-23T00:00:00Z",
+              "validFromUtc": "2026-12-23T00:30:00Z",
+              "field": "seeing",
+              "quantity": "atmospheric blur",
+              "level": "integrated atmosphere",
+              "units": "arcsec",
+              "methods": [
+                "telescope"
+              ],
+              "value": 1.4,
+              "validUntilUtc": "2026-12-23T01:15:00Z"
+            },
+            "indicator": null,
+            "coverage": "expired",
+            "reasons": [
+              "unsupported source: 2026-12-22 #30 verified no current numerical seeing benchmark; real optical feeds not enabled",
+              "expired"
+            ],
+            "localTime": "2026-12-22T23:10:00-03:30",
+            "evidenceDate": "2026-12-22",
+            "successProbability": null,
+            "explanation": "Telescope detail depends on atmospheric blur; focus, tracking and optics remain separate."
+          }
+        ]
+      }
+    }
+  },
+  "aurora": {
+    "ready": {
+      "record": {
+        "observed": "2026-12-23T00:30:00Z",
+        "issued": "2026-12-23T00:30:00Z",
+        "received": "2026-12-23T00:30:00Z",
+        "target": "2026-12-23T01:30:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "result": {
+        "optionId": "ready",
+        "sourceId": "synthetic-oval",
+        "decisionUtc": "2026-12-23T01:00:00Z",
+        "setupCompleteUtc": "2026-12-23T01:30:00Z",
+        "localDate": "2026-12-22",
+        "issueUtc": "2026-12-23T00:30:00Z",
+        "fullReceiptUtc": "2026-12-23T00:30:00Z",
+        "targetStartUtc": "2026-12-23T01:30:00Z",
+        "targetEndUtc": null,
+        "remainingLeadMinutes": 0.0,
+        "arrivalSupport": true,
+        "kind": "forecast",
+        "localVisibility": "unknown",
+        "recheckReason": "recheck activity and local optical conditions before observing"
+      }
+    },
+    "delayed": {
+      "record": {
+        "observed": "2026-12-23T00:30:00Z",
+        "issued": "2026-12-23T00:30:00Z",
+        "received": "2026-12-23T00:30:00Z",
+        "target": "2026-12-23T01:30:00Z",
+        "mode": "solar_wind",
+        "quality": "good",
+        "valid_end": null,
+        "id": "synthetic-oval"
+      },
+      "result": {
+        "optionId": "delayed",
+        "sourceId": "synthetic-oval",
+        "decisionUtc": "2026-12-23T01:00:00Z",
+        "setupCompleteUtc": "2026-12-23T02:40:00Z",
+        "localDate": "2026-12-22",
+        "issueUtc": "2026-12-23T00:30:00Z",
+        "fullReceiptUtc": "2026-12-23T00:30:00Z",
+        "targetStartUtc": "2026-12-23T01:30:00Z",
+        "targetEndUtc": null,
+        "remainingLeadMinutes": -70.0,
+        "arrivalSupport": false,
+        "kind": "forecast",
+        "localVisibility": "unknown",
+        "recheckReason": "coverage expired before setup completion"
+      }
+    }
+  },
+  "track": {
+    "rows": [
+      {
+        "status": "available",
+        "target": "Jupiter",
+        "site": "stjohns",
+        "coordinates": [
+          47.56,
+          -52.71
+        ],
+        "utc": "2026-12-23T01:30:00+00:00",
+        "local": "2026-12-22T22:00:00-03:30",
+        "altitude_deg": 11.16800028909588,
+        "azimuth_deg": 82.30561290907329,
+        "coverage": [
+          "2026-12-01T00:00:00Z",
+          "2027-02-01T00:00:00Z"
+        ],
+        "frame": "approximate geocentric equatorial of date projected to local horizon",
+        "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+        "source": "analytic two-body approximation v1; unverified precision",
+        "released_at": null,
+        "received_at": null
+      },
+      {
+        "status": "available",
+        "target": "Jupiter",
+        "site": "whitbourne",
+        "coordinates": [
+          47.42,
+          -53.55
+        ],
+        "utc": "2026-12-23T01:30:00+00:00",
+        "local": "2026-12-22T22:00:00-03:30",
+        "altitude_deg": 10.586428958098915,
+        "azimuth_deg": 81.67495215861062,
+        "coverage": [
+          "2026-12-01T00:00:00Z",
+          "2027-02-01T00:00:00Z"
+        ],
+        "frame": "approximate geocentric equatorial of date projected to local horizon",
+        "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+        "source": "analytic two-body approximation v1; unverified precision",
+        "released_at": null,
+        "received_at": null
+      },
+      {
+        "status": "available",
+        "target": "Jupiter",
+        "site": "stjohns",
+        "coordinates": [
+          47.56,
+          -52.71
+        ],
+        "utc": "2026-12-23T02:40:00+00:00",
+        "local": "2026-12-22T23:10:00-03:30",
+        "altitude_deg": 22.983138328994148,
+        "azimuth_deg": 95.22390664951443,
+        "coverage": [
+          "2026-12-01T00:00:00Z",
+          "2027-02-01T00:00:00Z"
+        ],
+        "frame": "approximate geocentric equatorial of date projected to local horizon",
+        "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+        "source": "analytic two-body approximation v1; unverified precision",
+        "released_at": null,
+        "received_at": null
+      },
+      {
+        "status": "available",
+        "target": "Jupiter",
+        "site": "whitbourne",
+        "coordinates": [
+          47.42,
+          -53.55
+        ],
+        "utc": "2026-12-23T02:40:00+00:00",
+        "local": "2026-12-22T23:10:00-03:30",
+        "altitude_deg": 22.429487083479376,
+        "azimuth_deg": 94.52613450577005,
+        "coverage": [
+          "2026-12-01T00:00:00Z",
+          "2027-02-01T00:00:00Z"
+        ],
+        "frame": "approximate geocentric equatorial of date projected to local horizon",
+        "altitude_convention": "geometric airless; no parallax, terrain or refraction",
+        "source": "analytic two-body approximation v1; unverified precision",
+        "released_at": null,
+        "received_at": null
+      }
+    ]
+  },
+  "instants": {
+    "ready": "2026-12-23T01:30:00Z",
+    "delayed": "2026-12-23T02:40:00Z"
+  }
+}

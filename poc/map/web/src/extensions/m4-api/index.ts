@@ -32,7 +32,7 @@ export default {
             const row = index + 1;
             const routes: Record<number,string> = {3:"m4-hrdps",4:"m4-optics",5:"m4-alternatives",16:"m4-sky",23:"m4-aurora",30:"m4-terrain",39:"m4-observations",54:"m3-cloud"};
             const destination = routes[row] ?? "m4-source-" + String(row).padStart(2,"0");
-            const exists = Array.from(context.app.querySelectorAll<HTMLSelectElement>('select[aria-label="Explorer panel"] option')).some(o => (o as unknown as HTMLOptionElement).value === destination);
+            const exists = Array.from(context.app.querySelectorAll<HTMLOptionElement>('select[aria-label="Explorer panel"] option')).some(o => o.value === destination);
             if (![15,38,53].includes(row) && exists) {
               const open = element("button", "Open source view");
               open.onclick = () => context.openPanel(destination);

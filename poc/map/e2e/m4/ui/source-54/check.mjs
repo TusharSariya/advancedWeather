@@ -15,7 +15,7 @@ for(const width of [320,1280]){
  await p.getByLabel('Explorer panel').selectOption('m4-api');
  assert.equal(await canvas.count(),1);
  assert.equal(await slider.inputValue(),'1');
- assert.equal(await slider.isVisible(),true);
+ await slider.waitFor({state:'visible'});
  await p.getByRole('button',{name:'Inspect local catalogue'}).click();
  await p.getByText(/Campaign requests/).waitFor();
  const entry=p.locator('details').filter({has:p.locator('summary').filter({hasText:'HRDPS and GRIB2'})});
@@ -27,8 +27,17 @@ for(const width of [320,1280]){
  assert.equal(await slider.inputValue(),'1');
  assert.equal(await canvas.count(),1);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await p.getByRole('button',{name:'Compare sites',exact:true}).click();
+ await p.getByLabel('Explorer panel').selectOption('m4-api');
+ await slider.waitFor({state:'visible'});
+ await p.getByRole('button',{name:'Forecast',exact:true}).click();
+ await p.getByRole('button',{name:'Back to Forecast'}).click();
  await p.getByRole('button',{name:'Back to explorer',exact:true}).click();
  assert.equal(await canvas.count(),0);
+ await p.goto(base+'/?offline=1');
+ await p.getByLabel('Explorer panel').selectOption('m4-api');
+ await p.locator('[data-provider-cloud]').waitFor();
+ await slider.waitFor({state:'visible'});
  assert.equal(external,0);
  console.log('PASS',width,'retained frame, clock, canvas, catalogue and explicit exit',bounds.width);
  await p.close();

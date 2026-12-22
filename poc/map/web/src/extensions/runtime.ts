@@ -70,8 +70,12 @@ export async function mountExtensions(
   function openPanel(id: string) {
     if (id === active) return;
     const preserve = id.startsWith("m4-");
+    if (preserve && !parked && active !== "m3-cloud" && panels.has("m3-cloud")) {
+      openPanel("m3-cloud");
+    }
     if (active === "m3-cloud" && preserve) {
       while (host.firstChild) forecastHost.append(host.firstChild);
+      forecastHost.querySelectorAll<HTMLElement>("[data-persistent-clock]").forEach(n => n.hidden = false);
       parked = { host: forecastHost, cleanup: unmount };
       unmount = undefined;
     } else if (unmount) safely(unmount);

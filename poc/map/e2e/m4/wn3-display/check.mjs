@@ -18,6 +18,12 @@ try{for(const width of [320,1280]){
  await p.getByRole('slider',{name:'Provider valid time'}).fill('2');
  await expect(p.locator('.m4-wn3-display [data-sites]')).not.toHaveText(before??'');
  await expect(p.locator('.m4-wn3-display [data-status]')).toContainText('native ensemble');
+ await p.getByRole('slider',{name:'Provider valid time'}).fill('3');
+ await expect(p.locator('.m4-wn3-display [data-status]')).toContainText('native ensemble');
+ await p.getByLabel('WeatherNext member or statistic').selectOption('member-63');
+ await p.getByLabel('Explorer panel').selectOption('m4-source-01');
+ await expect(p.getByLabel('WeatherNext member or statistic')).toHaveValue('member-63');
+ await expect(p.getByRole('button',{name:'Whitbourne WeatherNext native cell'})).toBeVisible();
  const valid=await p.getByRole('slider',{name:'Provider valid time'}).inputValue();
  for(const field of ['total_cloud_cover','low_cloud_cover','medium_cloud_cover','high_cloud_cover','temperature_2m','dewpoint_temperature_2m','u_component_of_wind_10m','v_component_of_wind_10m']){
  await p.getByLabel('WeatherNext field').selectOption(field);

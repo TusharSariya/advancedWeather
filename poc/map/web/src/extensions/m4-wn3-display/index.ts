@@ -65,6 +65,7 @@ export default {
         cover.textContent =
           `canvas[data-provider-cloud]{visibility:hidden!important}[data-persistent-clock]::before{content:"Shared forecast time · active layer WeatherNext 3";display:block;font-weight:bold;color:#edcf83;padding:8px 0}`;
         document.head.append(cover);
+        let disposed=false, awaitingIdle=false;
         let data: Data | null = null,
           gen = 0,
           abort: AbortController | undefined;
@@ -102,11 +103,14 @@ export default {
                 : c.value.toFixed(3) + " " + data!.units)
             : "";
         };
+        const retryDraw=()=>{if(awaitingIdle&&!disposed){awaitingIdle=false;draw();}};
         function draw() {
+          if(disposed)return;
           clear();
           node("[data-ramp]").style.display = "none";
-          if (!data || data.status !== "available" || !map?.isStyleLoaded())
-            return;
+          if (!data || data.status !== "available") return;
+          if (!map?.isStyleLoaded()){awaitingIdle=true;return;}
+          awaitingIdle=false;
           for (const l of map.getStyle().layers ?? []) {
             if (/m3.*cloud|provider.*cloud/i.test(l.id)) {
               hidden.set(
@@ -306,6 +310,7 @@ export default {
         };
         map?.on("click", clicked);
         map?.on("style.load", draw);
+        map?.on("idle",retryDraw);
         node('[data-fit]').onclick=()=>map?.fitBounds([[-54.55,46.45],[-51.95,48.55]],{padding:35,duration:0});
         opacity.oninput=()=>{if(map?.getLayer(id))map.setPaintProperty(id,'fill-opacity',Number(opacity.value));};
         field.onchange = ()=>{selectedField=field.value;void read();};
@@ -314,6 +319,8 @@ export default {
         const off = providerClock.subscribe(() => void read());
         void read();
         return () => {
+          disposed=true;awaitingIdle=false;
+          map?.off("idle",retryDraw);
           cover.remove();
           gen++;
           abort?.abort();

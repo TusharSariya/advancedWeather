@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {stripTypeScriptTypes} from 'node:module';
+import {readFileSync} from 'node:fs';
+const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+const encode = text => 'data:text/javascript;base64,' + Buffer.from(stripTypeScriptTypes(text)).toString('base64');
+const modelURL = encode(source('../timeline/model.ts'));
+const {BASELINE} = await import(modelURL);
+const {journeyTrace,samples} = await import(encode(source('./model.ts').replace("'../timeline/model'", JSON.stringify(modelURL))));
+const trace = journeyTrace(BASELINE,'baseline',BASELINE.departure);
+assert.deepEqual(trace.map(x=>[x.passageUTC,x.condition,x.option.usableMinutes]),[['2027-01-10T00:30:00Z','dry',20],['2027-01-10T00:45:00Z','fog',5]]);
+assert.equal(journeyTrace(BASELINE,'baseline',BASELINE.departure,samples.slice(0,1))[1].condition,'unknown');
+assert.ok(journeyTrace(BASELINE,'other',BASELINE.departure).every(x=>x.condition==='unknown'));
+assert.ok(journeyTrace(BASELINE,'baseline','2027-01-09T23:04:00Z').every(x=>x.condition==='unknown'));
+assert.equal(journeyTrace({...BASELINE,laterDeparture:'2027-01-10T00:16:00Z'},'baseline',BASELINE.departure)[1].condition,'unknown');
+console.log('Passage time, missing sample, availability, scenario and changed departure passed');

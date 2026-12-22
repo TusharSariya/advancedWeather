@@ -1,0 +1,7 @@
+.route-panel { padding: 16px; overflow-wrap: anywhere; }
+.route-panel label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.route-panel .route-schematic { white-space: pre-line; border-inline-start: 3px solid #61b4cb; padding: 10px; }
+.route-panel .route-table { overflow: auto; max-width: 100%; }
+.route-panel table { border-collapse: collapse; width: 100%; }
+.route-panel th, .route-panel td { padding: 8px; text-align: left; border-bottom: 1px solid #888; }
+.route-panel :focus-visible { outline: 3px solid #61b4cb; outline-offset: 2px; }

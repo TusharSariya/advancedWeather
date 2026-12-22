@@ -1,0 +1,171 @@
+{
+  "attribution": "Data Source: Environment and Climate Change Canada",
+  "bytes": 12167342,
+  "expires_at": null,
+  "frames": [
+    {
+      "file": "024.json",
+      "independent": {
+        "stjohns": {
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478,
+          "value": 67.72500000000001
+        },
+        "whitbourne": {
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244,
+          "value": 95.5
+        }
+      },
+      "sha256": "6da68f7cca293e983cce2e4d9d1816136e6da97af56b2b62193898fd1061a042",
+      "sites": {
+        "stjohns": 2552475,
+        "whitbourne": 2494042
+      },
+      "size": 3033202,
+      "validUtc": "2026-12-23T00:00:00Z"
+    },
+    {
+      "file": "025.json",
+      "independent": {
+        "stjohns": {
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478,
+          "value": 98.97500000000001
+        },
+        "whitbourne": {
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244,
+          "value": 82.775
+        }
+      },
+      "sha256": "ed6a34150b52f3edbe0b036d110a19d788b2146e4848d9af654fda99a69e0b2b",
+      "sites": {
+        "stjohns": 2552475,
+        "whitbourne": 2494042
+      },
+      "size": 3031444,
+      "validUtc": "2026-12-23T01:00:00Z"
+    },
+    {
+      "file": "026.json",
+      "independent": {
+        "stjohns": {
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478,
+          "value": 83.4
+        },
+        "whitbourne": {
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244,
+          "value": 78.275
+        }
+      },
+      "sha256": "6c0138fc73216d6e17c472c0ab71daee26651656dd535c14d515fbc35806b277",
+      "sites": {
+        "stjohns": 2552475,
+        "whitbourne": 2494042
+      },
+      "size": 3041183,
+      "validUtc": "2026-12-23T02:00:00Z"
+    },
+    {
+      "file": "027.json",
+      "independent": {
+        "stjohns": {
+          "index": 2552475,
+          "lat": 47.558944,
+          "lon": -52.70478,
+          "value": 90.72500000000001
+        },
+        "whitbourne": {
+          "index": 2494042,
+          "lat": 47.408556,
+          "lon": -53.55244,
+          "value": 87.7
+        }
+      },
+      "sha256": "b3a9b1b3761edbd8400e28bf18e7a52d2e94a29d2b42628481270e00a7f8eb93",
+      "sites": {
+        "stjohns": 2552475,
+        "whitbourne": 2494042
+      },
+      "size": 3052435,
+      "validUtc": "2026-12-23T03:00:00Z"
+    }
+  ],
+  "fullReceiptUtc": "2026-12-22T10:14:37.210127Z",
+  "gridFingerprint": "b17c9e93f53bada674df6ce247d7a3e56f9b9e77cf03a17ccde5b985e9532e82",
+  "issueUtc": null,
+  "licenseUrl": "https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/licence/readme_en.md",
+  "providerCost": 0,
+  "releaseUtc": null,
+  "requests": [
+    {
+      "bytes": 5169,
+      "elapsed_seconds": 0.40781287499703467,
+      "outcome": "complete",
+      "purpose": "terms",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/licence/readme_en.md"
+    },
+    {
+      "bytes": 3909,
+      "elapsed_seconds": 0.4297789589909371,
+      "outcome": "complete",
+      "purpose": "terms",
+      "status": 200,
+      "url": "https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/usage-policy/readme_en.md"
+    },
+    {
+      "bytes": 3033202,
+      "elapsed_seconds": 0.6835546250076732,
+      "outcome": "complete",
+      "purpose": "TCDC",
+      "status": 200,
+      "url": "https://dd.weather.gc.ca/20261222/WXO-DD/model_hrdps/continental/2.5km/00/024/20261222T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT024H.grib2"
+    },
+    {
+      "bytes": 3031444,
+      "elapsed_seconds": 0.6168245840090094,
+      "outcome": "complete",
+      "purpose": "TCDC",
+      "status": 200,
+      "url": "https://dd.weather.gc.ca/20261222/WXO-DD/model_hrdps/continental/2.5km/00/025/20261222T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT025H.grib2"
+    },
+    {
+      "bytes": 3041183,
+      "elapsed_seconds": 0.7200847500062082,
+      "outcome": "complete",
+      "purpose": "TCDC",
+      "status": 200,
+      "url": "https://dd.weather.gc.ca/20261222/WXO-DD/model_hrdps/continental/2.5km/00/026/20261222T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT026H.grib2"
+    },
+    {
+      "bytes": 3052435,
+      "elapsed_seconds": 0.6885427499946672,
+      "outcome": "complete",
+      "purpose": "TCDC",
+      "status": 200,
+      "url": "https://dd.weather.gc.ca/20261222/WXO-DD/model_hrdps/continental/2.5km/00/027/20261222T00Z_MSC_HRDPS_TCDC_Sfc_RLatLon0.0225_PT027H.grib2"
+    }
+  ],
+  "rights": {
+    "retention_permitted": true
+  },
+  "runUtc": "2026-12-22T00:00:00Z",
+  "schemaVersion": 1,
+  "source": "HRDPS",
+  "synthetic": false,
+  "termsHashes": {
+    "https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/licence/readme_en.md": "28067ac532d52e5be46d63c23b199ef634afa2f54d5ea9392f5648c388fbeec2",
+    "https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/usage-policy/readme_en.md": "5299386e349ae5f5bf80d4cb10d2955aed176bd8938e1cdba66acdd7b498cd71"
+  },
+  "units": "%"
+}

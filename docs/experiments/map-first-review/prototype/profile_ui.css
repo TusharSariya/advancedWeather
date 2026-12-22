@@ -52,3 +52,24 @@
 main{height:auto!important;min-height:calc(100dvh - 62px)}
 @media(min-width:701px){main,.B main,.C main{grid-template-rows:auto auto minmax(310px,1fr) auto;min-height:calc(100dvh - 62px);padding-bottom:0}.clock{grid-row:4;grid-column:2}#geo{grid-row:3}aside,article{max-height:none}body{padding-bottom:0}}
 @media(max-width:700px){main{height:auto!important}.clock{width:100%}}
+@media(min-width:701px){
+ main,.B main,.C main{height:calc(100dvh - 62px)!important;min-height:640px;grid-template-rows:auto auto minmax(310px,1fr) auto}
+ aside,article{min-height:0;overflow:auto;max-height:100%}
+ #profile-panel .captures{max-height:120px;overflow:auto}
+}
+#profile-track .profile-ticks input{left:-8px;width:calc(100% + 16px)}
+.profile-keys small{display:block!important}
+@media(max-width:700px){.profile-keys small{font-size:8px}.profile-keys button{height:36px}.profile-lines>div,#profile-chart.rows .profile-keys button{height:36px}}
+@media(min-width:701px) and (max-width:1050px){
+ .B main,.C main{grid-template-columns:minmax(270px,42%) minmax(0,1fr)}
+ .B .clock,.C .clock{padding:8px}
+ .B #profile-chart,.C #profile-chart{grid-template-columns:100px minmax(0,1fr);gap:4px}
+ .B .profile-ticks,.C .profile-ticks,.B .profile-dates,.C .profile-dates{margin-left:104px}
+ .B .profile-toolbar,.C .profile-toolbar{flex-wrap:wrap}
+ .B .profile-toolbar b,.C .profile-toolbar b{flex-basis:100%}
+ .B .profile-keys button,.C .profile-keys button{font-size:10px;padding:2px}
+ .B .profile-keys b,.C .profile-keys b{font-size:10px}
+ article table{table-layout:fixed;width:100%}article td,article th{white-space:normal;overflow-wrap:anywhere;padding:4px 2px;font-size:10px}
+ article table button{min-width:0;padding:0;font-size:10px}
+}
+@media(min-width:701px) and (max-width:1050px){.profile-toolbar{flex-wrap:wrap;gap:4px}.profile-toolbar b{flex-basis:100%}}

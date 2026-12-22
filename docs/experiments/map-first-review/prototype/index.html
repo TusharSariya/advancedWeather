@@ -66,6 +66,7 @@ let base=new URLSearchParams(location.search).get('background')==='satellite'?'s
 const merc=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI
 Promise.all([fetch('/map.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/satellite.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([m,sm])=>{geography=m&&Array.isArray(m.features)&&m.features.every(f=>f?.geometry&&f.properties&&Array.isArray(f.geometry.coordinates))&&Array.isArray(m.bounds)&&m.bounds.length===4&&m.bounds.every(Number.isFinite)&&m.bounds[0]<m.bounds[2]&&m.bounds[1]<m.bounds[3]?m:null;satelliteMeta=sm&&sm.year===2021&&Array.isArray(sm.bounds)&&sm.bounds.length===4&&sm.bounds.every(Number.isFinite)&&sm.bounds[0]<sm.bounds[2]&&sm.bounds[1]<sm.bounds[3]?sm:null;sm=satelliteMeta;if(sm){const im=new Image();im.onload=()=>{satellite=im;paint()};im.src='/satellite.png'}paint()})
 let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='wn',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3
+if(new URLSearchParams(location.search).get('layers')==='all')Object.keys(active).forEach(k=>active[k]=true);
 if(!variants.includes(view))view='A'
 $('[aria-label=Background]').value=base
 const layers={cloud:'Cloud cover',wind:'Wind',humidity:'Humidity',temperature:'Temperature',precipitation:'Precipitation'},levels={cloud:'Total cloud',low:'Low cloud',mid:'Middle cloud',high:'High cloud'}

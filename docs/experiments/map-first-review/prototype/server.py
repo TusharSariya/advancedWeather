@@ -154,6 +154,7 @@ class Handler(BaseHTTPRequestHandler):
             from range_cache import catalogue
             mime='application/json'
             index=catalogue()
+            index['records']=[{k:v for k,v in r.items() if k!='pointValues'} for r in index['records']]
             index['records'].extend(legacy_catalogue())
             body=json.dumps(index).encode()
         elif path == '/frame':

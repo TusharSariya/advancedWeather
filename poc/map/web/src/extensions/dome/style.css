@@ -1,0 +1,10 @@
+.dome { min-width: 0; }
+.dome svg { width: 100%; max-width: 440px; display: block; background: #102337; border-radius: 12px; }
+.dome svg text { fill: #e0eaf6; font: 12px system-ui; }
+.dome-ring { stroke: #62768c; fill: none; }
+.dome-track { fill: none; stroke: #f0bd61; stroke-width: 2; }
+.dome-marker { fill: none; stroke: #fff; stroke-width: 2; }
+.dome table { width: 100%; font-size: 12px; border-collapse: collapse; overflow-wrap: anywhere; }
+.dome td, .dome th { padding: 5px 2px; text-align: left; border-bottom: 1px solid #62768c; }
+.dome button { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.dome button:focus-visible { outline: 3px solid #f0bd61; }

@@ -1,0 +1,7 @@
+.targets-panel { overflow-wrap: anywhere; }
+.targets-panel search, .targets-results { display: grid; gap: .5rem; }
+.targets-panel input, .targets-panel select, .targets-panel button { box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; font: inherit; padding: .6rem; }
+.targets-results { margin-block: 1rem; }
+.targets-results button { white-space: normal; text-align: start; }
+.targets-results button[aria-pressed="true"] { border: 2px solid currentColor; font-weight: bold; }
+.targets-panel :focus-visible { outline: 3px solid #67d8ff; outline-offset: 2px; }

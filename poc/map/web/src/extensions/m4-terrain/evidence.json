@@ -1,0 +1,533 @@
+[
+  {
+    "site": "stjohns",
+    "latitude": 47.56,
+    "longitude": -52.71,
+    "coordinate_reference": "WGS84 geographic input",
+    "terrain_cell": {
+      "item_id": "NRCAN-St_Johns_2020_2-1m",
+      "horizontal_reference": "EPSG:3979",
+      "height_datum": "CGVD2013",
+      "footprint_projected": [
+        [
+          2970508.0,
+          864984.0
+        ],
+        [
+          2970509.0,
+          864984.0
+        ],
+        [
+          2970509.0,
+          864983.0
+        ],
+        [
+          2970508.0,
+          864983.0
+        ],
+        [
+          2970508.0,
+          864984.0
+        ]
+      ],
+      "resolution_m": [
+        1.0,
+        1.0
+      ],
+      "anchor_to_sample_location_m": 0,
+      "anchor_to_cell_centre_m": null,
+      "distance_note": "same query coordinate; projected subpixel position not retained",
+      "ground_m": 1.4186140298843384,
+      "surface_m": 12.282443046569824,
+      "checked_utc": "2026-12-21T18:19:57.513491+00:00",
+      "source_properties": {
+        "created": "2024-01-16T14:27:41Z",
+        "updated": "2026-11-26T15:24:13Z",
+        "datetime": "2020-07-22T12:00:00Z",
+        "proj:code": "EPSG:3979",
+        "proj:epsg": 3979,
+        "collection": "hrdem-lidar",
+        "proj:shape": [
+          135290,
+          121196
+        ],
+        "proj:geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                3011992.0,
+                759444.0
+              ],
+              [
+                3011992.0,
+                894734.0
+              ],
+              [
+                2890796.0,
+                894734.0
+              ],
+              [
+                2890796.0,
+                759444.0
+              ],
+              [
+                3011992.0,
+                759444.0
+              ]
+            ]
+          ]
+        },
+        "proj:transform": [
+          1.0,
+          0.0,
+          2890796.0,
+          0.0,
+          -1.0,
+          894734.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "raster_date": "2020:07:22 12:00:00",
+      "source_issue_utc": null,
+      "first_available_utc": null,
+      "assets": {
+        "dtm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-St_Johns_2020_2-1m-dtm.tif",
+        "dsm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-St_Johns_2020_2-1m-dsm.tif"
+      },
+      "evidence_path": "docs/experiments/20-elevation-coverage/observed.json"
+    },
+    "terrain_coverage": "retained paired centre pixel only",
+    "actual_clearance": "unknown",
+    "buildings": "unresolved",
+    "trees": "unresolved",
+    "observer_height_m": null,
+    "observer_height_datum": null,
+    "profile": {
+      "source": "PVGIS v5_3",
+      "url": "https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=47.56&lon=-52.71&outputformat=json",
+      "received_utc": "2026-12-21T19:17:09.603476+00:00",
+      "source_issue_utc": null,
+      "valid_time_utc": null,
+      "vertical_datum": null,
+      "observer_height_compatibility": "unverified",
+      "evidence_path": "docs/experiments/21-horizon-mask/coarse-profiles.json",
+      "nominal_resolution_m": 90
+    },
+    "bearings": [
+      [
+        0.0,
+        4.2
+      ],
+      [
+        7.5,
+        3.1
+      ],
+      [
+        15.0,
+        2.3
+      ],
+      [
+        22.5,
+        1.9
+      ],
+      [
+        30.0,
+        1.9
+      ],
+      [
+        37.5,
+        1.9
+      ],
+      [
+        45.0,
+        6.1
+      ],
+      [
+        52.5,
+        6.1
+      ],
+      [
+        60.0,
+        3.1
+      ],
+      [
+        67.5,
+        6.1
+      ],
+      [
+        75.0,
+        6.1
+      ],
+      [
+        82.5,
+        6.1
+      ],
+      [
+        90.0,
+        6.9
+      ],
+      [
+        97.5,
+        8.0
+      ],
+      [
+        105.0,
+        8.4
+      ],
+      [
+        112.5,
+        9.2
+      ],
+      [
+        120.0,
+        9.5
+      ],
+      [
+        127.5,
+        9.5
+      ],
+      [
+        135.0,
+        9.5
+      ],
+      [
+        142.5,
+        9.2
+      ],
+      [
+        150.0,
+        8.8
+      ],
+      [
+        157.5,
+        7.3
+      ],
+      [
+        165.0,
+        6.9
+      ],
+      [
+        172.5,
+        6.5
+      ],
+      [
+        180.0,
+        5.7
+      ],
+      [
+        187.5,
+        4.6
+      ],
+      [
+        195.0,
+        4.2
+      ],
+      [
+        202.5,
+        3.1
+      ],
+      [
+        210.0,
+        1.9
+      ],
+      [
+        217.5,
+        1.1
+      ],
+      [
+        225.0,
+        1.9
+      ],
+      [
+        232.5,
+        2.7
+      ],
+      [
+        240.0,
+        3.4
+      ],
+      [
+        247.5,
+        3.8
+      ],
+      [
+        255.0,
+        4.2
+      ],
+      [
+        262.5,
+        5.7
+      ],
+      [
+        270.0,
+        5.7
+      ],
+      [
+        277.5,
+        5.7
+      ],
+      [
+        285.0,
+        5.7
+      ],
+      [
+        292.5,
+        6.1
+      ],
+      [
+        300.0,
+        6.1
+      ],
+      [
+        307.5,
+        6.1
+      ],
+      [
+        315.0,
+        5.7
+      ],
+      [
+        322.5,
+        6.1
+      ],
+      [
+        330.0,
+        5.7
+      ],
+      [
+        337.5,
+        5.3
+      ],
+      [
+        345.0,
+        5.3
+      ],
+      [
+        352.5,
+        4.6
+      ]
+    ]
+  },
+  {
+    "site": "whitbourne",
+    "latitude": 47.42,
+    "longitude": -53.55,
+    "coordinate_reference": "WGS84 geographic input",
+    "terrain_cell": null,
+    "terrain_coverage": "unknown",
+    "actual_clearance": "unknown",
+    "buildings": "unresolved",
+    "trees": "unresolved",
+    "observer_height_m": null,
+    "observer_height_datum": null,
+    "profile": {
+      "source": "PVGIS v5_3",
+      "url": "https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=47.42&lon=-53.55&outputformat=json",
+      "received_utc": "2026-12-21T20:31:52.897974+00:00",
+      "source_issue_utc": null,
+      "valid_time_utc": null,
+      "vertical_datum": null,
+      "observer_height_compatibility": "unverified",
+      "evidence_path": "docs/experiments/21-horizon-mask/coarse-profiles.json",
+      "nominal_resolution_m": 90
+    },
+    "reason": "no retained valid paired cell at this anchor",
+    "bearings": [
+      [
+        0.0,
+        1.1
+      ],
+      [
+        7.5,
+        1.1
+      ],
+      [
+        15.0,
+        1.1
+      ],
+      [
+        22.5,
+        1.1
+      ],
+      [
+        30.0,
+        1.1
+      ],
+      [
+        37.5,
+        0.4
+      ],
+      [
+        45.0,
+        0.4
+      ],
+      [
+        52.5,
+        0.4
+      ],
+      [
+        60.0,
+        0.4
+      ],
+      [
+        67.5,
+        0.8
+      ],
+      [
+        75.0,
+        0.8
+      ],
+      [
+        82.5,
+        0.8
+      ],
+      [
+        90.0,
+        0.4
+      ],
+      [
+        97.5,
+        0.4
+      ],
+      [
+        105.0,
+        0.4
+      ],
+      [
+        112.5,
+        0.4
+      ],
+      [
+        120.0,
+        0.4
+      ],
+      [
+        127.5,
+        0.4
+      ],
+      [
+        135.0,
+        0.4
+      ],
+      [
+        142.5,
+        0.4
+      ],
+      [
+        150.0,
+        0.4
+      ],
+      [
+        157.5,
+        0.4
+      ],
+      [
+        165.0,
+        0.4
+      ],
+      [
+        172.5,
+        0.0
+      ],
+      [
+        180.0,
+        0.0
+      ],
+      [
+        187.5,
+        0.0
+      ],
+      [
+        195.0,
+        0.0
+      ],
+      [
+        202.5,
+        0.4
+      ],
+      [
+        210.0,
+        0.4
+      ],
+      [
+        217.5,
+        0.8
+      ],
+      [
+        225.0,
+        0.8
+      ],
+      [
+        232.5,
+        0.8
+      ],
+      [
+        240.0,
+        0.8
+      ],
+      [
+        247.5,
+        0.8
+      ],
+      [
+        255.0,
+        2.3
+      ],
+      [
+        262.5,
+        2.3
+      ],
+      [
+        270.0,
+        2.3
+      ],
+      [
+        277.5,
+        2.3
+      ],
+      [
+        285.0,
+        2.3
+      ],
+      [
+        292.5,
+        3.1
+      ],
+      [
+        300.0,
+        3.1
+      ],
+      [
+        307.5,
+        3.1
+      ],
+      [
+        315.0,
+        3.1
+      ],
+      [
+        322.5,
+        3.1
+      ],
+      [
+        330.0,
+        2.7
+      ],
+      [
+        337.5,
+        2.7
+      ],
+      [
+        345.0,
+        2.7
+      ],
+      [
+        352.5,
+        1.1
+      ]
+    ]
+  }
+]

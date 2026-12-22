@@ -1,0 +1,5 @@
+.m4-terrain { max-width:100%; overflow-wrap:anywhere; }
+.m4-terrain label { display:block; margin:0.7rem 0; }
+.m4-terrain input,.m4-terrain select { display:block; width:100%; max-width:100%; box-sizing:border-box; }
+.m4-terrain svg { width:100%; height:auto; color:#7dd3fc; background:#152838; }
+.m4-terrain pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:0.8rem; }

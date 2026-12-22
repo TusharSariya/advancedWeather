@@ -32,3 +32,8 @@ class Range(unittest.TestCase):
    result=range_cache.grid_at('wn','cloud',key['valid'])
    self.assertNotIn('parentKeys',result)
    self.assertEqual(result['parentReceipts'][0]['field'],'total_cloud_cover_mean')
+
+ def test_non_native_hour_skips_member_decode(self):
+  with patch('wn_humidity.grid_at') as native,patch('range_cache.metadata',return_value=[]):
+   self.assertIn('why',range_cache.grid_at('wn','humidity','2026-12-24T00:00:00Z'))
+   native.assert_not_called()

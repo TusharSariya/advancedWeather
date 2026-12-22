@@ -57,10 +57,13 @@ def hr_point(field,valid):
    if any(ec.codes_get(g,k)!=v for k,v in expected.items()):raise ValueError('Metadata mismatch')
    missing=ec.codes_get(g,'missingValue')
    vals=[]
-   for lat,lon in [(47.56,-52.71),(47.42,-53.55)]:
-    v=ec.codes_grib_find_nearest(g,lat,lon)[0]['value']
+   for index in [2552475,2494042]:
+    v=ec.codes_get_double_element(g,'values',index)
     vals.append(v if math.isfinite(v) and v!=missing else None)
    values.append(vals)
   finally:ec.codes_release(g)
+ if field=='wind':
+  direction=reader.get(key(dict(field='WDIR',level='AGL-10m',lead=lead)))
+  if direction:records.append(direction)
  v=[difference(a,b) for a,b in zip(*values)] if field=='precipitation' else values[0]
  return dict(cells=[dict(index=i,value=x) for i,x in enumerate(v)],sites=dict(stjohns=0,whitbourne=1),receipt=max(r['receipt'] for r in records),expires=min(r['expires'] for r in records),initialization=RUN.isoformat(),statistic='deterministic')

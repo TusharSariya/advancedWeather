@@ -38,6 +38,9 @@ def project():
                 nativeLevel='IFS entireAtmosphere level 0; index category sfc; HRDPS total-cloud reference',
                 attribution='Adapted from ECMWF IFS forecast data, CC BY 4.0',
                 limitation='One shared hour, nearest cells on different grids; no forecast skill or historical release verification.')
+    regional={**result,'regional':decode(raw['payload'],regional=True),'spacingDegrees':0.25}
+    cache.acquire(replace(KEY,field='tcc-regional'),rights=raw['rights'],expires=raw['expires'],
+                  fetch=lambda:json.dumps(regional,allow_nan=False).encode())
     return cache.acquire(replace(KEY,field='tcc-points'),rights=raw['rights'],expires=raw['expires'],
                          fetch=lambda: json.dumps(result,allow_nan=False).encode())
 

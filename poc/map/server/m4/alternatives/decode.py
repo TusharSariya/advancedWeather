@@ -1,7 +1,7 @@
 """Offline ecCodes GRIB2 total-cloud extraction. No networking."""
 from . import ANCHORS
 
-def decode(payload):
+def decode(payload, regional=False):
     import eccodes as ec
     handle = ec.codes_new_from_message(payload)
     try:
@@ -17,6 +17,16 @@ def decode(payload):
             raise ValueError('entire-atmosphere level 0 required')
         if ec.codes_get(handle, 'units') not in ('(0 - 1)', '1'):
             raise ValueError('fraction units required')
+        if regional:
+            import math
+            cells=[]
+            for i,p in enumerate(ec.codes_grib_get_data(handle)):
+                lon=(p['lon']+180)%360-180
+                if 46 <= p['lat'] <= 49 and -55 <= lon <= -51:
+                    value=float(p['value'])
+                    cells.append(dict(index=i,lat=p['lat'],lon=lon,value=value*100 if math.isfinite(value) and 0<=value<=1 else None))
+            if len(cells)!=221: raise ValueError('regional grid coverage mismatch')
+            return cells
         result=[]
         for site, anchor in ANCHORS.items():
             p=ec.codes_grib_find_nearest(handle, *anchor)[0]

@@ -2,7 +2,7 @@ import type { Extension } from '../api';
 import { providerClock, local } from '../m3-clock/model';
 import { Marker } from 'maplibre-gl';
 type Point={site:string;value:number;hrdpsReference:number;differencePoints:number;gridPoint:number[];gridIndex:number;distanceKm:number};
-type Evidence={status:string;valid:string;initialization:string;receipt:string;hrdpsReceipt:string;attribution:string;points:Point[]};
+type Evidence={status:string;valid:string;initialization:string;receipt:string;hrdpsReceipt:string;attribution:string;points:Point[];regional:{lat:number;lon:number;value:number|null}[]};
 const el=(tag:string,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
 export default {id:'m4-alternatives',version:1,activate(context){
  return context.panel({id:'m4-alternatives',title:'Other forecast evidence',mount(host){
@@ -16,10 +16,17 @@ export default {id:'m4-alternatives',version:1,activate(context){
   const cards=el('div'),details=el('details');details.append(el('summary','Source and grid details'));
   const provenance=el('p');details.append(provenance);
   for(const c of [model,time,button])c.style.cssText='width:100%;min-height:44px;margin:6px 0';
-  root.append(model,time,button,status,cards,details,el('p','Point samples cover two locations. Forecast skill and provider release time remain unknown.'));
+  root.append(model,time,button,status,cards,details,el('p','Regional IFS cells and two-town comparisons share one retained hour. Provider release time remains unknown.'));
   host.append(root);
   let evidence:Evidence|null=null,generation=0,closed=false,abort=new AbortController(),markers:Marker[]=[];
-  const clear=()=>{markers.forEach(m=>m.remove());markers=[];cards.replaceChildren();};
+  const layer='m4-ifs-regional';
+  const clear=()=>{delete root.dataset.renderedCells;const map=context.basemap.getMap();if(map?.getLayer(layer))map.removeLayer(layer);if(map?.getSource(layer))map.removeSource(layer);markers.forEach(m=>m.remove());markers=[];cards.replaceChildren();};
+  let observedMap:ReturnType<typeof context.basemap.getMap>;
+  function bindMap(){
+   const map=context.basemap.getMap();
+   if(map!==observedMap){observedMap?.off('style.load',render);observedMap=map;map?.on('style.load',render);}
+   render();
+  }
   function render(){
    clear();const s=providerClock.state;
    time.replaceChildren(...providerClock.times.map(t=>new Option(local(t),t)));time.value=s?.validUtc??'';
@@ -27,6 +34,13 @@ export default {id:'m4-alternatives',version:1,activate(context){
    status.textContent=s?.loading?'Loading selected hour…':paired?'retained-capture · '+local(valid!):'IFS unavailable at this hour. HRDPS remains independently available.';
    if(!s||s.loading||s.error)return;
    if(!trusted){status.textContent='Qualified HRDPS comparison unavailable. Model or run does not match.';return;}
+   const map=context.basemap.getMap();
+   if(paired&&evidence&&evidence.regional.length&&model.value!=='hrdps'&&map?.isStyleLoaded()){
+    map.addSource(layer,{type:'geojson',data:{type:'FeatureCollection',features:evidence.regional.filter(c=>c.value!==null).map(c=>({type:'Feature',properties:{cloud:c.value},geometry:{type:'Polygon',coordinates:[[[c.lon-.125,c.lat-.125],[c.lon+.125,c.lat-.125],[c.lon+.125,c.lat+.125],[c.lon-.125,c.lat+.125],[c.lon-.125,c.lat-.125]]]}}))}});
+    map.addLayer({id:layer,type:'fill',source:layer,paint:{'fill-color':['interpolate',['linear'],['get','cloud'],0,'#142f50',50,'#6f9cbd',100,'#f3f6ff'],'fill-opacity':0.65}});
+    if(map.getLayer(layer)&&map.getSource(layer))root.dataset.renderedCells=String(evidence.regional.filter(c=>c.value!==null).length);
+    cards.append(el('p','IFS total cloud · 0% dark blue · 50% blue · 100% white. 221 native 0.25° cells, 46–49°N and 55–51°W. Masked cells are transparent.'));
+   }
    for(const [site,key,name] of [['st-johns','stjohns','St. John’s'],['whitbourne','whitbourne','Whitbourne']]){
     const h=s.area?.cells.find(c=>c.index===s.area?.sites[key]);
     const p=paired?evidence!.points.find(p=>p.site===site):undefined;
@@ -55,14 +69,16 @@ export default {id:'m4-alternatives',version:1,activate(context){
     const d:Evidence=await r.json();
     if(closed||token!==generation)return;
     if(d.status!=='retained-capture'||d.points?.length!==2||new Set(d.points.map(p=>p.site)).size!==2||d.points.some(p=>!['st-johns','whitbourne'].includes(p.site)||!Number.isFinite(p.value)||p.value<0||p.value>100||!Number.isFinite(p.distanceKm)||!Number.isInteger(p.gridIndex)||p.gridPoint?.length!==2||!p.gridPoint.every(Number.isFinite))||![d.valid,d.initialization,d.receipt].every(t=>Number.isFinite(Date.parse(t))))throw Error();
+    if(!Array.isArray(d.regional)||![0,221].includes(d.regional.length)||d.regional.some(c=>!Number.isFinite(c.lat)||!Number.isFinite(c.lon)||c.lat<46||c.lat>49||c.lon< -55||c.lon> -51||(c.value!==null&&(!Number.isFinite(c.value)||c.value<0||c.value>100))))throw Error();
     evidence=d;provenance.textContent=d.attribution+'. Initialization '+d.initialization+'. IFS receipt '+d.receipt+'. HRDPS reference receipt '+d.hrdpsReceipt+'. Provider release unknown. IFS entire-atmosphere control and HRDPS total cloud use different native grids.';
     render();
    }catch{if(!closed&&token===generation){render();status.textContent='Local IFS evidence unavailable. No replacement was fetched.';}}
   }
   button.onclick=()=>void read();model.onchange=render;
   time.onchange=()=>{providerClock.pause();void providerClock.select(providerClock.times.indexOf(time.value));};
-  const off=providerClock.subscribe(render);context.app.addEventListener('mapstate',render);
+  const off=providerClock.subscribe(render);context.app.addEventListener('mapstate',bindMap);
+  bindMap();
   void providerClock.init().then(()=>{if(!closed)void read();});
-  return()=>{closed=true;generation++;abort.abort();off();clear();context.app.removeEventListener('mapstate',render);root.remove();};
+  return()=>{closed=true;generation++;abort.abort();off();clear();context.app.removeEventListener('mapstate',bindMap);observedMap?.off('style.load',render);root.remove();};
  }});
 }} satisfies Extension;

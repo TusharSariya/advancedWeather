@@ -65,3 +65,40 @@ retains raw receipt and unknown release. The browser reads derived JSON without
 ecCodes or acquisition. Earlier statements that capture and transport testing
 were unverified describe the initial checkpoint; synthetic transport tests now
 cover 18 HTTP/time combinations including redirects, denial and cache reuse.
+
+## Regional IFS rendering
+
+The regional projection contains 221 native 0.25-degree cells across 46–49°N
+and 55–51°W. The map colours total cloud from dark blue at 0% to white at 100%.
+Cell footprints extend half a grid interval around each centre. Missing values
+remain transparent. Changing hour or choosing HRDPS removes the IFS overlay.
+Source receipt, native indices and the two-town comparison remain available.
+
+The operator projection now writes a separate tcc-regional record bound to the
+raw digest, rights and expiry. The HTTP reader validates coverage and values
+without decoding or acquiring provider data. Run the existing projection command
+with the ecCodes environment after review. Older caches need that explicit local
+projection before this view becomes available.
+
+Ten Python tests and the production build passed. A projection in an isolated
+SQLite backup produced 221 cells and matched both independently decoded nearest
+points exactly. The regional browser check passed at 320 and 1280 pixels,
+including keyboard selection, changing time, missing records and zero external
+requests. It used the real derived response from that isolated copy through the
+IFS_TEST_RESPONSE environment variable. The shared cache was unchanged.
+
+Rerun with PYTHONPATH=poc/map/server and the ecCodes Python environment using
+unittest discovery in poc/map/server/m4/alternatives. The browser entry point is
+poc/map/e2e/m4/alternatives/regional.mjs and accepts BASE_URL.
+Canadian ensemble and ERA5 data gaps remain open. One retained IFS hour provides
+no additional temporal coverage. Handoff to #474 and #475 includes the explicit
+projection and these limits. Incremental provider requests and spend were zero.
+
+Review follow-up preserves verified town values when the regional projection has
+never been created. An existing stale or corrupt regional record fails closed.
+Both paths retain raw digest, rights and expiry verification. Tests exercise a
+legacy cache and a corrupt regional record alongside a valid legacy record.
+The map subscribes to style readiness and clears its layer on hour changes.
+The regional browser check verifies successful source/layer creation and removal.
+The existing #502 browser suite also passes at both widths against the unchanged
+shared cache.

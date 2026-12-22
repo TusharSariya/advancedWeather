@@ -248,3 +248,16 @@ within the retained chunk are row 26, column 13 for St. John’s and row 24,
 column 4 for Whitbourne. All 3,072 town member values agree with their display
 projection cells. Additional rejection cases shuffle member identities, clear
 run readiness and corrupt a latitude coordinate. Independent verification passes.
+
+## Summary map orientation
+
+The summary panel now distinguishes the separately available native member view
+from supplied precomputed statistics. The shared clock carries a visible active
+WeatherNext layer label. St. John’s and Whitbourne native-cell markers show the
+selected value and units, support keyboard activation and focus the matching
+cell inspector. A fit button and opacity control help orient the regional grid
+without external basemap tiles. Markers clear with missing data and on exit.
+Scoped clock styling and HRDPS canvas visibility restore on panel teardown.
+Build and browser checks pass at 320 and 1280 pixels, including the Whitbourne
+marker, opacity, fit, real time changes, unavailable input and cleanup. No new
+provider reads or spending occurred.

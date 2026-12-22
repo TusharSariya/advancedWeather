@@ -9,6 +9,10 @@ try{for(const width of [320,1280]){
  await p.getByLabel('Explorer panel').selectOption('m4-wn3');
  await expect(p.locator('.m4-wn3 [data-status]')).toContainText('experimental');
  await expect(p.locator('canvas[data-provider-cloud]')).toBeHidden();
+ await p.getByRole('button',{name:'Fit WeatherNext region'}).click();
+ await p.getByRole('button',{name:'Whitbourne WeatherNext native cell'}).focus();await p.keyboard.press('Enter');
+ await expect(p.getByLabel('Inspect WeatherNext native cell')).toHaveValue('295');
+ await p.getByLabel('Layer opacity').fill('0.5');
  const before=await p.locator('.m4-wn3 [data-sites]').textContent();
  await p.getByRole('slider',{name:'Provider valid time'}).fill('1');
  await expect(p.locator('.m4-wn3 [data-sites]')).not.toHaveText(before??'');
@@ -27,6 +31,7 @@ try{for(const width of [320,1280]){
  await p.getByLabel('WeatherNext statistic').selectOption('p10');
  await expect(p.locator('.m4-wn3 [data-status]')).toContainText('unavailable');
  await expect(p.locator('.m4-wn3 [data-sites]')).toHaveText('');
+ await expect(p.getByRole('button',{name:'Whitbourne WeatherNext native cell'})).toHaveCount(0);
  if(await p.getByRole('slider',{name:'Provider valid time'}).inputValue()!==valid)throw Error('forecast moved');
  if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('overflow');
  await p.getByLabel('Explorer panel').selectOption('m4-api');

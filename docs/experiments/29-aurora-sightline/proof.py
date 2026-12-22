@@ -2,13 +2,13 @@
 from math import sin, cos, radians, degrees, atan2, hypot, isfinite
 
 
-def project(lat, lon, height, frame='geographic'):
+def project(lat, lon, height, frame='geographic', observer=(48, -53)):
     if frame != 'geographic':
         raise ValueError('Magnetic coordinates require an external dated transformation')
     if not all(isfinite(x) for x in (lat, lon, height)) or not -90 <= lat <= 90 or not -180 <= lon <= 180 or height <= 0:
         raise ValueError('Invalid geographic emission')
-    # Invented observer at 48 N, 53 W, spherical surface. ENU, true north.
-    p, l, p0, l0 = map(radians, (lat, lon, 48, -53))
+    # Default fixture observer at 48 N, 53 W. Spherical ENU, true north.
+    p, l, p0, l0 = map(radians, (lat, lon, *observer))
     radius = 6371.0
     x = (radius + height)*cos(p)*cos(l)-radius*cos(p0)*cos(l0)
     y = (radius + height)*cos(p)*sin(l)-radius*cos(p0)*sin(l0)

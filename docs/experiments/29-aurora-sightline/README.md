@@ -1,3 +1,19 @@
+# Provider geometry acceptance for #29
+
+Checked December 22, 2026 under ADR 0002. The retained NOAA OVATION sample passes the two-site coordinate and timing trace. Local viewing outcomes remain unknown for camera and visual methods. No field study is required.
+
+Run `PYTHONPATH=poc/map/server python3 -B docs/experiments/29-aurora-sightline/retained.py` and `python3 -B docs/experiments/29-aurora-sightline/proof.py` from the repository root.
+
+The first check uses the shared read-only cache reader, retaining rights, digest, expiry, source observation, complete receipt and forecast time checks. It compares both method outputs and repeats the read with socket connections denied. The actual forecast target is December 22 at 16:25 UTC, 12:55 America/St_Johns. At the 15:10 UTC cutoff both native anchor intensities are zero. These values carry no local viewing probability. The driver and optical quality remain unknown.
+
+Native coordinates feed the existing spherical geometry at assumed 110 and 250 km emission heights using each public site's observer position. The retained PVGIS profiles supply site identity and provenance. Their unresolved local obstruction uncertainty leaves terrain clearance unknown. The calculation does not infer an emitting layer from zero intensity. Missing cloud and sky background keep both observing methods unknown.
+
+Separate timing fixtures compare readiness at 30 and 130 minutes against a target 60 minutes after a fictional decision. The shorter trip can precede the target, while the longer trip misses it. These durations do not replace the retained product's actual timestamps or unknown driver lead. Existing geometry fixtures compare a low northern arc behind an 8–10 degree ridge with overhead emission. Expired target and missing cache checks withhold guidance. The raw forecast remains available only as historical evidence after expiry.
+
+Both executable checks pass. No provider requests, raw data publication, private collection or spending occurred. Handoff to #8, #474 and #475 is reproducible provider-coordinate handling, labelled height assumptions and explicit unavailable outcomes. The older research design below is historical and its field-study requirements are superseded.
+
+## Historical experiment
+
 # Aurora sightlines: synthetic geometry, unknown optical skill
 
 Issue #29, handoff to #8. Reviewed 2026-12-22. This offline example demonstrates geometry and conservative evidence handling; it does not predict local detection probability. No optical observations or forecast payloads were collected. Public documentation was consulted only for emission-height assumptions. No provider, archive or shared contract is changed.

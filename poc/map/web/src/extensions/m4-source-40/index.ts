@@ -1,0 +1,13 @@
+import type {Extension} from '../api';
+import {providerClock,local} from '../m3-clock/model';
+export default {id:'m4-source-40',version:1,activate(context){return context.panel({id:'m4-source-40',title:'Offshore buoys',group:'Stations',mount(host){
+const root=document.createElement('section');root.style.cssText='line-height:1.6;overflow-wrap:anywhere';
+root.innerHTML='<h2>Offshore buoy context</h2><p>ECCC marine observations · no qualified buoy report is retained.</p><label>Comparison town<select data-site><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label><label>Marine measurement<select data-field><option>Wind</option><option>Air temperature</option><option>Sea temperature</option></select></label><p data-detail></p><p data-clock></p><p role="status">Unavailable. Station, measured position, position time and distance from land are unverified.</p><p>Observation validity, receipt, release, native units, sensor height or depth, QC, age and uncertainty remain unknown. Seasonal outage and drifting position require dated station evidence. Missing wind does not establish calm. Offshore measurements cannot establish inland fog.</p><button disabled>Show buoy observation</button><p>Retain a permitted native report with WMO identity, dated position, field units, sample interval, sensor metadata and complete receipt. Verify winter availability before plotting a station.</p><button data-back>Back to source catalogue</button>';
+root.querySelectorAll<HTMLElement>('select,button').forEach(e=>e.style.cssText='display:block;min-height:44px;max-width:100%');
+const site=root.querySelector<HTMLSelectElement>('[data-site]')!,field=root.querySelector<HTMLSelectElement>('[data-field]')!;
+const render=()=>{root.querySelector('[data-detail]')!.textContent=['Wind needs direction convention, averaging interval and sensor height. No retained wind value.','Air temperature needs instrument height and native units. No retained air temperature.','Sea temperature needs instrument depth and native units. No retained sea temperature.'][field.selectedIndex];};
+const off=context.subscribe(s=>{if(s.site==='st-johns'||s.site==='whitbourne')site.value=s.site;});
+site.onchange=()=>context.select({site:site.value});field.onchange=render;
+const clock=providerClock.subscribe(s=>{root.querySelector('[data-clock]')!.textContent=s.validUtc&&Number.isFinite(Date.parse(s.validUtc))?'Map forecast reference '+s.validUtc+' · '+local(s.validUtc)+'. Buoy observation time unavailable.':'Map forecast hour unavailable.';});
+root.querySelector<HTMLButtonElement>('[data-back]')!.onclick=()=>context.openPanel('m4-api');host.append(root);render();return()=>{off();clock();root.remove();};
+}});}} satisfies Extension;

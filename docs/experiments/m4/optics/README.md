@@ -1,8 +1,8 @@
 # Optical source qualification
 
-Refs #467. Audit: 2026-12-22. Local-only implementation; no provider payload acquired.
+Refs #467. Audit: 2026-12-22. Local implementation with an operator-acquired retained astronomy sample.
 
-The Optical conditions panel switches among three documented source candidates. All remain blocked; no simulated values are displayed as real observations. Vertical support and units are shown separately from field meaning. Selection performs zero network requests and stores no data. Initialization, actual release, complete receipt and validity remain unknown rather than invented.
+The Optical conditions panel switches among three documented source candidates. Astronomy exposes retained raw categorical evidence; CAMS and FireWork remain blocked. No simulated values are displayed as real observations. Vertical support and units are shown separately from field meaning. Source selection performs zero network requests. Explicit astronomy inspection reads local derived cache JSON. Initialization, complete receipt and validity are retained; actual release remains unknown.
 
 ## Documentation findings
 
@@ -25,9 +25,9 @@ git diff --check
 
 Ten synthetic assertions cover the valid case, missing input, unknown level, stale initialization, malformed value, late receipt, wrong unit, unknown quality and mismatched validity, plus catalogue cardinality. Freshness uses an explicitly provisional 24-hour initialization-age ceiling, not an asserted provider SLA. The pure validator is preparatory and is not used to certify any provider sample. The UI never calls a provider or local acquisition endpoint. Cache reuse is not applicable because no optical sample exists.
 
-Baseline difference: M3 total cloud does not supply turbulence, aerosol column optical depth or surface PM2.5. Neither public illustrative anchor has a qualified optical sample or shared validity hour. No site ranking or telescope sharpness inferred. UTC validation is exact; local display awaits actual validity metadata.
+Baseline difference: M3 total cloud does not supply turbulence, aerosol column optical depth or surface PM2.5. Both public illustrative anchors have raw astronomy codes at the shared 2026-12-23 01:00 UTC hour; categorical interpretation remains unqualified. No site ranking or telescope sharpness inferred. UTC validation is exact; local display awaits actual validity metadata.
 
-Cost $0; provider payload requests/bytes 0; no retention, credentials or private coordinates. Public documentation was read through web search only. No field observations, calibration evidence, provider-readout match or real missing/stale feed exercise exists. Acceptance requiring a retained sample remains open. Browser integration and actual visual interaction still require orchestration verification; TypeScript production build is checked locally.
+Operator capture: 2 provider requests, 1,778,516 bytes, $0. Retention follows the original cache expiry. No credentials or private coordinates. Public documentation was read through web search only. No field observations, calibration evidence or independent provider-readout match exists. Acceptance requiring a retained sample remains open. Browser integration and actual visual interaction still require orchestration verification; TypeScript production build is checked locally.
 
 ## Subsequent operator capture handoff
 

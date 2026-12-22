@@ -13,6 +13,13 @@ try {
   await page.getByText('Whitbourne: raw code 1 (native cell 573155)',{exact:true}).waitFor();
   await page.getByLabel('Optical source').selectOption('cams');
   await page.getByText('Blocked: licence and authenticated acquisition not qualified',{exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Read retained astronomy evidence'}).isVisible(),false);
+  assert.equal(await page.getByText('St. John’s: raw code 2 (native cell 578860)',{exact:true}).count(),0);
+  await page.getByLabel('Optical source').selectOption('astronomy');
+  await page.route('**/m4_optics/evidence',route=>route.fulfill({status:404,contentType:'application/json',body:'{}'}));
+  await page.getByRole('button',{name:'Read retained astronomy evidence'}).click();
+  await page.getByText('Retained astronomy missing, expired or unqualified. No provider refresh performed.',{exact:true}).waitFor();
+  assert.equal(await page.getByText('St. John’s: raw code 2 (native cell 578860)',{exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.equal(external,0);
   await page.close();

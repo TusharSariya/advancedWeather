@@ -1,0 +1,7 @@
+.m4-source-17 {color:var(--text,#edf6f6);overflow-wrap:anywhere;max-width:100%}
+.m4-source-17 label,.m4-source-17 a {display:block;margin:12px 0}
+.m4-source-17 input,.m4-source-17 select {display:block;width:100%;box-sizing:border-box;max-width:100%}
+.m4-source-17 button,.m4-source-17 input,.m4-source-17 select,.m4-source-17 summary {min-height:44px;border-radius:8px;padding:8px;background:var(--surface,#183a46);color:inherit;border:1px solid var(--border,#6d959f)}
+.m4-source-17 button {margin:4px;cursor:pointer}
+.m4-source-17 [data-result] {border-left:3px solid #6d959f;padding:12px;margin-top:12px}
+.m4-source-17 a {color:#a9dfeb;min-height:44px}

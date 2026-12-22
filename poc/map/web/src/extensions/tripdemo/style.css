@@ -1,0 +1,17 @@
+.tripdemo {
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.tripdemo article {
+  border-top: 1px solid currentColor;
+  margin-top: 16px;
+}
+.tripdemo button,
+.tripdemo select {
+  max-width: 100%;
+  min-height: 44px;
+  margin: 4px;
+}
+.tripdemo h2:focus {
+  outline: 2px solid currentColor;
+}

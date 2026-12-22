@@ -1,0 +1,298 @@
+{
+  "access_cases": [
+    {
+      "access_code": "ACCESS_VERIFIED",
+      "actual": true,
+      "case": "baseline",
+      "expected": true,
+      "paired": {
+        "alternative": true,
+        "home": true,
+        "later": false,
+        "now": true
+      }
+    },
+    {
+      "access_code": "GATE_RETURN_BLOCKED",
+      "actual": false,
+      "case": "gate_closure",
+      "expected": false,
+      "paired": {
+        "alternative": true,
+        "home": true,
+        "later": false,
+        "now": false
+      }
+    },
+    {
+      "access_code": "UNKNOWN_ACCESS",
+      "actual": null,
+      "case": "unknown_parking",
+      "expected": null,
+      "paired": {
+        "alternative": true,
+        "home": true,
+        "later": null,
+        "now": null
+      }
+    },
+    {
+      "access_code": "STALE_EVIDENCE",
+      "actual": null,
+      "case": "stale",
+      "expected": null,
+      "paired": {
+        "alternative": true,
+        "home": true,
+        "later": null,
+        "now": null
+      }
+    },
+    {
+      "access_code": "UNKNOWN_ACCESS",
+      "actual": null,
+      "case": "late_access",
+      "expected": null,
+      "paired": {
+        "alternative": true,
+        "home": true,
+        "later": null,
+        "now": null
+      }
+    }
+  ],
+  "baseline_timelines": [
+    {
+      "access": "open",
+      "depart_utc": "2027-01-10T00:00:00Z",
+      "latest_end_utc": "2027-01-10T04:20:00Z",
+      "option": "home",
+      "ready_local": "2027-01-09T20:45:00-03:30",
+      "ready_utc": "2027-01-10T00:15:00Z",
+      "reason": "goal_met",
+      "receipt_utc": "2027-01-09T23:30:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": true,
+      "synthetic": true,
+      "usable_intervals": [
+        [
+          "2027-01-10T01:30:00Z",
+          "2027-01-10T01:50:00Z"
+        ]
+      ],
+      "usable_minutes": 20.0,
+      "weight": 1
+    },
+    {
+      "access": "open",
+      "depart_utc": "2027-01-10T00:00:00Z",
+      "latest_end_utc": "2027-01-10T03:05:00Z",
+      "option": "now",
+      "ready_local": "2027-01-09T22:00:00-03:30",
+      "ready_utc": "2027-01-10T01:30:00Z",
+      "reason": "goal_met",
+      "receipt_utc": "2027-01-09T23:30:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": true,
+      "synthetic": true,
+      "usable_intervals": [
+        [
+          "2027-01-10T01:30:00Z",
+          "2027-01-10T01:50:00Z"
+        ]
+      ],
+      "usable_minutes": 20.0,
+      "weight": 1
+    },
+    {
+      "access": "open",
+      "depart_utc": "2027-01-10T00:15:00Z",
+      "latest_end_utc": "2027-01-10T03:05:00Z",
+      "option": "later",
+      "ready_local": "2027-01-09T22:15:00-03:30",
+      "ready_utc": "2027-01-10T01:45:00Z",
+      "reason": "insufficient_continuous_time",
+      "receipt_utc": "2027-01-09T23:30:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": false,
+      "synthetic": true,
+      "usable_intervals": [
+        [
+          "2027-01-10T01:45:00Z",
+          "2027-01-10T01:50:00Z"
+        ]
+      ],
+      "usable_minutes": 5.0,
+      "weight": 1
+    },
+    {
+      "access": "open",
+      "depart_utc": "2027-01-10T00:00:00Z",
+      "latest_end_utc": "2027-01-10T03:20:00Z",
+      "option": "alternative",
+      "ready_local": "2027-01-09T21:45:00-03:30",
+      "ready_utc": "2027-01-10T01:15:00Z",
+      "reason": "goal_met",
+      "receipt_utc": "2027-01-09T23:30:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": true,
+      "synthetic": true,
+      "usable_intervals": [
+        [
+          "2027-01-10T01:30:00Z",
+          "2027-01-10T01:50:00Z"
+        ]
+      ],
+      "usable_minutes": 20.0,
+      "weight": 1
+    }
+  ],
+  "cutoff": "2027-01-10T00:00:00Z",
+  "decisions": {
+    "original": {
+      "access": "open",
+      "depart_utc": "2027-01-10T00:00:00Z",
+      "latest_end_utc": "2027-01-10T03:05:00Z",
+      "option": "now",
+      "ready_local": "2027-01-09T22:00:00-03:30",
+      "ready_utc": "2027-01-10T01:30:00Z",
+      "reason": "goal_met",
+      "receipt_utc": "2027-01-09T23:30:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": true,
+      "synthetic": true,
+      "usable_intervals": [
+        [
+          "2027-01-10T01:30:00Z",
+          "2027-01-10T01:50:00Z"
+        ]
+      ],
+      "usable_minutes": 20.0,
+      "weight": 1
+    },
+    "switch_utc": "2027-01-10T00:15:00Z",
+    "updated": {
+      "access": "closed",
+      "depart_utc": "2027-01-10T00:15:00Z",
+      "latest_end_utc": "2027-01-10T03:05:00Z",
+      "option": "now",
+      "ready_local": "2027-01-09T22:15:00-03:30",
+      "ready_utc": "2027-01-10T01:45:00Z",
+      "reason": "ineligible",
+      "receipt_utc": "2027-01-10T00:10:00Z",
+      "release_utc": "2027-01-09T23:00:00Z",
+      "scenario": "clear",
+      "success": false,
+      "synthetic": true,
+      "usable_intervals": [],
+      "usable_minutes": 0,
+      "weight": 1
+    }
+  },
+  "delay_15_minutes": {
+    "access": "open",
+    "depart_utc": "2027-01-10T00:00:00Z",
+    "latest_end_utc": "2027-01-10T03:05:00Z",
+    "option": "now",
+    "ready_local": "2027-01-09T22:15:00-03:30",
+    "ready_utc": "2027-01-10T01:45:00Z",
+    "reason": "insufficient_continuous_time",
+    "receipt_utc": "2027-01-09T23:30:00Z",
+    "release_utc": "2027-01-09T23:00:00Z",
+    "scenario": "clear",
+    "success": false,
+    "synthetic": true,
+    "usable_intervals": [
+      [
+        "2027-01-10T01:45:00Z",
+        "2027-01-10T01:50:00Z"
+      ]
+    ],
+    "usable_minutes": 5.0,
+    "weight": 1
+  },
+  "early_return": {
+    "access": "open",
+    "depart_utc": "2027-01-10T00:00:00Z",
+    "latest_end_utc": "2027-01-10T01:30:00Z",
+    "option": "now",
+    "ready_local": "2027-01-09T22:00:00-03:30",
+    "ready_utc": "2027-01-10T01:30:00Z",
+    "reason": "return_constraint",
+    "receipt_utc": "2027-01-09T23:30:00Z",
+    "release_utc": "2027-01-09T23:00:00Z",
+    "scenario": "clear",
+    "success": false,
+    "synthetic": true,
+    "usable_intervals": [],
+    "usable_minutes": 0,
+    "weight": 1
+  },
+  "field_observations": 0,
+  "paired": [
+    {
+      "outcomes": {
+        "alternative": true,
+        "home": true,
+        "later": false,
+        "now": true
+      },
+      "scenario": "clear",
+      "weight": 1
+    },
+    {
+      "outcomes": {
+        "alternative": false,
+        "home": false,
+        "later": false,
+        "now": false
+      },
+      "scenario": "storm",
+      "weight": 1
+    },
+    {
+      "outcomes": {
+        "alternative": true,
+        "home": true,
+        "later": false,
+        "now": false
+      },
+      "scenario": "closure",
+      "weight": 1
+    },
+    {
+      "outcomes": {
+        "alternative": true,
+        "home": true,
+        "later": null,
+        "now": null
+      },
+      "scenario": "unknown_gate",
+      "weight": 1
+    }
+  ],
+  "return_by": "2027-01-10T04:30:00Z",
+  "synthetic": true,
+  "too_late_fallback": {
+    "access": "open",
+    "depart_utc": "2027-01-10T01:40:00Z",
+    "latest_end_utc": "2027-01-10T03:20:00Z",
+    "option": "alternative",
+    "ready_local": "2027-01-09T23:25:00-03:30",
+    "ready_utc": "2027-01-10T02:55:00Z",
+    "reason": "insufficient_continuous_time",
+    "receipt_utc": "2027-01-09T23:30:00Z",
+    "release_utc": "2027-01-09T23:00:00Z",
+    "scenario": "clear",
+    "success": false,
+    "synthetic": true,
+    "usable_intervals": [],
+    "usable_minutes": 0,
+    "weight": 1
+  }
+}

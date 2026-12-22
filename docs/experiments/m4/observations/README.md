@@ -67,3 +67,25 @@ labels remain missing. Do not close this issue on the archive display alone.
 Browser result: PASS at 320 and 1280 px; zero external requests. Four offline
 parser tests pass. The M4 launcher requires the documented PYTHONPATH until the
 shared #459 alias fix is integrated. Raw cache is only opened with mode=ro.
+
+## Provider display update
+
+The station view now pages through all 8,520 retained hourly rows, 24 at a time.
+The temperature plot orders the oldest hour on the left. Missing temperatures
+have no point. Expand the hourly list for exact UTC values, visibility and native
+quality flags. The station marker and receipt metadata remain available.
+A reference time before the archive receipt hides the history.
+
+The API opens the existing cache read-only and validates the offset. Each page
+retains the original receipt and historical-only role. This archive never supplies
+a departure forecast. No new provider calls or cost were incurred.
+
+Build, four parser tests, retained pagination checks and browser checks pass.
+Browser checks cover 320 and 1280 pixels, keyboard paging, late receipt, layout and
+zero external requests. Use BASE_URL for the browser check when choosing another
+local port. Earliest retained hour is 2026-01-01T04:00:00Z.
+Last page and out-of-range offsets are covered by check_retained.py.
+
+The earlier field-study handoff is historical. Current handoff to #23, #474 and
+#475 concerns provider record fidelity and display. Aviation, marine and upper-air
+captures remain missing, so #465 stays open.

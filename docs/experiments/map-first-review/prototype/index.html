@@ -124,7 +124,7 @@ const z=Math.min(w/1.66,h/0.99)*scale,X=x=>w*.5+(x+53.13)*z,Y=y=>h*.60-(merc(y)-
 const pts=k=>(get(k)?.cells||[]).filter(c=>value(c,k)!=null&&X(c.lon)>-65&&X(c.lon)<w+65&&Y(c.lat)>-70&&Y(c.lat)<h+70)
 g.fillStyle='#15232e';g.fillRect(0,0,w,h);if(base==='map'&&geography){const [a,b,c,d]=geography.bounds;g.fillStyle='#365146';g.fillRect(X(a),Y(d),X(c)-X(a),Y(b)-Y(d))}
 const lines=(coordinates,fill)=>{g.beginPath();for(const ring of coordinates){ring.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)))}if(fill)g.fill('evenodd');else g.stroke()}
-function vectors(over){const named=[];for(const f of geography?.features||[]){const {type,coordinates}=f.geometry,p=f.properties,l=p.layer
+const named=[];function vectors(over){for(const f of geography?.features||[]){const {type,coordinates}=f.geometry,p=f.properties,l=p.layer
 if(l==='water'&&!over){g.fillStyle='#0c2435';g.strokeStyle='#99bed0';g.lineWidth=.7;if(type==='Polygon')lines(coordinates,!over);if(type==='MultiPolygon')for(const poly of coordinates)lines(poly,!over)}
 if(over&&l==='coast'){g.strokeStyle='#99bed0';g.lineWidth=.7;lines(type==='LineString'?[coordinates]:coordinates,false)}
 if(over&&l==='transportation'&&['motorway','trunk','primary','secondary'].includes(p.class)){g.strokeStyle='#f6d9a6';g.lineWidth=p.class==='motorway'?1.5:.8;lines(type==='LineString'?[coordinates]:coordinates,false)}
@@ -152,7 +152,7 @@ for(const k of ['humidity','temperature','wind']){
  const dist=k==='wind'?Math.max(48,Math.min(65,w/12)):Math.max(84,w/6)
  for(const c of pts(k)){
  const x=X(c.lon),y=Y(c.lat),v=value(c,k)
- if(x<20||x>w-20||y<20||y>h-20||avoid.some(b=>x+box.left>b.left-21&&x+box.left<b.right+21&&y+box.top>b.top-20&&y+box.top<b.bottom+24)||used.some(([a,b,l])=>Math.hypot(x-a,y-b)<(l===k?dist:40)))continue
+ if(named.some(([a,b])=>Math.abs(x-a)<75&&Math.abs(y-b)<18)||x<20||x>w-20||y<20||y>h-20||avoid.some(b=>x+box.left>b.left-21&&x+box.left<b.right+21&&y+box.top>b.top-20&&y+box.top<b.bottom+24)||used.some(([a,b,l])=>Math.hypot(x-a,y-b)<(l===k?dist:40)))continue
  used.push([x,y,k]);g.save();g.translate(x,y)
  if(k==='wind'&&model(k)==='wn'&&v>.05){
  g.rotate(Math.atan2(-c.v,c.u));const len=Math.max(4,Math.min(w<600?10:19,v*(w<600?1:1.65)));g.beginPath();g.moveTo(-len,0);g.lineTo(len,0);g.lineTo(len-5,-4);g.moveTo(len,0);g.lineTo(len-5,4);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#092338dd';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.6;g.stroke()

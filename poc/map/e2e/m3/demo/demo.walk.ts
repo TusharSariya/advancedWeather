@@ -4,6 +4,7 @@ import {join,dirname,basename} from 'node:path';
 import {test,expect} from '../../../web/node_modules/@playwright/test/index.mjs';
 for(const width of [320,1280]) test(`retained cloud ${width}`,async({page},info)=>{
  page.setDefaultTimeout(10000);
+ const reference=JSON.parse(execFileSync('python3.14',['-c',"import sqlite3,json,sys; d=json.loads(sqlite3.connect(sys.argv[1]).execute('select receipt from packages').fetchone()[0]); print(json.dumps({f['validUtc']:f['independent'] for f in d['manifest']['frames']}))",join(process.env.M3_DEMO_STORE!,'catalogue.sqlite3')],{encoding:'utf8'}));
  const denied:string[]=[], responses:any[]=[];
  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:49373'?r.continue():(denied.push(r.request().url()),r.abort()));
  page.on('response',async r=>{if(r.url().includes('/area?')&&r.ok())responses.push({url:r.url(),body:await r.json()});});
@@ -29,6 +30,7 @@ for(const width of [320,1280]) test(`retained cloud ${width}`,async({page},info)
    const point=await (await page.request.get(u.href)).json();
    const cell=site==='crop-edge'?edge:body.cells.find((c:any)=>c.index===body.sites[site]);
    expect(point.cells[0]).toEqual(cell);
+   if(site!=='crop-edge') expect({index:cell.index,value:cell.value}).toEqual({index:reference[body.provenance.validUtc][site].index,value:reference[body.provenance.validUtc][site].value});
    if(site!=='crop-edge') await expect(page.locator('.m3-cloud')).toContainText(`${Number(cell.value.toFixed(3))}% total cloud`);
    for(const zoom of [9,11]) {
     const pixels=await page.evaluate(({cell,zoom})=>{

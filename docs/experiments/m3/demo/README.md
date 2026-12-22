@@ -39,7 +39,7 @@ The original store is never mutated. Raw provider payloads are not in Git.
 
 The API, native cell and visible town text are compared for St. John's
 (47.56, -52.71) and Whitbourne (47.42, -53.55), at all four native times,
-at 320 and 1280 pixel viewport widths. Text precision is three decimal percentage
+at 320 and 1280 pixel viewport widths. Town values and indices are also compared exactly with the same-capture independent decoder references retained in the package manifest (see [capture evidence](../capture/README.md)). Text precision is three decimal percentage
 points; point and area values must agree exactly. Each frame also checks the
 northernmost returned native cell against a point read. Canvas samples use actual
 MapLibre projection of each native cell centre at zoom 9 and 11, independent of

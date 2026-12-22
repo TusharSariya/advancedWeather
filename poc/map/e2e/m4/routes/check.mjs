@@ -6,11 +6,10 @@ try {
   const page = await browser.newPage({viewport:{width,height:900}});
   let external = 0;
   await page.route('**/*', route => { const u = new URL(route.request().url()); if(u.hostname !== '127.0.0.1') {external++; return route.abort();} return route.continue(); });
-  await page.goto('http://127.0.0.1:49578');
+  await page.goto('http://127.0.0.1:49578/?offline=1');
   await page.locator('select').filter({has:page.locator('option[value="m4-routes"]')}).selectOption('m4-routes');
   await page.waitForSelector('[data-route-results] article');
   assert.match(await page.locator('[data-route-results]').innerText(), /unknown/);
-  external = 0;
   await page.locator('select').filter({has:page.locator('option[value="gate"]')}).selectOption('gate');
   await page.waitForFunction(() => document.querySelector('[data-route-results]')?.textContent.includes('Gate closes'));
   assert.equal(await page.locator('[data-route-results] article').count(),3);

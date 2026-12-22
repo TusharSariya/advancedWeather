@@ -1,0 +1,10 @@
+.section-panel { overflow-wrap: anywhere; }
+.section-panel .section-controls { display: grid; gap: 1rem; }
+.section-panel label { display: grid; gap: .4rem; }
+.section-panel input { box-sizing: border-box; width: 100%; min-height: 44px; font: inherit; padding: .5rem; }
+.section-panel svg { display: block; width: 100%; margin-block: 1rem; background: #eef5f1; color: #175546; border-radius: .5rem; }
+.section-panel svg[hidden] { display: none; }
+.section-panel svg text { fill: #173e34; font-size: 12px; }
+.section-panel summary { cursor: pointer; min-height: 44px; }
+.section-panel :focus-visible { outline: 3px solid #ac6400; outline-offset: 3px; }
+.section-panel .section-context { font-size: .85rem; }

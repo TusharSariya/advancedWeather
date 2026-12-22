@@ -19,9 +19,9 @@ export default {id:'m4-source-10',version:1,activate(context){
  add('p','Retain an authorised CAMS forecast with accepted dataset licence, model cycle, field identity, wavelength, whole-column support, dimensionless units, grid and masks, initialization, valid time and complete receipt. Then validate the cached cell against its native field before enabling a layer.');
  const render=()=>{selection.textContent=`Requested ${species.value.toLowerCase()} at ${wave.value} for ${site.value}. Vertical support must be the whole atmospheric column.`;details.textContent=wave.value==='550 nm'?'550 nm is the documented comparison candidate. Field availability and licence remain unverified for this local cache.':'This wavelength has no qualified local field. Select 550 nm to inspect the documented candidate.';};
  species.onchange=wave.onchange=render;
- site.onchange=()=>{context.select({site:site.value==='Whitbourne'?'whitbourne':'stjohns'});render();};
+ site.onchange=()=>{context.select({site:site.value==='Whitbourne'?'whitbourne':'st-johns'});render();};
  const off=context.subscribe(s=>{site.value=s.site==='whitbourne'?'Whitbourne':'St. John’s';render();});
- const offClock=providerClock.subscribe(s=>{clock.textContent=`Selected forecast hour ${s.validUtc} (${local(s.validUtc)}, America/St_Johns). This is the map forecast reference. CAMS validity is unavailable.`;});
+ const offClock=providerClock.subscribe(s=>{if(!s.validUtc || !Number.isFinite(Date.parse(s.validUtc))){clock.textContent='No active forecast hour. CAMS validity remains unavailable.';return;}clock.textContent=`Selected forecast hour ${s.validUtc} (${local(s.validUtc)}, America/St_Johns). This is the map forecast reference. CAMS validity is unavailable.`;});
  const optics=add('button','Open optical conditions') as HTMLButtonElement;optics.className='kit-control';optics.onclick=()=>context.openPanel('m4-optics');
  const back=add('button','Back to source catalogue') as HTMLButtonElement;back.className='kit-control';back.onclick=()=>context.openPanel('m4-api');host.append(root);render();
  return()=>{off();offClock();root.remove();};

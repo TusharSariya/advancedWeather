@@ -90,7 +90,7 @@ its own selection handler while preventing synthetic keyboard clicks from
 creating a contradictory map pin. Listeners are cleaned up on disposal.
 
 Verification against the combined application: build passed; original shell 7/7,
-layout 8/8, controls/failure 6/6, and production/API integration 5/5. Production
+standalone layout 7/7, controls/failure 6/6, and production/API integration 5/5. Production
 checks use the built application and real local scene API, block external
 requests, select Whitbourne with Enter while Pins is active, assert its active
 name and no Outside coverage, traverse the long evidence panel by keyboard,
@@ -108,3 +108,8 @@ poc/map/web/node_modules/.bin/playwright test -c poc/map/web/src/extensions/layo
 The production build deliberately omits development map test hooks. Production
 assertions therefore exercise DOM and native keyboard behavior; camera/failure
 injection remains in the unchanged development-hook layout and controls suites.
+
+The standalone `playwright.config.ts` layout suite needs no API server and tests
+unavailable weather gracefully. Replay entry/exit is tested only by
+`production.config.ts`, which requires the built application and local API on
+port 8000. This avoids making the standalone command depend on a running API.

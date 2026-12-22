@@ -61,22 +61,3 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[820,60
  await page.getByRole('button',{name:'Retry map'}).click();
  await expect(page.locator('#app')).toHaveAttribute('data-map-state','ready');
 });
-
-test('replay exit keeps town buttons reachable', async ({page}) => {
- await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
- await page.setViewportSize({width:1280,height:800});
- await page.goto('/?offline=1');
- await expect(page.locator('#app')).toHaveAttribute('data-layout-ready','true');
- await page.getByLabel('Explorer panel').selectOption('replay');
- await page.getByRole('button',{name:'Enter trip mode',exact:true}).click();
- await expect(page.locator('.replay-mode-exit')).toBeVisible();
- expect(await page.evaluate(() => {
-  const a=document.querySelector('.replay-mode-exit')!.getBoundingClientRect();
-  const b=document.querySelector('.sites')!.getBoundingClientRect();
-  return a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
- })).toBe(false);
- await page.getByRole('button',{name:'02 Whitbourne'}).click();
- await page.locator('.replay-mode-exit').focus();
- await page.keyboard.press('Enter');
- await expect(page.locator('.replay-mode-exit')).toBeHidden();
-});

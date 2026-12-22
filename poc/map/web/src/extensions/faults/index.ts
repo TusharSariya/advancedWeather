@@ -7,6 +7,7 @@ import { decision, FaultSession, presets, type Preset } from './transport';
 export default {
   id:'faults', version:1,
   activate(context) {
+    if (!import.meta.env.DEV) return;
     return context.panel({id:'faults', title:'Simulated transport faults', group:'Lab', mount(host) {
       host.innerHTML = '<p>Opt-in simulated transport · exploratory grid only. No observations. The retained M1 trace is unchanged.</p><label><input type="checkbox" data-fault-enable> Enable local simulation</label><label>Script <select data-fault-preset></select></label><button data-fault-retry>Retry latest</button><button data-fault-flush>Deliver delayed responses</button><button data-fault-reset>Reset</button><p data-fault-point></p><p role="status" data-fault-status></p><pre data-fault-trace style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
       const enable = host.querySelector<HTMLInputElement>('input')!;

@@ -21,3 +21,12 @@ class SkyTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+class RetainedFailureTest(unittest.TestCase):
+    def test_missing_malformed_and_rights_errors(self):
+        from unittest.mock import patch
+        from m4.cache import CacheError
+        import sqlite3
+        for error in [sqlite3.OperationalError('missing table'),CacheError('rights'),ValueError('invalid timestamp'),TypeError('malformed'),KeyError('source')]:
+            with patch('m4.sky.retained.sample',side_effect=error):
+                self.assertIsNone(sample('st-johns','2026-12-23T01:00:00Z','moon')['record'])

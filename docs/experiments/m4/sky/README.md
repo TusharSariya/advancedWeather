@@ -104,3 +104,40 @@ instant or plot. Missing-date and Moon selections remain unavailable. Local
 midnight, overflow and zero external requests pass. Rerun with
 `BASE_URL=http://127.0.0.1:49469 node poc/map/e2e/m4/sky/check.mjs` against the local
 server. No provider access, ledger writes or spending occurred.
+
+## Retained Sun and Moon integration
+
+The authorized fresh root session captured four Horizons responses at 18:11 UTC
+on December 22, 2026. Total payload was 25,476 bytes, USD 0, with seven-day
+retention. This supersedes the missing Sun/Moon capture finding above. The earlier
+failed session remains accounted separately. The worker made no provider calls.
+
+The read-only API validates raw response identity, digest, rights, expiry and
+native parameters before exposing four hourly samples per body and site on
+December 23 00–03 UTC. No interpolation occurs. Initialization is null. Storage
+partition time is never presented as forecast initialization. Receipt, source
+version, DE441 model, selected UTC and local time accompany actual values.
+At 01 UTC St. John's Sun is azimuth 295.794397961°, altitude −51.743307292°.
+Moon is 133.272796724°, 63.505947585°. Whitbourne Moon is 131.664875470°,
+63.176515005°. These are provider calculations. Independent physical accuracy
+has not been measured. Negative elevations fit within the chart.
+
+Transport now accepts one HTTP chunked encoding with a strictly bounded decoded
+read. Exactly-at-limit replies are rejected conservatively. Duplicate framing,
+conflicting length, compression, redirects, truncation and oversized replies
+stop. A valid HTTP body can be retained for offline qualification before display.
+No failed qualification reaches the UI.
+
+Ten sky/transport tests and production build pass. Browser checks at 320/1280
+verify real Moon/Sun values, negative altitude, unavailable dates, local midnight,
+keyboard disclosure and zero external requests. The existing Jupiter track is
+preserved. Reproduce with the sky check command above and
+`PYTHONPATH=poc/map/server python -B -m unittest m4.sky.test_capture m4.sky.test_sky`.
+Other event/catalogue requirements remain open for #469, #474 and #475.
+
+Review correction handles absent SQLite databases/tables, revoked or invalid
+rights and malformed source records as unavailable. Receipt must be timezone-aware
+and cannot be in the future. Expiry must be finite and later than receipt.
+Eleven focused tests pass. Source-16 and source-17 browser suites plus the sky
+suite pass at both widths with no external requests. Out-of-coverage wording
+preserves the existing source inspector contract. No additional acquisitions.

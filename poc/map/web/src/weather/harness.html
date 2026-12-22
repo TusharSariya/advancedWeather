@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <title>Offline weather registration</title>
+  <body>
+    <div id="map" style="width: 1000px; height: 700px"></div>
+    <script type="module">
+      import { Map, setWorkerUrl } from "maplibre-gl";
+      import worker from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+      setWorkerUrl(worker);
+      import { WeatherRenderer, sample, cellCentre, raster } from "./index.ts";
+      const map = new Map({
+        container: "map",
+        style: {
+          version: 8,
+          sources: {},
+          layers: [
+            {
+              id: "background",
+              type: "background",
+              paint: { "background-color": "#000000" },
+            },
+          ],
+        },
+        center: [-56.25, 49],
+        zoom: 5,
+        preserveDrawingBuffer: true,
+        interactive: false,
+      });
+      await new Promise((resolve) => map.on("load", resolve));
+      window.harness = { map, WeatherRenderer, sample, cellCentre, raster };
+    </script>
+  </body>
+</html>

@@ -92,3 +92,27 @@ readings at declared precision are:
 | 03:00 | 90.725 | 87.700 |
 
 Final run on base `bfa80c7` passed both viewport cases (2/2) in 4.6 seconds including local startup, with the #371 pointer correction. All eight town comparisons and four crop-edge comparisons passed at each width, including zoom 9/11 pixels, independent decoder references, file-loss recovery, source switching, keyboard navigation and renderer recovery. No external browser requests were attempted. The production build passed with its existing large-chunk advisory. Relative report links and `git diff --check` passed.
+
+## Response timing correction
+
+A later #393 retest exposed a race in this test's response collection: the UI
+correctly displayed the 21:30 frame while the asynchronously parsed response
+array still ended with the 20:30 frame. Selecting the last array entry therefore
+compared 67.725 against the correctly displayed 98.975. This was a test
+synchronization defect; the comparison values above are unchanged.
+
+The walkthrough now registers `waitForResponse` before opening Forecast and
+before every keyboard advance, matching the exact expected `validUtc` query.
+It awaits that response's JSON, verifies its validity, and waits for the slider's
+explicit UTC label and both expected town readings before comparing cells and
+pixels. All original recovery, source-switching and M2 restoration checks remain.
+
+On base `114e35d`, both widths passed three repetitions each: **6/6 passed in
+10.4 seconds**, including local startup. Reproduce with:
+
+```sh
+poc/map/web/node_modules/.bin/playwright test -c poc/map/e2e/m3/demo/playwright.config.ts --repeat-each=3
+```
+
+The same offline and disposable-store safeguards apply. No external requests,
+provider refetch, spending or original-store mutations were introduced.

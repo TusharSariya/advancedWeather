@@ -51,3 +51,11 @@ Limitations: fixed synthetic travel/access assumptions; no field validation,
 probability, route traffic or weather-provider requests. Bars provide a shared
 axis; the accompanying text provides exact accessible phase times. Infeasible
 options omit unperformable observing/return phases and explain the conflict.
+
+Desktop replay/layout regression: `node poc/map/web/src/extensions/timeline/layout.test.mjs`
+simulates the layout extension's footer-based panel measurement at 1280×800 with
+the explorer timeline hidden. Actual result: footer top 767, bottom 800, panel
+height 675; final reset control reachable by keyboard and attribution visible.
+Exiting replay restores ordinary absolute positioning. The fix applies only
+above 700px with both layout and replay active. This isolated regression does
+not substitute for a combined layout-extension integration check.

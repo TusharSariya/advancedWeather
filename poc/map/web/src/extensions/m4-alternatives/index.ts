@@ -22,7 +22,7 @@ export default {
           const response = await fetch('/api/extensions/v1/m4_alternatives/replay', {signal: abort.signal});
           if (!response.ok) throw Error('unavailable');
           const data = await response.json();
-          result.textContent = `${data.status}. ${data.limitation ?? ''} Receipt ${data.receipt ?? 'unknown'}; release ${data.release ?? 'unknown'}. ${data.attribution ?? ''} ` +
+          result.textContent = `${data.status}. ${data.limitation ?? ''} Receipt ${data.receipt ?? 'unknown'}; release ${data.release ?? 'unknown'}. ${data.attribution ?? ''}. HRDPS receipt ${data.hrdpsReceipt ?? 'unknown'}; ${data.hrdpsCitation ?? ''}. ${data.nativeLevel ?? ''} ` +
             (data.points ?? []).map((p: {site: string; value: number; hrdpsReference: number; differencePoints: number}) => `${p.site}: ${p.value.toFixed(1)}% cloud; HRDPS ${p.hrdpsReference.toFixed(3)}%; difference ${p.differencePoints.toFixed(3)} percentage points`).join('; ');
         } catch { if (!abort.signal.aborted) result.textContent = 'Local evidence unavailable.'; }
       };

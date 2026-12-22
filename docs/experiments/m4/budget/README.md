@@ -46,3 +46,17 @@ operator prerequisites. Deleting/replacing the file defeats persistence and is
 outside the API. SQLite on shared network filesystems is not qualified. No live
 source or forecast skill claim follows from these fixtures. Reconciliation is a
 trusted operator/controller action, not evidence inferred from elapsed time.
+
+Review hardening: production callers use `campaign_ledger()` at the fixed private
+`~/.local/state/advancedWeather/m4-budget.sqlite` location, never a worktree path.
+An explicit once-only `campaign_ledger(bootstrap=True)` initializes it with a
+persistent marker. Missing, replaced, corrupt or incorrectly versioned/schema
+files fail closed on reopening. The marker and inode check guard accidental
+replacement, not a malicious local administrator. Direct `Ledger(path)` remains
+the isolated fixture constructor. No campaign file was created in this work.
+`remaining_seconds(product)` supplies the transport deadline bound and rejects
+clock rollback before session start. `guard_response` checks status, length and
+exact requested range before consumption; redirects, unknown length and malformed
+or oversized responses latch the stop. Streaming enforcement remains necessary.
+Updated verification: 15 tests passed under Python 3.15.2, including retained
+unreconciled reservation reopen, deletion/replacement and rollback negatives.

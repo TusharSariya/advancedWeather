@@ -74,3 +74,37 @@ class Tests(unittest.TestCase):
 
 
 if __name__ == '__main__': unittest.main()
+
+class GuardTests(Tests):
+    def test_headers(self):
+        for status, length, cr in [(302,1,None),(200,1,None),(206,100,'bytes 0-1/9'),(206,2,'bad'),(206,2,'bytes 0-1/1')]:
+            with self.subTest(status=status,length=length,cr=cr):
+                self.setUp()
+                self.l.reserve('p','r',2,**FLAGS)
+                with self.assertRaises(BudgetError):
+                    self.l.guard_response('r',status=status,content_length=length,content_range=cr,expected_range=(0,1))
+                self.assertTrue(self.l.headroom()['stopped'])
+
+    def test_clock(self):
+        from unittest.mock import patch
+        self.assertGreater(self.l.remaining_seconds('p'),0)
+        with patch('m4.budget.time.time',return_value=0):
+            with self.assertRaises(BudgetError): self.l.remaining_seconds('p')
+            with self.assertRaises(BudgetError): self.l.reserve('p','r',1,**FLAGS)
+
+    def test_campaign_reset(self):
+        from unittest.mock import patch
+        from m4.budget import campaign_ledger
+        path = Path(self.temp.name)/'campaign.sqlite'
+        with patch('m4.budget.CAMPAIGN_PATH',path):
+            with self.assertRaises(BudgetError): campaign_ledger()
+            l = campaign_ledger(bootstrap=True)
+            l.open_product('p')
+            l.reserve('p','crashed',123,**FLAGS)
+            self.assertEqual(campaign_ledger().headroom()['bytes_remaining'],TOTAL_BYTES-123)
+            with self.assertRaises(FileExistsError): campaign_ledger(bootstrap=True)
+            path.rename(path.with_suffix('.old'))
+            with self.assertRaises(BudgetError): campaign_ledger()
+            Ledger(path)
+            with self.assertRaises(BudgetError): campaign_ledger()
+            with self.assertRaises(BudgetError): l.headroom()

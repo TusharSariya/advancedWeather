@@ -5,13 +5,18 @@ import {test,expect} from '../../../web/node_modules/@playwright/test/index.mjs'
 for(const width of [320,1280]) test(`retained cloud ${width}`,async({page},info)=>{
  page.setDefaultTimeout(10000);
  const reference=JSON.parse(execFileSync('python3.14',['-c',"import sqlite3,json,sys; d=json.loads(sqlite3.connect(sys.argv[1]).execute('select receipt from packages').fetchone()[0]); print(json.dumps({f['validUtc']:f['independent'] for f in d['manifest']['frames']}))",join(process.env.M3_DEMO_STORE!,'catalogue.sqlite3')],{encoding:'utf8'}));
- const denied:string[]=[], responses:any[]=[];
+ const denied:string[]=[];
+ const times=Object.keys(reference).sort();
+ const waitForArea=(validUtc:string)=>page.waitForResponse(r=>{
+  const url=new URL(r.url());
+  return url.origin==='http://127.0.0.1:49373' && url.pathname.endsWith('/area') && url.searchParams.get('validUtc')===validUtc && r.ok();
+ });
  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:49373'?r.continue():(denied.push(r.request().url()),r.abort()));
- page.on('response',async r=>{if(r.url().includes('/area?')&&r.ok())responses.push({url:r.url(),body:await r.json()});});
  await page.setViewportSize({width,height:1000});
  await page.goto('/?offline=1');
  await expect(page.locator('#readings')).toContainText('Cloud 80%');
  const original=await page.locator('#timeline').innerHTML();
+ const initialArea=waitForArea(times[0]);
  await page.getByRole('button',{name:'Forecast',exact:true}).click();
  await expect(page.locator('.m3-cloud')).toContainText('Historical HRDPS');
  const slider=page.getByLabel('Provider valid time');
@@ -19,10 +24,20 @@ for(const width of [320,1280]) test(`retained cloud ${width}`,async({page},info)
  const evidence:any[]=[];
  await expect(page.locator('.m3-cloud')).toContainText('0% clear → 100% overcast');
  for(let i=0;i<4;i++){
+  // Subscribe before the action: response headers and JSON parsing can complete
+  // independently of the clock's UI update. Never use the last observed response.
+  const pending=i?waitForArea(times[i]):initialArea;
   if(i)await slider.press('ArrowRight');
+  const response=await pending;
+  const url=response.url(),body=await response.json();
+  expect(body.provenance.validUtc).toBe(times[i]);
   await expect(slider).toHaveValue(String(i));
+  await expect(slider).toHaveAttribute('aria-valuetext',new RegExp(`\\(${times[i]}\\)$`));
   await expect(page.locator('.m3-cloud')).not.toContainText('Loading selected');
-  const {url,body}=responses.at(-1);
+  for(const site of ['stjohns','whitbourne']) {
+   const value=reference[times[i]][site].value;
+   await expect(page.locator('.m3-cloud')).toContainText(`${Number(value.toFixed(3))}% total cloud`);
+  }
   expect(body.provenance.synthetic).toBe(false);
   const edge=body.cells.reduce((a:any,b:any)=>a.lat>b.lat?a:b);
   for(const [site,lat,lon] of [['stjohns',47.56,-52.71],['whitbourne',47.42,-53.55],['crop-edge',edge.lat,edge.lon]] as const){

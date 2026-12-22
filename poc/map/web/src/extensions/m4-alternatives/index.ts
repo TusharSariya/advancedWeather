@@ -1,33 +1,67 @@
 import type { Extension } from '../api';
-export default {
-  id: 'm4-alternatives', version: 1,
-  activate(context) {
-    return context.panel({id: 'm4-alternatives', title: 'Other forecast evidence', mount(host) {
-      const title = document.createElement('p');
-      title.textContent = 'Retained IFS and HRDPS comparison at both towns. Forecast skill remains unmeasured.';
-      host.append(title);
-      for (const text of [
-        'ECMWF IFS: total cloud cover documented; read the retained capture below.',
-        'GEPS / REPS: cloud member qualification required. REPS removal is planned for early February 2028.',
-        'ERA5: historical reference only; excluded from departure forecasts.',
-        'Reference: 2026-12-23 00:00 UTC / December 22 20:30 America/St_Johns. No network acquisition occurs in this panel.'
-      ]) { const p = document.createElement('p'); p.textContent = text; host.append(p); }
-      const button = document.createElement('button');
-      button.textContent = 'Read retained local IFS capture';
-      const result = document.createElement('p');
-      const abort = new AbortController();
-      button.onclick = async () => {
-        result.textContent = 'Reading local cache…';
-        try {
-          const response = await fetch('/api/extensions/v1/m4_alternatives/replay', {signal: abort.signal});
-          if (!response.ok) throw Error('unavailable');
-          const data = await response.json();
-          result.textContent = `${data.status}. ${data.limitation ?? ''} Receipt ${data.receipt ?? 'unknown'}; release ${data.release ?? 'unknown'}. ${data.attribution ?? ''}. HRDPS receipt ${data.hrdpsReceipt ?? 'unknown'}; ${data.hrdpsCitation ?? ''}. ${data.nativeLevel ?? ''} ` +
-            (data.points ?? []).map((p: {site: string; value: number; hrdpsReference: number; differencePoints: number}) => `${p.site}: ${p.value.toFixed(1)}% cloud; HRDPS ${p.hrdpsReference.toFixed(3)}%; difference ${p.differencePoints.toFixed(3)} percentage points`).join('; ');
-        } catch { if (!abort.signal.aborted) result.textContent = 'Local evidence unavailable.'; }
-      };
-      host.append(button, result);
-      return () => { abort.abort(); host.replaceChildren(); };
-    }});
+import { providerClock, local } from '../m3-clock/model';
+import { Marker } from 'maplibre-gl';
+type Point={site:string;value:number;hrdpsReference:number;differencePoints:number;gridPoint:number[];gridIndex:number;distanceKm:number};
+type Evidence={status:string;valid:string;initialization:string;receipt:string;hrdpsReceipt:string;attribution:string;points:Point[]};
+const el=(tag:string,text='')=>{const e=document.createElement(tag);e.textContent=text;return e;};
+export default {id:'m4-alternatives',version:1,activate(context){
+ return context.panel({id:'m4-alternatives',title:'Other forecast evidence',mount(host){
+  const root=el('section');root.style.cssText='overflow-wrap:anywhere;max-width:100%';
+  root.append(el('h2','IFS and HRDPS'),el('p','Total cloud · deterministic forecasts · native nearest cells'));
+  const model=document.createElement('select');model.setAttribute('aria-label','Comparison model');
+  for(const [v,t] of [['pair','IFS and HRDPS'],['ifs','IFS control'],['hrdps','HRDPS']])model.add(new Option(t,v));
+  const time=document.createElement('select');time.setAttribute('aria-label','Comparison valid time');
+  const button=el('button','Read retained local IFS capture');
+  const status=el('p');status.setAttribute('role','status');
+  const cards=el('div'),details=el('details');details.append(el('summary','Source and grid details'));
+  const provenance=el('p');details.append(provenance);
+  for(const c of [model,time,button])c.style.cssText='width:100%;min-height:44px;margin:6px 0';
+  root.append(model,time,button,status,cards,details,el('p','Point samples cover two locations. Forecast skill and provider release time remain unknown.'));
+  host.append(root);
+  let evidence:Evidence|null=null,generation=0,closed=false,abort=new AbortController(),markers:Marker[]=[];
+  const clear=()=>{markers.forEach(m=>m.remove());markers=[];cards.replaceChildren();};
+  function render(){
+   clear();const s=providerClock.state;
+   time.replaceChildren(...providerClock.times.map(t=>new Option(local(t),t)));time.value=s?.validUtc??'';
+   const valid=s?.validUtc;const paired=evidence&&valid&&Date.parse(evidence.valid)===Date.parse(valid);
+   status.textContent=s?.loading?'Loading selected hour…':paired?'retained-capture · '+local(valid!):'IFS unavailable at this hour. HRDPS remains independently available.';
+   if(!s||s.loading||s.error)return;
+   for(const [site,key,name] of [['st-johns','stjohns','St. John’s'],['whitbourne','whitbourne','Whitbourne']]){
+    const h=s.area?.cells.find(c=>c.index===s.area?.sites[key]);
+    const p=paired?evidence!.points.find(p=>p.site===site):undefined;
+    const article=el('article');article.style.cssText='border:1px solid #7895a2;border-radius:10px;padding:12px;margin:12px 0;background:#19353e';
+    article.append(el('h3',name));
+    if(model.value!=='hrdps')article.append(el('p',p?'IFS '+p.value.toFixed(1)+'% cloud':'IFS unavailable'));
+    if(model.value!=='ifs')article.append(el('p','HRDPS '+(h?.value==null?'unavailable':h.value.toFixed(3)+'%')));
+    if(model.value==='pair'&&p&&h?.value!=null)article.append(el('strong','IFS − HRDPS '+(p.value-h.value>=0?'+':'')+(p.value-h.value).toFixed(3)+' percentage points'));
+    if(p)article.append(el('p','IFS cell '+p.gridIndex+' · '+p.distanceKm.toFixed(2)+' km from town · '+p.gridPoint.join(', ')));
+    if(h)article.append(el('p','HRDPS cell '+h.index+' · '+h.lat.toFixed(5)+', '+h.lon.toFixed(5)));
+    cards.append(article);
+    const map=context.basemap.getMap();
+    for(const [kind,lon,lat] of [...(p&&model.value!=='hrdps'?[['IFS',p.gridPoint[1],p.gridPoint[0]]]:[]),...(h&&model.value!=='ifs'?[['HRDPS',h.lon,h.lat]]:[])]){
+     if(!map)continue;
+     const point=document.createElement('button');point.textContent=String(kind);point.setAttribute('aria-label',name+' '+kind+' native point');
+     point.style.cssText='border:2px solid #9dffe1;background:#10252b;color:white;border-radius:20px;min-height:44px;padding:8px';
+     point.onclick=e=>{e.stopPropagation();context.select({site:key});article.tabIndex=-1;article.focus();article.scrollIntoView({block:'nearest'});};
+     markers.push(new Marker({element:point,anchor:'bottom'}).setLngLat([Number(lon),Number(lat)]).addTo(map));
+    }
+   }
   }
-} satisfies Extension;
+  async function read(){
+   const token=++generation;abort.abort();abort=new AbortController();evidence=null;clear();status.textContent='Reading local cache…';provenance.textContent='';
+   try{
+    const r=await fetch('/api/extensions/v1/m4_alternatives/replay',{signal:abort.signal});if(!r.ok)throw Error();
+    const d:Evidence=await r.json();
+    if(closed||token!==generation)return;
+    if(d.status!=='retained-capture'||d.points?.length!==2||new Set(d.points.map(p=>p.site)).size!==2||d.points.some(p=>!['st-johns','whitbourne'].includes(p.site)||!Number.isFinite(p.value)||p.value<0||p.value>100||!Number.isFinite(p.distanceKm)||!Number.isInteger(p.gridIndex)||p.gridPoint?.length!==2||!p.gridPoint.every(Number.isFinite))||![d.valid,d.initialization,d.receipt].every(t=>Number.isFinite(Date.parse(t))))throw Error();
+    evidence=d;provenance.textContent=d.attribution+'. Initialization '+d.initialization+'. IFS receipt '+d.receipt+'. HRDPS reference receipt '+d.hrdpsReceipt+'. Provider release unknown. IFS entire-atmosphere control and HRDPS total cloud use different native grids.';
+    render();
+   }catch{if(!closed&&token===generation){render();status.textContent='Local IFS evidence unavailable. No replacement was fetched.';}}
+  }
+  button.onclick=()=>void read();model.onchange=render;
+  time.onchange=()=>{providerClock.pause();void providerClock.select(providerClock.times.indexOf(time.value));};
+  const off=providerClock.subscribe(render);context.app.addEventListener('mapstate',render);
+  void providerClock.init().then(()=>{if(!closed)void read();});
+  return()=>{closed=true;generation++;abort.abort();off();clear();context.app.removeEventListener('mapstate',render);root.remove();};
+ }});
+}} satisfies Extension;

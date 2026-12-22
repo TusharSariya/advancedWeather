@@ -73,6 +73,12 @@ def create_app(scene_dir=None, *, api_only=False, web_dir=None):
             'ETag': f'"{frame["sha256"]}"',
         })
 
+    if __package__:
+        from .extensions import register_extensions
+    else:
+        from extensions import register_extensions
+    register_extensions(app)
+
     @app.get('/{path:path}')
     def static(path: str):
         if api_only or path == 'api' or path.startswith('api/'):

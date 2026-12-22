@@ -56,3 +56,10 @@ if (import.meta.env.DEV) Object.assign(window, { basemap });
 
 export const controls = mountControls(app, basemap);
 if (import.meta.env.DEV) Object.assign(window, { controls });
+
+import { mountExtensions } from "./extensions/runtime";
+export const extensions = mountExtensions(app, basemap, controls);
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    void extensions.then((runtime) => runtime.dispose());
+  });

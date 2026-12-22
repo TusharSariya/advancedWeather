@@ -194,3 +194,57 @@ the actual forecast clock and confirms changed retained values at both widths.
 Additional local adverse checks reject wrong validity, rights attribution and
 future receipts. Cache digests identify the retained revisions. Earth Engine
 does not provide a GCS object generation in these records.
+
+## Native member extraction
+
+A subsequent authorized operator capture retained native ensemble metadata,
+coordinate and readiness arrays, the run sentinel, and generation-pinned shard
+index and payload ranges. The worker reads this private cache only. Neither
+provider values nor raw payloads enter the repository.
+
+The native reader checks the complete 64-member order, three consecutive hourly
+leads, initialization, readiness horizon, all field dimensions and native units.
+It verifies each index checksum, object identity, generation, selected byte range,
+declared codec and decoded size. The documented three-hour inner chunk begins
+at lead 25 in this run because native lead coordinates start at one hour.
+The eight-field result retains member identity at both public town anchors.
+
+The private projection retains 64 members for each field and hour on the same
+546-cell display grid as the summaries. Cells west of the retained member chunk
+remain null. Clouds retain native fractions, temperature kelvin and wind
+components metres per second. Native wind metadata spells the latter m s**-1.
+No member quantile is interpreted as observing success. Release remains unknown.
+
+Run the cache-only extraction with an explicit new file outside the checkout.
+
+```sh
+PYTHONPATH=poc/map/server python -B -m m4.wn3.native --output /private/operator-selected/members.json
+```
+
+The output is created exclusively with mode 0600. It inherits original receipt,
+earliest expiry and source digests. Root owns any subsequent insertion into the
+shared local cache. No decoder import or display request can initiate acquisition.
+
+In the existing local verification environment, run
+`PYTHONPATH=poc/map/server python -B -m m4.wn3.check_native`.
+Numcodecs Blosc and NumPy decode the first path. Independent Blosc2 decompression
+and Python struct unpacking reproduce every selected native chunk value. Mean
+summaries match all common unmasked cells using relative and absolute tolerances
+of 2e-5. Missing field objects, checksum corruption and mismatched generations
+are rejected. This check derives expected values at runtime and prints no
+forecast values. The decoder dependencies are confined to operator verification.
+
+Root reported 32 provider attempts and 8,287,432 response bytes in the bounded
+native capture. USD 0.32 remains conservatively reserved/accounted pending actual
+billing. This worker incurred no provider calls, ledger changes or spending.
+The next UI work can use fields[variable][member][hour][cell], member identifiers,
+lead hours, grid centres, original timestamps and masks. Member map integration
+and combined release evidence remain assigned to their downstream tickets.
+
+Review corrected a one-row error in the Whitbourne native-site lookup. Site
+indices now derive from decoded coordinate axes, with a small float32 rounding
+tolerance and the lower-longitude cell selected at a tie. The correct offsets
+within the retained chunk are row 26, column 13 for St. John’s and row 24,
+column 4 for Whitbourne. All 3,072 town member values agree with their display
+projection cells. Additional rejection cases shuffle member identities, clear
+run readiness and corrupt a latitude coordinate. Independent verification passes.

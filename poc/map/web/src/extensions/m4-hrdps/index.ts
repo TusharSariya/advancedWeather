@@ -78,9 +78,9 @@ export default {id:'m4-hrdps',version:1,activate(context) {
     regional=[];
     if(selectedField!=='TCDC'){
      const params=new URLSearchParams({field:selectedField,valid,cutoff:cutoffUtc});
-     const r=await fetch(`/api/extensions/v1/m4_hrdps/region?${params}`,{signal:controller.signal,cache:'no-store'});
+     const r=await fetch(`/api/extensions/v1/m4_hrdps/region?${params}`,{signal:controller.signal,cache:'no-store'}).catch(()=>null);
      if(current!==generation)return;
-     if(r.ok){const grid=await r.json();if(current!==generation)return;if(grid.source==='HRDPS'&&grid.field===selectedField&&grid.units===data.units&&Date.parse(grid.valid)===Date.parse(valid)&&Date.parse(grid.receipt)<=Date.parse(cutoffUtc)&&Array.isArray(grid.cells)&&grid.cells.every((c:any)=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&(c.value===null||Number.isFinite(c.value))))regional=grid.cells;}
+     if(r?.ok){const grid=await r.json();if(current!==generation)return;if(grid.source==='HRDPS'&&grid.field===selectedField&&grid.units===data.units&&Date.parse(grid.valid)===Date.parse(valid)&&Date.parse(grid.receipt)<=Date.parse(cutoffUtc)&&Array.isArray(grid.cells)&&grid.cells.every((c:any)=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&(c.value===null||Number.isFinite(c.value))))regional=grid.cells;}
      const values=regional.flatMap(c=>c.value===null?[]:[c.value]);
      output.append(el('p',values.length?`Regional native samples · blue ${Math.min(...values).toFixed(2)} to amber ${Math.max(...values).toFixed(2)} ${data.units}. Dots show sampled native cell centers.`:'Regional samples unavailable. Town values remain available.'));
     }

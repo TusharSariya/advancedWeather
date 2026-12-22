@@ -39,9 +39,12 @@ Town comparison and selection remain available. Missing or masked samples have
 no dot. Changing field or hour clears the prior overlay.
 
 The read-only endpoint checks source integrity, expiry, run, field, units and
-receipt cutoff before decoding. It never acquires data. The server needs the
-existing ecCodes and NumPy environment. Without those optional dependencies it
-returns unavailable while the stored town comparison remains usable.
+receipt cutoff before serving a small derived record. It never acquires or decodes data. An explicit
+operator runs `PYTHONPATH=poc/map/server python -m m4.hrdps.regional --project`
+using the existing ecCodes and NumPy environment. This writes twelve local
+projections bound to source digest, key, rights, expiry and original receipt.
+HTTP runtime needs neither optional dependency. A missing projection leaves
+the town comparison available. Tests project only into a temporary SQLite copy.
 
 Reproduce all twelve retained frames and reject precipitation and an early
 cutoff with `PYTHONPATH=poc/map/server python -m m4.hrdps.check_region` in that

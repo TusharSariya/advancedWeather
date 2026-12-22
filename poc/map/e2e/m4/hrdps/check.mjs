@@ -13,6 +13,7 @@ try {for(const width of [320,1280]){
  await page.getByRole('cell',{name:'98.975 %',exact:true}).waitFor();
  await field.selectOption('WIND');
  await page.getByText(/Regional native samples/).waitFor();
+ if(process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/hrdps-'+width+'.png'});
  await page.getByRole('cell',{name:'7.290 m/s',exact:true}).waitFor();
  assert.equal(await page.locator('[data-hrdps-marker]').count(),2);
  for(const hour of ['00','01','02']){

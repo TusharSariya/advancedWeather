@@ -10,13 +10,16 @@ export default {
       root.className='aurora-source';
       host.append(root); let generation=0, retainedSelection=true;
       const markers: Marker[]=[];
-      const clear=()=>{markers.splice(0).forEach(m=>m.remove());fit.disabled=true;};
+      let regional: {longitude:number;latitude:number;nativeIntensity:number}[]=[];
+      const layerId='m4-aurora-grid';
+      const removeGrid=()=>{const map=context.basemap.getMap();if(map?.getLayer(layerId))map.removeLayer(layerId);if(map?.getSource(layerId))map.removeSource(layerId);};
+      const clear=()=>{markers.splice(0).forEach(m=>m.remove());removeGrid();fit.disabled=true;};
       let points: {site:string;longitude:number;latitude:number;nativeIntensity:number}[]=[];
-      const fit=document.createElement('button');fit.textContent='Fit OVATION points';fit.disabled=true;
+      const fit=document.createElement('button');fit.textContent='Fit OVATION region';fit.disabled=true;
       root.insertBefore(fit,root.querySelector('p[aria-live]'));
       fit.onclick=()=>{
         const map=context.basemap.getMap();if(!map||points.length!==2)return;
-        const coords=points.map(a=>[a.longitude>180?a.longitude-360:a.longitude,a.latitude]);
+        const coords=(regional.length?regional:points).map(a=>[a.longitude>180?a.longitude-360:a.longitude,a.latitude]);
         const box=map.getContainer().getBoundingClientRect();
         const shell=context.app.querySelector('#extension-shell')?.getBoundingClientRect();
         const right=window.innerWidth>1000&&shell?Math.min(box.width*.5,Math.max(48,box.right-shell.left+36)):40;
@@ -25,6 +28,10 @@ export default {
       const draw=()=>{
         clear();const map=context.basemap.getMap();if(!map)return;
         fit.disabled=points.length!==2;
+        if(regional.length && map.isStyleLoaded()){
+          map.addSource(layerId,{type:'geojson',data:{type:'FeatureCollection',features:regional.map(a=>({type:'Feature',properties:{intensity:a.nativeIntensity},geometry:{type:'Polygon',coordinates:[[[a.longitude-.5,a.latitude-.5],[a.longitude+.5,a.latitude-.5],[a.longitude+.5,a.latitude+.5],[a.longitude-.5,a.latitude+.5],[a.longitude-.5,a.latitude-.5]]]}}))}});
+          map.addLayer({id:layerId,type:'fill',source:layerId,paint:{'fill-color':['interpolate',['linear'],['get','intensity'],0,'#233e52',25,'#26695a',50,'#3dac61',75,'#a8da51',100,'#ffe978'],'fill-opacity':0.6,'fill-outline-color':'#70958b'}});
+        }
         for(const a of points){
           const node=document.createElement('button');node.className='aurora-point';
           node.textContent='◉ '+a.nativeIntensity;
@@ -40,7 +47,7 @@ export default {
       const status=root.querySelector('p[aria-live]')!, rows=root.querySelector('div')!;
       async function read(retained=retainedSelection) {
         retainedSelection=retained;
-        const token=++generation; rows.replaceChildren(); points=[];clear(); status.textContent='Reading local evidence…';
+        const token=++generation; rows.replaceChildren(); points=[];regional=[];clear(); status.textContent='Reading local evidence…';
         const selection=context.getSelection();
         const q=new URLSearchParams({target:retained ? '2026-12-22T16:25:00Z' : selection.validUTC || '2026-12-23T01:30:00Z',setup:root.querySelector('input')!.value,cutoff:retained ? '2026-12-22T15:10:00Z' : selection.cutoff,method:root.querySelector('select')!.value});
         try {
@@ -57,8 +64,10 @@ export default {
             if(row.anchors){
               if(!Array.isArray(row.anchors)||row.anchors.length!==2||new Set(row.anchors.map((a: {site:string})=>a.site)).size!==2||
                 row.anchors.some((a: {longitude:number;latitude:number;nativeIntensity:number})=>!Number.isFinite(a.longitude)||!Number.isFinite(a.latitude)||!Number.isFinite(a.nativeIntensity)||a.nativeIntensity<0||a.nativeIntensity>100||a.longitude<0||a.longitude>=360||Math.abs(a.latitude)>90))throw Error();
-              points=row.anchors;draw();
-              line('Map coverage','Two native grid points. Regional raster unavailable through this local API.');
+              if(!Array.isArray(row.regional)||row.regional.length!==272||row.regional.some((a: {longitude:number;latitude:number;nativeIntensity:number})=>!Number.isInteger(a.longitude)||!Number.isInteger(a.latitude)||a.longitude < -60||a.longitude > -45||a.latitude <42||a.latitude>58||!Number.isFinite(a.nativeIntensity)||a.nativeIntensity<0||a.nativeIntensity>100)||new Set(row.regional.map((a: {longitude:number;latitude:number})=>a.longitude+','+a.latitude)).size!==272)throw Error();
+              regional=row.regional;points=row.anchors;draw();
+              line('Map coverage','272 native grid samples from 60°W to 45°W and 42°N to 58°N. One-degree display cells centred on provider coordinates. No interpolation.');
+              line('Legend','OVATION native intensity 0–100. Dark blue 0, green 50, yellow 100. Zero values remain visible.');
               line('Replay','Historical sample at '+local(row.valid));
               detail.open=true;
               line('Source','NOAA / NWS Space Weather Prediction Center · OVATION');
@@ -73,12 +82,12 @@ export default {
             }
             rows.append(detail);
           }
-        } catch {if(token===generation){points=[];clear();rows.replaceChildren();status.textContent='Evidence unavailable. Repair local input and retry. No provider fetch was attempted.';}}
+        } catch {if(token===generation){points=[];regional=[];clear();rows.replaceChildren();status.textContent='Evidence unavailable. Repair local input and retry. No provider fetch was attempted.';}}
       }
       root.querySelector('button')!.onclick=()=>void read();
-      root.querySelector('input')!.oninput=()=>{generation++;points=[];clear();rows.replaceChildren();status.textContent='Readiness changed. Read local evidence to check coverage.';}; root.querySelector('select')!.onchange=()=>void read();
+      root.querySelector('input')!.oninput=()=>{generation++;points=[];regional=[];clear();rows.replaceChildren();status.textContent='Readiness changed. Read local evidence to check coverage.';}; root.querySelector('select')!.onchange=()=>void read();
       root.querySelector<HTMLButtonElement>('[data-retained]')!.onclick=()=>void read(true);
-      const off=context.subscribe(()=>{if(!retainedSelection){generation++;points=[];clear();rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
+      const off=context.subscribe(()=>{if(!retainedSelection){generation++;points=[];regional=[];clear();rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
       status.textContent='Local evidence only. Read to inspect source availability. Camera, visual and telescope outcomes remain distinct and unknown.';
       void read(true);
       return ()=>{generation++;off();clear();context.app.removeEventListener('mapstate',draw);root.remove();};

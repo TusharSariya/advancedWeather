@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "source": "synthetic",
+  "runUtc": "2027-01-09T18:00:00Z",
+  "issueUtc": "2027-01-09T19:00:00Z",
+  "releaseUtc": "2027-01-09T20:00:00Z",
+  "fullReceiptUtc": "2027-01-09T23:30:00Z",
+  "validUtc": "2027-01-10T01:30:00Z",
+  "revision": "synthetic-r1",
+  "member": "synthetic-member-0",
+  "site": {"id": "st-johns", "latitude": 47.56, "longitude": -52.71, "crs": "EPSG:4326"},
+  "grid": {"id": "synthetic-cell-1", "crs": "EPSG:4326", "geometry": "synthetic point at site"},
+  "level": {"type": "AGL", "value": 0, "units": "m"},
+  "field": "cloud_total",
+  "units": "%",
+  "value": 0,
+  "mask": false,
+  "missingReason": null,
+  "hash": "synthetic-object-digest-placeholder"
+}

@@ -1,0 +1,18 @@
+{
+  "correctionDelayMinutes": 10,
+  "cost": 0,
+  "cutoffLocal": "2026-12-22T06:44:37.210127-03:30",
+  "cutoffUtc": "2026-12-22T10:14:37.210127Z",
+  "earlierDecisionUnchanged": true,
+  "exactReceiptAndBytes": true,
+  "externalBytes": 0,
+  "laterDecisionSelectsCorrection": true,
+  "laterOrUnknownStationRows": 2,
+  "missingForecastObjectRejected": true,
+  "missingReportState": "no_report",
+  "networkAttempts": 0,
+  "restores": 2,
+  "retainedObjectBytes": 854659,
+  "stationDepartureInputs": 0,
+  "townValues": 8
+}

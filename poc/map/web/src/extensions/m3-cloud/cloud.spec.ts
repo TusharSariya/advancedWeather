@@ -141,3 +141,34 @@ for (const width of [320, 1280])
       expect(result.restored).toBe(true);
       expect(result.distinct).toBe(true);
     });
+
+for (const width of [1001, 1280]) {
+  test(`provider map retry is unobstructed at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 830 });
+    await page.route("**/*", (route) =>
+      new URL(route.request().url()).hostname === "127.0.0.1"
+        ? route.continue()
+        : route.abort(),
+    );
+    await page.goto("/?offline=1");
+    await page
+      .locator('[aria-label="Explorer panel"]')
+      .selectOption("m3-cloud");
+    await page.waitForFunction(
+      () => (window as any).basemap?.getState() === "ready",
+    );
+    await page.evaluate(() => (window as any).basemap.fail());
+    const retry = page.locator("#retry");
+    await expect(retry).toBeVisible();
+    const status = await page.locator(".map-status").boundingBox();
+    const tools = await page.locator(".map-tools").boundingBox();
+    const panel = await page.locator("#extension-shell").boundingBox();
+    expect(status!.x + status!.width).toBeLessThan(panel!.x);
+    expect(status!.x + status!.width).toBeLessThan(tools!.x);
+    await retry.click();
+    await expect(page.locator("#app")).toHaveAttribute(
+      "data-map-state",
+      "ready",
+    );
+  });
+}

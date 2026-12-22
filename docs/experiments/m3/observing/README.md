@@ -13,11 +13,30 @@ Delay setup to expire transparency and aurora. Remove the target track to suppre
 its dependent guidance while retaining independent optics. An unsupported seeing
 feed explains its suppression without substituting a source.
 
-Inputs remain deliberately separate: optics on January 9 local, aurora January
-10, and geometry December 23. The delay control advances each independent test
-case, not a common physical trip. Town selection changes only calculated geometry;
-optical fixtures assert no spatial coverage. A combined, same-date full-session
-trip evaluation remains unverified and is a handoff gap for #360.
+## Coherent derived scenario
+
+The generator translates every #385 optical timestamp by the same offset,
+preserving issuance, receipt and half-open validity. Target and on-time readiness
+are December 22 at 22:00 America/St_Johns (December 23 01:30 UTC); delayed
+readiness is 23:10 (02:40 UTC). The common optical cutoff is 01:00 UTC.
+The new labelled synthetic aurora point retains #386's one-hour issue-to-target
+and 70-minute target-to-delayed-readiness offsets. At exactly 22:00 it supports
+only that point; at 23:10 its coverage has expired. It cannot support an interval.
+Jupiter is freshly calculated with #387 position() at each identical instant and
+town; no retained angles are relabelled. Both illustrative town anchors are
+available. Town and instant remain fixed when the observing method changes.
+Optical fixture spatial eligibility remains unverified at either town.
+
+Expected and actual: transparency 0.8 remains independent of expired seeing at
+22:00; delayed setup also expires transparency. Aurora transitions from exact
+point support to expired. Missing geometry suppresses only target-dependent
+guidance. Unsupported seeing suppresses that field without source substitution.
+Browser checks verify method switches retain the town and local instant, then
+verify the 22:00 point against 23:10 readiness at both responsive widths.
+This is a coherent fixture integration for #360, not field observations or a
+full-session recommendation. Route/access, useful duration and real feeds remain
+unverified. Geometry is generated; condition records are synthetic; neither is
+calibration evidence.
 
 ## Reproduction
 

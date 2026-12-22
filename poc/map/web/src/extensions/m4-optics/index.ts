@@ -1,3 +1,4 @@
+import {camsPanel} from './cams';
 import type { Extension } from '../api';
 import { Marker } from 'maplibre-gl';
 import { providerClock } from '../m3-clock/model';
@@ -38,6 +39,6 @@ export default {id:'m4-optics',version:1,activate(context){
  rows=data.rows;choose();evidence.replaceChildren();const add=(text:string)=>{const p=document.createElement('p');p.textContent=text;evidence.append(p);};if(select.value==='astronomy')output.hidden=true;add(data.attribution);add(data.rows[0].cells?.length?'Native cell centers. Code colors 0 blue, 1 cyan, 2 green, 3 yellow, 4 orange, 5 purple. Category meanings unqualified.':'Legacy town markers. Regional projection unavailable.');add('Historical raw categorical evidence. No calibrated seeing quality or physical units inferred. Provider release unknown.');for(const row of data.rows){add(`${row.field} · ${row.parameter} · ${row.level} · ${row.units}`);add(`Initialization ${row.initialization}; complete receipt ${row.receipt}; valid ${new Date(row.valid).toLocaleString('en-CA',{timeZone:'America/St_Johns'})} America/St_Johns`);for(const point of row.points)add(`${point.site}: raw code ${point.value} (native cell ${point.index})`);}}catch{if(!abort.signal.aborted&&token===generation&&select.value==='astronomy')evidence.textContent='Retained astronomy missing, expired or unqualified. No provider refresh performed.';}};
  for(const c of [select,field,button])c.style.cssText='width:100%;min-height:44px;margin:8px 0';
  const off=providerClock.subscribe(()=>{generation++;clear();evidence.textContent='Selected hour changed. Read astronomy evidence for this hour.';});
- root.append(h,note,label,output,field,button,evidence);host.append(root);render();return()=>{generation++;abort.abort();off();observed?.off('style.load',draw);clear();context.app.removeEventListener('mapstate',draw);root.remove();};
+ root.append(h,note,label,output,field,button,evidence);host.append(root);const closeCams=camsPanel(host,context);render();return()=>{closeCams();generation++;abort.abort();off();observed?.off('style.load',draw);clear();context.app.removeEventListener('mapstate',draw);root.remove();};
  }});
 }} satisfies Extension;

@@ -34,3 +34,9 @@ def quality(request: Request):
         return view()
     except Exception:
         return JSONResponse({'error': 'MISSING_EXPIRED_OR_UNQUALIFIED', 'rows': []}, status_code=404)
+
+@router.get('/cams')
+def cams():
+    from m4.optics.cams import view
+    try:return view()
+    except Exception:return JSONResponse({'error':'CAMS_UNAVAILABLE','frames':[]},status_code=404)

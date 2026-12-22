@@ -6,7 +6,7 @@ This approved design direction starts on Map, with one default forecast model an
 
 Keep date, Newfoundland time, UTC equivalent, units and model visible. Use one continuous colour field, paired wind vectors where available, and sparse labels for other quantities. Preserve overrides when the default changes. Compare the same towns at the same hours. Trip is an illustrative observing window, without an access or travel recommendation. Other imagery, terrain, lighting and sky views keep their own dated evidence.
 
-[The 92-view register](views.md) records proposed groups and rationale. These are existing panel identities, not the source-inventory count. [Seven shared workflows](workflows.md) define review scope. Diagnostic findings, screenshots, local records and review completion status are deliberately separate from this design package.
+[The 92-view register](views.md) records proposed groups and rationale. These are existing panel identities, not the source-inventory count. [Seven shared workflows](workflows.md) define review scope. [Browser findings](findings.md) describe observed results and limitations. [All 99 recommendations](decisions.md) map the results to the registered views and workflows. Screenshots and local records remain excluded.
 
 ## Run locally
 

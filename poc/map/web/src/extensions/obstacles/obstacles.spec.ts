@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test';
+import { sectors, evaluateSector, evaluateSectors } from './model';
+test('geometry and unknowns remain separate from glare', () => {
+  expect(evaluateSector(sectors[0], 80, 10).geometry).toBe('blocked');
+  expect(evaluateSector(sectors[0], 80, 13).geometry).toBe('above-obstacle');
+  expect(evaluateSector(sectors[1], 80, 10).geometry).toBe('unknown');
+  expect(evaluateSector({ ...sectors[0], height: null }, 80, 10).geometry).toBe('unknown');
+  for (const value of [null, NaN, -1, 360]) expect(evaluateSector(sectors[0], value, 10).geometry).toBe('unknown');
+  expect(evaluateSector(sectors[2], 80, 10)).toMatchObject({ geometry: 'not-applicable', glare: 'warning', actualClearance: 'unknown' });
+  expect(evaluateSectors(80, 10, ['building'])).toEqual(evaluateSectors(80, 10, ['building', 'light']).filter(r => r.id === 'building'));
+  expect(evaluateSector({ ...sectors[0], start: 350, end: 10 }, 0, 10).geometry).toBe('blocked');
+  expect(evaluateSectors(80, 10, [])).toEqual([]);
+});
+for (const width of [320, 375, 1280]) test(`production offline panel ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+  await page.goto('/?offline=1');
+  await page.locator('#extension-shell select').selectOption('obstacles');
+  const view = page.locator('.obstacles-view');
+  await expect(view).toContainText('Unknown: select');
+  await page.locator('[data-site="st-johns"]').click();
+  await expect(view).toContainText('Synthetic angular building');
+  await expect(view.locator('svg rect')).toHaveCount(2);
+  const light = view.getByRole('checkbox', { name: 'light', exact: true });
+  await light.focus(); await page.keyboard.press('Space');
+  await expect(light).not.toBeChecked();
+  await expect(view.locator('svg rect')).toHaveCount(1);
+  await expect(view).not.toContainText('Synthetic directional glare');
+  await view.getByRole('checkbox', { name: 'building', exact: true }).uncheck();
+  await view.getByRole('checkbox', { name: 'vegetation', exact: true }).uncheck();
+  await expect(view).toContainText('No experimental sectors enabled');
+  expect(await view.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.locator('#extension-shell select').selectOption('horizon');
+  await expect(view).toHaveCount(0);
+  await page.locator('#extension-shell select').selectOption('obstacles');
+  await expect(view.getByRole('checkbox', { name: 'light', exact: true })).toBeChecked();
+});

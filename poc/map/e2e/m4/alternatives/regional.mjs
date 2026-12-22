@@ -13,10 +13,12 @@ try{for(const width of [320,1280]){
  await page.getByLabel('Explorer panel').selectOption('m4-alternatives');
  await page.getByText('IFS − HRDPS +32.275 percentage points',{exact:true}).waitFor();
  await page.getByText(/221 native/).waitFor();
+ await page.locator('[data-rendered-cells]').waitFor();
  await page.getByText('IFS − HRDPS +4.500 percentage points',{exact:true}).waitFor();
  await page.getByLabel('Comparison valid time').selectOption('2026-12-23T01:00:00Z');
  await page.getByText('HRDPS 98.975%',{exact:true}).waitFor();
  assert.equal(await page.getByText(/IFS − HRDPS/).count(),0);
+ assert.equal(await page.locator('[data-rendered-cells]').count(),0);
  await page.getByLabel('Comparison valid time').selectOption('2026-12-23T00:00:00Z');
  await page.getByText('IFS − HRDPS +32.275 percentage points',{exact:true}).waitFor();
  await page.getByLabel('Comparison model').selectOption('ifs');
@@ -41,6 +43,7 @@ try{for(const width of [320,1280]){
  await page.getByRole('button',{name:'Read retained local IFS capture'}).click();
  await page.getByText('IFS unavailable at this hour. HRDPS remains independently available.',{exact:true}).waitFor();
  assert.equal(await page.getByText(/IFS − HRDPS/).count(),0);
+ assert.equal(await page.locator('[data-rendered-cells]').count(),0);
  assert.equal(external,0);
  console.log('PASS',width,'real values, time, model, map keyboard, missing, zero external');
  await page.close();

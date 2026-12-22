@@ -12,7 +12,9 @@ def read_replay(path):
         reader = object.__new__(Cache)
         with sqlite3.connect(path.as_uri()+'?mode=ro', uri=True) as db:
             raw = reader._get(db, KEY, time.time())
-            derived = reader._get(db, replace(KEY, field='tcc-regional'), time.time())
+            regional_key=replace(KEY,field='tcc-regional')
+            regional_present=db.execute('SELECT 1 FROM objects WHERE key=?',(regional_key.identity(),)).fetchone() is not None
+            derived = reader._get(db, regional_key if regional_present else replace(KEY,field='tcc-points'), time.time())
         if raw is None or derived is None:
             return {'status':'missing-or-stale','points':[]}
         result = json.loads(derived['payload'])
@@ -25,6 +27,10 @@ def read_replay(path):
         points=result['points']
         if len(points)!=2 or {p['site'] for p in points}!={'st-johns','whitbourne'}:
             raise ValueError('paired anchors required')
+        if not regional_present:
+            result['regional']=[]
+            result['regionalStatus']='not-projected'
+            return result
         import math
         cells=result['regional']
         expected={(round(lat/4,2),round(lon/4,2)) for lat in range(184,197) for lon in range(-220,-203)}

@@ -93,3 +93,12 @@ poc/map/e2e/m4/alternatives/regional.mjs and accepts BASE_URL.
 Canadian ensemble and ERA5 data gaps remain open. One retained IFS hour provides
 no additional temporal coverage. Handoff to #474 and #475 includes the explicit
 projection and these limits. Incremental provider requests and spend were zero.
+
+Review follow-up preserves verified town values when the regional projection has
+never been created. An existing stale or corrupt regional record fails closed.
+Both paths retain raw digest, rights and expiry verification. Tests exercise a
+legacy cache and a corrupt regional record alongside a valid legacy record.
+The map subscribes to style readiness and clears its layer on hour changes.
+The regional browser check verifies successful source/layer creation and removal.
+The existing #502 browser suite also passes at both widths against the unchanged
+shared cache.

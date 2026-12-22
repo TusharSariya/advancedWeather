@@ -1,0 +1,9 @@
+# GOES ABI source view
+
+Issue #504, parent #455. Checked 2026-12-22. Open Source catalogue, Inspect local catalogue, GOES-R cloud products, Open source view. The source panel renders the three retained scans with native footprint outlines, product legends, local scan intervals, receipt and source identity. It shows the center value and DQF, apparent center and height-adjusted position under the chosen height assumption. HT has a different footprint and does not receive the CMI correction. Missing quality withholds the affected pixel and shift. Invalid projection metadata clears the display.
+
+The first C13 center is 241.410 K and HT is 8099.496 m. The map contains 25 native footprints per valid product. Whitbourne is outside this small retained grid. Lower cloud, fog, cloud base and opacity remain unknown. Height vectors are calculated sensitivity examples. Scan age is reported at receipt. Initialization and first release remain unknown.
+
+The renderer follows the existing #466 implementation in a source-specific component. No shared renderer edits were made. The archive can import `selectScan(utc, field)` from `m4-source-07/model`, call it with the exact native start and CMI, ACM or HT, then open `m4-source-07`. `readEvidence()` coalesces simultaneous local API reads. Later visits recheck server expiry. Navigation has no provider transport.
+
+Run `npm run build --prefix poc/map/web` and `node poc/map/e2e/m4/ui/source-07/check.mjs` with BASE_URL pointing at the local server. Chrome checks passed at 320 and 1280 pixels for catalogue navigation, both native center values, 25 footprints, keyboard fit, height selection, missing DQF reducing the rendered count to 24, invalid projection rejection and overflow. Adverse responses are explicit fixtures based on the retained response. External requests and incremental spend were zero. Handoff to #539 for scan browsing and #474/#475 for combined release checks.

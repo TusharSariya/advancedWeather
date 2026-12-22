@@ -1,0 +1,33 @@
+import {chromium} from '../../../../web/node_modules/@playwright/test/index.mjs';
+import assert from 'node:assert/strict';
+const base=process.env.BASE_URL||'http://127.0.0.1:49504';
+const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+try{for(const width of [320,1280]){
+ const page=await browser.newPage({viewport:{width,height:900}});page.setDefaultTimeout(10000);let external=0;
+ await page.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():(external++,r.abort()));
+ await page.goto(base+'/?offline=1&forecast=1');
+ await page.getByRole('slider',{name:'Provider valid time'}).waitFor();
+ await page.getByLabel('Explorer panel').selectOption('m4-api');
+ await page.getByRole('button',{name:'Inspect local catalogue'}).click();
+ const item=page.locator('details').filter({has:page.locator('summary').filter({hasText:'GOES-R cloud products'})});
+ await item.locator('summary').press('Enter');await item.getByRole('button',{name:'Open source view'}).click();
+ await page.getByText('Native center 241.410 K · DQF 0',{exact:true}).waitFor();
+ await page.locator('[data-rendered-cells="25"]').waitFor();
+ await page.getByLabel('Satellite assumed height').selectOption({index:4});
+ await page.getByText(/Height-adjusted center/).waitFor();
+ await page.getByLabel('Satellite product').selectOption({index:2});
+ await page.getByText('Native center 8099.496 m · DQF 0',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Fit native samples'}).press('Enter');
+ const native=await(await page.request.get(base+'/api/extensions/v1/m4_satellite/evidence')).json();
+ native.objects[0].site.dqf=null;native.objects[0].grid_5x5[2][2].dqf=null;
+ await page.route('**/m4_satellite/evidence',r=>r.fulfill({json:native}));
+ await page.getByRole('button',{name:'Read retained scans'}).click();
+ await page.locator('[data-rendered-cells="24"]').waitFor();
+ await page.getByText('Height sensitivity unavailable.',{exact:true}).waitFor();
+ native.objects[0].projection.perspective_point_height=-1;
+ await page.getByRole('button',{name:'Read retained scans'}).click();
+ await page.getByText('Satellite data unavailable or expired. No provider request was made.',{exact:true}).waitFor();
+ assert.equal(await page.getByLabel('Satellite product').locator('option').count(),0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ assert.equal(external,0);await page.close();console.log(width,'native values, mask, projection, keyboard and zero external requests');
+}}finally{await browser.close();}

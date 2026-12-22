@@ -1,0 +1,6 @@
+import { defineConfig } from '@playwright/test';
+export default defineConfig({
+  testDir: '.', testMatch: 'production.spec.js',
+  use: { baseURL: 'http://127.0.0.1:51276', channel: 'chrome', launchOptions: { args: ['--enable-unsafe-swiftshader'] } },
+  webServer: { command: 'poc/map/server/.venv/bin/python -m uvicorn poc.map.server.app:create_app --factory --host 127.0.0.1 --port 51276', cwd: '../../../../../..', url: 'http://127.0.0.1:51276' },
+});

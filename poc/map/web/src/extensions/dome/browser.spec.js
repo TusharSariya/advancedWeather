@@ -33,3 +33,26 @@ for (const width of [320,375,1280]) test(`retained angles and negative states ${
  await page.evaluate(async()=>{const {extensions}=await import('/src/main.ts');(await extensions).select({site:'unsupported'});});
  await expect(page.locator('.dome path')).toHaveAttribute('d','');
 });
+test('persistent selector and simulated labels', async ({ page }) => {
+ await page.route('**/*', route => new URL(route.request().url()).hostname === '127.0.0.1' ? route.continue() : route.abort());
+ await page.goto('/?offline=1');
+ await page.getByLabel('Explorer panel').selectOption('dome');
+ await expect(page.getByLabel('Dome trajectory site')).toBeVisible();
+ await page.evaluate(async () => {
+  const { extensions } = await import('/src/main.ts');
+  const { setDomeTargetAdapter } = await import('/src/extensions/dome/index.ts');
+  setDomeTargetAdapter(() => ({ id: 'synthetic-test', async load(selection) {
+   return { version: 1, selection, data: {status:'ready',reason:null,record:{site:selection.site,target:selection.target,validUTC:selection.validUTC,azimuthDeg:90,altitudeDeg:35,evidence:'simulated',provenance:'synthetic test'}}};
+  }}));
+  (await extensions).select({site:'st-johns',target:'synthetic-test',validUTC:'2027-01-10T01:30:00Z'});
+ });
+ await expect(page.locator('.dome')).toContainText('simulated examples');
+ await expect(page.locator('.dome')).not.toContainText('computed');
+ await expect(page.locator('.dome')).not.toContainText('retained');
+ await page.evaluate(async()=>{const {extensions}=await import('/src/main.ts');(await extensions).select({site:'unsupported'});});
+ await expect(page.locator('.dome')).toContainText('Unsupported pin');
+ await expect(page.getByLabel('Dome trajectory site')).toHaveValue('');
+ await expect(page.locator('.dome-marker')).toHaveCount(0);
+ await page.getByLabel('Dome trajectory site').selectOption('whitbourne');
+ await expect(page.locator('.dome-marker')).toHaveCount(2);
+});

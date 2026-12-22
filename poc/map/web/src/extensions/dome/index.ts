@@ -29,15 +29,23 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 }
 export default { id: 'dome', version: 1, activate(context) {
   return context.panel({ id: 'dome', title: 'Sky dome', group: 'Sky', mount(host) {
-    const view = panel('Sky dome', 'Jupiter uses computed NASA/JPL Horizons AIRLESS angles, not observations. Optional synthetic targets are labelled simulated. East is right; north is up. Radius is linear in altitude.');
+    const view = panel('Sky dome', 'Angles are not observations. East is right; north is up. Radius is linear in altitude.');
     view.classList.add('dome');
     const status = textElement('p', ''); status.setAttribute('role', 'status');
     const output = textElement('div', '');
-    view.append(status, output); host.append(view);
+    const siteLabel = textElement('label', 'Trajectory site ');
+    const siteSelect = document.createElement('select');
+    siteSelect.setAttribute('aria-label', 'Dome trajectory site');
+    siteSelect.add(new Option('Choose a supported site', ''));
+    for (const site of sites) siteSelect.add(new Option(site, site));
+    siteSelect.onchange = () => context.select({ site: siteSelect.value || null });
+    siteLabel.append(siteSelect);
+    view.append(siteLabel, status, output); host.append(view);
     const request = new LatestRequest(); let overlayCleanup = () => {};
     const stop = context.subscribe(selection => {
       overlayCleanup(); overlayCleanup = () => {}; output.replaceChildren();
-      status.textContent = 'Loading computed track…';
+      siteSelect.value = sites.includes(selection.site ?? '') ? selection.site! : '';
+      status.textContent = !selection.site ? 'Choose a supported site.' : !sites.includes(selection.site) ? 'Unsupported pin; choose a supported site.' : 'Loading target angles…';
       let rendering = false;
       void request.load(createDomeAdapter(), { ...selection }, data => {
         rendering = true;
@@ -66,7 +74,7 @@ export default { id: 'dome', version: 1, activate(context) {
           const point = record && project(record.azimuthDeg, record.altitudeDeg);
           if (point) { const mark = svg('circle', { ...{ cx: point.x, cy: point.y }, r: i ? 7 : 4, class: 'dome-marker', 'data-site': sites[i] }); const title = svg('title'); title.textContent = `${sites[i]}: ${record!.azimuthDeg}°, ${record!.altitudeDeg}°`; mark.append(title); diagram.append(mark); }
         }
-        if (!data.current.some(Boolean)) status.textContent += ' No exact computed sample; no current markers.';
+        if (!data.current.some(Boolean)) status.textContent += !selection.site ? ' Choose a supported site; no current markers.' : !sites.includes(selection.site) ? ' Unsupported pin; choose a supported site. No current markers.' : ' No exact sample; no current markers.';
         const layer = svg('g'); diagram.append(layer);
         overlayCleanup = renderOverlays(layer, data.current.find(r => r?.site === selection.site) ?? null);
         const history = textElement('details', '');
@@ -77,9 +85,9 @@ export default { id: 'dome', version: 1, activate(context) {
         historyTable.append(historyHeader);
         data.track.forEach((record, i) => { const row = document.createElement('tr'); for (const value of [times[i], record?.azimuthDeg.toFixed(3) ?? 'Unknown', record ? `${record.altitudeDeg.toFixed(3)}${record.altitudeDeg < 0 ? ' below horizon' : ''}` : 'Unknown']) row.append(textElement('td', value)); historyTable.append(row); });
         history.append(historyTable);
-        output.append(diagram, table, history, textElement('p', 'Trajectory: selected site, 30-minute retained samples. Gaps are not interpolated. Select a site with the table buttons; use map time controls for the current marker.'));
+        output.append(diagram, table, history, textElement('p', `Trajectory: selected site, 30-minute ${data.track.some(r => r?.evidence === 'simulated') ? 'simulated examples' : data.track.some(r => r?.evidence === 'computed') ? 'retained computed NASA/JPL Horizons AIRLESS samples' : 'samples unavailable'}. Gaps are not interpolated. Use the site selector or table buttons, and map time controls for the current marker.`));
       }).catch(error => { output.replaceChildren(); status.textContent = rendering ? 'Dome rendering failed; angles unavailable.' : 'Track request failed; angles unavailable.'; context.report(error); });
     });
-    return () => { stop(); request.dispose(); overlayCleanup(); view.remove(); };
+    return () => { siteSelect.onchange = null; stop(); request.dispose(); overlayCleanup(); view.remove(); };
   }});
 }} satisfies Extension;

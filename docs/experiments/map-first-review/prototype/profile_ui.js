@@ -1,4 +1,4 @@
-let profileRows=new Map(),profilePending=new Map(),profileLayout='overlay',profileFocus='',profileLens=false;
+let profileRows=new Map(),profilePending=new Map(),profileErrors=new Map(),profileLayout='overlay',profileFocus='',profileLens=false;
 const profileColors={cloud:'#93d8ff',wind:'#c3a5ff',humidity:'#ffcf78',temperature:'#ff9482',precipitation:'#62e2bf'};
 function profileData(k){const d=profileRows.get(model(k)+'/'+field(k));return d&&d.expires*1000>Date.now()?d:null}
 function profileValue(k,i){
@@ -12,17 +12,31 @@ function profileScale(k){
  if(values.length){lo=Math.min(lo,...values);hi=Math.max(hi,...values)}
  return [lo,hi]
 }
+function profileStatus(k){
+ const key=model(k)+'/'+field(k);
+ return profilePending.has(key)?'Loading…':profileErrors.has(key)?'Load failed · retry on interaction':'Unavailable';
+}
 function loadProfiles(){
  for(const k of enabled()){
- const key=model(k)+'/'+field(k),d=profileRows.get(key);
- if(d&&d.expires*1000>Date.now())continue;
- profileRows.delete(key);
- if(profilePending.has(key))continue;
- profilePending.set(key,fetch('/profile?model='+model(k)+'&field='+field(k)).then(r=>r.json()).then(d=>{if(d.model===model(k)&&d.field===field(k)&&Array.isArray(d.frames)&&d.frames.length===instants.length&&d.frames.every((f,i)=>Date.parse(f.valid)===Date.parse(instants[i])))profileRows.set(key,d)}).catch(()=>{}).finally(()=>{profilePending.delete(key);drawProfiles()}))
+  const requestedModel=model(k),requestedField=field(k),key=requestedModel+'/'+requestedField;
+  if(profileData(k)||profilePending.has(key))continue;
+  profileRows.delete(key);profileErrors.delete(key);
+  const request=fetch('/profile?model='+requestedModel+'&field='+requestedField)
+   .then(r=>{if(!r.ok)throw Error('Profile request failed');return r.json()})
+   .then(d=>{
+    const valid=d.model===requestedModel&&d.field===requestedField&&d.expires*1000>Date.now()
+     &&Array.isArray(d.frames)&&d.frames.length===instants.length
+     &&d.frames.every((f,i)=>Date.parse(f.valid)===Date.parse(instants[i]));
+    if(!valid)throw Error('Invalid or expired profile');
+    profileRows.set(key,d);
+   }).catch(()=>{profileErrors.set(key,true)})
+   .finally(()=>{profilePending.delete(key);drawProfiles(false)});
+  profilePending.set(key,request);
  }
 }
-function drawProfiles(){
+function drawProfiles(refresh=true){
  if(!forecastTimeline||!$('.clock input'))return;
+ if(refresh)loadProfiles();
  let box=$('#profile-panel');
  if(!box){box=document.createElement('div');box.id='profile-panel';$('.clock').append(box)}
  const focused=document.activeElement,focusId=focused?.id,focusPick=focused?.dataset?.hour;
@@ -32,7 +46,7 @@ function drawProfiles(){
  let paths='',segment=[];
  const flush=()=>{if(segment.length)paths+='<polyline points="'+segment.join(' ')+'" fill="none" stroke="'+color+'" stroke-width="1.5" vector-effect="non-scaling-stroke"/>';segment=[]};
  instants.forEach((_,i)=>{if(profileValue(k,i)==null){flush();return}if(k==='precipitation')paths+='<rect x="'+i+'" y="'+norm(i)+'" width=".8" height="'+(90-norm(i))+'" fill="'+color+'"/>';else segment.push(i+','+norm(i))});flush();
- const text=v==null?(profilePending.has(model(k)+'/'+field(k))?'Loading…':'Unavailable'):v.toFixed(k==='precipitation'?3:1)+unit(k);
+ const text=v==null?profileStatus(k):v.toFixed(k==='precipitation'?3:1)+unit(k);
  return {k,color,paths,text,lo,hi,y:v==null?null:norm(hour)}
  });
  const legend=rows.map(r=>'<button id="focus-'+r.k+'" aria-pressed="'+(profileFocus===r.k)+'" style="color:'+r.color+'" onclick="profileFocus=profileFocus===\''+r.k+'\'?\'\':\''+r.k+'\';drawProfiles()">'+label(r.k)+' <b>'+r.text+'</b><small>'+r.lo+'–'+r.hi+unit(r.k)+' · '+src(r.k)+'</small></button>').join('');
@@ -53,9 +67,12 @@ function drawProfiles(){
  oldRange.onkeydown=e=>{if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();setTime(hour+(e.key==='PageUp'?24:-24))}};
  const capturesBox=captureSaved;
  if(capturesBox){box.append(capturesBox);capturesBox.querySelectorAll('.capture-row,.capture-title').forEach(e=>e.hidden=true);}
+ const pending=on.filter(k=>profilePending.has(model(k)+'/'+field(k))).length;
+ const failed=on.filter(k=>profileErrors.has(model(k)+'/'+field(k))).length;
+ const receiptStatus=pending?' · Loading '+pending+' layers…':failed?' · '+failed+' layer loads failed':'';
  const receipts=on.map(k=>profileValue(k,hour)==null?null:profileData(k)?.frames?.[hour]?.receipt).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
- if(capturesBox&&receipts.length){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent='Captured '+stampLabel(receipts[0])+(receipts[0]===receipts.at(-1)?'':' – '+stampLabel(receipts.at(-1)))+' · '+receipts.length+' of '+on.length+' layers';}
- else if(capturesBox){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent='No captured values at this hour · 0 of '+on.length+' layers';}
+ if(capturesBox&&receipts.length){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent='Captured '+stampLabel(receipts[0])+(receipts[0]===receipts.at(-1)?'':' – '+stampLabel(receipts.at(-1)))+' · '+receipts.length+' of '+on.length+' layers'+receiptStatus;}
+ else if(capturesBox){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent=pending?'Loading captured values…':failed?'Profile load failed · retry on interaction':'No captured values at this hour · 0 of '+on.length+' layers';}
  for(const el of box.querySelectorAll('.profile-lines,.profile-ticks'))el.onclick=e=>{if(e.target.tagName==='INPUT')return;const r=el.getBoundingClientRect();profileLens=true;setTime(Math.round((instants.length-1)*(e.clientX-r.left)/r.width))};
  if(focusPick!=null)box.querySelector('[data-hour="'+focusPick+'"]')?.focus({preventScroll:true});
  else if(focusId&&box.contains(document.getElementById(focusId)))document.getElementById(focusId).focus({preventScroll:true});

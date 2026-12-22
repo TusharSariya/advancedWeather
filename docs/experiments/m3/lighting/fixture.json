@@ -1,0 +1,110 @@
+{
+  "synthetic": true,
+  "decision_utc": "2026-12-22T00:00:00Z",
+  "target_utc": "2026-12-22T02:00:00Z",
+  "altitude_deg": 12,
+  "headings_deg": [
+    5,
+    180
+  ],
+  "sites": [
+    {
+      "name": "St. Johns",
+      "latitude": 47.56,
+      "longitude": -52.71,
+      "regional": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "value": 2,
+        "quality": "valid",
+        "resolution": "synthetic cell; physical resolution unknown",
+        "coverage": "synthetic only",
+        "sector_deg": [
+          0,
+          360
+        ],
+        "source": "illustrative fixture informed by #26; not its measured data"
+      },
+      "lamp": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "sector_deg": [
+          350,
+          10
+        ],
+        "source": "synthetic north-facing lamp; no local survey"
+      },
+      "horizon": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "sector_deg": [
+          350,
+          10
+        ],
+        "elevation_deg": 15,
+        "source": "synthetic angular screen; not #381 terrain"
+      }
+    },
+    {
+      "name": "Whitbourne",
+      "latitude": 47.42,
+      "longitude": -53.55,
+      "regional": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "value": 2,
+        "quality": "valid",
+        "resolution": "synthetic cell; physical resolution unknown",
+        "coverage": "synthetic only",
+        "sector_deg": [
+          0,
+          360
+        ],
+        "source": "illustrative fixture informed by #26; not its measured data"
+      },
+      "lamp": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "sector_deg": [
+          350,
+          10
+        ],
+        "source": "synthetic north-facing lamp; no local survey"
+      },
+      "horizon": {
+        "issued_utc": "2026-12-21T12:00:00Z",
+        "received_utc": "2026-12-21T13:00:00Z",
+        "valid_start_utc": "2026-12-22T00:00:00Z",
+        "valid_end_utc": "2026-12-23T00:00:00Z",
+        "evidence_date": "2026-12-22",
+        "synthetic": true,
+        "sector_deg": [
+          350,
+          10
+        ],
+        "elevation_deg": 15,
+        "source": "synthetic angular screen; not #381 terrain"
+      }
+    }
+  ]
+}

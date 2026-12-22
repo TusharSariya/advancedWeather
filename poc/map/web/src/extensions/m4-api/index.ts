@@ -26,9 +26,18 @@ export default {
           output.replaceChildren(element('p', b.status === 'available' ? `Campaign requests/reservations: ${b.providerRequests}; bytes: ${b.providerBytes}; spend: $${b.spend} USD. Pending reservations: ${b.pendingReservations}.` : 'Campaign ledger unavailable; requests, bytes and spend unknown.'));
           for (const p of a.packages) output.append(element('p', `${p.provenance.source} · run ${p.provenance.run} · revision ${p.provenance.revision} · receipt ${p.provenance.fullReceiptUtc} · ${p.nativeTimes.length} cached hours`));
           if (!a.packages.length) output.append(element('p', 'No verified local weather package available.'));
-          for (const s of a.sources) {
+          for (const [index, s] of a.sources.entries()) {
             const details = document.createElement('details');
             details.append(element('summary', `${s.source} · ${s.disposition}`), element('p', s.supported_fields.join(', ') || 'No verified field'), element('p', s.rights.status), element('p', s.gaps.join(' ')), element('p', s.evidence.join(' · ')));
+            const row = index + 1;
+            const routes: Record<number,string> = {3:"m4-hrdps",4:"m4-optics",5:"m4-alternatives",16:"m4-sky",23:"m4-aurora",30:"m4-terrain",39:"m4-observations",54:"m3-cloud"};
+            const destination = routes[row] ?? "m4-source-" + String(row).padStart(2,"0");
+            const exists = Array.from(context.app.querySelectorAll<HTMLSelectElement>('select[aria-label="Explorer panel"] option')).some(o => (o as unknown as HTMLOptionElement).value === destination);
+            if (![15,38,53].includes(row) && exists) {
+              const open = element("button", "Open source view");
+              open.onclick = () => context.openPanel(destination);
+              details.append(open);
+            }
             output.append(details);
           }
         } catch { if (!controller.signal.aborted) output.replaceChildren(element('p','Local evidence unavailable. Retry inspection; no provider refresh occurs.')); }

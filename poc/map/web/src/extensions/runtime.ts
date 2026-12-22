@@ -50,6 +50,13 @@ export async function mountExtensions(
   >();
   let active = "";
   let unmount: Cleanup | void;
+  let parked: { host: HTMLElement; cleanup: Cleanup | void } | undefined;
+  const forecastHost = document.createElement("div");
+  forecastHost.className = "retained-forecast";
+  shell.insertBefore(forecastHost, host);
+  const forecastStyle = document.createElement("style");
+  forecastStyle.textContent = ".retained-forecast:empty{display:none}.retained-forecast .m3-cloud> :not([data-persistent-clock]){display:none!important}.retained-forecast{border-bottom:1px solid #7895a2;margin-bottom:12px;padding-bottom:8px}.retained-forecast [data-persistent-clock] details{display:none}.retained-forecast [data-persistent-clock] section{font-size:12px}";
+  shell.append(forecastStyle);
   const report = (error: unknown) => {
     console.warn("Optional extension unavailable", error);
   };
@@ -61,8 +68,27 @@ export async function mountExtensions(
     }
   };
   function openPanel(id: string) {
-    if (unmount) safely(unmount);
+    if (id === active) return;
+    const preserve = id.startsWith("m4-");
+    if (active === "m3-cloud" && preserve) {
+      while (host.firstChild) forecastHost.append(host.firstChild);
+      parked = { host: forecastHost, cleanup: unmount };
+      unmount = undefined;
+    } else if (unmount) safely(unmount);
     unmount = undefined;
+    if (parked && id === "m3-cloud") {
+      host.replaceChildren(...Array.from(forecastHost.childNodes));
+      unmount = parked.cleanup;
+      parked = undefined;
+      active = id;
+      nav.value = id;
+      return;
+    }
+    if (parked && !preserve) {
+      if (parked.cleanup) safely(parked.cleanup);
+      parked = undefined;
+      forecastHost.replaceChildren();
+    }
     host.replaceChildren();
     active = id;
     nav.value = id;
@@ -138,6 +164,8 @@ export async function mountExtensions(
           `${panel.group ? panel.group + " · " : ""}${panel.title}`,
           panel.id,
         );
+        // Detailed source views stay reachable through the searchable catalogue.
+        if (panel.id.startsWith("m4-source-")) option.hidden = true;
         nav.add(option);
         shell.hidden = false;
         panels.set(panel.id, { panel, option });

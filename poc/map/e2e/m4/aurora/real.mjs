@@ -14,6 +14,7 @@ for(const width of [320,1280]) {
  await page.getByText('Nearest native grid points',{exact:true}).waitFor();
  await page.getByText(/272 native grid samples/).waitFor();
  await page.getByRole('button',{name:'Fit OVATION region'}).press('Enter');
+ await page.getByText('Regional overlay visible on map.',{exact:true}).waitFor();
  await page.getByLabel('Readiness UTC',{exact:true}).fill('2026-12-22T17:00:00Z');
  await page.getByRole('button',{name:'Read local evidence',exact:true}).press('Enter');
  await page.getByText('Availability: Target is past at readiness',{exact:true}).waitFor();

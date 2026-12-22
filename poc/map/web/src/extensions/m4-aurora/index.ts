@@ -1,5 +1,5 @@
 import type { Extension } from '../api';
-import { Marker } from 'maplibre-gl';
+import { Marker, type Map as MapLibreMap } from 'maplibre-gl';
 import './style.css';
 export default {
   id:'m4-aurora', version:1,
@@ -13,13 +13,19 @@ export default {
       let regional: {longitude:number;latitude:number;nativeIntensity:number}[]=[];
       const layerId='m4-aurora-grid';
       const removeGrid=()=>{const map=context.basemap.getMap();if(map?.getLayer(layerId))map.removeLayer(layerId);if(map?.getSource(layerId))map.removeSource(layerId);};
-      const clear=()=>{markers.splice(0).forEach(m=>m.remove());removeGrid();fit.disabled=true;};
+      let watchedMap: MapLibreMap | null=null;
+      const clear=()=>{markers.splice(0).forEach(m=>m.remove());removeGrid();fit.disabled=true;fitRegion.disabled=true;rendered.textContent='Regional overlay unavailable.';};
       let points: {site:string;longitude:number;latitude:number;nativeIntensity:number}[]=[];
-      const fit=document.createElement('button');fit.textContent='Fit OVATION region';fit.disabled=true;
+      const fit=document.createElement('button');fit.textContent='Fit OVATION points';fit.disabled=true;
       root.insertBefore(fit,root.querySelector('p[aria-live]'));
-      fit.onclick=()=>{
+      const fitRegion=document.createElement('button');fitRegion.textContent='Fit OVATION region';fitRegion.disabled=true;
+      const rendered=document.createElement('p');rendered.setAttribute('aria-live','polite');
+      root.insertBefore(fitRegion,fit);root.insertBefore(rendered,fit);
+      fit.onclick=()=>fitCells(points);
+      fitRegion.onclick=()=>fitCells(regional);
+      const fitCells=(cells: {longitude:number;latitude:number}[])=>{
         const map=context.basemap.getMap();if(!map||points.length!==2)return;
-        const coords=(regional.length?regional:points).map(a=>[a.longitude>180?a.longitude-360:a.longitude,a.latitude]);
+        const coords=cells.map(a=>[a.longitude>180?a.longitude-360:a.longitude,a.latitude]);
         const box=map.getContainer().getBoundingClientRect();
         const shell=context.app.querySelector('#extension-shell')?.getBoundingClientRect();
         const right=window.innerWidth>1000&&shell?Math.min(box.width*.5,Math.max(48,box.right-shell.left+36)):40;
@@ -27,7 +33,11 @@ export default {
       };
       const draw=()=>{
         clear();const map=context.basemap.getMap();if(!map)return;
-        fit.disabled=points.length!==2;
+        if(watchedMap!==map){
+          watchedMap?.off('style.load',draw);watchedMap?.off('idle',onIdle);
+          watchedMap=map;map.on('style.load',draw);map.on('idle',onIdle);
+        }
+        fit.disabled=points.length!==2;fitRegion.disabled=!regional.length;
         if(regional.length && map.isStyleLoaded()){
           map.addSource(layerId,{type:'geojson',data:{type:'FeatureCollection',features:regional.map(a=>({type:'Feature',properties:{intensity:a.nativeIntensity},geometry:{type:'Polygon',coordinates:[[[a.longitude-.5,a.latitude-.5],[a.longitude+.5,a.latitude-.5],[a.longitude+.5,a.latitude+.5],[a.longitude-.5,a.latitude+.5],[a.longitude-.5,a.latitude-.5]]]}}))}});
           map.addLayer({id:layerId,type:'fill',source:layerId,paint:{'fill-color':['interpolate',['linear'],['get','intensity'],0,'#233e52',25,'#26695a',50,'#3dac61',75,'#a8da51',100,'#ffe978'],'fill-opacity':0.6,'fill-outline-color':'#70958b'}});
@@ -40,6 +50,12 @@ export default {
           node.onclick=()=>{root.scrollIntoView({block:'nearest'});root.querySelector('table')?.focus();};
           markers.push(new Marker({element:node}).setLngLat([a.longitude>180?a.longitude-360:a.longitude,a.latitude]).addTo(map));
         }
+      };
+      const onIdle=()=>{
+        const map=watchedMap;if(!map||!regional.length)return;
+        if(!map.getLayer(layerId)){if(map.isStyleLoaded())draw();return;}
+        const count=map.queryRenderedFeatures(undefined,{layers:[layerId]}).length;
+        rendered.textContent=count ? 'Regional overlay visible on map.' : 'Regional overlay outside map view.';
       };
       context.app.addEventListener('mapstate',draw);
       root.style.cssText="overflow-wrap:anywhere;max-width:100%;";
@@ -90,7 +106,7 @@ export default {
       const off=context.subscribe(()=>{if(!retainedSelection){generation++;points=[];regional=[];clear();rows.replaceChildren();status.textContent='Selection changed. Read local evidence to update.';}});
       status.textContent='Local evidence only. Read to inspect source availability. Camera, visual and telescope outcomes remain distinct and unknown.';
       void read(true);
-      return ()=>{generation++;off();clear();context.app.removeEventListener('mapstate',draw);root.remove();};
+      return ()=>{generation++;off();watchedMap?.off('style.load',draw);watchedMap?.off('idle',onIdle);clear();context.app.removeEventListener('mapstate',draw);root.remove();};
     }});
   }
 } satisfies Extension;

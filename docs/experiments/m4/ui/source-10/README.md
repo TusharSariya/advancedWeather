@@ -1,0 +1,9 @@
+# CAMS column aerosol UI
+
+Issue #507, parent #455. Implemented 2026-12-22. Open Source catalogue, Inspect local catalogue, CAMS composition forecasts, Open source view. Choose aerosol component, requested wavelength and site. The current map forecast hour is labelled as a reference and CAMS validity remains unknown. Open optical conditions links to the existing optics panel.
+
+The local CAMS contract has no qualified numerical sample or exposed numerical API. All layer controls remain disabled. No values, colours, masks or provider clocks are fabricated. The panel explains missing licence, model cycle, wavelength, column support and receipt evidence. Species selection describes the requested comparison and makes no availability claim. A positive cell rendering path requires the source work package to provide its qualified contract. Keep the real cell/colour acceptance check open.
+
+`npm run build --prefix poc/map/web` passed. With the local launcher on port 49507, `node poc/map/e2e/m4/ui/source-10/check.mjs` passed in Chrome at 320 and 1280 pixels. Checks cover actual catalogue entry, species and wavelength changes, unknown wavelength gating, site selection, disabled layer, keyboard navigation, unmount cleanup and no horizontal overflow. External requests were blocked and counted zero. No CAMS requests occur, so there is no asynchronous CAMS result to race or retain after unmount. These checks exercise unavailable behavior, not real field validation.
+
+Handoff to #474 for shared navigation and #475 for combined release verification. The requested Atmosphere map layer remains unavailable pending qualified source input. No provider collection, costs, backend changes or private inputs were introduced.

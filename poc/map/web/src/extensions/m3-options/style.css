@@ -32,3 +32,7 @@
 .m3-options p {
   margin: 8px 0;
 }
+
+.m3-options > summary {
+  scroll-margin-top: 70px;
+}

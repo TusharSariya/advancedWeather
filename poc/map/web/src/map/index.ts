@@ -32,20 +32,36 @@ export function createBasemap(
     state = value;
     options.onState(value);
   };
-  const fit = () =>
+  const fit = () => {
+    const desired =
+      container.clientWidth <= 600
+        ? { top: 155, bottom: 335, left: 35, right: 55 }
+        : { top: 90, bottom: 155, left: 40, right: 80 };
+    const vertical = Math.min(
+      1,
+      Math.max(0, container.clientHeight - 100) /
+        (desired.top + desired.bottom),
+    );
+    const horizontal = Math.min(
+      1,
+      Math.max(0, container.clientWidth - 100) / (desired.left + desired.right),
+    );
     map?.fitBounds(
       [
         [-60.5, 46.25],
         [-52, 51.85],
       ],
       {
-        padding:
-          container.clientWidth <= 600
-            ? { top: 155, bottom: 335, left: 35, right: 55 }
-            : { top: 140, bottom: 360, left: 40, right: 80 },
+        padding: {
+          top: desired.top * vertical,
+          bottom: desired.bottom * vertical,
+          left: desired.left * horizontal,
+          right: desired.right * horizontal,
+        },
         duration: 0,
       },
     );
+  };
   const unavailable = () => {
     clearTimeout(timer);
     publish("unavailable");
@@ -82,6 +98,21 @@ export function createBasemap(
         if (map?.getBearing()) map.setBearing(0);
       });
       map.on("style.load", () => {
+        // Adjust only known basemap paint types before downstream weather registration.
+        for (const layer of map?.getStyle()?.layers ?? []) {
+          if (layer.type === "background")
+            map?.setPaintProperty(layer.id, "background-color", "#263b4b");
+          if (
+            layer.type === "fill" &&
+            "source-layer" in layer &&
+            layer["source-layer"] === "water"
+          )
+            map?.setPaintProperty(layer.id, "fill-color", "#101e2b");
+          if (layer.type === "symbol" && layer.layout?.["text-field"]) {
+            map?.setPaintProperty(layer.id, "text-color", "#c1d0d8");
+            map?.setPaintProperty(layer.id, "text-halo-color", "#142533");
+          }
+        }
         map?.setPitch(0);
         map?.setBearing(0);
       });

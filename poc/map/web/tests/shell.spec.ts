@@ -83,6 +83,7 @@ test("phone markers and controls have separate bounds", async ({ page }) => {
         "#timeline",
         "footer",
         ".map-status",
+        ".map-tools",
       ].map((s) => {
         const r = document.querySelector(s)!.getBoundingClientRect();
         return [
@@ -99,6 +100,7 @@ test("phone markers and controls have separate bounds", async ({ page }) => {
     a.bottom > b.top;
   for (const marker of [".marker-st-johns", ".marker-whitbourne"]) {
     expect(rects[marker].top).toBeGreaterThan(130);
+    expect(overlap(rects[marker], rects[".map-tools"])).toBe(false);
     expect(rects[marker].bottom).toBeLessThan(rects[".sites"].top);
     expect(rects[marker].left).toBeGreaterThanOrEqual(0);
     expect(rects[marker].right).toBeLessThanOrEqual(320);
@@ -114,4 +116,23 @@ test("phone markers and controls have separate bounds", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+});
+
+test("short desktop fit has finite camera and positive drawable area", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 320 });
+  await page.goto("/?offline=1");
+  await expect(page.locator("#app")).toHaveAttribute("data-map-state", "ready");
+  await page.getByRole("button", { name: "Fit island" }).click();
+  expect(
+    await page.evaluate(() => {
+      const m = (window as any).basemap.getMap();
+      const p = m.getPadding();
+      return (
+        Number.isFinite(m.getZoom()) &&
+        m.getContainer().clientHeight - p.top - p.bottom > 0
+      );
+    }),
+  ).toBe(true);
 });

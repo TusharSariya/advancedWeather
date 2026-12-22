@@ -1,0 +1,74 @@
+[
+  {
+    "site": "stjohns",
+    "validUtc": "2026-12-23T00:00:00Z",
+    "index": 2552475,
+    "value": 67.72500000000001
+  },
+  {
+    "site": "whitbourne",
+    "validUtc": "2026-12-23T00:00:00Z",
+    "index": 2494042,
+    "value": 95.5
+  },
+  {
+    "site": "crop-edge",
+    "validUtc": "2026-12-23T00:00:00Z",
+    "index": 2506725,
+    "value": 58.975
+  },
+  {
+    "site": "stjohns",
+    "validUtc": "2026-12-23T01:00:00Z",
+    "index": 2552475,
+    "value": 98.97500000000001
+  },
+  {
+    "site": "whitbourne",
+    "validUtc": "2026-12-23T01:00:00Z",
+    "index": 2494042,
+    "value": 82.775
+  },
+  {
+    "site": "crop-edge",
+    "validUtc": "2026-12-23T01:00:00Z",
+    "index": 2506725,
+    "value": 62.35
+  },
+  {
+    "site": "stjohns",
+    "validUtc": "2026-12-23T02:00:00Z",
+    "index": 2552475,
+    "value": 83.4
+  },
+  {
+    "site": "whitbourne",
+    "validUtc": "2026-12-23T02:00:00Z",
+    "index": 2494042,
+    "value": 78.275
+  },
+  {
+    "site": "crop-edge",
+    "validUtc": "2026-12-23T02:00:00Z",
+    "index": 2506725,
+    "value": 59.475
+  },
+  {
+    "site": "stjohns",
+    "validUtc": "2026-12-23T03:00:00Z",
+    "index": 2552475,
+    "value": 90.72500000000001
+  },
+  {
+    "site": "whitbourne",
+    "validUtc": "2026-12-23T03:00:00Z",
+    "index": 2494042,
+    "value": 87.7
+  },
+  {
+    "site": "crop-edge",
+    "validUtc": "2026-12-23T03:00:00Z",
+    "index": 2506725,
+    "value": 59.725
+  }
+]

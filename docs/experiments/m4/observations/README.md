@@ -1,68 +1,69 @@
-# Station evidence, 22 December 2026
+# Station archive evidence, 22 December 2026
 
-Refs #465. Local implementation and synthetic parsing checks only. No new provider
-requests, raw measurements, spending or measured forecast skill. This issue remains
-incomplete: a native real observation and its receipt cannot be independently verified.
+Refs #465. Real ECCC archive display plus synthetic METAR parser checks. No measured
+forecast skill or observing-trip labels. Aviation, GHCNh, IGRA and marine inputs remain
+blocked. This issue is incomplete for those products.
 
-The [retained visibility audit](../../17-visibility-audit/README.md) establishes
-1,437 conservative-QC archive visibility hours (CYYT 719, CYQX 718). Baseline difference:
-zero. The archive has no complete receipt timestamp and retains counts rather than
-native observations. The [archive follow-up](../../17-visibility-audit/archive-check-2026-12-21.json)
-corroborates two missing hours; it supplies no substitute weather values. These are
-validation-only records, unusable as historical departure inputs. The existing aviation
-XML fixture is synthetic, not a real capture.
+Root acquired one anonymous ECCC hourly CSV through `m4.cache.manual_acquire`:
+`https://dd.weather.gc.ca/today/climate/observations/hourly/csv/NL/climate_hourly_NL_8403505_2026_P1H.csv`.
+The worker performed no live data requests. Complete receipt was
+2026-12-22T15:05:56.394408+00:00. Payload: 1,580,573 bytes, 8,520 native rows, private
+shared cache only, seven-day raw retention. Cost $0; one GET, no recurring refresh.
+Rights reviewed by root: ECCC Data Services End-use Licence 2.1.1, free local storage;
+attribution: Data Source: Environment and Climate Change Canada.
 
-## Implemented and reproducible
+[Official hourly-file documentation](https://raw.githubusercontent.com/ECCC-MSC/open-data/master/docs/msc-data/climate_obs/readme_climateobs-datamart_en.md)
+provides the archive naming contract. The native column explicitly says LST (local
+standard time); Newfoundland standard time is fixed UTC-03:30, not seasonal civil
+DST. Display uses America/St_Johns. Initialization and release remain unknown; the
+cache year partition is not a forecast run. Sensor height remains unknown.
 
-`PYTHONPATH=poc/map/server python3 -B -m unittest m4.observations.test_observations -v`
+Independent inspection with Python csv.DictReader of the cached Latin-1 bytes found
+last row `2026-12-21 23:30` LST, climate ID 8403505, latitude 47.62, longitude -52.75,
+temperature -2.5 °C and visibility 24.1 km. The adapter independently returns
+2026-12-22T03:00:00Z and the same values. Native visibility, temperature and record
+flags are blank; this is not independent instrument QC. Missing values remain null.
+These are station proxies, never outcomes at either illustrative anchor.
 
-The offline TGFTP text subset checks the station and date against DDHHMMZ; preserves
-raw AUTO/COR markers without asserting QC; distinguishes zero, unknown and censored
-statute-mile visibility; rejects malformed dates, nonfinite coordinates and receipt
-before validity. Late and stale status prevent a caller from treating these as current.
-Only `available` reports could be considered for departure; availability is still not
-instrument validation or a site outcome. Sensor height, release and initialization
-remain unknown. Distances use a spherical Earth to both public illustrative anchors.
-No parser or UI path performs provider acquisition. The UI shows explicit states for
-aviation, ECCC hourly, GHCNh, IGRA and buoys, with no invented station markers.
+The read-only SQLite route verifies shared cache rights, expiry and metadata/content
+integrity before parsing. It never constructs the writable cache class, fetches,
+refreshes or mutates the campaign. At the reference cutoff 2026-12-23T01:00:00Z
+(December 22 21:30 NST), the latest row is 22 hours old and stale. A cutoff before
+receipt yields late. All rows remain validation-only regardless of age. UI shows
+both anchor distances and a labelled geographic station inset, native flags, values,
+UTC/local validity, receipt and explicit missing-product states. The separate #459
+scalar-cell API is not populated with archive counts or station observations.
 
-## Acquisition hold
+## Reproduce offline
 
-Candidate TGFTP URL: `https://tgftp.nws.noaa.gov/data/observations/metar/stations/CYYT.TXT`.
-One anonymous GET, maximum 65,536 response bytes, no redirects, retries or queries;
-no scheduled refresh. Not executed. Exact current availability and Content-Length
-have not been checked. The [NWS disclaimer](https://www.weather.gov/disclaimer), read
-2026-12-22, allows free use of NWS material but separately limits third-party material.
-Canadian-report rights therefore remain unresolved; do not use a blanket NWS grant.
+```
+PYTHONPATH=poc/map/server python3 -B -m unittest m4.observations.test_observations -v
+PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B -m m4.observations.check_retained
+npm ci --offline --prefix poc/map/web --no-audit --no-fund
+npm run build --prefix poc/map/web
+PYTHONPATH=poc/map/server python3 -B poc/map/run.py --port 49565
+node poc/map/e2e/m4/observations/check.mjs
+```
 
-Prefer an ECCC dated SWOB file following the [documented intake](../../source-buoys/swob-download/README.md).
-That documentation requires a discovered filename, not a guessed object. No exact
-real file is retained. Do not poll directory listings for availability. Root must verify an object supplied
-by a documented notification or a verified historical file contract, current ECCC terms,
-Content-Length and native QC first. An acquisition CLI cannot truthfully be finalized
-before those inputs exist. All live acquisition remains held; the eventual single
-manual command must use `m4.cache.manual_acquire`, the shared cache/ledger, an exact
-URL allowlist and the smaller 64 KiB cap. Rights, retention and source release are
-not inferred. Proposed local retention is one day only after terms review.
+Python 3.14.3, locked FastAPI 0.115.12; locked TypeScript/Vite/Playwright from existing
+package lock. Production build passes with existing large-bundle warning. Native
+cache-only assertions check 8,520 rows, both native values, UTC conversion and late
+receipt. Browser check covers narrow/wide station inset and zero external requests.
+The METAR subset preserves censored visibility, excludes remarks from visibility,
+and marks synthetic inputs synthetic, never available. Synthetic tests cover zero,
+missing, censored, malformed, late, stale and coordinate cases. No real METAR capture
+is claimed; TGFTP Canadian third-party rights remain unresolved.
 
-Cache reuse and zero hidden fetch behavior of the shared controller are covered by
-its own offline tests; no observation capture/cache replay occurred here. Python
-standard library is sufficient for the parser; the server uses the existing FastAPI
-runtime. No raw trip logs, credentials or private coordinates are included.
+[Prior audit](../../17-visibility-audit/README.md) totals remain unchanged: CYYT 719,
+CYQX 718 conservative-QC visibility hours for November; baseline difference zero.
+Those retained counts lack complete receipt and cannot establish historical availability.
+The new archive supplies native station evidence, not retrospective possession at past
+departures. Raw payloads, private logs and credentials remain outside Git.
 
-## Open evidence and handoff
+Handoff #23/#35: independent instrument QC, sensor history/heights, marine and upper-air
+coverage, real aviation reports, shared-validity forecast comparison and field observing
+labels remain missing. Do not close this issue on the archive display alone.
 
-For #23 and #35: native station rows, instrument heights, native QC, marine platform
-coverage, upper-air profile validity and operational complete receipt remain missing.
-Neither anchor has a verified current station layer. No December 22 21:30 NST total
-cloud comparison is claimed from visibility archives. Real capture, cache replay,
-independent native-value verification and shared validity comparison remain acceptance
-gaps. Do not close this issue based on synthetic tests.
-
-The retained historical CSV fallback likewise has no verified stable download
-operation, native preamble or station-ID crosswalk. No guessed URL was prepared.
-The #459 scalar-cell API is not populated by archive counts; it cannot
-represent native station flags or unknown receipt as a verified weather cell.
-
-Web build attempted: blocked because local TypeScript executable is absent.
-No dependencies installed. Three parser tests pass; UI browser validation is pending.
+Browser result: PASS at 320 and 1280 px; zero external requests. Four offline
+parser tests pass. The M4 launcher requires the documented PYTHONPATH until the
+shared #459 alias fix is integrated. Raw cache is only opened with mode=ro.

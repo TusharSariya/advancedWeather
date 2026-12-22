@@ -44,7 +44,7 @@ def parse_station(payload, *, station, latitude, longitude, receipt, cutoff, syn
     if received < valid:
         raise ValueError('receipt before observation')
     visibility = None
-    vm = re.search(r'(?:^| )([MP]?)(\d+ \d+/\d+|\d+/\d+|\d+)SM(?: |$)', raw)
+    vm = re.search(r'(?:^| )([MP]?)(\d+ \d+/\d+|\d+/\d+|\d+)SM(?: |$)', raw.split(' RMK ', 1)[0])
     if vm:
         try:
             value = sum(float(Fraction(part)) for part in vm[2].split())
@@ -52,7 +52,7 @@ def parse_station(payload, *, station, latitude, longitude, receipt, cutoff, syn
             raise ValueError('invalid visibility') from None
         visibility = {'value': value, 'units': 'statute_mile', 'qualifier': {'M':'less_than','P':'greater_than','':'exact'}[vm[1]]}
     age = (departure-valid).total_seconds()
-    status = 'late' if received > departure else 'future' if age < 0 else 'stale' if age > 7200 else 'available'
+    status = 'synthetic' if synthetic else 'late' if received > departure else 'future' if age < 0 else 'stale' if age > 7200 else 'available'
     return {'station':station, 'latitude':latitude,'longitude':longitude,'raw':raw,
             'validUtc':valid.isoformat().replace('+00:00','Z'),'fullReceiptUtc':receipt,
             'releaseUtc':None,'initializationUtc':None,'sensorHeightM':None,
@@ -60,3 +60,38 @@ def parse_station(payload, *, station, latitude, longitude, receipt, cutoff, syn
             'qc':'not independently verified','ageSeconds':age,'status':status,
             'synthetic':synthetic,'role':'station proxy, not site outcome',
             'distanceKm':{key:distance(latitude,longitude,key) for key in ANCHORS}}
+
+
+def climate_archive(payload, receipt, cutoff):
+    """ECCC native hourly CSV. Newfoundland LST is fixed UTC-03:30."""
+    import csv
+    import io
+    rows = list(csv.DictReader(io.StringIO(payload.decode('latin1'))))
+    if not rows or len(rows) > 9000:
+        raise ValueError('invalid annual station archive')
+    parsed = []
+    for row in rows:
+        if row['Climate ID'] != '8403505':
+            raise ValueError('unexpected station')
+        valid = datetime.strptime(row['Date/Time (LST)'], '%Y-%m-%d %H:%M').replace(tzinfo=timezone(-timedelta(hours=3,minutes=30))).astimezone(timezone.utc)
+        parsed.append((valid,row))
+    valid, row = max(parsed,key=lambda pair:pair[0])
+    departure = utc(cutoff)
+    received = datetime.fromisoformat(receipt)
+    if received.tzinfo is None: raise ValueError('receipt timezone required')
+    def value(field):
+        raw = row[field]
+        if raw == '': return None
+        result = float(raw)
+        if not math.isfinite(result): raise ValueError('nonfinite native value')
+        return result
+    lat,lon = value('Latitude (y)'),value('Longitude (x)')
+    return {'station':'8403505 / CYYT','latitude':lat,'longitude':lon,
+            'validUtc':valid.isoformat().replace('+00:00','Z'),'nativeTimeLST':row['Date/Time (LST)'],
+            'fullReceiptUtc':receipt,'releaseUtc':None,'sensorHeightM':None,
+            'visibilityKm':value('Visibility (km)'),'temperatureC':value('Temp (°C)'),
+            'nativeFlags':{'visibility':row['Visibility Flag'],'temperature':row['Temp Flag'],'record':row['Flag']},
+            'ageSeconds':(departure-valid).total_seconds(),
+            'status':'late' if received>departure else 'stale' if departure-valid>timedelta(hours=2) else 'reference-only',
+            'role':'validation-only archive; never departure input','synthetic':False,
+            'distanceKm':{k:distance(lat,lon,k) for k in ANCHORS},'rowCount':len(rows)}

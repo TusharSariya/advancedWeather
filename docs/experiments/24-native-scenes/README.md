@@ -80,3 +80,39 @@ outside this bounded route remain separately gated; if absent, report unknown.
 
 All three observed comparisons, calibrated confidence, native height shifts and
 independent evidence remain pending. This report does not close #403 or #24.
+
+## Executable root-only discovery (follow-up)
+
+[Capture CLI](capture.py) uses the shared #458 SQLite cache and #457 ledger,
+with one durable product session, fixed 2026 day-of-year 355/16, 356/03 and
+355/20 prefixes (December 21 16Z, December 22 03Z, December 21 20Z).
+The [Google objects.list API](https://docs.cloud.google.com/storage/docs/json_api/v1/objects/list)
+supplies JSON names, byte sizes and generations. Queries are assembled exclusively
+from nine immutable prefixes and `maxResults=100`; pagination fails closed.
+CMIPF selection permits C13 only. Optional channels are deliberately omitted to
+preserve budget for ACMF and ACHAF. Earliest lexicographic object per product/hour
+is selected; actual scan intervals still require comparison after decoding.
+
+Only the root may run, after reviewing this exact revision:
+`python3 -B docs/experiments/24-native-scenes/capture.py --execute-root-approved`.
+There is no ledger bootstrap or reset. The common ledger session is 24 requests,
+256 MiB, 180 seconds; nine listings and up to nine objects are intended. Metadata
+has a 1 MiB ceiling per listing, objects require exact listed Content-Length, and
+oversize candidates are skipped. Redirects, encoded/ambiguous headers, partial
+bodies and errors stop admission. No credentials, cookies, proxies or retries.
+Data and listing receipts go into the campaign cache, not Git. Retention is 30 days.
+Cache-key dates are fixed discovery bookkeeping timestamps, **not native scan
+validity or availability evidence**. The immutable object path and generation
+identify data; decode actual scan times before scientific use. Fake tests use
+isolated temporary stores and do not touch campaign state.
+
+Local decoding dependency inspection found none of `netCDF4`, `h5netcdf`, `xarray`,
+`numpy` or `scipy` in the current Python environment. No installation was attempted.
+After capture, use an already available approved environment with netCDF4 to read
+cached bytes using `netCDF4.Dataset('scene', memory=payload)`; obtain projection
+attributes, decoded x/y, CMI or ACM/HT values, fill masks, DQF flags, platform_ID,
+time_coverage_start/end, date_created and processing lineage. Pass only finite,
+unmasked decoded scan coordinates to `navigate`. Join products by actual scan
+interval and retain unknown where products disagree or are missing. Do not produce
+scene masks until this dependency and metadata check succeeds. This is a documented
+decode procedure, not evidence that any cached native payload has been decoded.

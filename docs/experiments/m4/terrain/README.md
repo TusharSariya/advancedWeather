@@ -33,3 +33,9 @@ The map now draws the selected direction and its two native PVGIS bearing bracke
 Checks passed for independent great-circle distance, cardinal direction, north wrap and invalid coordinates using `node --experimental-strip-types poc/map/e2e/m4/terrain/sector.mjs`. Build and both terrain browser suites passed at 320 and 1280 pixels, including keyboard, missing/stale clearing and zero external requests. Set BASE_URL and run `node poc/map/e2e/m4/terrain/check.mjs` and `node poc/map/e2e/m4/ui/source-30/check.mjs` against the local server. No provider requests or spending occurred.
 
 #470 remains open for geographic registration of the retained NRCan footprint, additional fine terrain and surface records, and the missing source coverage. #474 and #475 can use the bearing brackets without interpreting ray length as measured terrain extent.
+
+## Independent horizontal registration
+
+Offline PROJ 9.8.0 checked the retained EPSG:3979 cell with network access disabled. Run `python3 -B docs/experiments/m4/terrain/registration.py` with the installed cs2cs executable. EPSG:4326 authority axis order is latitude then longitude. The public anchor transforms to easting 2970508.772088659 m, northing 864983.374488845 m, inside the retained 1 m rectangle. Its projected distance from the pixel centre is about 0.300 m. Corner conversion back to projected coordinates agrees within 0.0001 m. Reversed geographic axes fail containment.
+
+This supersedes the earlier missing mathematical registration check. It does not measure horizontal datum epoch error, survey accuracy, vertical datum compatibility or local obstruction. The derived subpixel offset describes the chosen coordinate transformation. Original capture metadata remains unchanged. The one-metre footprint stays in the numeric inspection view because it is below useful map visibility at regional scale. Additional source coverage still keeps #470 open. No provider requests or new dependencies were used.

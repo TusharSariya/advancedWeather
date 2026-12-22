@@ -3,3 +3,7 @@
 .m4-terrain input,.m4-terrain select { display:block; width:100%; max-width:100%; box-sizing:border-box; }
 .m4-terrain svg { width:100%; height:auto; color:#7dd3fc; background:#152838; }
 .m4-terrain pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:0.8rem; }
+.m4-terrain input,.m4-terrain select {min-height:44px;background:#19353e;color:#edf6f6;border:1px solid #7895a2;border-radius:6px}
+.terrain-bearing {z-index:3;min-width:44px;min-height:44px;background:#19353e;color:#edcf83;border:2px solid #edcf83;border-radius:50%;font-size:24px}
+.terrain-bearing span {display:block}
+.terrain-bearing:focus-visible {outline:3px solid #9dffe1;outline-offset:3px}

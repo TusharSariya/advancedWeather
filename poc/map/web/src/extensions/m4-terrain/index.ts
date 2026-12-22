@@ -1,3 +1,4 @@
+import { Marker } from 'maplibre-gl';
 import type { Extension } from '../api';
 import { panel, textElement as el } from '../kit/primitives';
 import evidence from './evidence.json';
@@ -14,7 +15,22 @@ export default {id:'m4-terrain',version:1,activate(context) {
  ['retained','missing (synthetic check)','stale (synthetic check)'].forEach(s=>fault.add(new Option(s,s)));
  for(const [label,input] of [['Town',site],['Direction',heading],['Height above ground (m)',height],['Evidence mode',fault]] as const){const l=el('label',label); l.append(input);root.append(l);}
  const output=el('div','');output.setAttribute('aria-live','polite');root.append(output);host.append(root);
+ let marker:Marker|undefined;
+ function draw(){
+ marker?.remove();marker=undefined;
+ if(fault.value!=='retained')return;
+ const r=evidence[Number(site.value)],map=context.basemap.getMap();if(!map)return;
+ const b=document.createElement('button');b.className='terrain-bearing';
+ b.setAttribute('aria-label','Inspect terrain anchor and bearing');
+ const arrow=document.createElement('span');arrow.textContent='↑';b.append(arrow);
+ b.title=(r.terrain_cell?'Retained NRCan centre sample':'No paired NRCan coverage')+' · bearing '+heading.value+'°';
+ b.onclick=e=>{e.stopPropagation();heading.focus();};
+ marker=new Marker({element:b,rotation:Number(heading.value),rotationAlignment:'map'})
+ .setLngLat([r.longitude,r.latitude]).addTo(map);
+ }
+ context.app.addEventListener('mapstate',draw);
  function render(){
+ draw();
  output.replaceChildren();const r=evidence[Number(site.value)];const az=Number(heading.value)%360;
  output.append(el('p',`${r.latitude}, ${r.longitude} · WGS84 · direction ${heading.value}° (${az}° normalized)`));
  output.append(el('p','Actual clearance unknown. Buildings, trees and fine horizon coverage unresolved. No panorama required.'));
@@ -23,7 +39,7 @@ export default {id:'m4-terrain',version:1,activate(context) {
  const interpolated=a[1]+(az-a[0])/7.5*(b[1]-a[1]);
  output.append(el('h3','Horizon direction'),el('p',`PVGIS coarse interpolation ${interpolated.toFixed(2)}°; samples ${a[0]}°: ${a[1]}° and ${b[0]}°: ${b[1]}°. These are not uncertainty bounds.`));
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 360 100');svg.setAttribute('role','img');svg.setAttribute('aria-label','Coarse terrain horizon, north at both ends, elevation scale 0 to 20 degrees');
- const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',[...r.bearings,[360,r.bearings[0][1]]].map(([x,y])=>`${x},${100-y*5}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');svg.append(line);output.append(svg,el('p','N 0° · E 90° · S 180° · W 270° · N 360°. Elevation scale 0–20°.'));
+ const line=document.createElementNS(svg.namespaceURI,'polyline');line.setAttribute('points',[...r.bearings,[360,r.bearings[0][1]]].map(([x,y])=>`${x},${100-y*5}`).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke','currentColor');svg.append(line);const bearing=document.createElementNS(svg.namespaceURI,'line');bearing.setAttribute('x1',String(az));bearing.setAttribute('x2',String(az));bearing.setAttribute('y1','0');bearing.setAttribute('y2','100');bearing.setAttribute('stroke','#edcf83');bearing.setAttribute('stroke-dasharray','3 2');bearing.setAttribute('data-bearing',String(az));svg.append(bearing);output.append(svg,el('p','N 0° · E 90° · S 180° · W 270° · N 360°. Elevation scale 0–20°.'));
  const c=r.terrain_cell;
  output.append(el('h3','Heights and footprint'));
  if(c){output.append(el('p',`NRCan ground ${c.ground_m} m; surface ${c.surface_m} m; CGVD2013. Resolution ${c.resolution_m.join(' × ')} m. Centre pixel only.`));
@@ -34,7 +50,9 @@ export default {id:'m4-terrain',version:1,activate(context) {
  output.append(el('h3','Provenance and uncertainty'),el('p',`PVGIS v5_3 / European Union JRC; nominal 90 m; receipt ${r.profile?.received_utc}. Vertical datum, terrain edition, release, validity and angular error unknown. Static terrain is not the December 22 forecast.`));
  const details=el('details','');details.append(el('summary','Retained source and footprint record'),el('pre',JSON.stringify({...r,bearings:undefined},null,2)));output.append(details,el('p','NRCan attribution: OGL-Canada-2.0. Offline bundled evidence: zero provider requests.'));
  }
+ const selection=context.getSelection().site;if(selection==='whitbourne')site.value='1';
+ site.onchange=()=>{context.select({site:site.value==='0'?'st-johns':'whitbourne'});render();};
  [site,heading,height,fault].forEach(c=>c.addEventListener('input',render));render();
- return ()=>root.remove();
+ return ()=>{marker?.remove();context.app.removeEventListener('mapstate',draw);root.remove();};
  }});
 }} satisfies Extension;

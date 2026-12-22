@@ -1,0 +1,7 @@
+# WeatherNext member display
+
+Issue #461 uses the private retained native projection from #633. The local operator runs `PYTHONPATH=poc/map/server python -B -m m4.wn3-display` with NumPy and numcodecs installed. This reads the existing cache and retains a derived JSON projection with original receipt, source digests and earliest input expiry. It performs no provider requests. The application uses the standard library for projection reads.
+
+Select WeatherNext 3 · members in the explorer and choose a shared forecast hour from December 23 01–03 UTC. Choose members 0–63 or locally calculated mean, percentiles and p90–p10 spread. Native cloud fractions become percentages, temperatures become Celsius and wind components retain m/s. Missing member values mask the cell. Source details retain receipt and expiry. Provider release remains unknown.
+
+Verification includes the web build and eight repository tests. The browser check covers both viewport widths, native cell selection, keyboard controls, fields, a statistic, unavailable responses and zero external traffic. Real browser execution passed at 320 and 1280 pixels using the retained projection. The summary-only hour returned unavailable and all three native hours returned available. Parent cache removal, corruption and expiry withhold the derived display. Vector arrows and catalogue alias remain outstanding. No provider values or restricted records are included in this report.

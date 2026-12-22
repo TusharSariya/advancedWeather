@@ -1,0 +1,24 @@
+import {test,expect} from "@playwright/test";
+for(const width of [320,375,1280]) test(`comparison offline ${width}`,async({page})=>{
+ await page.route("**/*",r=>new URL(r.request().url()).origin==="http://127.0.0.1:49274"?r.continue():r.abort());
+ await page.setViewportSize({width,height:900});await page.goto("/?offline=1");
+ await expect(page.locator("#app")).toHaveAttribute("data-map-state","ready");
+ await page.getByLabel("Explorer panel").selectOption("weatherdemo");
+ await page.getByLabel("Shared site").selectOption("st-johns");
+ await expect(page.locator("[data-side=left]")).toContainText("80");
+ await expect(page.locator("[data-side=right]")).toContainText("30");
+ await expect(page.locator("[data-difference]")).toContainText("50.0 percentage points");
+ await page.getByLabel("Shared site").selectOption("whitbourne");
+ await expect(page.locator("[data-side=left]")).toContainText("20");
+ await page.getByLabel("Shared field").selectOption("cloud_low");
+ await expect(page.locator("[data-side=left]")).not.toContainText("Unavailable");
+ await page.getByLabel("Shared field").selectOption("wind_east");
+ await expect(page.locator("[data-side=left]")).toContainText("m/s");
+ await page.getByLabel("Map scenario").focus();await page.keyboard.press("ArrowDown");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.route("**/fields/slice/B/**",r=>r.fulfill({status:503}));
+ await page.locator("#seek").fill("7");await page.locator("#seek").fill("8");
+ await expect(page.locator("[data-side=left]")).not.toContainText("Unavailable");
+ await expect(page.locator("[data-side=right]")).toContainText("Unavailable");
+ await expect(page.locator("[data-difference]")).toContainText("Difference unavailable");
+});

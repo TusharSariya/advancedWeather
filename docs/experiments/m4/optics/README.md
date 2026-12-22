@@ -38,3 +38,35 @@ Nearest-point decoding is cross-checked against the indexed values array (two ec
 The operator projection command is now `PYTHONPATH=poc/map/server /tmp/m3-368-env/bin/python -m m4.optics --project`. This explicit command alone writes a derived cache object; it performs no acquisition. The server reads derived JSON and checks both original objects via read-only SQLite, requiring no ecCodes installation. Worker read-only `decode()` succeeded with seeing codes 2/1 and transparency 0/0 at native indices 578860/573155. Original receipts were 2026-12-22T15:15:41.264747Z and 15:15:42.301656Z. These observations supersede the earlier unexecuted-decode limitation. No category labels or physical unit interpretation is claimed.
 
 Production browser rerun: start the documented server on port 49577 and run `node poc/map/e2e/m4/optics/browser.mjs` after operator projection. Uses installed Chrome and blocks external origins at both 320 and 1280 widths. Missing Playwright bundled Chromium required using the existing Chrome channel; no browser download performed.
+
+## Native regional samples
+
+The operator projection now stores 63 distinct native cells for each optical
+field, selected by a regular set of geographic queries around the two towns.
+ecCodes nearest geographic lookup supplies actual cell coordinates. Its returned
+value must match the indexed values array. The native latitude arrays use a
+rotated frame and are unsuitable as geographic map coordinates directly.
+
+The panel renders seeing codes at those native centers. Colors identify integer
+codes 0–5 with their meaning explicitly unqualified. Missing cells stay absent.
+Town markers use actual centers when available. The earlier town-only derived
+record remains a fallback when the regional projection has never been created.
+
+Run the existing operator command with --project to write the regional revision.
+The HTTP reader performs no decoding or acquisition. Raw receipts, digests,
+rights and expiry remain checked. The isolated check is
+PYTHONPATH=poc/map/server python -B -m m4.optics.check_regional with the existing
+ecCodes environment. It copies SQLite through its backup API before projection.
+No shared cache write or provider request occurred in worker verification.
+
+Build, repository tests and the retained projection check pass. Browser rendering
+of the new region remains for review. CAMS, FireWork, native category definitions
+and additional valid hours remain unavailable. #467 stays open.
+
+Review verification adds a keyboard field selector for seeing and transparency.
+Only unmasked cells count as rendered. Invalid coordinates or codes withhold the
+response. Both the regional browser check and existing source-04 suite pass at
+320 and 1280 pixels with zero external requests. The new check uses the actual
+temp-copy projection response. Set OPTICS_TEST_RESPONSE when running
+m4.optics.check_regional to save that private response, then pass the same path
+and BASE_URL to poc/map/e2e/m4/optics/regional.mjs. No raw records enter Git.

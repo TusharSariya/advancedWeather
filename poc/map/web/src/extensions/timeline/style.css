@@ -1,0 +1,6 @@
+.trip-timeline { padding:1rem; overflow-wrap:anywhere; }
+.trip-timeline fieldset { min-width:0; display:grid; gap:.5rem; }
+.trip-timeline input,.trip-timeline button { box-sizing:border-box; width:100%; min-height:48px; font:inherit; }
+.trip-timeline .phase-axis { position:relative; height:16px; background:#334155; overflow:hidden; }
+.trip-timeline .phase-axis span { position:absolute; height:100%; background:#38bdf8; border-inline-end:2px solid white; box-sizing:border-box; }
+.trip-timeline :focus-visible { outline:3px solid #38bdf8; outline-offset:2px; }

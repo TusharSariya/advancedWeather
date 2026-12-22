@@ -1,0 +1,62 @@
+Completed UTC: 2026-12-22T10:50:53Z
+Redacted command and result excerpts; dependency and HTTP logs omitted.
+Base fa8c95e1e2c99b0594a95dfcf49cb972e5b3fa08
+$ node --version
+v26.5.0
+$ npm --version
+11.17.0
+$ python3.14 --version
+Python 3.14.3
+$ python3 --version
+Python 3.15.2
+$ python3.14 -m venv poc/map/server/.venv
+$ uv pip install --offline --python poc/map/server/.venv/bin/python -r poc/map/server/requirements.lock
+$ npm ci --offline --prefix poc/map/web --no-audit --no-fund
+$ python3 -B -m unittest poc.map.server.m3.audit.test_audit -v
+Ran 2 tests in 0.000s
+OK
+$ python3 -B -m poc.map.server.m3.audit
+{"cleanRunDifferences": [], "cost": 0, "cutoffLocal": "2026-12-22T06:44:37.210127-03:30", "failures": {"cell": ["indices integrity failure", "inputId integrity failure", "mask integrity failure", "receiptHash integrity failure", "values integrity failure"], "receipt": "received after cutoff", "unit": ["inputId integrity failure", "receiptHash integrity failure", "units integrity failure"]}, "laterCandidatesExcluded": 2, "networkAttempts": 0, "python": "3.15.2", "retainedObjectBytes": 854659, "townValues": 8, "transferredBytes": 0}
+$ python3 -B docs/experiments/m3/ledger/proof.py
+PASS: reviewed ledger and 12 reason-specific synthetic rejection cases
+$ python3 -B docs/experiments/m3/ledger/proof.py --real
+$ poc/map/server/.venv/bin/python -m docs.experiments.m3.options.extract
+$ python3 -B docs/experiments/33-trip-options/proof.py
+PASS baseline, delay, return, access, missing visibility, gaps, cutoff, fallback, weighted quantiles and invalid input
+$ python3 -B docs/experiments/33-trip-options/integration.py
+PASS: 18 synthetic checks; zero field observations
+PASS #3 geometry and event durations, #4 terrain states, #32 access and cutoff, #33 routing integration
+$ node poc/map/web/src/extensions/m3-selection/check.mjs
+320px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, delayed read cleared through exit, 19-frame timeline, zero external requests PASS
+1280px: four native hours, two town values, keyboard round trips, restored hour, M2 exit, delayed read cleared through exit, 19-frame timeline, zero external requests PASS
+$ node poc/map/web/src/extensions/m3-options/check.mjs
+PASS production 320
+PASS production 1280
+$ node poc/map/e2e/m3/faults/check.mjs
+{"width":320,"fault":"missing","requests":12,"result":"pass"}
+{"width":320,"fault":"stale","requests":12,"result":"pass"}
+{"width":320,"fault":"digest","requests":12,"result":"pass"}
+{"width":320,"fault":"revision","requests":12,"result":"pass"}
+{"width":320,"fault":"source","requests":12,"result":"pass"}
+{"width":320,"fault":"DUPLICATE_MEMBER","requests":12,"result":"pass"}
+{"width":320,"fault":"RIGHTS_DENIED","requests":12,"result":"pass"}
+{"width":320,"fault":"TRANSFER_DENIED","requests":12,"result":"pass"}
+{"width":320,"fault":"unknown","requests":12,"result":"pass"}
+{"width":320,"requests":144,"retainedResponseBytes":32988794,"external":0,"late":"pass","maskedUnknownRecovery":"pass"}
+{"width":1280,"fault":"missing","requests":12,"result":"pass"}
+{"width":1280,"fault":"stale","requests":12,"result":"pass"}
+{"width":1280,"fault":"digest","requests":12,"result":"pass"}
+{"width":1280,"fault":"revision","requests":12,"result":"pass"}
+{"width":1280,"fault":"source","requests":12,"result":"pass"}
+{"width":1280,"fault":"DUPLICATE_MEMBER","requests":12,"result":"pass"}
+{"width":1280,"fault":"RIGHTS_DENIED","requests":12,"result":"pass"}
+{"width":1280,"fault":"TRANSFER_DENIED","requests":12,"result":"pass"}
+{"width":1280,"fault":"unknown","requests":12,"result":"pass"}
+{"width":1280,"requests":144,"retainedResponseBytes":32988539,"external":0,"late":"pass","maskedUnknownRecovery":"pass"}
+$ poc/map/web/node_modules/.bin/playwright test -c poc/map/e2e/m2/playwright.config.ts
+  10 passed (11.8s)
+$ node --experimental-strip-types --test poc/map/e2e/m2/adapter.test.mjs poc/map/web/src/extensions/conformance.test.mjs
+ℹ tests 3
+ℹ pass 3
+ℹ fail 0
+PASS clean replay; owned archive removed

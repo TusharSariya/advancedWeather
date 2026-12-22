@@ -15,12 +15,20 @@ export default {id:'m4-hrdps',version:1,activate(context) {
   let disposed=false;
   let generation=0, controller:AbortController|undefined;
   let markers:Marker[]=[];
-  const clear=()=>{markers.forEach(m=>m.remove());markers=[];};
+  let regional:Area['cells']=[];
+  const layerId='m4-hrdps-regional';
+  const clear=()=>{const map=context.basemap.getMap();if(map?.getLayer(layerId))map.removeLayer(layerId);if(map?.getSource(layerId))map.removeSource(layerId);markers.forEach(m=>m.remove());markers=[];};
   root.style.overflowWrap='anywhere';
   for(const control of [field,time]){control.style.width='100%';control.style.minHeight='44px';}
   let points:Area|undefined;
   function draw(){
    clear();const map=context.basemap.getMap();if(disposed||!map||!points)return;
+   if(regional.length && map.isStyleLoaded()){
+    const values=regional.flatMap(c=>c.value===null?[]:[c.value]);
+    const low=Math.min(...values),high=Math.max(...values);
+    map.addSource(layerId,{type:'geojson',data:{type:'FeatureCollection',features:regional.filter(c=>c.value!==null).map(c=>({type:'Feature',properties:{value:c.value},geometry:{type:'Point',coordinates:[c.lon,c.lat]}}))}});
+    map.addLayer({id:layerId,type:'circle',source:layerId,paint:{'circle-radius':4,'circle-opacity':0.75,'circle-color':high>low?['interpolate',['linear'],['get','value'],low,'#3569ae',high,'#f8b64b']:'#3569ae'}});
+   }
    for(const name of ['stjohns','whitbourne']){
     const p=points.cells.find(c=>c.index===points!.sites[name]);if(!p)continue;
     const button=document.createElement('button');button.type='button';button.dataset.hrdpsMarker=name;
@@ -33,7 +41,7 @@ export default {id:'m4-hrdps',version:1,activate(context) {
   context.app.addEventListener('mapstate',draw);
   async function render() {
    if(disposed)return;
-   const current=++generation;controller?.abort();controller=new AbortController();output.replaceChildren();points=undefined;clear();
+   const current=++generation;controller?.abort();controller=new AbortController();output.replaceChildren();points=undefined;regional=[];clear();
    const clock=providerClock.state;const valid=clock?.validUtc;
    if(clock?.loading){output.append(el('p','Reading local forecast…'));return;}
    const allowed=!!clock&&!clock.error&&clock.area?.provenance.source==='HRDPS'&&clock.area.provenance.synthetic===false&&Date.parse(clock.run)===Date.parse('2026-12-22T00:00:00Z')&&Date.parse(clock.area.provenance.run)===Date.parse(clock.run);
@@ -67,9 +75,18 @@ export default {id:'m4-hrdps',version:1,activate(context) {
      const p=data.cells.find(c=>c.index===data.sites[name]);if(!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||p.value!==null&&!Number.isFinite(p.value))throw Error('Missing town cell');
      const row=document.createElement('tr');row.append(el('th',name==='stjohns'?"St. John’s":'Whitbourne'),el('td',p.value===null?'Unknown':`${p.value.toFixed(3)} ${data.units}`),el('td',`${p.index} (${p.lat.toFixed(5)}, ${p.lon.toFixed(5)})`));table.append(row);
     }
+    regional=[];
+    if(selectedField!=='TCDC'){
+     const params=new URLSearchParams({field:selectedField,valid,cutoff:cutoffUtc});
+     const r=await fetch(`/api/extensions/v1/m4_hrdps/region?${params}`,{signal:controller.signal,cache:'no-store'});
+     if(current!==generation)return;
+     if(r.ok){const grid=await r.json();if(current!==generation)return;if(grid.source==='HRDPS'&&grid.field===selectedField&&grid.units===data.units&&Date.parse(grid.valid)===Date.parse(valid)&&Date.parse(grid.receipt)<=Date.parse(cutoffUtc)&&Array.isArray(grid.cells)&&grid.cells.every((c:any)=>Number.isFinite(c.lat)&&Number.isFinite(c.lon)&&(c.value===null||Number.isFinite(c.value))))regional=grid.cells;}
+     const values=regional.flatMap(c=>c.value===null?[]:[c.value]);
+     output.append(el('p',values.length?`Regional native samples · blue ${Math.min(...values).toFixed(2)} to amber ${Math.max(...values).toFixed(2)} ${data.units}. Dots show sampled native cell centers.`:'Regional samples unavailable. Town values remain available.'));
+    }
     points=data;draw();
     output.append(table,el('p',`Initialization December 22 00:00 UTC; release unknown; local projection receipt ${data.fullReceiptUtc}. Query cutoff ${cutoffUtc}.`),el('p','This current retained replay uses a later cutoff than the historical M3 decision. Cloud sublevels unavailable; precipitation, fog and visibility unqualified.'));
-   }catch {if(current===generation){points=undefined;clear();output.replaceChildren(el('p','Unavailable: qualified local cache data are missing, expired or invalid. No replacement is fetched.'));}}
+   }catch {if(current===generation){points=undefined;regional=[];clear();output.replaceChildren(el('p','Unavailable: qualified local cache data are missing, expired or invalid. No replacement is fetched.'));}}
   }
   field.onchange=()=>{void render();};time.onchange=()=>{providerClock.pause();context.select({validUTC:time.value});const index=providerClock.times.findIndex(t=>Date.parse(t)===Date.parse(time.value));if(index>=0)void providerClock.select(index);};const stop=providerClock.subscribe(()=>{void render();});void providerClock.init().then(()=>{if(!disposed&&!providerClock.state)void render();});
   return ()=>{disposed=true;generation++;controller?.abort();stop();clear();context.app.removeEventListener('mapstate',draw);root.remove();};

@@ -28,3 +28,25 @@ The operator alone may append `--project` to create two-cell derived display ent
 The `HRDPS weather layers` Explorer panel queries the local #459 SQLite-backed API at runtime with field selector, legend, both town values, native coordinates/indices and UTC/local time linked to the existing forecast selection. Select a retained hour in Provider forecast, then open this panel. Unknown/outside hours show unavailable. The panel uses a current explicit query cutoff, displays its value, and rejects missing/expired/invalid API data without static fallback. The committed JSON is evidence only. Its own hour selector also updates the Forecast clock when that hour exists. No map overlay or invented cloud layers. Browser interaction automation remains outstanding; TypeScript/production build passed using offline locked dependencies, with the existing large-chunk advisory. Five scoped Python tests passed.
 
 Rights/retention: source attribution is displayed. Raw data remain in the external campaign cache, governed by root-reviewed rights and each entry's fixed expiry; replay does not extend raw retention. Only public illustrative point summaries and metadata enter Git. This issue does not introduce a provider or relax terms; original source-intake audit dates are preserved. Actual provider cost was $0 under root-reviewed public-service access. No refresh schedule exists. Shared ledger/controller remains authoritative for request admission, wall time, campaign totals and retention; this report independently verifies stored bytes, not full transport accounting.
+
+## Regional sample display
+
+The retained regional reader exposes 165 native cell centers across 46.8–48 N,
+54.2–52.6 W for each of TMP, DPT, RH and WIND at leads 24–26. It samples every
+fourth native row and column, preserving values without interpolation. The map
+uses blue through amber with the selected frame's numeric range and native units.
+Town comparison and selection remain available. Missing or masked samples have
+no dot. Changing field or hour clears the prior overlay.
+
+The read-only endpoint checks source integrity, expiry, run, field, units and
+receipt cutoff before decoding. It never acquires data. The server needs the
+existing ecCodes and NumPy environment. Without those optional dependencies it
+returns unavailable while the stored town comparison remains usable.
+
+Reproduce all twelve retained frames and reject precipitation and an early
+cutoff with `PYTHONPATH=poc/map/server python -m m4.hrdps.check_region` in that
+environment. Five focused HRDPS tests and the web build pass. Browser checks
+are in `poc/map/e2e/m4/hrdps/check.mjs`, with BASE_URL set to the local server.
+No new requests, transfers or spending occurred. This sampled display does not
+supply full-resolution regional polygons. Precipitation, fog, cloud sublevels
+and the WN3 overlap remain open for #474 and #475.

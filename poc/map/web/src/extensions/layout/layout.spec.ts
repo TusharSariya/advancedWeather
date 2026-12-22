@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-for (const [width, height] of [[320,680],[375,812],[1280,900],[667,375],[640,450]]) test(`layout ${width}x${height}`, async ({ page }) => {
+for (const [width, height] of [[320,680],[375,812],[1280,900],[1280,800],[667,375],[640,450]]) test(`layout ${width}x${height}`, async ({ page }) => {
  await page.route('**/*', r => new URL(r.request().url()).hostname === '127.0.0.1' ? r.continue() : r.abort());
  await page.setViewportSize({width,height});
  await page.goto('/?offline=1');
@@ -14,6 +14,30 @@ for (const [width, height] of [[320,680],[375,812],[1280,900],[667,375],[640,450
  expect(geometry.width).toBe(width);
  await page.getByLabel('Explorer panel').selectOption('kit');
  await expect(page.getByText('Reading the evidence')).toBeVisible();
+ const collisions = await page.evaluate(() => {
+  const panel = document.querySelector('#extension-shell')!.getBoundingClientRect();
+  return ['.marker-st-johns', '.marker-whitbourne', '#timeline', 'footer'].map(selector => {
+   const r = document.querySelector(selector)!.getBoundingClientRect();
+   return panel.left < r.right && panel.right > r.left && panel.top < r.bottom && panel.bottom > r.top;
+  });
+ });
+ expect(collisions).toEqual([false, false, false, false]);
+ // Traverse actual long-panel controls with the keyboard; disclosure must scroll
+ // into view and activate without a pointer or dismissing the panel.
+ await page.getByLabel('Explorer panel').focus();
+ await page.keyboard.press('Tab');
+ await expect(page.locator('.kit-disclosure summary')).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(page.locator('.kit-disclosure')).toHaveAttribute('open', '');
+ const camera = await page.evaluate(() => {
+  const map = (window as any).basemap.getMap();
+  map.jumpTo({center: [-55, 48], zoom: 6});
+  return [map.getCenter().lng, map.getCenter().lat, map.getZoom()];
+ });
+ await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.style.display = 'none'; });
+ await page.waitForTimeout(100);
+ expect(await page.evaluate(() => { const m=(window as any).basemap.getMap(); return [m.getCenter().lng,m.getCenter().lat,m.getZoom()]; })).toEqual(camera);
+ await page.evaluate(() => { document.querySelector<HTMLElement>('#timeline')!.style.display = ''; });
  await page.getByRole('button',{name:'Close feature'}).focus();
  await page.keyboard.press('Escape');
  await expect(page.getByLabel('Explorer panel')).toBeFocused();

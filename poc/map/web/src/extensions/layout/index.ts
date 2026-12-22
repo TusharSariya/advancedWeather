@@ -11,10 +11,9 @@ export default {
     close.className = 'layout-close';
     shell.prepend(close);
     app.classList.add('layout-app');
-    let previous: HTMLElement | null = null;
-    const dismiss = () => { context.openPanel(''); previous?.focus(); nav.focus(); };
+    const dismiss = () => { context.openPanel(''); nav.focus(); };
     close.onclick = dismiss;
-    const change = () => { previous = document.activeElement as HTMLElement; shell.dataset.expanded = String(Boolean(nav.value)); };
+    const change = () => { shell.dataset.expanded = String(Boolean(nav.value)); };
     nav.addEventListener('change', change);
     change();
     const keys = (event: KeyboardEvent) => { if (event.key === 'Escape' && nav.value) { event.preventDefault(); dismiss(); } };
@@ -29,9 +28,14 @@ export default {
       const bounds = map.getContainer().getBoundingClientRect();
       const timeline = app.querySelector('#timeline')!.getBoundingClientRect();
       const phone = bounds.width <= 700;
-      const left = phone ? 24 : Math.min(380, bounds.width * .32);
+      const panel = shell.getBoundingClientRect();
+      const desiredLeft = phone ? 24 : Math.min(380, bounds.width * .32);
+      const desiredRight = phone ? 48 : Math.max(90, bounds.right - panel.left + 36);
+      const scale = Math.min(1, Math.max(100, bounds.width - 160) / (desiredLeft + desiredRight));
+      const left = desiredLeft * scale;
+      const right = desiredRight * scale;
       const bottom = phone ? 40 : Math.max(50, bounds.bottom - timeline.top + 30);
-      map.fitBounds([[-60.5, 46.25], [-52, 51.85]], { duration: 0, padding: { top: phone ? 30 : 100, bottom: Math.min(bottom, bounds.height * .45), left, right: phone ? 48 : 90 } });
+      map.fitBounds([[-60.5, 46.25], [-52, 51.85]], { duration: 0, padding: { top: phone ? 30 : 100, bottom: Math.min(bottom, bounds.height * .45), left, right } });
     };
     context.basemap.fit = fit;
     const fitButton = app.querySelector('#fit')!;
@@ -39,12 +43,35 @@ export default {
     fitButton.addEventListener('click', fit);
     let frame = 0;
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
-    const resize = new ResizeObserver(schedule);
-    resize.observe(app.querySelector('#timeline')!);
-    resize.observe(app.querySelector('#map')!);
-    const state = new MutationObserver(schedule);
+    // Timeline changes (including replay visibility) must never reset a camera.
+    // The right feature lane is reserved even when closed, so opening a panel
+    // does not move a manually positioned map either.
+    const measurePanel = () => {
+      if (window.innerWidth <= 700) { shell.style.removeProperty('--kit-shell-height'); return; }
+      const timeline = app.querySelector('#timeline')!.getBoundingClientRect();
+      const top = shell.getBoundingClientRect().top;
+      shell.style.setProperty('--kit-shell-height', `${Math.max(80, timeline.top - top - 12)}px`);
+    };
+    let measurementFrame = 0;
+    const measurements = new ResizeObserver(() => {
+      cancelAnimationFrame(measurementFrame);
+      measurementFrame = requestAnimationFrame(measurePanel);
+    });
+    measurements.observe(app.querySelector('#timeline')!);
+    measurements.observe(app);
+    window.addEventListener('resize', measurePanel);
+    measurePanel();
+    let lastGeneration = -1;
+    const ready = () => {
+      if (context.basemap.getState() !== 'ready') return;
+      const generation = context.basemap.getGeneration();
+      if (generation === lastGeneration) return;
+      lastGeneration = generation;
+      schedule();
+    };
+    const state = new MutationObserver(ready);
     state.observe(app, { attributes: true, attributeFilter: ['data-map-state'] });
-    schedule();
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); state.disconnect(); sync.disconnect(); fitButton.removeEventListener('click', fit); fitButton.addEventListener('click', originalFit); context.basemap.fit = originalFit; close.remove(); nav.removeEventListener('change', change); shell.removeEventListener('keydown', keys); app.classList.remove('layout-app'); };
+    ready();
+    return () => { cancelAnimationFrame(frame); state.disconnect(); measurements.disconnect(); cancelAnimationFrame(measurementFrame); window.removeEventListener('resize', measurePanel); sync.disconnect(); fitButton.removeEventListener('click', fit); fitButton.addEventListener('click', originalFit); context.basemap.fit = originalFit; close.remove(); nav.removeEventListener('change', change); shell.removeEventListener('keydown', keys); app.classList.remove('layout-app'); };
   },
 } satisfies Extension;

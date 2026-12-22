@@ -3,11 +3,11 @@
 Auto-discovered layout extension, with no additional panel. Retains the native
 Explorer panel selector so all registered named features remain keyboard reachable.
 Escape or Close feature unmounts the selected panel and returns to the selector.
-The phone panel becomes a scrollable nonmodal bottom sheet; clock, attribution
+The phone panel becomes a scrollable nonmodal inline sheet; clock, attribution
 and readings remain in the document. Existing control IDs and state are retained.
 
-Uses kit placement tokens and theme colors. Observes map/timeline dimensions and
-map recovery, replaces the public basemap fit hook and its existing Fit island
+Uses kit placement tokens and theme colors. Observes timeline dimensions for panel height only and
+map recovery for initial camera fitting, replaces the public basemap fit hook and its existing Fit island
 listener, and restores both on disposal. Camera padding reserves the measured
 timeline height. Phone map is its own 330px region instead of sitting behind the
 entire document. Map, then time, precede extended readings and attribution.
@@ -32,7 +32,7 @@ clock text. The controls fixture suite passed 6/6, including pending seek, rende
 with retained text, and recovery. These are simulated inputs. Browser zoom itself and
 screen-reader output have not been manually checked. No live map host requests.
 
-Validation results: build passed, layout 5/5, existing kit 3/3, shell 7/7,
+Validation results: build passed, layout 6/6, existing kit 3/3, shell 7/7,
 and controls 6/6.
 The first layout run caught a selector/Fit overlap on desktop; navigation now
 reserves the map tool column. A later first-load race in panel expansion was
@@ -54,3 +54,18 @@ Controls fixtures require the web directory as their working directory:
 The unmodified native select scales to registered option counts without a grid
 of 25 buttons. This base contains only the kit and track views; the full combined
 25-panel application must be rechecked after integration.
+
+Follow-up overlap checks cover both markers, timeline and attribution while a
+long panel is open, including 1280x800. Desktop fitting permanently reserves the
+measured feature lane, so opening or closing features never moves a manual
+camera. Timeline resizing/visibility only remeasures panel height, never fits the
+map. The mobile sheet stays inline so all map, clock and attribution controls
+remain reachable without dismissal. Tests Tab into the long panel disclosure,
+activate it with Enter, dismiss with Escape and assert focus return. Manual
+camera center/zoom remain unchanged after timeline hiding.
+
+Follow-up verification: layout 6/6 and shell 7/7 pass with build and diff checks.
+Chrome intermittently logs a ResizeObserver undelivered-notifications warning on
+phone layout changes; geometry and interaction assertions pass. This warning is
+recorded as a remaining diagnostic limitation, not treated as a passing console
+cleanliness check.

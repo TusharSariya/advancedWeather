@@ -21,7 +21,6 @@
   .layout-app .scrubber { flex-basis: auto; }
   .layout-app .map-tools { top: 150px; right: 12px; z-index: 2; }
   #app.layout-app #extension-shell { position: relative !important; inset: auto !important; width: 100% !important; max-width: 100% !important; order: -6; --kit-shell-height: 55svh; }
-  #app.layout-app #extension-shell[data-expanded='true'] { position: fixed !important; top: auto !important; bottom: 8px !important; left: 8px !important; width: calc(100% - 16px) !important; max-width: calc(100% - 16px) !important; box-shadow: 0 -8px 40px #0009; }
   #app.layout-app .map-status { order: -5; }
   #app.layout-app[data-map-state='ready'] .map-status { display: none; }
   .layout-app footer { font-size: 11px; }

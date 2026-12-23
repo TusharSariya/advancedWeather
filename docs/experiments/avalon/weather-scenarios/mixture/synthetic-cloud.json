@@ -1,0 +1,20 @@
+{
+  "evidence": "synthetic",
+  "clear_at_or_below": 0.25,
+  "cloud_fraction_by_track_in_lead_order": {
+    "a": [0.25, 0.8, 0.8],
+    "b": [0.8, 0.2, 0.2],
+    "deterministic": [0.8, 0.8, 0.8]
+  },
+  "assignments": {
+    "wn3": {"provider": "Google", "family": "weathernext"},
+    "hrdps": {"provider": "ECCC", "family": "hrdps"}
+  },
+  "inland_mask": {
+    "point": "whitbourne",
+    "lead": 2,
+    "track": "b",
+    "reason": "synthetic_bitmap_zero"
+  },
+  "late_repair_receipt": "2030-01-01T00:30:01Z"
+}

@@ -72,3 +72,8 @@ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-co
  body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-top:0!important}
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
 }
+@media(max-width:700px){
+ body[data-avalon-view="map"] #profile-chart.rows .profile-keys button,
+ body[data-avalon-view="map"] .profile-lines>div{height:52px}
+ body[data-avalon-view="map"] .profile-keys small{line-height:10px}
+}

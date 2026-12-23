@@ -49,7 +49,7 @@ function drawProfiles(refresh=true){
  const text=v==null?profileStatus(k):v.toFixed(k==='precipitation'?3:1)+unit(k);
  return {k,color,paths,text,lo,hi,y:v==null?null:norm(hour)}
  });
- const legend=rows.map(r=>'<button id="focus-'+r.k+'" aria-pressed="'+(profileFocus===r.k)+'" style="color:'+r.color+'" onclick="profileFocus=profileFocus===\''+r.k+'\'?\'\':\''+r.k+'\';drawProfiles()">'+label(r.k)+' <b>'+r.text+'</b><small>'+r.lo+'–'+r.hi+unit(r.k)+' · '+src(r.k)+'</small></button>').join('');
+ const legend=rows.map(r=>'<button id="focus-'+r.k+'" aria-pressed="'+(profileFocus===r.k)+'" style="color:'+r.color+'" onclick="profileFocus=profileFocus===\''+r.k+'\'?\'\':\''+r.k+'\';drawProfiles()">'+label(r.k)+' <b>'+r.text+'</b><small>'+r.lo+'–'+r.hi+unit(r.k)+' · '+src(r.k).replace('WeatherNext 3','WN3')+'</small></button>').join('');
  const svg=r=>'<g opacity="'+(!profileFocus||profileFocus===r.k?1:.18)+'">'+r.paths+(r.y==null?'':'<circle cx="'+hour+'" cy="'+r.y+'" r="2" fill="'+r.color+'"/>')+'</g>';
  const graphic=rs=>'<svg viewBox="0 0 '+(instants.length-1)+' 100" preserveAspectRatio="none" aria-hidden="true">'+rs.map(svg).join('')+'<path d="M'+hour+' 0V100" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
  const oldRange=$('.clock input');
@@ -79,8 +79,8 @@ function drawProfiles(refresh=true){
 function profileDates(){
  const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric'});
  const width=$('#profile-track .profile-ticks')?.clientWidth||0,step=width<400?4:width<750?2:1;
- const ticks=[];let last='',day=0;
- instants.forEach((t,i)=>{const d=formatter.format(new Date(t));if(d!==last){if(day++%step===0&&(i===0||i>12))ticks.push('<span style="left:'+i/(instants.length-1)*100+'%">'+safe(d)+'</span>');last=d}});
+ const ticks=[];let last='',day=0,lastTick=-Infinity;
+ instants.forEach((t,i)=>{const d=formatter.format(new Date(t));if(d!==last){if(day++%step===0&&(i===0||i>12)&&i-lastTick>=(instants.length-1)*55/Math.max(width,1)){lastTick=i;ticks.push('<span style="left:'+i/(instants.length-1)*100+'%">'+safe(d)+'</span>');}last=d}});
  return ticks.join('')
 }
 

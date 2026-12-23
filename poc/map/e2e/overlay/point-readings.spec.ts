@@ -239,9 +239,20 @@ for(const phone of [false,true])test.describe(phone?'phone':'desktop',()=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(phone?390:1366);
   if(phone){
    await page.setViewportSize({width:320,height:680});
-   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-   await nav('Compare');
-   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+   for(const view of ['Trip','Compare']){
+    await nav(view);
+    await expect.poll(()=>page.evaluate(()=>{
+     const bounds=(selector:string)=>document.querySelector(selector)!.getBoundingClientRect();
+     const toolbar=bounds('.profile-toolbar');
+     const dates=bounds('#profile-track .profile-dates');
+     const plot=bounds('.profile-lines');
+     return {
+      width:document.documentElement.scrollWidth,
+      datesBelowToolbar:dates.top>=toolbar.bottom,
+      datesAlignWithPlot:Math.abs(dates.left-plot.left)<1&&Math.abs(dates.bottom-plot.top)<1,
+     };
+    })).toEqual({width:320,datesBelowToolbar:true,datesAlignWithPlot:true});
+   }
   }
  });
 });

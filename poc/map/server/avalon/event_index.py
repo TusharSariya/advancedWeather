@@ -1639,11 +1639,29 @@ class BundledCatalogueSimulationAdapter:
         return out
 
 
-def default_event_index(*, extra_adapters: Sequence[EventAdapter] = ()) -> EventIndex:
-    """Create the default Avalon EventIndex backed by bundled local adapters."""
+def default_event_index(
+    *,
+    extra_adapters: Sequence[EventAdapter] = (),
+    include_local_state: bool = True,
+    ephemeris_dir: str | Path | None = None,
+) -> EventIndex:
+    """Create the default Avalon EventIndex backed by bundled local adapters.
+
+    When `include_local_state` is True and a local ephemeris directory exists
+    (explicit `ephemeris_dir`, `ADVANCED_WEATHER_EPHEMERIS_DIR`, or
+    `~/.local/state/advancedWeather/m6-horizons-2w` unless disabled via
+    `ADVANCED_WEATHER_DISABLE_LOCAL_EPHEMERIS=1`), read-only retained adapters
+    for 2-week Horizons ephemerides and NOAA SWPC OVATION are also registered.
+    Zero outbound network calls are ever made.
+    """
     index = EventIndex()
     index.register_adapter(BundledHorizonsAdapter())
     index.register_adapter(BundledCatalogueSimulationAdapter())
+    if include_local_state:
+        from .local_ephemeris import load_local_ephemeris_adapters
+
+        for adapter in load_local_ephemeris_adapters(ephemeris_dir=ephemeris_dir):
+            index.register_adapter(adapter)
     for adapter in extra_adapters:
         index.register_adapter(adapter)
     return index

@@ -26,7 +26,7 @@ Counts are per member, lead and town, with all 64 members weighted equally. This
 
 The default classified 20,384 of the 46,080 full-window frames as unsupported and supplied zero eligible frames. With the assumption enabled, all 128 missing frames at the early cutoff were lead 25 and all 128 missing frames in the old pin were lead 241. The complete extended pin had 184,320 present layer values. There were zero out-of-domain frames. Among incompatible frames, 17,668 totals were below the largest layer fraction and 8,028 exceeded the layer sum. These counts measure disagreement with the exact-union hypothesis for this retained run.
 
-Four reproducible stationary replicates per member exercised both towns at leads 24–25. No member had both towns available at both hours under the assumption. Member 63 had one eligible frame, Whitbourne at lead 24, and three incompatible frames. All four of its replicates abstained at those three frames and kept their original combined mass of 1/64. Across the full window, 6,250 member-hours had eligible inputs for both towns, spanning 340 leads. There were 3,653 member-windows with both towns eligible at both adjacent hourly endpoints, spanning 317 windows. Leads 7–8 had the largest such subset, 42 of 64 members, with the remaining 22 member masses retained. The synthetic tests exercise a fully available paired replay in which two points advect onto the same tile, a missing middle layer, an incorrect centre, wrong units, invalid cadence, expiry and pinned revision boundaries. This evidence establishes input coverage and conditional behavior for the stated experiment. Forecast calibration, cloud persistence and trip outcomes remain unmeasured.
+Four reproducible stationary replicates per member exercised both towns at leads 24–25. No member had both towns available at both hours under the assumption. Member 63 had one eligible frame, Whitbourne at lead 24, and three incompatible frames. All four of its replicates abstained at those three frames and kept their original combined mass of 1/64. Across the full window, 6,250 member-hours had eligible inputs for both towns, spanning 340 leads. There were 3,653 member-windows with both towns eligible at both adjacent hourly endpoints, spanning 317 windows. Leads 7–8 had the largest subset in this retrospective coverage scan, 42 of 64 members. Those valid times preceded the full pin’s receipt. For a decision at that receipt, lead 10 was the first strictly future validity. There were 3,408 paired member-windows across 308 strictly future adjacent-hour windows. Leads 17–18 had the largest future subset, 36 of 64 members. A comparison requiring both towns at both endpoints must keep the other 28 member masses as unresolved for that paired bracket. The synthetic tests exercise a fully available paired replay in which two points advect onto the same tile, a missing middle layer, an incorrect centre, wrong units, invalid cadence, expiry and pinned revision boundaries. This evidence establishes input coverage and conditional behavior for the stated experiment. Forecast calibration, cloud persistence and trip outcomes remain unmeasured.
 
 ## Offline rerun and callable interface
 
@@ -38,7 +38,7 @@ python -B -m unittest avalon.test_v4_cloud_inputs avalon.test_v4_paths avalon.te
 git diff --check
 ```
 
-Call `read_cloud_inputs` with an explicit UTC run, revision, cutoff, both native cell IDs in the index's town order, an inclusive UTC hour range and member-to-mass mapping. Keep missing members at their original mass. `batch.paths(model, seed=..., replicates=...)` returns one set to use for every policy and site in the same replay. `batch.sites` supplies names and projected centres for mask queries. Use new batches for different decision cutoffs. Keep the batch and its draws in memory for the private replay and discard them by the original expiry.
+Call `read_cloud_inputs` with an explicit UTC run, revision, cutoff, both native cell IDs in the index's town order, an inclusive UTC hour range and member-to-mass mapping. Keep missing members at their original mass. `batch.paths(model, seed=..., replicates=...)` returns one set to use for every policy and site in the same replay. `batch.sites` supplies names and projected centres for mask queries. Use new batches for different decision cutoffs. Trip callers must also select an event window after the decision cutoff. The adapter deliberately accepts past validities for retrospective input diagnostics. A record available at the selected cutoff can still be outside the future event window. Keep the batch and its draws in memory for the private replay and discard them by the original expiry.
 
 The command below selects the two already retained revisions by their horizons for this experiment, then passes the explicit pins to the adapter. It stops if either selection ceases to be unique or eligible. It prints counts only.
 
@@ -98,7 +98,17 @@ with ExpandedIndex() as index:
     print("Exact compatibility", split)
     print("Paired member-hours and distinct leads", sum(paired_hours.values()), len(paired_hours))
     print("Paired member-windows and distinct windows", sum(paired_windows.values()), len(paired_windows))
-    print("Best adjacent window by first lead and member count", paired_windows.most_common(1))
+    print("Best retrospective window by first lead and member count", paired_windows.most_common(1))
+    first_future = (
+        datetime.fromisoformat(full["receipt"]) - datetime.fromisoformat(full["run"])
+    ) // timedelta(hours=1) + 1
+    future_windows = Counter({
+        lead: count for lead, count in paired_windows.items() if lead >= first_future
+    })
+    print("First strictly future lead", first_future)
+    print("Future paired member-windows and distinct windows",
+          sum(future_windows.values()), len(future_windows))
+    print("Best future window by first lead and member count", future_windows.most_common(1))
     print("Default interpretation", read(full, 1, 360, assume=False).counts())
     print("Early cutoff", read(full, 24, 25, cutoff=first_receipt).counts())
     print("Older boundary", read(short, 240, 241).counts())

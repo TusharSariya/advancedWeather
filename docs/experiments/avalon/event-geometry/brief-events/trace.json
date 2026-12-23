@@ -1,0 +1,230 @@
+{
+  "weather_frame_times_utc": [
+    "2027-01-10T01:00:00Z",
+    "2027-01-10T02:00:00Z"
+  ],
+  "simulated": {
+    "occultation": {
+      "event_id": "synthetic-star",
+      "realization": {
+        "realization_id": "synthetic-world-01",
+        "along_track_km": 8,
+        "cross_track_km": 2
+      },
+      "status": "resolved",
+      "reason": null,
+      "sites": {
+        "st-johns": {
+          "status": "resolved",
+          "reason": null,
+          "contacts": {
+            "ingress_utc": "2027-01-10T01:21:03Z",
+            "egress_utc": "2027-01-10T01:21:08Z"
+          },
+          "interval": {
+            "start_utc": "2027-01-10T01:21:03Z",
+            "end_utc": "2027-01-10T01:21:08Z",
+            "duration_seconds": 5.0
+          },
+          "usable": true
+        },
+        "whitbourne": {
+          "status": "resolved",
+          "reason": null,
+          "contacts": {
+            "ingress_utc": "2027-01-10T01:21:05.500000Z",
+            "egress_utc": "2027-01-10T01:21:09.500000Z"
+          },
+          "interval": {
+            "start_utc": "2027-01-10T01:21:05.500000Z",
+            "end_utc": "2027-01-10T01:21:09.500000Z",
+            "duration_seconds": 4.0
+          },
+          "usable": true
+        }
+      },
+      "provenance": {
+        "source": "simulated geometry",
+        "evidence": "synthetic",
+        "native_time_scale": "UTC",
+        "frame": "synthetic local along/cross track",
+        "earth_orientation": null,
+        "revisions": [
+          "fixture-v1"
+        ],
+        "support": "linear-circular-shadow",
+        "valid_start_utc": "2027-01-10T01:00:00Z",
+        "valid_end_utc": "2027-01-10T02:00:00Z",
+        "cadence_seconds": null,
+        "uncertainty": "Declared synthetic timing error",
+        "phases": null,
+        "masks": null,
+        "release_utc": "2027-01-09T23:00:00Z",
+        "complete_receipt_utc": "2027-01-10T00:00:00Z",
+        "expires_utc": null,
+        "content_sha256": "synthetic"
+      },
+      "timing_uncertainty_seconds": 0.25
+    },
+    "illuminated_pass": {
+      "target": "synthetic-100123",
+      "site": "st-johns",
+      "status": "resolved",
+      "reason": null,
+      "stale_data_reasons": [],
+      "rise_utc": "2027-01-10T01:20:15Z",
+      "culmination_utc": "2027-01-10T01:21:00Z",
+      "set_utc": "2027-01-10T01:21:45Z",
+      "illuminated_intervals": [
+        {
+          "start_utc": "2027-01-10T01:20:15Z",
+          "end_utc": "2027-01-10T01:20:35Z",
+          "duration_seconds": 20.0
+        },
+        {
+          "start_utc": "2027-01-10T01:20:55Z",
+          "end_utc": "2027-01-10T01:21:45Z",
+          "duration_seconds": 50.0
+        }
+      ],
+      "usable_intervals": [
+        {
+          "start_utc": "2027-01-10T01:20:15Z",
+          "end_utc": "2027-01-10T01:20:35Z",
+          "duration_seconds": 20.0
+        },
+        {
+          "start_utc": "2027-01-10T01:20:55Z",
+          "end_utc": "2027-01-10T01:21:45Z",
+          "duration_seconds": 50.0
+        }
+      ],
+      "element_epoch_utc": "2027-01-09T12:00:00Z",
+      "max_element_age_seconds": 86400,
+      "provenance": {
+        "source": "simulated geometry",
+        "evidence": "synthetic",
+        "native_time_scale": "UTC",
+        "frame": "true-north-clockwise;topocentric;AIRLESS",
+        "earth_orientation": null,
+        "revisions": [
+          "fixture-v1"
+        ],
+        "support": "piecewise-linear-pass",
+        "valid_start_utc": "2027-01-10T01:20:00Z",
+        "valid_end_utc": "2027-01-10T01:22:00Z",
+        "cadence_seconds": 10,
+        "uncertainty": "Declared synthetic timing error",
+        "phases": null,
+        "masks": null,
+        "release_utc": "2027-01-09T23:00:00Z",
+        "complete_receipt_utc": "2027-01-10T00:00:00Z",
+        "expires_utc": null,
+        "content_sha256": "synthetic"
+      },
+      "timing_uncertainty_seconds": 1
+    },
+    "coarse_occultation": {
+      "event_id": "synthetic-star",
+      "realization": {
+        "realization_id": "synthetic-world-01",
+        "along_track_km": 8,
+        "cross_track_km": 2
+      },
+      "status": "unresolved",
+      "reason": "insufficient-timing-precision",
+      "sites": {},
+      "provenance": {
+        "source": "simulated geometry",
+        "evidence": "synthetic",
+        "native_time_scale": "UTC",
+        "frame": "synthetic local along/cross track",
+        "earth_orientation": null,
+        "revisions": [
+          "fixture-v1"
+        ],
+        "support": "linear-circular-shadow",
+        "valid_start_utc": "2027-01-10T01:00:00Z",
+        "valid_end_utc": "2027-01-10T02:00:00Z",
+        "cadence_seconds": null,
+        "uncertainty": "Declared synthetic timing error",
+        "phases": null,
+        "masks": null,
+        "release_utc": "2027-01-09T23:00:00Z",
+        "complete_receipt_utc": "2027-01-10T00:00:00Z",
+        "expires_utc": null,
+        "content_sha256": "synthetic"
+      },
+      "timing_uncertainty_seconds": 60
+    },
+    "stale_pass": {
+      "target": "synthetic-100123",
+      "site": "st-johns",
+      "status": "unresolved",
+      "reason": "stale-or-inapplicable-elements",
+      "stale_data_reasons": [
+        "event-window-exceeds-element-age-limit"
+      ],
+      "rise_utc": null,
+      "culmination_utc": null,
+      "set_utc": null,
+      "illuminated_intervals": null,
+      "usable_intervals": null,
+      "element_epoch_utc": "2027-01-08T12:00:00Z",
+      "max_element_age_seconds": 86400,
+      "provenance": {
+        "source": "simulated geometry",
+        "evidence": "synthetic",
+        "native_time_scale": "UTC",
+        "frame": "true-north-clockwise;topocentric;AIRLESS",
+        "earth_orientation": null,
+        "revisions": [
+          "fixture-v1"
+        ],
+        "support": "piecewise-linear-pass",
+        "valid_start_utc": "2027-01-10T01:20:00Z",
+        "valid_end_utc": "2027-01-10T01:22:00Z",
+        "cadence_seconds": 10,
+        "uncertainty": "Declared synthetic timing error",
+        "phases": null,
+        "masks": null,
+        "release_utc": "2027-01-09T23:00:00Z",
+        "complete_receipt_utc": "2027-01-10T00:00:00Z",
+        "expires_utc": null,
+        "content_sha256": "synthetic"
+      },
+      "timing_uncertainty_seconds": 1
+    }
+  },
+  "retained": {
+    "occultation": {
+      "event_id": "synthetic-star",
+      "realization": {
+        "realization_id": "synthetic-world-01",
+        "along_track_km": 8,
+        "cross_track_km": 2
+      },
+      "status": "unresolved",
+      "reason": "local-shadow-prediction-unavailable",
+      "sites": {},
+      "provenance": null,
+      "timing_uncertainty_seconds": null
+    },
+    "illuminated_pass": {
+      "target": "synthetic-100123",
+      "site": "st-johns",
+      "status": "unresolved",
+      "reason": "local-pass-geometry-unavailable",
+      "stale_data_reasons": [],
+      "rise_utc": null,
+      "culmination_utc": null,
+      "set_utc": null,
+      "illuminated_intervals": null,
+      "usable_intervals": null,
+      "element_epoch_utc": null,
+      "max_element_age_seconds": null,
+      "provenance": null,
+      "timing_uncertainty_seconds": null
+    }
+  }
+}

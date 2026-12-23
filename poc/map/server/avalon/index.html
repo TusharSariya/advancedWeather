@@ -56,6 +56,14 @@ article{padding:12px 9px}td small{font-size:11px}
 .clock{grid-template-columns:minmax(185px,auto) minmax(0,1fr);gap:16px}.clock small{font-size:11px}.clock strong{font-size:17px}.ticks{gap:5px}.ticks button{min-height:32px}.clock input{touch-action:pan-y}@media(max-width:700px){.clock strong,.clock small{display:block}.clock br{display:none}.clock .ticks small{max-width:48%}.clock .ticks small:last-child{text-align:right}article table{table-layout:fixed}article th:first-child{width:65px}article th button{min-width:0;font-size:11px}article td{white-space:normal;overflow-wrap:anywhere}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.captures{grid-column:1/-1;font-size:12px;border-top:1px solid #294450;padding-top:8px}.capture-row{margin:5px 0;display:inline-block;vertical-align:top;margin-right:18px}.captures{max-height:210px;overflow:auto}.captures details{margin-top:6px}.captures p{overflow-wrap:anywhere}.capture-track{height:8px;position:relative}.capture-track i{position:absolute;height:6px;border-left:2px solid #ffce81}.capture-title{color:#abc1cf}
 @media(min-width:701px){#legend{max-height:64px;overflow:auto}}.captures .capture-row b{display:block}.captures .capture-row br{display:none}@media(max-width:700px){#legend{position:static;max-width:none;margin:0;padding:8px 12px;order:1}}
+#weather-scenarios{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:12px;width:min(820px,calc(100% - 20px));max-height:90dvh;padding:16px;overflow:auto}
+#weather-scenarios::backdrop{background:#02080cbb}
+#weather-scenarios select{display:block;max-width:100%;margin:6px 0 10px}
+#weather-scenarios h3{margin-top:16px}
+#weather-scenarios h4{margin:10px 0 0}
+#weather-scenarios .scenario-hour{border-top:1px solid var(--line)}
+#weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
+#weather-scenarios li{overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="/profile_ui.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
@@ -116,7 +124,7 @@ function go(v){
  load();
 }
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
-onkeydown=e=>{if(!memberReplay&&!e.target.closest('input,select,textarea,[contenteditable]')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
+onkeydown=e=>{if(!memberReplay&&!e.target.closest('input,select,textarea,[contenteditable],#weather-scenarios')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
 const pending=new Map(),frames=new Map()
 function read(path){
  if(frames.has(path)){const hit=frames.get(path);if(hit.until>Date.now())return Promise.resolve(hit.data);frames.delete(path)}
@@ -264,7 +272,9 @@ function renderArticle(on){
   ${sameTown?'<p>Both locations are the same town. Choose a different comparison town to compare places.</p>':''}
   ${validWindow?comparisonTable(selection.label,'Active location',times,on,articleReading)+outsideMessage+
    comparisonTable(picker.presets[townIndex].label,'Comparison town',times,on,(k,i)=>sample(k,townIndex,i)):windowMessage}
-  <p>… Loading · — Sample unavailable</p><button onclick="go('A')">Edit layers</button>`;
+  <p>… Loading · — Sample unavailable</p>
+  <button id="weather-scenario-open" type="button" aria-haspopup="dialog">Compare forecast scenarios</button>
+  <button onclick="go('A')">Edit layers</button>`;
  }else{
   if(!tripPoints)return;
   const {origin,destinationId}=tripPoints.current();
@@ -819,6 +829,26 @@ if(memberReplay)mountMemberReplay();
     <div data-results></div>
   </section>
 </template>
+<dialog id="weather-scenarios" aria-labelledby="weather-scenarios-title">
+  <div class="row">
+    <h2 id="weather-scenarios-title">Total cloud scenarios</h2>
+    <form method="dialog"><button type="submit">Close</button></form>
+  </div>
+  <p>St. John’s and Whitbourne · fixed three-hour replay</p>
+  <form id="weather-scenario-controls">
+    <label>Replay evidence
+      <select name="case" autofocus>
+        <option value="retained">Retained WeatherNext 3 and HRDPS B04</option>
+        <option value="baseline">Two-member simulation with a masked sample</option>
+        <option value="summary">Ensemble-mean-only simulation</option>
+      </select>
+    </label>
+    <button type="submit">Run cloud replay</button>
+  </form>
+  <p id="weather-scenario-status" role="status"></p>
+  <div id="weather-scenario-results"></div>
+</dialog>
+<script type="module">if(!memberReplay)await import('/scenario_view.mjs')</script>
 <script type="module">if(!memberReplay){
   await import('/sky_view.mjs');
   await import('/direction_panel.mjs');

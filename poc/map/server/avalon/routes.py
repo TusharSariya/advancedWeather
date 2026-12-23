@@ -1,7 +1,8 @@
 """Main-app routes for retained forecasts and optional local basemaps."""
 import hashlib,json,math,os,sqlite3,time,threading
+from contextlib import closing, contextmanager
 from dataclasses import asdict, replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from fastapi import Request,HTTPException
@@ -144,6 +145,241 @@ def _retained_direction_replay():
                 units=dict(surface_distance='m', total_cloud='%'))
 
 
+SCENARIO_FIXTURES = ROOT.parents[3] / 'docs/experiments'
+SCENARIO_CASES = ('baseline', 'summary', 'retained')
+SCENARIO_POINTS = ('stjohns', 'whitbourne')
+SCENARIO_FIELD = dict(meaning='cloud_cover', layer='total', units='1',
+                      cadenceSeconds=3600, timeSupport='instant')
+RETAINED_SCENARIO_CUTOFF = '2026-12-22T23:33:00Z'
+RETAINED_SCENARIO_WINDOW = [f'2026-12-23T0{hour}:00:00Z' for hour in (1, 2, 3)]
+SCENARIO_MODELS = {'wn3': 'WeatherNext 3', 'hrdps': 'HRDPS'}
+
+
+def _scenario_run(source, revision, initialization, records, field, *, parents=()):
+    """Record and parent eligibility will be checked again by build_manifest."""
+    from .timeline_index import stamp, utc
+
+    return dict(source=source, model=SCENARIO_MODELS[source], revision=revision,
+                initialization=initialization,
+                published=max((r['key']['release'] for r in records if r['key']['release']),
+                              key=stamp, default=None),
+                receipt=utc(max(stamp(r['receipt']) for r in records)),
+                expires=utc(datetime.fromtimestamp(min(r['expires'] for r in records), timezone.utc)),
+                ready=True, receiptVerified=True, fields=[field],
+                parents=[dict(id=r['digest'], receipt=r['receipt'],
+                              expires=utc(datetime.fromtimestamp(r['expires'], timezone.utc)),
+                              receiptVerified=True) for r in [*records, *parents]])
+
+
+def _scenario_field(statistic, tracks, grid, cells, steps, *, units):
+    return dict(SCENARIO_FIELD, units=units, statistic=statistic, trackIds=tracks, gridVersion=grid,
+                locations={point: dict(status='located', gridVersion=grid, cellId=cell['index'],
+                                       center=[cell['lon'], cell['lat']]) for point, cell in cells.items()},
+                steps=steps)
+
+
+def _scenario_step(valid, samples):
+    return dict(interval=[valid, valid], samples=samples)
+
+
+def _synthetic_scenario_inputs(fixture, case):
+    from .timeline_index import stamp, utc
+
+    baseline = json.loads((SCENARIO_FIXTURES / 'm3/members/fixture.json').read_text())
+    package = baseline['packages'][0]
+    initialization = package['identity']['run']
+    receipt = package['manifest']['complete_receipt_at']
+    issued = package['manifest']['issued_at']
+    times = [utc(stamp(initialization) + timedelta(hours=h)) for h in baseline['leads']]
+    clock = '2030-01-01T05:00:00Z'
+    mask = fixture['inland_mask']
+    values = fixture['cloud_fraction_by_track_in_lead_order']
+    sources = [('wn3', 'member', ['a', 'b']), ('hrdps', 'deterministic', ['deterministic'])]
+    if case == 'summary':
+        values = {'mean': [(a + b) / 2 for a, b in zip(values['a'], values['b'])]}
+        sources = [('wn3', 'ensemble_mean', ['mean'])]
+    sites = {'stjohns': baseline['sites']['st_johns'], 'whitbourne': baseline['sites']['whitbourne']}
+    cells = {point: dict(index=i, lat=lat, lon=lon)
+             for i, (point, (lat, lon)) in enumerate(sites.items())}
+    catalogue = []
+    for source, statistic, tracks in sources:
+        grid = f'synthetic-{source}'
+        steps = [
+            _scenario_step(valid, {
+                point: {
+                    track: dict(value=values[track][i - 1], mask=mask['reason'] if
+                                (point, track, i) == (mask['point'], mask['track'], mask['lead']) else None)
+                    for track in tracks}
+                for point in SCENARIO_POINTS})
+            for i, valid in enumerate(times, 1)]
+        record = dict(key={'release': issued}, receipt=receipt, digest=f'synthetic-{source}-record',
+                      expires=stamp('2030-01-02T00:00:00Z').timestamp())
+        catalogue.append(_scenario_run(source, package['identity']['revision'], initialization,
+                                       [record], _scenario_field(statistic, tracks, grid, cells, steps, units='1')))
+    return catalogue, times, baseline['decision'], clock
+
+
+def _scenario_cells(cells, ids):
+    selected = {}
+    for point, index in ids.items():
+        matches = [cell for cell in cells if cell['index'] == index]
+        if len(matches) != 1:
+            raise ValueError('Missing or ambiguous public-town cell')
+        cell, = matches
+        if any(type(cell[k]) not in (int, float) or not -limit <= cell[k] <= limit
+               for k, limit in [('lat', 90), ('lon', 180)]):
+            raise ValueError('Invalid public-town grid centre')
+        selected[point] = cell
+    return selected
+
+
+def _cloud_sample(value, units):
+    if value is None:
+        return dict(value=None, mask='native_cell_unavailable')
+    if type(value) not in (int, float) or not 0 <= value <= (100 if units == '%' else 1):
+        raise ValueError('Invalid total cloud sample')
+    return dict(value=value, mask=None)
+
+
+def _retained_wn3_scenario(reader):
+    from .timeline_index import stamp, utc
+    from m4.cache import Key
+
+    rows = reader.catalogue(source='wn3-display-461')
+    if len(rows) != 1:
+        raise ValueError('Missing or ambiguous WeatherNext projection')
+    record = reader.get(Key(**rows[0]['key']))
+    if record is None:
+        raise ValueError('WeatherNext projection expired or unavailable at cutoff')
+    data = json.loads(record['payload'])
+    key = record['key']
+    if (key['revision'], key['geometry'], key['member'], key['region']) != ('native-v1', 'grid', 'all', 'avalon'):
+        raise ValueError('Unexpected WeatherNext projection identity')
+    parents_by_digest = {r['digest']: r for r in reader.catalogue(source='wn3-native-460')}
+    digests = data['digests']
+    if not digests or len(set(digests)) != len(digests):
+        raise ValueError('Invalid WeatherNext parent roster')
+    parents = [reader.get(Key(**parents_by_digest[digest]['key'])) for digest in digests]
+    if any(r is None or r['digest'] != digest for r, digest in zip(parents, digests)):
+        raise ValueError('WeatherNext native parents expired, changed or unavailable at cutoff')
+    init = stamp(key['initialization'])
+    if stamp(data['initialization']) != init or data['members'] != list(range(64)) or data['leads'] != [25, 26, 27]:
+        raise ValueError('Unexpected WeatherNext run, member roster or cadence')
+    if (data['release'] != key['release'] or type(data['expires']) not in (float, int)
+            or not math.isfinite(data['expires']) or data['expires'] <= reader.clock
+            or stamp(data['receipt']) != max(stamp(r['receipt']) for r in parents)):
+        raise ValueError('Inconsistent WeatherNext release or parent eligibility')
+    record = dict(record, expires=min(record['expires'], data['expires']))
+    tracks = [f'member-{m}' for m in data['members']]
+    times = [utc(init + timedelta(hours=lead)) for lead in data['leads']]
+    cells = _scenario_cells(data['cells'], dict(stjohns=252, whitbourne=295))
+    cloud = data['fields']['total_cloud_cover']
+    if len(cloud) != 64 or any(len(m) != 3 or any(len(h) != 546 for h in m) for m in cloud):
+        raise ValueError('Unexpected WeatherNext native field shape')
+    steps = [_scenario_step(valid, {
+        point: {track: _cloud_sample(member[i][cell['index']], '1')
+                for track, member in zip(tracks, cloud)}
+        for point, cell in cells.items()}) for i, valid in enumerate(times)]
+    field = _scenario_field('member', tracks, 'wn3-res-0p1-avalon-crop', cells, steps, units='1')
+    return _scenario_run('wn3', record['digest'], key['initialization'], [record], field, parents=parents)
+
+
+def _retained_hrdps_scenario(reader):
+    from . import hr_full
+    from m4.cache import Key
+
+    steps, records, parents = [], [], []
+    registered = None
+    ids = dict(stjohns=2552475, whitbourne=2494042)
+    digests = []
+    for lead, valid in zip((7, 8, 9), RETAINED_SCENARIO_WINDOW):
+        frame = hr_full.grid_at('cloud', valid, reader=reader)
+        if frame is None or 'why' in frame:
+            continue
+        if (frame['units'] != '%' or frame['sites'] != ids or frame['statistic'] != 'deterministic'
+                or frame['revision'] != '1' or frame['expires'] <= reader.clock):
+            raise ValueError('Unexpected HRDPS field, revision or registration')
+        cells = _scenario_cells(frame['cells'], ids)
+        position = {point: {k: cell[k] for k in ('index', 'lat', 'lon')} for point, cell in cells.items()}
+        if registered is not None and registered != position:
+            raise ValueError('HRDPS grid centres changed within the run')
+        registered = position
+        steps.append(_scenario_step(valid, {
+            point: {'deterministic': _cloud_sample(cell['value'], '%')} for point, cell in cells.items()}))
+        keys = [hr_full.key('cloud', lead, hr_full.SOURCE), *(Key(**k) for k in frame['parentKeys'])]
+        expected = [frame['digest'], *frame['parentDigests']]
+        digests.extend(expected)
+        for index, (key, digest) in enumerate(zip(keys, expected)):
+            record = reader.get(key)
+            if record is None or record['digest'] != digest:
+                raise ValueError('HRDPS frame parent expired or changed')
+            (parents if index else records).append(record)
+    if not records:
+        raise ValueError('No qualified B04 total-cloud frames at cutoff')
+    # The fixed B04 run uses source revision 1 across its leads. Pin its
+    # ordered projection and native parent digests as one comparison revision.
+    revision = _evidence_id(digests)
+    return _scenario_run('hrdps', revision, hr_full.RUN.isoformat(), records, _scenario_field(
+        'deterministic', ['deterministic'], 'hrdps-continental-rotated-ll', registered, steps, units='%'), parents=parents)
+
+
+def _retained_scenario_inputs(now):
+    from m4.aurora import Reader
+    from m4.cache import CAMPAIGN_CACHE
+
+    class ImmutableCutoffReader(Reader):
+        clock = now.timestamp()
+
+        @contextmanager
+        def transaction(self):
+            with closing(sqlite3.connect(self.path.as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+                db.execute('PRAGMA query_only=ON')
+                yield db
+
+        def get(self, key):
+            return super().get(key, now=self.clock, cutoff=RETAINED_SCENARIO_CUTOFF)
+
+    catalogue, reasons = [], {}
+    reader = ImmutableCutoffReader(CAMPAIGN_CACHE)
+    for source, read in [('wn3', _retained_wn3_scenario), ('hrdps', _retained_hrdps_scenario)]:
+        try:
+            catalogue.append(read(reader))
+        except (OSError, sqlite3.Error, RuntimeError, ValueError, KeyError, IndexError, TypeError, OverflowError):
+            reasons[source] = 'Missing, expired, invalid, or unavailable by the historical cutoff.'
+    return catalogue, reasons
+
+
+def _weather_scenario(case):
+    from .scenario_inputs import build_manifest
+    from .scenario_paths import build_paths
+    from .timeline_index import stamp, utc
+
+    fixture = json.loads((SCENARIO_FIXTURES / 'avalon/weather-scenarios/mixture/synthetic-cloud.json').read_text())
+    reasons = {}
+    if case == 'retained':
+        now = datetime.now(timezone.utc)
+        if now < stamp(RETAINED_SCENARIO_CUTOFF):
+            raise HTTPException(409, 'Replay cutoff is later than the local cache clock')
+        catalogue, reasons = _retained_scenario_inputs(now)
+        times, cutoff, clock = RETAINED_SCENARIO_WINDOW, RETAINED_SCENARIO_CUTOFF, utc(now)
+    else:
+        catalogue, times, cutoff, clock = _synthetic_scenario_inputs(fixture, case)
+
+    manifest = build_manifest(catalogue, sources=list(SCENARIO_MODELS), field=SCENARIO_FIELD,
+                              points=SCENARIO_POINTS, valid_times=times, cutoff=cutoff, now=clock,
+                              evidence='retained' if case == 'retained' else 'synthetic')
+    paths = build_paths(manifest, assignments=fixture['assignments'], clear_at_or_below=fixture['clear_at_or_below'])
+    for path in paths['paths']:
+        # Family/weight are calculation assumptions and are excluded from identity.
+        path['scenarioId'] = _evidence_id({k: v for k, v in path['identity'].items() if k != 'family'})
+    if case == 'summary':
+        reasons.update(wn3='Only the ensemble mean is supplied. Member identity and paths cannot be recovered.',
+                       hrdps='No deterministic source was supplied for this simulation.')
+    return dict(version='avalon-weather-scenarios/v1', case=case, manifest=manifest, calculation=paths,
+                modelLabels=SCENARIO_MODELS, assumptions=fixture['assignments'], sourceReasons=reasons,
+                sourceRequests=0)
+
+
 def register(app):
     def guard(request):
         if request.url.hostname not in ('127.0.0.1','localhost','::1','testserver') or request.headers.get('sec-fetch-site')=='cross-site':raise HTTPException(403)
@@ -229,6 +465,18 @@ def register(app):
             raise HTTPException(400, 'Invalid direction request')
         return JSONResponse(result, headers=HEADERS)
 
+    @app.get('/scenario_view.mjs')
+    def scenario_view(request: Request):
+        guard(request)
+        return FileResponse(ROOT/'scenario_view.mjs', media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/weather-scenarios')
+    def weather_scenarios(request: Request, case: str):
+        private_replay(request, allow_query=True)
+        if request.query_params.multi_items() != [('case', case)] or case not in SCENARIO_CASES:
+            raise HTTPException(400, 'Invalid weather scenario request')
+        return JSONResponse(_weather_scenario(case), headers=HEADERS)
+
     @app.get('/avalon/directional-replay')
     def directional_replay(request: Request, scenario: str):
         guard(request)
@@ -264,14 +512,14 @@ def register(app):
             value=build_index([],anchor=ANCHOR,now=now,cutoff=now)
             value['why']='No readable retained forecasts. Open Explorer to use the illustrative scenes.'
         return JSONResponse(value,headers=HEADERS)
-    def private_replay(request):
+    def private_replay(request, *, allow_query=False):
         guard(request)
         if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
             raise HTTPException(403)
         origin = str(request.base_url).rstrip('/')
         if request.headers.get('origin', origin) != origin:
             raise HTTPException(403)
-        if request.query_params:
+        if request.query_params and not allow_query:
             raise HTTPException(400, 'Unexpected member replay parameters')
 
     @app.get('/avalon/members/coverage')

@@ -1,0 +1,973 @@
+{
+  "evidence": "synthetic",
+  "seed": 727,
+  "utc_start": "2030-01-01T01:00:00+00:00",
+  "town_order": [
+    "st-johns",
+    "whitbourne"
+  ],
+  "native_cadence_s": 3600,
+  "event_s": 120,
+  "required_exposure_s": [
+    0,
+    60
+  ],
+  "required_contact_s": 24,
+  "parent_id": "synthetic/google/wn3/2030-01-01T00:00:00Z/fixture-v1/a",
+  "parent_mass": 0.25,
+  "draws": [
+    {
+      "id": "synthetic/google/wn3/2030-01-01T00:00:00Z/fixture-v1/a/draw-0",
+      "mass": 0.0625,
+      "moving_strips": {
+        "low": [
+          23,
+          25
+        ],
+        "high": [
+          100,
+          105
+        ]
+      },
+      "towns": {
+        "st-johns": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                23
+              ],
+              [
+                25,
+                100
+              ],
+              [
+                105,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 75,
+            "longest_possible_s": 75,
+            "contact": "fail",
+            "exposure": "fail"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                100
+              ],
+              [
+                110,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 100,
+            "longest_possible_s": 100,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                23
+              ],
+              [
+                25,
+                100
+              ],
+              [
+                105,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 75,
+            "longest_possible_s": 75,
+            "contact": "fail",
+            "exposure": "fail"
+          },
+          "sensitivity": {
+            "contact": "unresolved",
+            "exposure": "unresolved"
+          }
+        },
+        "whitbourne": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                63
+              ],
+              [
+                65,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 63,
+            "longest_possible_s": 63,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                63
+              ],
+              [
+                65,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 63,
+            "longest_possible_s": 63,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "stable"
+          }
+        }
+      }
+    },
+    {
+      "id": "synthetic/google/wn3/2030-01-01T00:00:00Z/fixture-v1/a/draw-1",
+      "mass": 0.0625,
+      "moving_strips": {
+        "low": [
+          22,
+          24
+        ],
+        "high": [
+          87,
+          95
+        ]
+      },
+      "towns": {
+        "st-johns": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                22
+              ],
+              [
+                24,
+                87
+              ],
+              [
+                95,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 63,
+            "longest_possible_s": 63,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                90
+              ],
+              [
+                100,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 90,
+            "longest_possible_s": 90,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                22
+              ],
+              [
+                24,
+                87
+              ],
+              [
+                95,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 63,
+            "longest_possible_s": 63,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "unresolved"
+          }
+        },
+        "whitbourne": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                62
+              ],
+              [
+                64,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 62,
+            "longest_possible_s": 62,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                62
+              ],
+              [
+                64,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 62,
+            "longest_possible_s": 62,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "stable"
+          }
+        }
+      }
+    },
+    {
+      "id": "synthetic/google/wn3/2030-01-01T00:00:00Z/fixture-v1/a/draw-2",
+      "mass": 0.0625,
+      "moving_strips": {
+        "low": [
+          55,
+          58
+        ],
+        "high": [
+          84,
+          91
+        ]
+      },
+      "towns": {
+        "st-johns": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                55
+              ],
+              [
+                58,
+                84
+              ],
+              [
+                91,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 55,
+            "longest_possible_s": 55,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                90
+              ],
+              [
+                100,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 90,
+            "longest_possible_s": 90,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                55
+              ],
+              [
+                58,
+                84
+              ],
+              [
+                91,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 55,
+            "longest_possible_s": 55,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "unresolved"
+          }
+        },
+        "whitbourne": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                95
+              ],
+              [
+                98,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 95,
+            "longest_possible_s": 95,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                95
+              ],
+              [
+                98,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 95,
+            "longest_possible_s": 95,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "stable"
+          }
+        }
+      }
+    },
+    {
+      "id": "synthetic/google/wn3/2030-01-01T00:00:00Z/fixture-v1/a/draw-3",
+      "mass": 0.0625,
+      "moving_strips": {
+        "low": [
+          45,
+          49
+        ],
+        "high": [
+          58,
+          63
+        ]
+      },
+      "towns": {
+        "st-johns": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                45
+              ],
+              [
+                49,
+                58
+              ],
+              [
+                63,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 57,
+            "longest_possible_s": 57,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                60
+              ]
+            ],
+            "longest_guaranteed_s": 60,
+            "longest_possible_s": 60,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                60
+              ],
+              [
+                70,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 60,
+            "longest_possible_s": 60,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                45
+              ],
+              [
+                49,
+                58
+              ],
+              [
+                63,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 57,
+            "longest_possible_s": 57,
+            "contact": "pass",
+            "exposure": "fail"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "unresolved"
+          }
+        },
+        "whitbourne": {
+          "exact_model": {
+            "clear_runs_s": [
+              [
+                0,
+                85
+              ],
+              [
+                89,
+                98
+              ],
+              [
+                103,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 85,
+            "longest_possible_s": 85,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "native_points": {
+            "clear_runs_s": [],
+            "longest_guaranteed_s": 0,
+            "longest_possible_s": 120,
+            "contact": "unknown",
+            "exposure": "unknown",
+            "snapshots": {
+              "0": true,
+              "3600": true
+            }
+          },
+          "native_persistence": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "60s": {
+            "clear_runs_s": [
+              [
+                0,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 120,
+            "longest_possible_s": 120,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "10s": {
+            "clear_runs_s": [
+              [
+                0,
+                100
+              ],
+              [
+                110,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 100,
+            "longest_possible_s": 100,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "1s": {
+            "clear_runs_s": [
+              [
+                0,
+                85
+              ],
+              [
+                89,
+                98
+              ],
+              [
+                103,
+                120
+              ]
+            ],
+            "longest_guaranteed_s": 85,
+            "longest_possible_s": 85,
+            "contact": "pass",
+            "exposure": "pass"
+          },
+          "sensitivity": {
+            "contact": "stable",
+            "exposure": "stable"
+          }
+        }
+      }
+    }
+  ],
+  "summaries": {
+    "native_points": {
+      "contact": {
+        "unknown/unknown": 0.25
+      },
+      "exposure": {
+        "unknown/unknown": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "whitbourne": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "native_persistence": {
+      "contact": {
+        "pass/pass": 0.25
+      },
+      "exposure": {
+        "pass/pass": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          120,
+          120,
+          120,
+          120
+        ],
+        "whitbourne": [
+          120,
+          120,
+          120,
+          120
+        ]
+      }
+    },
+    "60s": {
+      "contact": {
+        "pass/pass": 0.25
+      },
+      "exposure": {
+        "pass/pass": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          120,
+          120,
+          120,
+          60
+        ],
+        "whitbourne": [
+          120,
+          120,
+          120,
+          120
+        ]
+      }
+    },
+    "10s": {
+      "contact": {
+        "pass/pass": 0.25
+      },
+      "exposure": {
+        "pass/pass": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          100,
+          90,
+          90,
+          60
+        ],
+        "whitbourne": [
+          120,
+          120,
+          120,
+          100
+        ]
+      }
+    },
+    "1s": {
+      "contact": {
+        "fail/pass": 0.0625,
+        "pass/pass": 0.1875
+      },
+      "exposure": {
+        "fail/pass": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          75,
+          63,
+          55,
+          57
+        ],
+        "whitbourne": [
+          63,
+          62,
+          95,
+          85
+        ]
+      }
+    },
+    "exact_model": {
+      "contact": {
+        "fail/pass": 0.0625,
+        "pass/pass": 0.1875
+      },
+      "exposure": {
+        "fail/pass": 0.25
+      },
+      "longest_guaranteed_s": {
+        "st-johns": [
+          75,
+          63,
+          55,
+          57
+        ],
+        "whitbourne": [
+          63,
+          62,
+          95,
+          85
+        ]
+      }
+    }
+  },
+  "joint_resolution": {
+    "contact": {
+      "unresolved/stable": 0.0625,
+      "stable/stable": 0.1875
+    },
+    "exposure": {
+      "unresolved/stable": 0.25
+    }
+  },
+  "conditional_tile_survival": {
+    "1_km": 0.2097152,
+    "12_km": 0.72
+  }
+}

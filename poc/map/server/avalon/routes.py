@@ -1231,6 +1231,12 @@ def register(app):
         from .wn3_refresh import wn3_refresh_summary
         return JSONResponse(wn3_refresh_summary(), headers=HEADERS)
 
+    @app.get('/avalon/hrdps/layers')
+    def hrdps_layers_contract(request: Request):
+        private_replay(request)
+        from .hrdps_refresh import hrdps_contract_summary
+        return JSONResponse(hrdps_contract_summary(), headers=HEADERS)
+
     @app.post('/avalon/observing-plan/validate')
     async def observing_plan_validate(request: Request):
         private_replay(request)

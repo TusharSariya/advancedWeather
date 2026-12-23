@@ -1317,6 +1317,50 @@ def register(app):
             return JSONResponse({'status': 'unavailable', 'why': 'v4 Trip replay unavailable'},
                                 status_code=503, headers=HEADERS)
 
+    @app.post('/avalon/v4/live-request')
+    async def v4_live_request(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid v4 live request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate v4 live request key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 32768:
+                raise HTTPException(413, 'v4 live request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'v4 live request body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .event_index import default_event_index
+        from .v4_live_adapter import LiveAdapterError, resolve_live_request_payload
+        try:
+            event_index = getattr(request.app.state, 'event_index', None) or default_event_index()
+            weather_cache = getattr(request.app.state, 'provider_cache_policy', None)
+            result = await run_in_threadpool(
+                resolve_live_request_payload,
+                payload,
+                event_index=event_index,
+                weather_cache=weather_cache,
+            )
+            return JSONResponse(result, headers=HEADERS)
+        except LiveAdapterError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.get('/avalon/members/coverage')
     def member_coverage(request: Request):
         private_replay(request)

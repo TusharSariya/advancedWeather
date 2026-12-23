@@ -517,6 +517,30 @@ def register(app):
         except (OSError, ValueError, KeyError, TypeError):
             raise HTTPException(404, 'Local point evidence unavailable')
 
+    @app.get('/event_inspector.mjs')
+    def event_inspector(request: Request):
+        guard(request)
+        return FileResponse(ROOT/'event_inspector.mjs', media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/events')
+    def event_catalogue(request: Request):
+        guard(request)
+        from .event_catalogue import event_record
+
+        parameters = request.query_params.multi_items()
+        values = dict(parameters)
+        required = {'site', 'event', 'evidence', 'selected', 'cutoff'}
+        if (len(parameters) != len(values) or not required <= values.keys()
+                or values.keys() - required - {'setup'}
+                or any(not value or len(value) > 48 for value in values.values())):
+            raise HTTPException(400, 'Invalid event request')
+        try:
+            result = event_record(values['site'], values['event'], values['evidence'],
+                                  values['selected'], values['cutoff'], values.get('setup'))
+        except (KeyError, ValueError, OverflowError):
+            raise HTTPException(400, 'Invalid event request')
+        return JSONResponse(result, headers=HEADERS)
+
     @app.get('/sky_view.mjs')
     def sky_view(request: Request):
         guard(request)

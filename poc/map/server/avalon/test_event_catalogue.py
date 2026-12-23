@@ -3,9 +3,14 @@ from dataclasses import replace
 import unittest
 from unittest.mock import patch
 
+from fastapi import FastAPI
+from fastapi.encoders import jsonable_encoder
+from fastapi.testclient import TestClient
+
 from .aurora_geometry import Cell, Edition, Forecast
 from .event_catalogue import AURORA_RETAINED, EVENT_CLASSES, event_record
 from .event_geometry import PUBLIC_SITES, utc
+from .routes import register
 
 
 EXAMPLES = {
@@ -116,6 +121,27 @@ class EventCatalogueTest(unittest.TestCase):
         wrong_site = example('illuminated-pass', 'whitbourne')
         self.assertEqual(wrong_site['reason'], 'pass-target-observer-or-frame-mismatch')
         self.assertIsNone(wrong_site['geometry']['rise_utc'])
+
+    def test_loopback_route_matches_shared_geometry_and_rejects_coordinates(self):
+        app = FastAPI()
+        register(app)
+        client = TestClient(app)
+        endpoint = '/avalon/events'
+        for event, (selected, cutoff) in EXAMPLES.items():
+            params = dict(site='st-johns', event=event, selected=selected, cutoff=cutoff,
+                          evidence='retained' if event == 'jupiter' else 'simulation')
+            with self.subTest(event=event):
+                result = client.get(endpoint, params=params)
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertEqual(result.headers['cache-control'], 'no-store')
+                expected = example(event, evidence=params['evidence'])
+                self.assertEqual(result.json(), jsonable_encoder(expected))
+        self.assertEqual(client.get(endpoint, params={**params, 'latitude': '47'}).status_code, 400)
+        self.assertEqual(client.get(endpoint, params={**params, 'site': 'device'}).status_code, 400)
+        self.assertEqual(client.get(endpoint, params={**params, 'selected': '2027-01-10T01:21'}).status_code, 400)
+        self.assertEqual(client.get(endpoint, params=[*params.items(), ('site', 'whitbourne')]).status_code, 400)
+        self.assertEqual(client.get(endpoint, params=params, headers={'sec-fetch-site': 'cross-site'}).status_code, 403)
+        self.assertEqual(client.get('/event_inspector.mjs').headers['content-type'].split(';')[0], 'text/javascript')
 
     def test_explicit_source_gaps_and_invalid_input(self):
         self.assertEqual(len(set(EVENT_CLASSES.values())), 8)

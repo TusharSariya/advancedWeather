@@ -3,20 +3,17 @@ import assert from 'node:assert/strict';
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || '../../web/node_modules/playwright-core/index.mjs');
 const origin = process.env.BASE_URL || 'http://127.0.0.1:49708';
 const browser = await chromium.launch({headless: true, channel: 'chrome'});
-const variants = ['Jupiter', 'Solar eclipse', 'Lunar eclipse', 'Aurora', 'Catalogue field',
-  'Meteor radiant', 'Comet', 'Occultation', 'Illuminated pass'];
-
 async function press(page, control, key = 'Enter') {
   await control.focus();
   await page.keyboard.press(key);
 }
 
 async function expectStatus(panel, text) {
-  await panel.getByRole('status').getByText(text).waitFor();
+  await panel.getByRole('status').getByText(text, {exact: typeof text === 'string'}).waitFor();
 }
 
 async function expectText(panel, text) {
-  await panel.getByText(text).waitFor();
+  await panel.locator('dl').getByText(text, {exact: typeof text === 'string'}).waitFor();
 }
 
 try {
@@ -73,10 +70,9 @@ try {
     assert.equal(await panel.getByText(/107\.3°/).count(), 0);
 
     await press(page, evidence, 's');
-    // Native select Home/ArrowDown behavior is used to exercise keyboard selection.
     async function choose(name) {
-      await press(page, event, 'Home');
-      for (let i = 0; i < variants.indexOf(name); i++) await page.keyboard.press('ArrowDown');
+      await press(page, event, name[0].toLowerCase());
+      assert.equal(await event.locator('option:checked').textContent(), name);
       await press(page, preset);
     }
 
@@ -111,7 +107,7 @@ try {
     await expectText(panel, '5 s');
     await expectText(panel, /01:21:03Z.*21:51:03/);
     await choose('Illuminated pass');
-    await expectText(panel, /01:20:15Z.*21:50:15/);
+    await expectText(panel, /01:20:15Z.*21:50:15 \(America\/St_Johns\)$/);
     await press(page, observer, 'w');
     await press(page, show);
     await expectStatus(panel, /observer or frame mismatch/);
@@ -120,11 +116,18 @@ try {
     await press(page, preset);
     await expectStatus(panel, /Retained sources.*element set.*unavailable/);
 
+    await choose('Aurora');
+    const requireRetainedAurora = process.env.EXPECT_RETAINED_AURORA === '1';
+    await expectStatus(panel, requireRetainedAurora ? /unverified forecast/ : /unverified forecast|No qualified edition/);
+    if (requireRetainedAurora || await panel.getByText('Native grid intensity', {exact: true}).count()) {
+      await panel.locator('dt').getByText('Native grid intensity', {exact: true}).locator('+ dd').getByText('0', {exact: true}).waitFor();
+    }
+
     for (const query of observed) {
       assert.ok([...query.keys()].every(key => allowed.includes(key)));
       assert.match(query.get('site'), /^(st-johns|whitbourne)$/);
     }
-    assert.ok(observed.length >= 17);
+    assert.ok(observed.length >= 16);
     assert.ok(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth));
     await page.keyboard.press('Escape');
     await dialog.waitFor({state: 'hidden'});

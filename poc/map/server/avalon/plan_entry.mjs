@@ -425,14 +425,16 @@ export function buildRawPlanFromEntry({
     startUtc,
     endUtc,
     cutoffUtc,
-    returnDeadlineUtc = null,
+    returnDeadlineUtc = undefined,
     method = "visual",
     timingMode = "continuous",
     minimumContinuousSeconds = 600,
     scheduledExposureSeconds = null,
-    originSiteId = "st-johns",
-    candidateSiteIds = ["st-johns", "whitbourne"],
-    mapPinSiteId = "whitbourne",
+    originSiteId = undefined,
+    candidateSiteIds = undefined,
+    mapPinSiteId = undefined,
+    observer = null,
+    constraints = null,
     explicitReplayConfirmed = false,
     replayRef = null,
     planId = null,
@@ -508,15 +510,97 @@ export function buildRawPlanFromEntry({
     const normStart = normalizeInstantInput(startUtc, "start_utc");
     const normEnd = normalizeInstantInput(endUtc, "end_utc");
     const normCutoff = normalizeInstantInput(cutoffUtc, "cutoff_utc");
-    const normReturn = returnDeadlineUtc ? normalizeInstantInput(returnDeadlineUtc, "return_deadline_utc") : null;
+    const hasExplicitReturn = returnDeadlineUtc !== undefined;
+    const hasExplicitOrigin = originSiteId !== undefined && originSiteId !== null;
+    const hasExplicitCandidates = candidateSiteIds !== undefined;
+    const hasExplicitMapPin = mapPinSiteId !== undefined;
+    const useBaseObserver = Boolean(observer && typeof observer === "object");
 
-    const originEntry = DEFAULT_PUBLIC_SITES.find(s => s.id === originSiteId) ?? DEFAULT_PUBLIC_SITES[0];
-    const cleanCandidates = [...new Set(
-        (Array.isArray(candidateSiteIds) ? candidateSiteIds : ["st-johns", "whitbourne"])
-            .filter(id => DEFAULT_PUBLIC_SITES.some(s => s.id === id)),
-    )];
-    if (!cleanCandidates.length) cleanCandidates.push("st-johns", "whitbourne");
-    const mapPin = DEFAULT_PUBLIC_SITES.some(s => s.id === mapPinSiteId) ? mapPinSiteId : cleanCandidates[0];
+    let resolvedObserver;
+    if (useBaseObserver && !hasExplicitOrigin && !hasExplicitCandidates && !hasExplicitMapPin) {
+        resolvedObserver = {
+            origin_ref: structuredClone(observer.origin_ref),
+            candidate_site_ids: [...observer.candidate_site_ids],
+            map_pin_ref: observer.map_pin_ref === null ? null : structuredClone(observer.map_pin_ref),
+            display_timezone: DISPLAY_TIMEZONE,
+        };
+    } else {
+        const baseOriginRef = useBaseObserver && observer.origin_ref && !hasExplicitOrigin
+            ? structuredClone(observer.origin_ref)
+            : (() => {
+                const originEntry = DEFAULT_PUBLIC_SITES.find(s => s.id === (originSiteId ?? "st-johns")) ?? DEFAULT_PUBLIC_SITES[0];
+                return {
+                    kind: "public-site",
+                    id: originEntry.id,
+                    label: originEntry.label,
+                    private_coordinates_redacted: true,
+                };
+            })();
+        const baseCandidates = hasExplicitCandidates
+            ? [...new Set(
+                (Array.isArray(candidateSiteIds) ? candidateSiteIds : ["st-johns", "whitbourne"])
+                    .filter(id => DEFAULT_PUBLIC_SITES.some(s => s.id === id)),
+            )]
+            : (useBaseObserver && Array.isArray(observer.candidate_site_ids)
+                ? [...observer.candidate_site_ids]
+                : ["st-johns", "whitbourne"]);
+        if (!baseCandidates.length) baseCandidates.push("st-johns", "whitbourne");
+        const baseMapPin = hasExplicitMapPin
+            ? (mapPinSiteId === null
+                ? null
+                : {kind: "public-site", ref_id: DEFAULT_PUBLIC_SITES.some(s => s.id === mapPinSiteId) ? mapPinSiteId : baseCandidates[0]})
+            : (useBaseObserver && Object.hasOwn(observer, "map_pin_ref")
+                ? (observer.map_pin_ref === null ? null : structuredClone(observer.map_pin_ref))
+                : {kind: "public-site", ref_id: "whitbourne"});
+        const mergedCandidates = [...new Set(
+            hasExplicitOrigin && !hasExplicitCandidates && baseOriginRef.kind === "public-site"
+                ? [baseOriginRef.id, ...baseCandidates.filter(id => DEFAULT_PUBLIC_SITES.some(s => s.id === id) || id === baseMapPin?.ref_id)]
+                : baseCandidates,
+        )];
+        if (!mergedCandidates.length) mergedCandidates.push("st-johns", "whitbourne");
+        resolvedObserver = {
+            origin_ref: baseOriginRef,
+            candidate_site_ids: mergedCandidates,
+            map_pin_ref: baseMapPin,
+            display_timezone: DISPLAY_TIMEZONE,
+        };
+    }
+
+    let resolvedConstraints;
+    if (constraints && typeof constraints === "object") {
+        resolvedConstraints = structuredClone(constraints);
+        if (hasExplicitReturn) {
+            resolvedConstraints.return_deadline_utc = returnDeadlineUtc
+                ? normalizeInstantInput(returnDeadlineUtc, "return_deadline_utc")
+                : null;
+        } else if (resolvedConstraints.return_deadline_utc !== null &&
+            resolvedConstraints.return_deadline_utc !== undefined) {
+            const cutoffMicros = parseLocalWallTime(normCutoff, DISPLAY_TIMEZONE, "cutoff_utc");
+            const existingReturnMicros = parseLocalWallTime(
+                resolvedConstraints.return_deadline_utc,
+                DISPLAY_TIMEZONE,
+                "return_deadline_utc",
+            );
+            if (existingReturnMicros < cutoffMicros) {
+                resolvedConstraints.return_deadline_utc = null;
+            }
+        }
+    } else {
+        const normReturn = returnDeadlineUtc ? normalizeInstantInput(returnDeadlineUtc, "return_deadline_utc") : null;
+        resolvedConstraints = {
+            setup_minutes: 15,
+            pack_up_minutes: 10,
+            cooldown_minutes: 0,
+            max_outbound_drive_seconds: 3600,
+            preferred_round_trip_drive_hours: 1,
+            return_deadline_utc: normReturn,
+            darkness_preference: "astronomical",
+            min_horizon_clearance_deg: 15,
+            switch_hurdle: 0.15,
+            prices: {drive: 0.08, excess: 0, wait: 0, regret: 0},
+            legacy_sensitivity: {strictness: 1, goal_minutes: 20, delay_weight: 0},
+        };
+    }
 
     const resolvedPlanId = planId
         ? sanitizeId(planId, "avalon-plan")
@@ -531,17 +615,7 @@ export function buildRawPlanFromEntry({
         plan_kind: planKind,
         replay_ref: isReplay ? {...(replayRef ?? PINNED_REPLAY_739), explicit_selection: true} : null,
         event,
-        observer: {
-            origin_ref: {
-                kind: "public-site",
-                id: originEntry.id,
-                label: originEntry.label,
-                private_coordinates_redacted: true,
-            },
-            candidate_site_ids: cleanCandidates,
-            map_pin_ref: {kind: "public-site", ref_id: mapPin},
-            display_timezone: DISPLAY_TIMEZONE,
-        },
+        observer: resolvedObserver,
         observing_mode: {
             method,
             timing_mode: timingMode,
@@ -558,19 +632,7 @@ export function buildRawPlanFromEntry({
         decision_cutoff: {
             cutoff_utc: normCutoff,
         },
-        constraints: {
-            setup_minutes: 15,
-            pack_up_minutes: 10,
-            cooldown_minutes: 0,
-            max_outbound_drive_seconds: 3600,
-            preferred_round_trip_drive_hours: 1,
-            return_deadline_utc: normReturn,
-            darkness_preference: "astronomical",
-            min_horizon_clearance_deg: 15,
-            switch_hurdle: 0.15,
-            prices: {drive: 0.08, excess: 0, wait: 0, regret: 0},
-            legacy_sensitivity: {strictness: 1, goal_minutes: 20, delay_weight: 0},
-        },
+        constraints: resolvedConstraints,
     };
 }
 
@@ -690,7 +752,11 @@ export function createPlanController({
         // attempts are rejected explicitly without sending bad data or falling back.
         let rawPlan;
         try {
-            rawPlan = buildRawPlanFromEntry(selectionInput);
+            rawPlan = buildRawPlanFromEntry({
+                ...selectionInput,
+                observer: selectionInput?.observer ?? prev?.observer ?? null,
+                constraints: selectionInput?.constraints ?? prev?.constraints ?? null,
+            });
             // Local dry-run check ensures schema/interval/cutoff invariants hold before
             // mutating the store or aborting a valid request.
             buildObservingPlan(rawPlan, {nowUtc: effectiveNow, receipts, previousPlan: prev});
@@ -1088,6 +1154,8 @@ export function mountPlanEntry({
     root.append(dialog);
 
     let selectedTargetId = "jupiter-jan-2027";
+    let originDirty = false;
+    originSelect.addEventListener("change", () => { originDirty = true; });
 
     function updateLocalPreview() {
         const s = startInput.value.trim();
@@ -1176,6 +1244,10 @@ export function mountPlanEntry({
             const label = `${plan.event.target_id} · ${plan.plan_kind} · ${state.status}`;
             statusChip.textContent = label;
             statusChip.dataset.status = state.status;
+            if (!originDirty && plan.observer?.origin_ref?.kind === "public-site" &&
+                DEFAULT_PUBLIC_SITES.some(s => s.id === plan.observer.origin_ref.id)) {
+                originSelect.value = plan.observer.origin_ref.id;
+            }
         }
 
         statusOut.textContent = state.statusMessage;
@@ -1227,7 +1299,7 @@ export function mountPlanEntry({
             timingMode: timingSelect.value,
             minimumContinuousSeconds: Number(minContInput.value),
             scheduledExposureSeconds: timingSelect.value === "scheduled" ? Number(schedInput.value) : null,
-            originSiteId: originSelect.value,
+            ...(originDirty ? {originSiteId: originSelect.value} : {}),
             explicitReplayConfirmed: replayConfirmCheck.checked,
             replayRef: planKind === "pinned-replay" ? PINNED_REPLAY_739 : null,
         };
@@ -1236,7 +1308,9 @@ export function mountPlanEntry({
             errorOut.hidden = false;
             return null;
         }
-        return controller.applySelection(selection, {nowUtc: selection.cutoffUtc || null});
+        const result = await controller.applySelection(selection, {nowUtc: selection.cutoffUtc || null});
+        if (result?.ok) originDirty = false;
+        return result;
     }
 
     const unsubscribe = controller.subscribe((state, extra) => {

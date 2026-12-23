@@ -1,0 +1,262 @@
+{
+  "evidence": "local retained model and upstream/context products",
+  "read_utc": "2026-12-23T03:49:09.751183+00:00",
+  "public_towns": {
+    "st-johns": {
+      "site": {
+        "id": "st-johns",
+        "latitude_deg": 47.56,
+        "longitude_deg": -52.71,
+        "height_m": 50,
+        "height_datum": "WGS84 ellipsoid"
+      },
+      "cutoff_utc": "2026-12-22T15:10:00Z",
+      "setup_utc": "2026-12-22T16:25:00Z",
+      "setup_local": "2026-12-22T12:55:00-03:30",
+      "status": "unverified-forecast",
+      "forecast_at_setup": false,
+      "contemporaneous_at_setup": false,
+      "minutes_from_setup_to_target": 0.0,
+      "forecast": {
+        "site": {
+          "id": "st-johns",
+          "latitude_deg": 47.56,
+          "longitude_deg": -52.71,
+          "height_m": 50,
+          "height_datum": "WGS84 ellipsoid"
+        },
+        "edition": {
+          "source": "swpc-ovation",
+          "revision": "fec77a8cf7e40f85fda537c9ec4d07d2449639e836428ba3f1e9ec123d57f261",
+          "evidence": "retained model grid",
+          "complete_receipt_utc": "2026-12-22T15:09:51.530908+00:00",
+          "release_utc": null,
+          "expires_utc": "2026-12-23T15:09:42.507190Z",
+          "source_receipt_utc": "2026-12-22T15:09:42.979643+00:00",
+          "attribution": "NOAA/NWS Space Weather Prediction Center"
+        },
+        "observed_utc": "2026-12-22T15:03:00Z",
+        "valid_start_utc": "2026-12-22T16:25:00Z",
+        "valid_end_utc": null,
+        "mode": "unknown",
+        "quality": null,
+        "cell": {
+          "latitude_deg": 48,
+          "native_longitude_deg": 307,
+          "native_intensity": 0
+        }
+      },
+      "sectors": [
+        {
+          "height_km": 110,
+          "label": "110 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 336.2189565036525,
+          "altitude_deg": 63.624409742129515,
+          "compass_sector": "NW",
+          "compass_bounds_deg": [
+            292.5,
+            337.5
+          ],
+          "uncertainty_deg": null
+        },
+        {
+          "height_km": 200,
+          "label": "200 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 336.2189565036525,
+          "altitude_deg": 74.55648172583174,
+          "compass_sector": "NW",
+          "compass_bounds_deg": [
+            292.5,
+            337.5
+          ],
+          "uncertainty_deg": null
+        },
+        {
+          "height_km": 230,
+          "label": "230 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 336.2189565036525,
+          "altitude_deg": 76.43438709821261,
+          "compass_sector": "NW",
+          "compass_bounds_deg": [
+            292.5,
+            337.5
+          ],
+          "uncertainty_deg": null
+        }
+      ],
+      "local_visibility": "unknown",
+      "sector_basis": "Native cell centre, spherical sea-level observer, no refraction; compass bins label direction only; angular uncertainty unknown"
+    },
+    "whitbourne": {
+      "site": {
+        "id": "whitbourne",
+        "latitude_deg": 47.42,
+        "longitude_deg": -53.55,
+        "height_m": 50,
+        "height_datum": "WGS84 ellipsoid"
+      },
+      "cutoff_utc": "2026-12-22T15:10:00Z",
+      "setup_utc": "2026-12-22T16:25:00Z",
+      "setup_local": "2026-12-22T12:55:00-03:30",
+      "status": "unverified-forecast",
+      "forecast_at_setup": false,
+      "contemporaneous_at_setup": false,
+      "minutes_from_setup_to_target": 0.0,
+      "forecast": {
+        "site": {
+          "id": "whitbourne",
+          "latitude_deg": 47.42,
+          "longitude_deg": -53.55,
+          "height_m": 50,
+          "height_datum": "WGS84 ellipsoid"
+        },
+        "edition": {
+          "source": "swpc-ovation",
+          "revision": "fec77a8cf7e40f85fda537c9ec4d07d2449639e836428ba3f1e9ec123d57f261",
+          "evidence": "retained model grid",
+          "complete_receipt_utc": "2026-12-22T15:09:51.530908+00:00",
+          "release_utc": null,
+          "expires_utc": "2026-12-23T15:09:42.507190Z",
+          "source_receipt_utc": "2026-12-22T15:09:42.979643+00:00",
+          "attribution": "NOAA/NWS Space Weather Prediction Center"
+        },
+        "observed_utc": "2026-12-22T15:03:00Z",
+        "valid_start_utc": "2026-12-22T16:25:00Z",
+        "valid_end_utc": null,
+        "mode": "unknown",
+        "quality": null,
+        "cell": {
+          "latitude_deg": 47,
+          "native_longitude_deg": 306,
+          "native_intensity": 0
+        }
+      },
+      "sectors": [
+        {
+          "height_km": 110,
+          "label": "110 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 216.21377998934176,
+          "altitude_deg": 61.83252949884471,
+          "compass_sector": "SW",
+          "compass_bounds_deg": [
+            202.5,
+            247.5
+          ],
+          "uncertainty_deg": null
+        },
+        {
+          "height_km": 200,
+          "label": "200 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 216.21377998934176,
+          "altitude_deg": 73.39147653252407,
+          "compass_sector": "SW",
+          "compass_bounds_deg": [
+            202.5,
+            247.5
+          ],
+          "uncertainty_deg": null
+        },
+        {
+          "height_km": 230,
+          "label": "230 km emission scenario",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "azimuth_deg": 216.21377998934176,
+          "altitude_deg": 75.39846382504089,
+          "compass_sector": "SW",
+          "compass_bounds_deg": [
+            202.5,
+            247.5
+          ],
+          "uncertainty_deg": null
+        }
+      ],
+      "local_visibility": "unknown",
+      "sector_basis": "Native cell centre, spherical sea-level observer, no refraction; compass bins label direction only; angular uncertainty unknown"
+    }
+  },
+  "context": {
+    "outlook": {
+      "threeDay": {
+        "status": "geomagnetic outlook",
+        "source": "swpc-three-day-bulletin",
+        "revision": "929633b668d31c03a29bd149208d4c2f6090acd89f7d6110dfd3d1f7e980059e",
+        "complete_receipt_utc": "2026-12-22T17:26:58.210473+00:00",
+        "attribution": "NOAA/NWS Space Weather Prediction Center",
+        "release_utc": "2026-12-22T12:30:00Z",
+        "selected_bin": {
+          "start": "2026-12-22T15:00:00Z",
+          "end": "2026-12-22T18:00:00Z",
+          "kp": 2.33,
+          "scale": null
+        }
+      },
+      "outlook": {
+        "status": "geomagnetic outlook",
+        "source": "swpc-outlook-468",
+        "revision": "8766207db7be2ba770a16ca793271478c65fdc0be7aa7d695780196193fc8269",
+        "complete_receipt_utc": "2026-12-22T17:27:33.264171+00:00",
+        "attribution": "NOAA/NWS Space Weather Prediction Center",
+        "release_utc": "2026-12-21T01:03:00Z",
+        "selected_bin": {
+          "start": "2026-12-22T00:00:00Z",
+          "end": "2026-12-23T00:00:00Z",
+          "radioFlux": 78,
+          "aIndex": 15,
+          "kp": 4.0
+        }
+      }
+    },
+    "upstream_observations": {
+      "mag": {
+        "status": "upstream observation",
+        "source": "swpc-mag-468",
+        "revision": "3c03e6276b10e6155a1245c27698ac9147c067ed78509cbfbb59eeb79de1e726",
+        "complete_receipt_utc": "2026-12-22T17:27:32.596714+00:00",
+        "attribution": "NOAA/NWS Space Weather Prediction Center",
+        "observed_utc": "2026-12-22T17:23:00Z",
+        "active_source": "SOLAR1",
+        "native_values": {
+          "bt": 2.49,
+          "bz_gsm": -1.08
+        },
+        "native_quality": {
+          "max_telemetry_flag": 0,
+          "max_data_flag": 0,
+          "overall_quality": 0
+        }
+      },
+      "wind": {
+        "status": "upstream observation",
+        "source": "swpc-wind-468",
+        "revision": "73ca2f241aa0416bf04c1098da56e0d014c70ba7e571570985508acc7e27a1ae",
+        "complete_receipt_utc": "2026-12-22T17:27:33.067327+00:00",
+        "attribution": "NOAA/NWS Space Weather Prediction Center",
+        "observed_utc": "2026-12-22T17:22:00Z",
+        "active_source": "SOLAR1",
+        "native_values": {
+          "proton_speed": 314.4,
+          "proton_density": 0.91,
+          "proton_temperature": 26870
+        },
+        "native_quality": {
+          "max_convergence_flag": 0,
+          "max_data_flag": 0,
+          "max_error_count_flag": 0,
+          "max_processing_flag": 0,
+          "max_range_flag": 0,
+          "max_sample_count_flag": 0,
+          "max_telemetry_flag": 0,
+          "overall_quality": 0
+        }
+      }
+    },
+    "local_observation": {
+      "status": "unavailable"
+    }
+  }
+}

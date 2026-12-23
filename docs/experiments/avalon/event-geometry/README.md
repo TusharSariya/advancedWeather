@@ -34,8 +34,11 @@ one public site ID and one evidence mode. Use the dated request
 separately from the forecast cursor. The server admits only named public town
 anchors. The simulation evaluates availability with a fixed simulated read
 time of 2027-01-10 21:15 UTC. Retained requests use actual read time and
-provider expiry. Fixture time, timing uncertainty, synthetic orbital
-assumptions and illustrative site heights do not establish measured accuracy.
+provider expiry. Independent outlooks and upstream observations have
+separate valid times and source cutoffs in the [#710 evidence](aurora/README.md).
+The town inspection uses only the selected target edition. Fixture time,
+timing uncertainty, synthetic orbital assumptions and illustrative site
+heights do not establish measured accuracy.
 
 [#694 Directional](https://github.com/TusharSariya/advancedWeather/issues/694)
 and [#749 Trip](https://github.com/TusharSariya/advancedWeather/issues/749)

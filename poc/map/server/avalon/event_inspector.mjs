@@ -105,6 +105,7 @@ const renderers = {
       add('Observed', time(forecast.observed_utc));
       add('Issued', time(forecast.edition.release_utc));
       add('Complete receipt', time(forecast.edition.complete_receipt_utc));
+      if (forecast.edition.expires_utc) add('Retention expiry', time(forecast.edition.expires_utc));
       add('Forecast target', time(forecast.valid_start_utc));
       if (forecast.valid_end_utc) add('Forecast end (exclusive)', time(forecast.valid_end_utc));
       add('Driver and quality', `${forecast.mode} · ${forecast.quality ?? 'unknown quality'}`);

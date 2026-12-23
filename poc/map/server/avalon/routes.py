@@ -875,6 +875,7 @@ def register(app):
     @app.get('/plan_entry.css')
     @app.get('/site_alternatives.css')
     @app.get('/event_timeline_bridge.css')
+    @app.get('/trip_decision_view.css')
     def asset(request:Request):
         guard(request)
         return FileResponse(ROOT/request.url.path[1:],headers=HEADERS)
@@ -920,6 +921,7 @@ def register(app):
     @app.get('/plan_entry.mjs')
     @app.get('/site_alternatives.mjs')
     @app.get('/event_timeline_bridge.mjs')
+    @app.get('/trip_decision_view.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')

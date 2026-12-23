@@ -42,7 +42,7 @@ async function open(page:Page, origin:string, hold?: (cell:number,field:string)=
    const {cellId,field,gridVersion}=requested;
    await hold?.(cellId,field);
    const frames=steps.map((valid,i)=>i===5?{valid,status:'missing_frame',value:null}:{
-    valid,gridVersion,status:'available',value:raw[field]+(cellId%10)*5,units:units[field],
+    valid,gridVersion,status:'available',value:raw[field]+(cellId%10)*5+(field==='cloud'?i:0),units:units[field],
     u:3+(cellId%10)*3,v:4,source:'Fixture source',statistic:'fixture',expires:expiry,receipt:steps[0],
    });
    return route.fulfill({json:{...requested,frames,expires:expiry}}).catch(()=>{});
@@ -143,7 +143,105 @@ test('rapid A–B–A commits all layers together and discards superseded profil
  await expect(graph(page,'cloud')).toHaveText('Loading…');
  await expect(graph(page,'temperature')).toHaveText('Loading…');
  releaseLast();
- await expect(graph(page,'cloud')).toHaveText('27.0%');
+ await expect(graph(page,'cloud')).toHaveText('31.0%');
  await expect(graph(page,'temperature')).toHaveText('10.0°C');
- expect(await reading(page,'cloud')).toMatchObject({revision:3,cellId:10,value:27});
+ expect(await reading(page,'cloud')).toMatchObject({revision:3,cellId:10,value:31});
+});
+
+
+for(const phone of [false,true])test.describe(phone?'phone':'desktop',()=>{
+ test.use({
+  viewport:phone?{width:390,height:844}:{width:1366,height:826},
+  hasTouch:phone,isMobile:phone,deviceScaleFactor:phone?3:1,
+ });
+ test('Compare and Trip keep the pin, forecast window and independent comparison town',async({page,baseURL})=>{
+  const requests=await open(page,baseURL!);
+  const selection=()=>page.evaluate(()=>(window as any).AvalonSelection.current());
+  const nav=(name:string)=>page.locator('nav').getByRole('button',{name,exact:true}).click();
+  const article=page.locator('article');
+  const active=article.getByRole('table',{name:'Active location'});
+  const comparator=article.getByRole('table',{name:'Comparison town'});
+  const comparisonTown=article.getByRole('combobox',{name:'Comparison town'});
+  const destination=article.getByRole('combobox',{name:'Destination'});
+  const tripCloud=article.getByRole('region',{name:'Total cloud',exact:true});
+  const cursor=page.getByRole('slider',{name:'Forecast time'});
+  const utc=steps[2];
+
+  const [x,y]=await page.evaluate(p=>(window as any).AvalonSelection.project(p),B);
+  if(phone)await page.touchscreen.tap(x,y);
+  else await page.mouse.click(x,y);
+  await expect.poll(selection).toMatchObject({origin:'map',label:'Map point'});
+  const selected=await selection();
+  await page.getByRole('button',{name:'Expand forecast graphs'}).click();
+  await cursor.press('Home');
+  await cursor.press('ArrowRight');
+  await cursor.press('ArrowRight');
+  await expect(graph(page,'cloud')).toHaveText('34.0%');
+  await expect(page.locator('#custom-pin')).toContainText('34.0%');
+  await expect.poll(()=>reading(page,'cloud')).toMatchObject({valid:utc,cellId:11,value:34});
+
+  await nav('Compare');
+  await expect(article.getByRole('heading',{name:'Map point'})).toBeVisible();
+  await expect(active.locator('th.sel button')).toHaveAttribute('title',utc);
+  for(const [layer,display] of [['Total cloud','34.0%'],['Wind','7.2 m/s'],['Humidity','61.0%'],['Temperature','15.0°C'],['Precip.','5.000 mm']]){
+   await expect(active.getByRole('row').filter({hasText:layer}).locator('.sel')).toHaveText(display);
+  }
+  await expect(comparisonTown).toHaveValue('stjohns');
+  await comparisonTown.selectOption('whitbourne');
+  await expect(comparator.getByRole('row').filter({hasText:'Total cloud'}).locator('.sel')).toHaveText('80.0%');
+  expect(await selection()).toEqual(selected);
+
+  await nav('Trip');
+  await expect(destination.locator('option:checked')).toHaveText('Map point');
+  await expect(tripCloud.locator('.row').filter({has:page.locator('button[title="'+utc+'"]')}).locator('b')).toHaveText('34.0%');
+  await expect(article).toContainText('Illustrative plan');
+  await expect(article).toContainText('Station observations, site imagery, terrain and lighting evidence are unavailable');
+  await expect(article).toContainText('Trip origin is unset. Route, access, target visibility and travel time are unresolved.');
+  await expect(article.getByRole('link')).toHaveCount(0);
+  await article.getByRole('combobox',{name:'From'}).selectOption('2');
+  await article.getByRole('combobox',{name:'Until'}).selectOption('3');
+  await nav('Map');
+  await expect(cursor).toHaveValue('2');
+  await expect(graph(page,'cloud')).toHaveText('34.0%');
+  expect(await selection()).toEqual(selected);
+  await nav('Compare');
+  await expect(comparisonTown).toHaveValue('whitbourne');
+  expect(await active.locator('th button').evaluateAll(buttons=>buttons.map(b=>b.title))).toEqual(steps.slice(2,4));
+  await nav('Trip');
+  await expect(article.getByRole('combobox',{name:'From'})).toHaveValue('2');
+  await expect(article.getByRole('combobox',{name:'Until'})).toHaveValue('3');
+
+  const before=requests.length;
+  await point(page,[-57,49]);
+  await expect(destination.locator('option:checked')).toHaveText('Map point');
+  await expect(article).toContainText('Outside retained forecast coverage');
+  await expect(tripCloud.locator('b')).toHaveText(['— Outside retained grid','— Outside retained grid']);
+  expect(requests).toHaveLength(before);
+  await nav('Compare');
+  await expect(active.getByRole('row').filter({hasText:'Total cloud'}).locator('.sel')).toHaveText('— Outside retained grid');
+  await expect(comparator.getByRole('row').filter({hasText:'Total cloud'}).locator('.sel')).toHaveText('80.0%');
+
+  await nav('Map');
+  await page.getByRole('button',{name:'Reset to St. John’s'}).click();
+  await nav('Trip');
+  await expect(destination).toHaveValue('stjohns');
+  await expect(tripCloud.locator('b').first()).toHaveText('70.0%');
+  await destination.selectOption('whitbourne');
+  await expect(tripCloud.locator('b').first()).toHaveText('80.0%');
+  await nav('Compare');
+  await expect(comparisonTown).toHaveValue('whitbourne');
+  await expect(article).toContainText('Both locations are the same town');
+  await nav('Map');
+  await page.getByLabel('Public town',{exact:true}).selectOption('stjohns');
+  await nav('Trip');
+  await expect(destination).toHaveValue('stjohns');
+  await expect(tripCloud.locator('b').first()).toHaveText('70.0%');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(phone?390:1366);
+  if(phone){
+   await page.setViewportSize({width:320,height:680});
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+   await nav('Compare');
+   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  }
+ });
 });

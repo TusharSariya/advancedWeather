@@ -33,7 +33,7 @@ details{margin-top:12px;font-size:13px}summary{cursor:pointer;color:var(--mint);
 table{width:100%;border-collapse:collapse;text-align:right;margin:12px 0}td,th{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;color:var(--mute)}td:first-child,th:first-child{text-align:left;padding-left:0}td small{display:block}td.sel,th.sel{background:#224351;color:var(--mint)}
 article{display:none}.B main{grid-template-columns:minmax(380px,42%) 1fr;grid-template-rows:1fr auto}.B article,.C article{display:block;grid-row:1/3}.B aside,.C aside{display:none}.B .clock,.C .clock{grid-column:2}
 .C main{grid-template-columns:minmax(340px,36%) 1fr}.C article{background:#172a33}.C .step{border-left:2px solid var(--mint);padding:8px 14px;margin:18px 0}
-article h2{margin-top:20px}article table button{padding:4px;background:none;border:0;white-space:normal;min-width:60px}article select{max-width:100%}.phone{display:none}
+article h2{margin-top:20px}.C .step h2{margin-top:0}article table button{padding:4px;background:none;border:0;white-space:normal;min-width:60px}article select{max-width:100%}.phone{display:none}
 @media(max-width:820px){header{padding:0 12px;gap:12px}header strong{font-size:0}nav button{padding:0 10px}header a{font-size:12px}.clock{display:block;padding:8px 12px}.clock strong{font-size:16px;margin-right:8px}.clock br{display:none}.clock .row{gap:4px}#legend,.loc{left:8px;padding:6px 9px}.loc{top:8px;font-size:11px}.zoom{right:8px;top:8px}.zoom button{padding:5px;min-width:30px}.pin small{font-size:10px}.pin{padding:5px 7px;font-size:12px}.pin b{font-size:15px}#legend{font-size:11px;bottom:6px;max-width:calc(100% - 16px)}.tags{gap:5px}.ramp{width:40px}}
 @media(max-width:700px){
 header{height:48px;gap:1px;padding:0 6px}nav{gap:1px}nav button{font-size:13px;padding:0 9px}header a{padding:6px;font-size:11px}
@@ -68,10 +68,11 @@ article{padding:12px 9px}td small{font-size:11px}
 <div id="study"></div>
 <script src="/map_picker.js"></script>
 <script>
-const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],town=['St. John’s','Whitbourne'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]
+const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]
 let base=new URLSearchParams(location.search).get('background')==='satellite'?'satellite':'map',opacity=.45,geography=null,satellite=null,satelliteMeta=null
 Promise.all([fetch('/map.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/satellite.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([m,sm])=>{geography=m&&Array.isArray(m.features)&&m.features.every(f=>f?.geometry&&f.properties&&Array.isArray(f.geometry.coordinates))&&Array.isArray(m.bounds)&&m.bounds.length===4&&m.bounds.every(Number.isFinite)&&m.bounds[0]<m.bounds[2]&&m.bounds[1]<m.bounds[3]?m:null;satelliteMeta=sm&&sm.year===2021&&Array.isArray(sm.bounds)&&sm.bounds.length===4&&sm.bounds.every(Number.isFinite)&&sm.bounds[0]<sm.bounds[2]&&sm.bounds[1]<sm.bounds[3]?sm:null;sm=satelliteMeta;if(sm){const im=new Image();im.onload=()=>{satellite=im;paint()};im.src='/satellite.png'}paint()})
-let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='wn',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3
+let articleContent;
+let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='wn',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3,comparisonPreset
 if(new URLSearchParams(location.search).get('layers')==='all')Object.keys(active).forEach(k=>active[k]=true);
 if(!variants.includes(view))view='A'
 $('[aria-label=Background]').value=base
@@ -96,7 +97,16 @@ const mode=k=>k==='wind'?[arrows?'Arrows':'',windNumbers?'Numbers':''].filter(Bo
 const ink={cloud:'#b6e2ec',humidity:'#ffce81',temperature:'#ff9989',precipitation:'#91eacb',wind:'#fff'}
 const gradient=k=>{const [lo,hi]=limits[k];return Array.from({length:17},(_,i)=>color(k,lo+(hi-lo)*i/16)+' '+(i*100/16)+'%').join(',')}
 const label=k=>k==='cloud'?levels[level]:layers[k],stat=k=>get(k)?.statistic||'',extra=k=>model(k)==='wn'?(stat(k).includes('derived')?' · derived':k==='wind'?' · mean vector':' · mean'):''
-function go(v){picker.cancel();view=v;document.body.dataset.avalonView=v==='A'?'map':'other';history.replaceState(null,'','/avalon?variant='+v);window.scrollTo(0,0);load()}
+function go(v){
+ picker.cancel();
+ view=v;
+ document.body.dataset.avalonView=v==='A'?'map':'other';
+ const url=new URL(location.href);
+ url.searchParams.set('variant',v);
+ history.replaceState(null,'',url);
+ window.scrollTo(0,0);
+ load();
+}
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
 onkeydown=e=>{if(!e.target.closest('input,select,textarea,[contenteditable]')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
 const pending=new Map(),frames=new Map()
@@ -118,7 +128,7 @@ read('/frame?model='+model(k)+'&field='+field(k)+'&valid='+encodeURIComponent(in
 }update()},90);update()}
 let instants=[],forecastTimeline=null
 const fmt=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset',hour12:false}).format(new Date(t))
-const windowHours=()=>Array.from({length:Math.min(4,instants.length)},(_,i)=>Math.min(Math.max(0,hour-1),instants.length-4)+i)
+const windowHours=()=>Array.from({length:Math.min(4,instants.length)},(_,i)=>Math.min(Math.max(0,hour-1),Math.max(0,instants.length-4))+i)
 function coverage(k){const times=forecastTimeline.records.filter(r=>r.model===model(k)&&r.field===field(k)).flatMap(r=>r.validTimes).sort();return times.length?' · Retained through '+fmt(times.at(-1)):''}
 function setTime(h){hour=Math.max(0,Math.min(instants.length-1,+h));start=windowHours()[0];end=windowHours().at(-1);load()}
 function clock(){if(!forecastTimeline)return
@@ -190,11 +200,67 @@ for(const k of on){const s=$('#s-'+k);
 $('#values').innerHTML='<div class="row"><h2>'+safe(selectionLabel())+'</h2><small>'+hours[hour]+'</small></div>'+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
 $('#details').innerHTML=on.map(k=>readingDetails(k)).join('')+'<p>Past forecast times show retained forecasts. Wind vectors point toward movement. Cloud cover is an area fraction.</p>'
 $('#legend').innerHTML='<div class="tags">'+[...visible].sort((a,b)=>(b===shaded)-(a===shaded)).map(k=>'<span style="color:'+ink[k]+'">'+label(k)+' · '+src(k)+extra(k)+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+gradient(k)+')"></i> '+limits[k][1]+unit(k):' · '+mode(k)+(k==='wind'?' · m/s':''))+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')
-const compact=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t))
-const table=(i)=>'<h2>'+(i<0?selectionLabel():town[i])+'</h2><table><tr><th>Layer</th>'+windowHours().map(t=>{const h=hours[t];return '<th class="'+(hour===t?'sel':'')+'"><button aria-label="'+h+'" title="'+instants[t]+'" onclick="setTime('+t+')">'+compact(instants[t])+'</button></th>'}).join('')+'</tr>'+on.map(k=>'<tr><td>'+(k==='precipitation'?'Precip.':label(k))+'<small>'+(model(k)==='wn'?'WN3':src(k))+extra(k)+'</small></td>'+windowHours().map(h=>'<td class="'+(h===hour?'sel':'')+'">'+sample(k,i,h)+'</td>').join('')+'</tr>').join('')+'</table>'
-if(view==='B')$('article').innerHTML='<h3>Same layers · Newfoundland local time</h3><h1>Compare places</h1>'+(site<0?table(-1)+table(0):table(0)+table(1))+'<p>— Sample unavailable · Local forecast times</p><button onclick="go(\'A\')">Edit layers</button>'
-if(view==='C')$('article').innerHTML=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1><div class="step"><h3>01 / Location</h3><p><select aria-label="Destination" onchange="AvalonSelection.selectPreset(picker.presets[+this.value].presetId)">${site<0?'<option value="-1" selected disabled>'+selectionLabel()+'</option>':''}${choose(town,site)}</select></p></div><div class="step"><h3>02 / Local forecast time</h3><p><select aria-label="From" onchange="start=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),start)}</select> to <select aria-label="Until" onchange="end=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),end)}</select></p></div><div class="step"><h3>03 / Conditions at destination</h3>${start>=end?'<p class="gap">Choose an end after the start.</p>':on.map(k=>'<p>'+label(k)+' · '+src(k)+extra(k)+'</p>'+windowHours().map(i=>i>=start&&i<=end?'<div class="row"><button onclick="setTime('+i+')">'+hours[i]+'</button><b>'+sample(k,site,i)+'</b></div>':'').join('')).join('')}</div><p>— No sample. Access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p><button onclick="go('B')">Compare both places</button>`
+renderArticle(on);
 captures();drawProfiles();paint()}
+const compactTime=new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+function articleReading(k,i){
+ const display=AvalonPoint.format(k,i);
+ if(display!=='—')return display;
+ const reason=pointReasons[AvalonPoint.read(k,i).status]||'Unavailable';
+ return `<span title="${safe(reason)}">—<span class="sr-only"> ${safe(reason)}</span></span>`;
+}
+function comparisonTable(title,caption,times,on,reading){
+ return `<h2>${safe(title)}</h2><table aria-label="${caption}"><thead><tr><th scope="col">Layer</th>${
+  times.map(i=>`<th scope="col" class="${hour===i?'sel':''}"><button aria-label="${safe(hours[i])}" title="${instants[i]}" onclick="setTime(${i})">${compactTime.format(new Date(instants[i]))}</button></th>`).join('')
+ }</tr></thead><tbody>${
+  on.map(k=>`<tr><td>${k==='precipitation'?'Precip.':label(k)}<small>${src(k)}</small></td>${
+   times.map(i=>`<td class="${hour===i?'sel':''}">${reading(k,i)}</td>`).join('')
+  }</tr>`).join('')
+ }</tbody></table>`;
+}
+function renderArticle(on){
+ const article=$('article');
+ if(view==='A'){if(articleContent){article.replaceChildren();articleContent=undefined}return}
+ const selection=AvalonSelection.current(),name=safe(selection.label);
+ const towns=Object.fromEntries(picker.presets.map(({presetId,label})=>[presetId,safe(label)]));
+ const availableHours=windowHours();
+ const times=availableHours.filter(i=>i>=start&&i<=end);
+ const validWindow=start<end;
+ const outside=validWindow&&on.length&&on.every(k=>times.every(i=>AvalonPoint.read(k,i).status==='outside_coverage'));
+ const outsideMessage=outside?'<p class="gap">Outside retained forecast coverage for the active layers.</p>':'';
+ const windowMessage='<p class="gap">Choose an end after the start in Trip.</p>';
+ let content;
+ if(view==='B'){
+  const comparator=comparisonPreset??(selection.presetId==='stjohns'?'whitbourne':'stjohns');
+  const townIndex=picker.presets.findIndex(preset=>preset.presetId===comparator);
+  const sameTown=comparator===selection.presetId;
+  content=`<h3>Same layers · Newfoundland local time</h3><h1>Compare places</h1>
+  <p><label for="comparison-town">Comparison town</label> <select id="comparison-town" onchange="comparisonPreset=this.value;update()">${choose(towns,comparator)}</select></p>
+  ${sameTown?'<p>Both locations are the same town. Choose a different comparison town to compare places.</p>':''}
+  ${validWindow?comparisonTable(selection.label,'Active location',times,on,articleReading)+outsideMessage+
+   comparisonTable(picker.presets[townIndex].label,'Comparison town',times,on,(k,i)=>sample(k,townIndex,i)):windowMessage}
+  <p>… Loading · — Sample unavailable</p><button onclick="go('A')">Edit layers</button>`;
+ }else{
+  const timeOptions=Object.fromEntries(availableHours.map(i=>[i,safe(hours[i])]));
+  content=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
+  <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="AvalonSelection.selectPreset(this.value)">
+  ${selection.presetId?'':`<option value="" selected disabled>${name}</option>`}${choose(towns,selection.presetId)}</select></p></div>
+  <div class="step"><h2>Newfoundland local time</h2><p>
+  <select id="trip-start" aria-label="From" onchange="start=+this.value;update()">${choose(timeOptions,start)}</select> to
+  <select id="trip-end" aria-label="Until" onchange="end=+this.value;update()">${choose(timeOptions,end)}</select></p></div>
+  <div class="step"><h2>Conditions at destination</h2>
+  ${validWindow?outsideMessage+on.map(k=>`<section aria-label="${label(k)}">
+   <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
+  </div><p>… Loading · — Sample unavailable</p>
+  <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
+  <p>Trip origin is unset. Route, access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p>
+  <button onclick="go('B')">Compare places</button>`;
+ }
+ if(articleContent===content)return;
+ const focused=article.contains(document.activeElement)?document.activeElement.id:'';
+ article.innerHTML=articleContent=content;
+ if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+}
 const cv=$('#geo canvas'),picker=createAvalonPicker(cv,paint);
 const selectionLabel=()=>AvalonSelection.current().label;
 const presetPins=picker.presets.map(({label,presetId})=>{

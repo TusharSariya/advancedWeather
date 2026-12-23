@@ -1,0 +1,88 @@
+[
+  {
+    "version": "avalon-horizon/v1",
+    "site": {
+      "id": "whitbourne",
+      "latitude_deg": 47.42,
+      "longitude_deg": -53.55,
+      "height_m": 50,
+      "height_datum": "WGS84 ellipsoid"
+    },
+    "target": "jupiter",
+    "valid_utc": "2026-12-23T06:00:00Z",
+    "position": {
+      "site": "whitbourne",
+      "valid_utc": "2026-12-23T06:00:00Z",
+      "azimuth_deg": 90,
+      "convention": "geometric airless; true bearing clockwise from north",
+      "source": "Synthetic ray",
+      "altitude_deg": 0.55
+    },
+    "convention": "geometric airless; true bearing clockwise from north",
+    "status": "uncertain",
+    "bounds_deg": [
+      0.495,
+      0.591
+    ],
+    "gaps": [],
+    "terrain_source": "Synthetic ridge enclosure"
+  },
+  {
+    "version": "avalon-horizon/v1",
+    "site": {
+      "id": "whitbourne",
+      "latitude_deg": 47.42,
+      "longitude_deg": -53.55,
+      "height_m": 50,
+      "height_datum": "WGS84 ellipsoid"
+    },
+    "target": "jupiter",
+    "valid_utc": "2026-12-23T06:00:00Z",
+    "position": {
+      "site": "whitbourne",
+      "valid_utc": "2026-12-23T06:00:00Z",
+      "azimuth_deg": 90,
+      "convention": "geometric airless; true bearing clockwise from north",
+      "source": "Synthetic ray",
+      "altitude_deg": 0.6
+    },
+    "convention": "geometric airless; true bearing clockwise from north",
+    "status": "clear",
+    "bounds_deg": [
+      0.495,
+      0.591
+    ],
+    "gaps": [],
+    "terrain_source": "Synthetic ridge enclosure"
+  },
+  {
+    "version": "avalon-horizon/v1",
+    "site": {
+      "id": "whitbourne",
+      "latitude_deg": 47.42,
+      "longitude_deg": -53.55,
+      "height_m": 50,
+      "height_datum": "WGS84 ellipsoid"
+    },
+    "target": "jupiter",
+    "valid_utc": "2026-12-23T06:00:00Z",
+    "position": {
+      "site": "whitbourne",
+      "valid_utc": "2026-12-23T06:00:00Z",
+      "azimuth_deg": 90,
+      "convention": "geometric airless; true bearing clockwise from north",
+      "source": "Synthetic ray",
+      "altitude_deg": 0.6
+    },
+    "convention": "geometric airless; true bearing clockwise from north",
+    "status": "unknown",
+    "bounds_deg": [
+      0.495,
+      0.591
+    ],
+    "gaps": [
+      "unsampled_bearing_sector"
+    ],
+    "terrain_source": "Synthetic ridge enclosure"
+  }
+]

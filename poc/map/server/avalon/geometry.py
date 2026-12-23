@@ -109,3 +109,103 @@ def geometry_at(version):
                 break
     payload = _payloads.get(version)
     return _document(version, payload) if payload is not None else None
+
+
+HORIZON_TRACE_VERSION = 'avalon-horizon/v1'
+AIRLESS = 'geometric airless; true bearing clockwise from north'
+CONTEXT_DISTANCE_M = 100_000
+DECEMBER_JUPITER = frozenset((
+    '2026-12-22T22:00:00Z', '2026-12-23T00:00:00Z',
+    '2026-12-23T03:30:00Z', '2026-12-23T06:00:00Z',
+))
+
+
+def directional_position(spec, valid, mode, now):
+    """Choose an exact, site-bound airless sample with its source and accuracy."""
+    from .event_geometry import sky_track
+
+    track = sky_track(spec, valid, mode, now=now)
+    for point in track['points']:
+        if point['valid_utc'] == valid:
+            return dict(point, site=spec.site.id, convention=AIRLESS,
+                        source=track['provenance']['source'],
+                        frame=track['provenance']['frame'],
+                        replay_eligible=track['replay_eligible'],
+                        uncertainty_deg=None), None
+    if spec.target == 'jupiter' and mode == 'reference' and valid in DECEMBER_JUPITER:
+        from m3.trajectory import position
+
+        row = position(spec.site.id.replace('-', ''), valid)
+        if (row['status'] == 'available'
+                and row['coordinates'] == (spec.site.latitude_deg, spec.site.longitude_deg)):
+            return dict(site=spec.site.id, valid_utc=valid, convention=AIRLESS,
+                        azimuth_deg=row['azimuth_deg'],
+                        altitude_deg=row['altitude_deg'], frame=row['frame'],
+                        source='#387 ' + row['source'], replay_eligible=False,
+                        uncertainty_deg=None), None
+    return None, track['reason']
+
+
+def horizon_trace(site, target, valid, position, sector=None):
+    """Compare the nominal target angle against a compatible terrain interval."""
+    from dataclasses import asdict
+
+    matches = (position is not None and sector is not None
+               and sector.get('site') == asdict(site) and sector.get('valid_utc') == valid
+               and sector.get('convention') == AIRLESS and position['convention'] == AIRLESS
+               and position['valid_utc'] == valid and position['site'] == site.id
+               and sector.get('bearing_deg') == position['azimuth_deg']
+               and isinstance(sector.get('gaps'), (list, tuple)))
+    bounds = sector.get('bounds_deg') if matches else None
+    if (not isinstance(bounds, (list, tuple)) or len(bounds) != 2
+            or any(type(x) not in (int, float) or not -90 <= x <= 90 for x in bounds)
+            or bounds[0] > bounds[1]):
+        bounds = None
+    gaps = list(sector['gaps']) if matches else ['missing_terrain_sector']
+    if bounds is None and not gaps:
+        gaps.append('missing_angular_bounds')
+    status = 'unknown'
+    if bounds is not None:
+        altitude = position['altitude_deg']
+        if altitude < bounds[0]:
+            status = 'blocked'
+        elif altitude <= bounds[1]:
+            status = 'uncertain'
+        elif not gaps:
+            status = 'clear'
+    return dict(version=HORIZON_TRACE_VERSION, site=asdict(site), target=target,
+                valid_utc=valid, position=position, convention=AIRLESS, status=status,
+                bounds_deg=list(bounds) if bounds is not None else None, gaps=gaps,
+                terrain_source=sector.get('source') if matches else None)
+
+
+def bearing_cells(cells, site, bearing):
+    """Use native polygons over a fixed surface distance along the true bearing."""
+    from .ray_geometry import (ANGULAR_TOLERANCE, EARTH_RADIUS_M, Cell, _basis, _dot,
+                               _normals, trace_ray)
+
+    polygons = [Cell(cell['index'], tuple((lat, lon) for lon, lat in cell['corners']), ())
+                for cell in cells]
+    lat, lon = site.latitude_deg, site.longitude_deg
+    up, _, _ = _basis(lat, lon)
+    overhead = []
+    for polygon in polygons:
+        offsets = [_dot(normal, up) for normal in _normals(polygon)]
+        if min(offsets) >= -ANGULAR_TOLERANCE:
+            overhead.append((polygon.cell_id, min(offsets) > ANGULAR_TOLERANCE))
+    anchor = overhead[0][0] if len(overhead) == 1 and overhead[0][1] else None
+    overhead_gap = None if anchor is not None else ('cell_boundary' if overhead else 'outside_grid')
+    # A tangent line's slant distance is R tan(theta). Convert it back to arc
+    # metres for the surface strip. Cloud interception uses no part of this ray.
+    angle = CONTEXT_DISTANCE_M / EARTH_RADIUS_M
+    ceiling = EARTH_RADIUS_M / math.cos(angle) - EARTH_RADIUS_M
+    segments = trace_ray(lat_deg=lat, lon_deg=lon, observer_height_m=0, azimuth_deg=bearing,
+                         elevation_deg=0, ceiling_m=ceiling, cells=polygons)
+
+    def arc(distance):
+        return round(EARTH_RADIUS_M * math.atan2(distance, EARTH_RADIUS_M), 3)
+
+    return anchor, overhead_gap, [
+        dict(cell_id=segment.cell_id, start_m=arc(segment.entry_m),
+             end_m=arc(segment.exit_m), gap=segment.grid_gap) for segment in segments
+    ]

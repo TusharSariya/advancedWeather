@@ -458,6 +458,13 @@ body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a+a+a{top:146px}
 #sky-view .sky-presets{display:flex;gap:6px;flex-wrap:wrap;margin-block:10px}
 #sky-source{overflow-wrap:anywhere}
 #sky-result{color:inherit}
+#direction-panel{margin-block:12px;border-top:1px solid var(--line);padding-top:10px}
+#direction-panel h3{margin-block:8px}
+#direction-cells{display:flex;overflow-x:auto;gap:8px;padding:4px;margin-block:8px;list-style:none}
+#direction-cells[hidden]{display:none}
+#direction-cells:focus-visible{outline:2px solid #b4deff;outline-offset:2px}
+#direction-cells li{flex:0 0 9.5rem;padding:8px;border:1px solid var(--line);border-radius:8px}
+#direction-source{overflow-wrap:anywhere}
 body[data-avalon-view="map"] .clock{bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:var(--avalon-credit-offset, 0px)}
@@ -753,6 +760,7 @@ if(memberReplay)mountMemberReplay();
   <div class="sky-presets">
     <button type="button" data-sky-time="2027-01-10T02:30">January 9 reference</button>
     <button type="button" data-sky-time="2026-12-23T01:00">December 22 at 21:30</button>
+    <button type="button" data-sky-time="2026-12-23T06:00">December 23 at 02:30</button>
   </div>
   <form id="sky-controls">
     <label>Illustrative observer <select name="site"><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label>
@@ -770,6 +778,17 @@ if(memberReplay)mountMemberReplay();
     <tbody></tbody>
   </table>
   <p>Feature transit: unavailable. Shadow transit: unavailable. Each requires its own contact timings.</p>
+  <button id="direction-open" type="button" aria-controls="direction-panel">Compare terrain and cloud</button>
+  <section id="direction-panel" aria-labelledby="direction-title" hidden>
+    <h3 id="direction-title">Horizon and directional cloud</h3>
+    <p id="direction-status" role="status"></p>
+    <p id="direction-overhead" hidden></p>
+    <ol id="direction-cells" tabindex="0" aria-label="HRDPS cloud cells ordered by distance" hidden></ol>
+    <details id="direction-source" hidden><summary>Forecast source and timing</summary><p></p></details>
+  </section>
   <details id="sky-provenance" hidden><summary>Position source and eligibility</summary><p id="sky-source"></p></details>
 </dialog>
-<script type="module">if(!memberReplay)await import('/sky_view.mjs');</script>
+<script type="module">if(!memberReplay){
+  await import('/sky_view.mjs');
+  await import('/direction_panel.mjs');
+}</script>

@@ -506,10 +506,15 @@ body[data-avalon-view="other"] .avalon-more[open]>a:nth-of-type(5){top:228px}
 #sky-view::backdrop{background:#071019b0}
 #sky-view h2:focus{outline:none}
 #sky-view .row{flex-wrap:wrap}
-#sky-controls{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
-#sky-controls label{display:grid;gap:4px}
-#sky-controls input,#sky-controls select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px}
+:is(#sky-controls,#event-controls){display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+:is(#sky-controls,#event-controls) label{display:grid;gap:4px}
+:is(#sky-controls,#event-controls) :is(input,select){width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px}
 #sky-view th,#sky-view td{white-space:normal}
+#dated-events{margin-block:12px;border-top:1px solid var(--line);padding-top:10px;overflow-wrap:anywhere}
+#dated-events summary{margin-block-end:8px}
+#dated-events dt{font-weight:600}
+#dated-events dd{margin:0 0 8px}
+@media(max-width:700px){#dated-events :is(summary,button,select,input){min-height:44px}}
 #sky-view .sky-presets{display:flex;gap:6px;flex-wrap:wrap;margin-block:10px}
 #sky-source{overflow-wrap:anywhere}
 #sky-result{color:inherit}
@@ -898,6 +903,38 @@ if(memberReplay)mountMemberReplay();
     <details id="direction-source" hidden><summary>Forecast source and timing</summary><p></p></details>
   </section>
   <details id="sky-provenance" hidden><summary>Position source and eligibility</summary><p id="sky-source"></p></details>
+  <details id="dated-events">
+    <summary>Dated events</summary>
+    <form id="event-controls">
+      <label>Event observer <select name="site"><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label>
+      <label>Event type
+        <select name="event">
+          <option value="jupiter">Jupiter</option>
+          <option value="solar-eclipse">Solar eclipse</option>
+          <option value="lunar-eclipse">Lunar eclipse</option>
+          <option value="aurora">Aurora</option>
+          <option value="field">Catalogue field</option>
+          <option value="radiant">Meteor radiant</option>
+          <option value="comet">Comet</option>
+          <option value="occultation">Occultation</option>
+          <option value="illuminated-pass">Illuminated pass</option>
+        </select>
+      </label>
+      <label>Event evidence
+        <select name="evidence">
+          <option value="retained">Retained sources</option>
+          <option value="simulation">Simulation</option>
+        </select>
+      </label>
+      <label>Event date and time (UTC) <input type="datetime-local" name="selected" step="1" value="2027-01-10T02:30" required></label>
+      <label>Event decision cutoff (UTC) <input type="datetime-local" name="cutoff" step="1" value="2026-12-23T01:00" required></label>
+      <label>Event setup complete (UTC, optional) <input type="datetime-local" name="setup" step="1"></label>
+      <button type="button" data-event-preset>Use catalogue date</button>
+      <button type="submit">Show dated event</button>
+    </form>
+    <p role="status"></p>
+    <dl hidden></dl>
+  </details>
   <div id="direction-sky-slot"></div>
 </dialog>
 <template id="method-replay-template">

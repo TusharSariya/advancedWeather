@@ -1611,6 +1611,42 @@ def register(app):
                 status_code=400, headers=HEADERS,
             )
 
+    @app.post('/avalon/v4/event-success')
+    async def v4_event_success(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid v4 event success request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate v4 event success request key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 2 * 1024 * 1024:
+                raise HTTPException(413, 'v4 event success request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'v4 event success body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .v4_event_success import EventSuccessError, resolve_event_success_payload
+        try:
+            result = await run_in_threadpool(resolve_event_success_payload, payload)
+            return JSONResponse(result, headers=HEADERS)
+        except EventSuccessError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.get('/avalon/members/coverage')
     def member_coverage(request: Request):
         private_replay(request)

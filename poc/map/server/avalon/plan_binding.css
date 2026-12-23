@@ -1,0 +1,156 @@
+.plan-binding {
+  margin-block: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--mint);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 13px;
+}
+
+.plan-binding-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-binding-head h3 {
+  margin: 0;
+  color: #f2f8fc;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.plan-binding-rev {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--mint);
+}
+
+.plan-binding-status[data-evidence-status="unavailable"],
+.plan-binding-status[data-evidence-status="expired"],
+.plan-binding-gps[data-gps-state="denied"],
+.plan-binding-gps[data-gps-state="timeout"],
+.plan-binding-gps[data-gps-state="unavailable"],
+.plan-binding-gps[data-gps-state="stale"],
+.plan-binding-gps[data-gps-state="invalid"],
+.plan-binding-gps[data-gps-state="insecure"] {
+  color: var(--gold);
+}
+
+.plan-binding-points {
+  margin-block: 10px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.plan-binding-points p {
+  margin: 4px 0;
+}
+
+.plan-binding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.plan-binding-actions button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.plan-binding-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.plan-binding-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.plan-binding-views li[data-state="invalidated"],
+.plan-binding-views li[data-state="unavailable"] {
+  color: var(--gold);
+}
+
+.plan-binding-views li[data-state="fresh"] {
+  color: var(--mint);
+}
+
+.plan-binding-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.plan-binding-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.plan-binding-form input,
+.plan-binding-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: #f2f8fc;
+}
+
+.plan-binding-form button[type="submit"] {
+  grid-column: 1 / -1;
+  min-height: 40px;
+}
+
+.plan-binding-feedback,
+.plan-binding-error,
+.plan-binding-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+}
+
+.plan-binding-error {
+  color: #ff9989;
+}
+
+.plan-binding-note {
+  color: var(--mute);
+  margin-top: 8px;
+}
+
+.plan-invalidation-banner {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  color: var(--gold);
+  background: #232018;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .plan-binding-actions button,
+  .plan-binding-form input,
+  .plan-binding-form select,
+  .plan-binding-form button[type="submit"] {
+    min-height: 44px;
+  }
+}

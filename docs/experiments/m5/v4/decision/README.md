@@ -1,0 +1,39 @@
+# Pinned v4 Trip decision replay
+
+Verified offline on 2026-12-23 for [#794](https://github.com/TusharSariya/advancedWeather/issues/794). The replay used synthetic observing outcomes and read the retained two-town forecast cache through the existing read-only index. Provider requests, downloads and spend were zero.
+
+## Adapter contract for #749 and #751
+
+Call [`replay_decision`](../../../../../poc/map/server/avalon/v4_decision.py) in the Python map server. Supply `version=1`, the validated version-1 [#748 settings](https://github.com/TusharSariya/advancedWeather/issues/748), the exact `run` and `revision`, an offset-aware `cutoff`, one UTC `event=Window(...)`, the policy `plans` and the `home` policy ID. The event must start strictly after the cutoff. A new cutoff requires a separate replay. The caller derives a browser display timestamp in `America/St_Johns`.
+
+- Supply every candidate on each settings edit. `Plan` accepts an opaque ID, a qualified site alias, browser-verified access, departure, arrival-to-departure `Session`, the hard return deadline, outbound and return drive seconds, and deliberate wait seconds. The session carries setup and pack-up durations. Keep private route and origin coordinates and route computation in the browser. Access has three states. Known failures exclude a policy, and unresolved alternatives block a winner. The host validates stop legality and any trigger's predeclared history and fallback.
+- Supply exactly one scenario source. `scenarios` maps a selected settings model ID to a `ReplayCase`. Its world rows carry member and draw IDs, the original mass and policy-specific evidence for the same joint realization. The world key is `WorldKey(f"{run_in_utc.isoformat()}/{revision}", "joint", member, draw, signal)` for declared mass-range constraints. Member totals must sum to one. `EventEvidence` supplies the typed event, qualified timing bounds, eligible signal observations, and preselected episodes with matching site and draw IDs. Use an exact-duration episode for the configured uninterrupted goal. In recording mode a qualified episode can establish a pass, while a timing impossibility or explicitly complete failed episode set can establish a failure. A recording episode list without a completeness declaration leaves unsupported intervals unresolved.
+- `NativeCloud` takes the private read-only index, exact cell IDs in index order, a strictly future adjacent-hour bracket covering the common event, the original member masses, and pinned path models and replicate settings. In the explicit common-union experiment the same regional draw serves both towns and all policies. The adapter gates native-dependent evidence on both towns at both endpoints. A trusted optional evidence builder receives the draw, its derived draw ID, the public town supports and eligible plan summaries. The current native calculation tests conditional straight vertical clear-column windows at the named native town centres. The event builder must separately supply qualified geometry, directional opacity and radiometry. Without it, event detection remains unresolved.
+- The #747 handoff uses an adaptive `Plan` plus a complete `(quality, Burden)` row for that policy in every `ReplayWorld.adaptive_outcomes`. Use `Unknown(name)` and a declared finite domain where the outcome is unresolved. The #747 caller qualifies access, outbound caps, setup, return and branch evaluation under the same settings and cutoff. Use the same joint world row and shared unknown IDs across all policy outcomes. `compatible` can constrain those unknowns jointly.
+- `comparisons` lists each directed pair, quality gains and losses, component bounds, raw utility interval, adjusted lower margin and the structural case of the limiting endpoint. `expected` describes policy burdens and reports the maximum supported round-trip drive. `frontier` supports unpriced trade-offs. `winner` is conditional on the declared cases and a strictly positive margin against every feasible rival after numerical and sampling allowances. Check `clearsSwitchHurdle` separately before suggesting a move. `bottlenecks` retains each candidate’s limiting rivalry even when no winner clears it. Keep `abstentions` visible. The JSON carries aggregate reasons, policy and pair unknown masses at the supplied reference weights, and detection counts without raw forecasts, coordinates, optics traces or storage provenance.
+- A finite exact replay has zero sampling deduction by default. `sampling=(plan, rows)` uses the [#746 fixed-suite design](../error/README.md). The caller supplies the prespecified vertex coverage, payoff ranges and truly independent whole-suite replicates. The adapter checks structural-case and directed-comparison coverage and requires the finite-reference lower margins to be no higher than their associated sample means. It subtracts the largest simultaneous allowance conservatively. `numerical_error` is a separate justified downward bound in utility units. The output reports conditional two-world reversal thresholds only where a single member contains both fully resolved paths and the caller names the varying draw. The threshold varies that draw's mass while holding the two paths and payoffs fixed.
+
+## Evidence and limits
+
+| Check | Result |
+|---|---|
+| Synthetic early versus late opening | Real timing, event detection and paired utilities produce drive minus home **[−1.08, +0.92]** with unknown phase weights. The switch in sign occurs at late weight **0.54**. |
+| Conditional late weight **[0.60, 0.80]** | The margin is **[+0.12, +0.52]**. The drive wins the conditional comparison, while the 0.15 switch hurdle remains unmet. |
+| Sampling control | A deterministic test batch of 500 rows across four declared directed contrasts gives a 0.1324 deduction. The winner disappears. This batch tests the deduction arithmetic. |
+| Synthetic event continuity | A qualified visual field passes through geometry, clearance, optics and the delayed exposure's policy outcome. The fixed exposure misses its supported window. Longer setup blocks the delayed exposure. A return deadline excludes the late policy. Removing the event optics keeps the late world unresolved. |
+| Retained paired cloud support | At the full pin's receipt, leads 17–18 are the strongest strictly future adjacent-hour pair in the [#777 scan](../cloud-inputs/README.md). The production callable retains **36/64** paired compatible and **28/64** paired unavailable mass under the exact common-union assumption. All event outcomes remain unknown because there is no qualified directional event evidence for those retained forecasts. |
+| Availability and masks | Reading the real pin at the initialization cutoff leaves all 256 selected frames missing. A synthetic two-band test distinguishes later receipt, an incompatible layer total, a missing layer and expiry through the same entry point. No member is dropped, replaced or reweighted. |
+
+Scenarios above 1,024 finite unknown completions retain all missing mass and abstain for that case. The exact reference is intended for small joined libraries. The retained native replay checks cloud input support and conditional synthetic column behavior. Within-hour weather, real observing success and local forecast calibration remain unverified.
+
+## Offline reruns
+
+Use the installed map-server Python environment with NumPy. The opt-in check uses only the already retained eligible private index. It prints test verdicts without pin IDs, provider values or private provenance.
+
+```sh
+export PYTHONPATH=poc/map/server
+python -B -m unittest poc.map.server.avalon.test_v4_{benchmarks,cloud_inputs,decision,detection,error,exposures,margins,overlap,paths,worlds} -v
+AVALON_CHECK_RETAINED=1 python -B -m unittest poc.map.server.avalon.test_v4_decision.NativeDecisionTests.test_retained_full_pin -v
+python -B -m unittest discover -s tests -v
+git diff --check
+```

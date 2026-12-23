@@ -1,0 +1,38 @@
+{
+  "decisionAt": "2027-01-10T00:00:00Z",
+  "returnBy": "2027-01-10T04:30:00Z",
+  "gap": {"startAt": "2027-01-10T01:30:00Z", "endAt": "2027-01-10T01:50:00Z"},
+  "minimumMs": 600000,
+  "fixedDepartures": ["2027-01-10T00:00:00Z", "2027-01-10T00:15:00Z", "2027-01-10T00:35:00Z"],
+  "home": "fixture-home",
+  "stop": {
+    "id": "fixture-stop", "node": "fixture-stop", "vehicle": "passenger_car", "dwellMs": 300000,
+    "approachEdges": ["approach"], "abortEdges": ["abort"]
+  },
+  "branches": [
+    {"id": "fixture-a", "outboundNode": "road-a", "exitNode": "exit-a", "onwardEdges": ["onward-a"], "returnEdges": ["return-a"]},
+    {"id": "fixture-b", "outboundNode": "road-b", "exitNode": "exit-b", "onwardEdges": ["onward-b"], "returnEdges": ["return-b"]}
+  ],
+  "sitePhases": {
+    "vehicle": "passenger_car", "parkingMs": 0, "walkInMs": 0, "cooldownMs": 0,
+    "setupMs": 900000, "packingMs": 420000, "walkOutMs": 360000, "exitMs": 120000
+  },
+  "evidence": {
+    "releasedAt": "2027-01-09T23:45:00Z", "receivedAt": "2027-01-09T23:50:00Z",
+    "validFrom": "2027-01-10T00:00:00Z", "validThrough": "2027-01-10T04:30:00Z",
+    "expiresAt": "2027-01-10T04:30:00Z"
+  },
+  "graph": {
+    "version": "synthetic-avalon-recheck-v1",
+    "evidenceMode": "simulation",
+    "vertices": ["fixture-home", "fixture-stop", "road-a", "road-b", "exit-a", "exit-b"],
+    "edges": [
+      {"id": "approach", "from": "fixture-home", "to": "fixture-stop", "kind": "road", "durationMs": 1800000},
+      {"id": "onward-a", "from": "fixture-stop", "to": "road-a", "kind": "road", "durationMs": 2700000},
+      {"id": "onward-b", "from": "fixture-stop", "to": "road-b", "kind": "road", "durationMs": 2700000},
+      {"id": "return-a", "from": "exit-a", "to": "fixture-home", "kind": "road", "durationMs": 4800000},
+      {"id": "return-b", "from": "exit-b", "to": "fixture-home", "kind": "road", "durationMs": 5100000},
+      {"id": "abort", "from": "fixture-stop", "to": "fixture-home", "kind": "road", "durationMs": 1800000}
+    ]
+  }
+}

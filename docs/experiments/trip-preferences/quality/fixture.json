@@ -1,0 +1,20 @@
+{
+  "mode": "simulation",
+  "ordinarySession": {
+    "strictness": 1,
+    "goalMinutes": 20,
+    "delayWeight": 0.2,
+    "hoursUntilStart": 1.5,
+    "intervals": [{"startMs": 0, "endMs": 1200000, "effectiveCloud": 0.2}]
+  },
+  "pairedScores": {
+    "planId": "away",
+    "homePlanId": "home",
+    "rows": [
+      {"planId": "away", "scenarioId": "scenario-a", "weight": 1, "eligibility": "eligible", "observation": "fail", "qualityBounds": [0, 0], "qualityScoreBounds": [0.8, 0.8]},
+      {"planId": "home", "scenarioId": "scenario-b", "weight": 1, "eligibility": "eligible", "observation": "pass", "qualityBounds": [1, 1], "qualityScoreBounds": [0.8, 0.8]},
+      {"planId": "away", "scenarioId": "scenario-b", "weight": 1, "eligibility": "eligible", "observation": "unknown", "qualityBounds": [0, 1], "qualityScoreBounds": [0.2, 0.2]},
+      {"planId": "home", "scenarioId": "scenario-a", "weight": 1, "eligibility": "eligible", "observation": "pass", "qualityBounds": [1, 1], "qualityScoreBounds": [0.2, 0.2]}
+    ]
+  }
+}

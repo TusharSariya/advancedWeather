@@ -1,0 +1,142 @@
+{
+  "plans": [
+    {
+      "id": "home",
+      "kind": "home"
+    },
+    {
+      "id": "away",
+      "kind": "away"
+    }
+  ],
+  "limits": {
+    "eventStartUtc": "2027-01-10T01:30:00Z",
+    "eventEndUtc": "2027-01-10T01:50:00Z",
+    "maxOutboundDriveSeconds": 2700,
+    "returnDeadlineUtc": "2027-01-10T03:00:00Z",
+    "minimumContinuousSeconds": 600,
+    "contacts": [
+      {
+        "id": "contact-window",
+        "startUtc": "2027-01-10T01:36:00Z",
+        "endUtc": "2027-01-10T01:37:00Z"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "clear_exact_limits",
+      "weight": 2,
+      "away": {
+        "intervals": [
+          [30, 40, "pass"],
+          [40, 50, "fail"]
+        ]
+      },
+      "expected": {
+        "eligibility": "eligible",
+        "observation": "pass",
+        "qualityBounds": [1, 1],
+        "continuitySeconds": [600, 600],
+        "contacts": ["pass"],
+        "reasons": []
+      }
+    },
+    {
+      "id": "two_runs_with_known_obstruction",
+      "weight": 1,
+      "away": {
+        "intervals": [
+          [30, 36, "pass"],
+          [36, 38, "fail"],
+          [38, 44, "pass"],
+          [44, 50, "fail"]
+        ]
+      },
+      "expected": {
+        "eligibility": "eligible",
+        "observation": "fail",
+        "qualityBounds": [0, 0],
+        "continuitySeconds": [360, 360],
+        "contacts": ["fail"],
+        "reasons": ["CONTINUOUS_TIME_INSUFFICIENT", "CONTACT_MISSED"]
+      }
+    },
+    {
+      "id": "return_one_minute_late",
+      "weight": 0.7,
+      "away": {
+        "returnUtc": "2027-01-10T03:01:00Z",
+        "intervals": [
+          [30, 40, "pass"],
+          [40, 50, "fail"]
+        ]
+      },
+      "expected": {
+        "eligibility": "excluded",
+        "observation": "pass",
+        "qualityBounds": [1, 1],
+        "continuitySeconds": [600, 600],
+        "contacts": ["pass"],
+        "reasons": ["RETURN_DEADLINE_MISSED"]
+      }
+    },
+    {
+      "id": "unobserved_interruption",
+      "weight": 0.3,
+      "away": {
+        "intervals": [
+          [30, 36, "pass"],
+          [38, 44, "pass"],
+          [44, 50, "fail"]
+        ]
+      },
+      "expected": {
+        "eligibility": "eligible",
+        "observation": "unknown",
+        "qualityBounds": [0, 1],
+        "continuitySeconds": [360, 840],
+        "contacts": ["unknown"],
+        "reasons": ["CONTINUITY_UNRESOLVED", "CONTACT_UNRESOLVED"]
+      }
+    },
+    {
+      "id": "missing_access",
+      "weight": 0.5,
+      "away": {
+        "access": null,
+        "intervals": [
+          [30, 40, "pass"],
+          [40, 50, "fail"]
+        ]
+      },
+      "expected": {
+        "eligibility": "unresolved",
+        "observation": "pass",
+        "qualityBounds": [1, 1],
+        "continuitySeconds": [600, 600],
+        "contacts": ["pass"],
+        "reasons": ["ACCESS_UNKNOWN"]
+      }
+    },
+    {
+      "id": "blocked_contact_despite_clear_run",
+      "weight": 0,
+      "away": {
+        "intervals": [
+          [30, 36, "pass"],
+          [36, 39, "fail"],
+          [39, 50, "pass"]
+        ]
+      },
+      "expected": {
+        "eligibility": "eligible",
+        "observation": "fail",
+        "qualityBounds": [0, 0],
+        "continuitySeconds": [660, 660],
+        "contacts": ["fail"],
+        "reasons": ["CONTACT_MISSED"]
+      }
+    }
+  ]
+}

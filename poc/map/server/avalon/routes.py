@@ -1225,6 +1225,12 @@ def register(app):
         from .provider_cache_policy import policy_summary
         return JSONResponse(policy_summary(), headers=HEADERS)
 
+    @app.get('/avalon/wn3/refresh/status')
+    def wn3_refresh_status(request: Request):
+        private_replay(request)
+        from .wn3_refresh import wn3_refresh_summary
+        return JSONResponse(wn3_refresh_summary(), headers=HEADERS)
+
     @app.post('/avalon/observing-plan/validate')
     async def observing_plan_validate(request: Request):
         private_replay(request)

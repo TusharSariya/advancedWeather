@@ -55,12 +55,16 @@ function drawProfiles(refresh=true){
  const oldRange=$('.clock input');
  let stable=$('#profile-track');
  if(!stable){stable=document.createElement('div');stable.id='profile-track';stable.innerHTML='<div class="profile-dates"></div><div class="profile-ticks" aria-label="Forecast time scrubber"></div>';box.before(stable);stable.querySelector('.profile-ticks').append(oldRange)}
+ const rangeFocused=document.activeElement===oldRange;
+ stable.remove();
  const captureSaved=$('#captures');if(captureSaved)captureSaved.remove();
  box.innerHTML=
   '<div class="profile-toolbar"><b>'+town[site]+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Reference</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
   '<div id="profile-chart" class="'+profileLayout+'"><div class="profile-keys">'+legend+'</div><div class="profile-lines">'+(profileLayout==='overlay'?graphic(rows):rows.map(r=>'<div>'+graphic([r])+'</div>').join(''))+'</div></div>'+
   '';
+ box.querySelector('.profile-lines').append(stable);
  stable.querySelector('.profile-dates').innerHTML=profileDates();
+ if(rangeFocused)oldRange.focus({preventScroll:true});
  oldRange.removeAttribute('list');oldRange.oninput=()=>setTime(oldRange.value);
  oldRange.onkeydown=e=>{if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();setTime(hour+(e.key==='PageUp'?24:-24))}};
  const capturesBox=captureSaved;

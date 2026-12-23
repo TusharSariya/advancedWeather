@@ -73,7 +73,7 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="/profile_ui.css">
-<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
+<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
 <button type="button" id="keyboard-point" aria-pressed="false" aria-describedby="point-instructions">Pick point</button>
@@ -102,10 +102,14 @@ article{padding:12px 9px}td small{font-size:11px}
 </dialog>
 <script type="module">
 import {mountPointInspector} from '/point_inspector.mjs';
-mountPointInspector(document.querySelector('#point-evidence'), {
-  openButton: document.querySelector('#point-evidence-open'),
-  getSelection: () => window.AvalonSelection.current(),
-});
+const pointEvidence = document.querySelector('#point-evidence');
+const openButton = document.querySelector('#point-evidence-open');
+if (pointEvidence && openButton) {
+  mountPointInspector(pointEvidence, {
+    openButton,
+    getSelection: () => window.AvalonSelection.current(),
+  });
+}
 </script>
 
 <script src="/map_picker.js"></script>
@@ -466,7 +470,6 @@ if(!memberReplay)fetch('/timeline').then(r=>r.json()).then(d=>{document.querySel
 
 <link rel="stylesheet" href="/overlay/shell.css"><script src="/overlay/shell.js"></script><link rel="stylesheet" href="/overlay/layers.css"><script src="/overlay/layers.js"></script><link rel="stylesheet" href="/overlay/timeline.css"><script src="/overlay/timeline.js"></script><link rel="stylesheet" href="/overlay/focus.css"><script src="/overlay/focus.js"></script>
 <style>
-body[data-avalon-view="map"] .avalon-more[open]>a:nth-of-type(4){top:192px}
 body[data-avalon-view="members"] main{height:auto;min-height:calc(100dvh - 62px)}
 body[data-avalon-view="members"] #geo{height:clamp(350px,55dvh,580px)}
 body[data-avalon-view="members"] .clock{display:block;grid-column:2}
@@ -492,6 +495,13 @@ body[data-avalon-view="map"] .avalon-more[open]>a{position:fixed;left:8px;right:
 body[data-avalon-view="map"] .avalon-more[open]>a+a{top:100px}
 body.avalon-shell .avalon-more[open]>a+a+a{top:128px}
 body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a+a+a{top:146px}
+body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a:nth-of-type(4){top:192px}
+body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a:nth-of-type(5){top:238px}
+body[data-avalon-view="other"] header:has(.avalon-more[open]){position:relative;z-index:70}
+body[data-avalon-view="other"] .avalon-more[open]>a:nth-of-type(2){top:90px}
+body[data-avalon-view="other"] .avalon-more[open]>a:nth-of-type(3){top:136px}
+body[data-avalon-view="other"] .avalon-more[open]>a:nth-of-type(4){top:182px}
+body[data-avalon-view="other"] .avalon-more[open]>a:nth-of-type(5){top:228px}
 #sky-view{color:inherit;background:var(--panel);border:1px solid #476174;border-radius:12px;width:min(610px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;overflow:auto}
 #sky-view::backdrop{background:#071019b0}
 #sky-view h2:focus{outline:none}

@@ -52,17 +52,15 @@ function drawProfiles(refresh=true){
  const legend=rows.map(r=>'<button id="focus-'+r.k+'" aria-pressed="'+(profileFocus===r.k)+'" style="color:'+r.color+'" onclick="profileFocus=profileFocus===\''+r.k+'\'?\'\':\''+r.k+'\';drawProfiles()">'+label(r.k)+' <b>'+r.text+'</b><small>'+r.lo+'–'+r.hi+unit(r.k)+' · '+src(r.k)+'</small></button>').join('');
  const svg=r=>'<g opacity="'+(!profileFocus||profileFocus===r.k?1:.18)+'">'+r.paths+(r.y==null?'':'<circle cx="'+hour+'" cy="'+r.y+'" r="2" fill="'+r.color+'"/>')+'</g>';
  const graphic=rs=>'<svg viewBox="0 0 '+(instants.length-1)+' 100" preserveAspectRatio="none" aria-hidden="true">'+rs.map(svg).join('')+'<path d="M'+hour+' 0V100" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
- const ticks=instants.map((_,i)=>'<span>'+on.map(k=>'<i style="background:'+(profileValue(k,i)==null?'#253a48':profileColors[k])+'"></i>').join('')+'</span>').join('');
- const count=Math.max(3,Math.min(15,2*Math.floor(($('.clock').clientWidth-35)/108)+1)),first=Math.max(0,Math.min(instants.length-count,hour-Math.floor(count/2)));
  const oldRange=$('.clock input');
  let stable=$('#profile-track');
- if(!stable){stable=document.createElement('div');stable.id='profile-track';stable.innerHTML='<div class="profile-dates"></div><div class="profile-ticks" aria-label="Hourly layer availability"><div class="profile-bands"></div></div>';box.before(stable);stable.querySelector('.profile-ticks').append(oldRange)}
+ if(!stable){stable=document.createElement('div');stable.id='profile-track';stable.innerHTML='<div class="profile-dates"></div><div class="profile-ticks" aria-label="Forecast time scrubber"></div>';box.before(stable);stable.querySelector('.profile-ticks').append(oldRange)}
  const captureSaved=$('#captures');if(captureSaved)captureSaved.remove();
  box.innerHTML=
   '<div class="profile-toolbar"><b>'+town[site]+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Reference</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
   '<div id="profile-chart" class="'+profileLayout+'"><div class="profile-keys">'+legend+'</div><div class="profile-lines">'+(profileLayout==='overlay'?graphic(rows):rows.map(r=>'<div>'+graphic([r])+'</div>').join(''))+'</div></div>'+
   '';
- if(stable._ticks!==ticks){stable.querySelector('.profile-bands').innerHTML=ticks;stable._ticks=ticks;}stable.querySelector('.profile-dates').innerHTML=profileDates();
+ stable.querySelector('.profile-dates').innerHTML=profileDates();
  oldRange.removeAttribute('list');oldRange.oninput=()=>setTime(oldRange.value);
  oldRange.onkeydown=e=>{if(e.key==='PageUp'||e.key==='PageDown'){e.preventDefault();setTime(hour+(e.key==='PageUp'?24:-24))}};
  const capturesBox=captureSaved;

@@ -12,8 +12,7 @@
 .profile-lines>div>svg{width:100%;height:100%}
 #profile-chart.rows .profile-keys button{height:37px}
 .profile-ticks{margin:0 0 6px 173px;height:21px;display:flex;cursor:ew-resize;gap:.5px}
-.profile-ticks>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.profile-ticks i,.profile-pick i{flex:1}
+.profile-pick i{flex:1}
 .profile-hours{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:4px;margin-top:8px}
 .profile-pick{font-size:11px;padding:5px 2px;overflow-wrap:normal;min-height:44px;background:#153342}
 .profile-pick[aria-pressed=true]{outline:2px solid #fff}
@@ -28,6 +27,7 @@
 #profile-panel .captures{max-height:140px;padding:0;font-size:11px}
 #profile-panel .captures .capture-title,#profile-panel .captures .capture-row{display:none}
 .profile-ticks{position:relative;height:28px}
+.profile-ticks::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%);background:#8c9399;border-radius:2px;pointer-events:none}
 .profile-ticks input{position:absolute;left:0;top:0;width:100%;height:28px;margin:0;appearance:none;background:transparent;cursor:ew-resize;z-index:2}
 .profile-ticks input::-webkit-slider-thumb{appearance:none;background:#fff;border:3px solid #183b49;border-radius:50%;width:16px;height:28px}
 .profile-ticks input::-moz-range-thumb{background:white;border:3px solid #183b49;border-radius:50%;width:12px;height:24px}
@@ -41,10 +41,6 @@
 .profile-keys small{font-size:9px}
 @media(max-width:700px){.profile-dates{margin-left:118px}.profile-dates span{font-size:9px}}
 #profile-track{grid-column:1/-1}
-.profile-bands{display:flex;position:absolute;inset:0;gap:.5px}
-.profile-bands>span{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.profile-bands i{flex:1}
-@media(max-width:700px){.profile-bands{gap:0}}
 #geo{min-height:310px}
 @media(min-width:701px){main{min-height:670px}body{overflow:auto}#legend{max-height:55px}}
 @media(max-width:700px){.profile-toolbar{flex-wrap:wrap}.profile-toolbar b{flex-basis:100%}.profile-toolbar button{font-size:11px;min-height:44px}.profile-toolbar #profile-reference{padding-inline:4px}}

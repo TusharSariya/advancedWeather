@@ -79,6 +79,7 @@
       place.value = selection.presetId || '';
       status.textContent = selection.label + ' selected';
       center = selection.coordinates;
+      if (fitted) scale = displayedScale;
       fitted = false;
       document.dispatchEvent(new CustomEvent('avalon:selectionchange', {detail:selection}));
       return true;
@@ -107,6 +108,7 @@
     }
     function reset() {
       scale = 1;
+      fitted = false;
       return selectPreset(presets[0].presetId);
     }
     function centerSelection() {

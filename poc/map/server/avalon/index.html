@@ -64,7 +64,7 @@ article{padding:12px 9px}td small{font-size:11px}
 <button type="button" id="center-point" aria-label="Center selected point">Center</button>
 <button type="button" id="reset-point" aria-label="Reset to St. John’s">Reset</button>
 <span id="point-instructions" class="sr-only">Click or tap the map, or use Pick point. Move the crosshair with arrow keys, hold Shift for finer steps, and press Enter to select or Escape to cancel.</span>
-</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
+</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><b></b><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
 <div id="study"></div>
 <script src="/map_picker.js"></script>
 <script>
@@ -85,12 +85,13 @@ const limits={cloud:[0,100],humidity:[0,100],temperature:[-20,20],precipitation:
 function color(k,v){const [lo,hi]=limits[k],t=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return k==='temperature'?`hsl(${220-220*t} 65% 55%)`:k==='humidity'?`hsl(${45+130*t} 60% ${25+45*t}%)`:k==='precipitation'?`hsl(${220-70*t} 75% ${25+40*t}%)`:`rgb(${22+t*160},${54+t*172},${84+t*152})`}
 
 const get=(k,h=hour)=>results[k+h],ready=(k,h=hour)=>get(k,h)?.cells,unit=k=>k==='temperature'?'°C':k==='wind'?' m/s':k==='precipitation'?' mm':'%'
-function value(c,k){if(!Number.isFinite(c?.value))return null
-if(k==='wind'&&model(k)==='wn')return Number.isFinite(c.u)&&Number.isFinite(c.v)?Math.hypot(c.u,c.v):null
+function value(c,k,requestedModel=model(k)){if(!Number.isFinite(c?.value))return null
+if(k==='wind'&&requestedModel==='wn')return Number.isFinite(c.u)&&Number.isFinite(c.v)?Math.hypot(c.u,c.v):null
 return k==='temperature'?c.value-273.15:c.value}
-function sample(k,i,h=hour){if(i<0)return '—';const d=get(k,h);if(!d?.cells)return d?'—':'…'
+const formatLayerValue=(k,v)=>v.toFixed(k==='precipitation'?3:1)+unit(k);
+function sample(k,i,h=hour){if(i<0)return formatPointReading(k,h);const d=get(k,h);if(!d?.cells)return d?'—':'…'
 const idx=i?d.sites.whitbourne:(d.sites.stjohns??d.sites['st-johns']),v=value(d.cells.find(c=>c.index===idx),k)
-return v==null?'—':v.toFixed(k==='precipitation'?3:1)+unit(k)}
+return v==null?'—':formatLayerValue(k,v)}
 const mode=k=>k==='wind'?[arrows?'Arrows':'',windNumbers?'Numbers':''].filter(Boolean).join(' + ')||'Readings only':k===shaded?'Shaded map':numbers[k]?'Numbers':'Readings only'
 const ink={cloud:'#b6e2ec',humidity:'#ffce81',temperature:'#ff9989',precipitation:'#91eacb',wind:'#fff'}
 const gradient=k=>{const [lo,hi]=limits[k];return Array.from({length:17},(_,i)=>color(k,lo+(hi-lo)*i/16)+' '+(i*100/16)+'%').join(',')}
@@ -108,7 +109,7 @@ let scrubTimer
 function load(){
 if(!instants.length)return
 const focus=document.activeElement,idx=[...document.querySelectorAll('aside input,aside select')].indexOf(focus),key=focus.getAttribute('aria-label')||focus.id
-const n=++epoch;results={};render();loadProfiles()
+const n=++epoch;results={};render()
 if(idx>=0){const controls=[...document.querySelectorAll('aside input,aside select')];(key?controls.find(c=>(c.getAttribute('aria-label')||c.id)===key):controls[idx])?.focus({preventScroll:true})}
 clearTimeout(scrubTimer);scrubTimer=setTimeout(()=>{if(n!==epoch)return
 for(const h of (view==='A'?[hour]:windowHours()))for(const k of enabled()){
@@ -126,7 +127,7 @@ $('.clock').innerHTML='<div><strong>'+hours[hour]+'</strong><br><small>'+instant
 function captureInfo(d){
 if(!d||d.why)return null
 const parents=(d.parentReceipts||d.parents||[]).map(p=>typeof p==='string'?{receipt:p}:p).map(p=>({...p,field:p.field?.split('/res_0p1/').at(-1).split('/c/')[0].replaceAll('_',' ')})).filter((p,i,a)=>a.findIndex(q=>q.field===p.field&&q.receipt===p.receipt)===i)
-const dates=[d.receipt,...parents.map(p=>p.receipt)].filter(t=>t&&Number.isFinite(Date.parse(t)))
+const dates=[d.receipt,d.recordReceipt,...parents.map(p=>p.receipt)].filter(t=>t&&Number.isFinite(Date.parse(t)))
 return {...d,parents,captured:dates.length?dates.sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1):null}
 }
 const safe=v=>String(v??'Unknown').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -141,30 +142,53 @@ function captures(){
 if(!forecastTimeline||!$('.clock input'))return
 let box=$('#captures');if(!box){box=document.createElement('div');box.id='captures';box.className='captures';$('.clock').append(box)}
 const opened=box.querySelector('details')?.open
-const selected=enabled().map(k=>{if(site<0)return {k,d:null,pending:false};const frame=get(k);const candidates=captureRecords(k,instants[hour]);return {k,d:captureInfo(frame||candidates[0]),pending:!frame}})
-box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(model(k)==='wn'?'WN3':'HRDPS')+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):site<0||get(k)?.why?'Unavailable':'Reading cache…')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
+const selected=enabled().map(k=>{if(site<0){const reading=pointReading(k);return {k,d:captureInfo(reading.evidence),pending:reading.status==='loading'}};const frame=get(k);const candidates=captureRecords(k,instants[hour]);return {k,d:captureInfo(frame||candidates[0]),pending:!frame}})
+box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(model(k)==='wn'?'WN3':'HRDPS')+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):pending?'Reading cache…':'Unavailable')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
 box.querySelector('details').open=!!opened
 let track=$('#capture-track');if(!track){track=document.createElement('div');track.id='capture-track';track.className='capture-track';track.setAttribute('aria-label','Run or capture changes');$('.clock input').after(track)}
 const trackKey=enabled().map(k=>model(k)+field(k)).join();if(trackKey!==captureTrackKey){captureTrackKey=trackKey;const changes=new Set();for(const k of enabled()){let previous='';for(let i=0;i<instants.length;i++){const records=captureRecords(k,instants[i]);const r=records[0],v=r?r.initialization+' '+r.receipt:'';if(i&&v!==previous)changes.add(i);previous=v}}
 track.innerHTML=[...changes].map(i=>'<i title="Run or capture change '+safe(hours[i])+'" style="left:'+i/(instants.length-1)*100+'%"></i>').join('')}
 let live=$('#capture-live');if(!live){live=document.createElement('span');live.id='capture-live';live.setAttribute('role','status');live.className='sr-only';box.after(live)}
-live.textContent='Valid for '+hours[hour]+'. '+selected.map(({k,d})=>label(k)+' captured '+(d?stampLabel(d.captured):site<0||get(k)?.why?'unavailable':'loading')).join('. ')
+live.textContent='Valid for '+hours[hour]+'. '+selected.map(({k,d,pending})=>label(k)+' captured '+(d?stampLabel(d.captured):pending?'loading':'unavailable')).join('. ')
+}
+function readingDetails(k){
+ const reading=pointReading(k),d=captureInfo(reading.evidence);
+ const expiry=typeof d?.expires==='number'?d.expires*1000:Date.parse(d?.expires);
+ const freshness=reading.status==='expired'||expiry<=Date.now()?'Expired':Number.isFinite(expiry)?'Retained until '+fmt(expiry):'Unknown';
+ const source=d?.source||(model(k)==='wn'?'Google WeatherNext 3 experimental':'Environment and Climate Change Canada, HRDPS');
+ const cell=reading.cellId==null?'—':reading.cellId+(reading.gridVersion?' · '+reading.gridVersion:' · public town sample');
+ const offset=Number.isFinite(reading.offsetM)?Math.round(reading.offsetM).toLocaleString('en-CA')+' m':'—';
+ const status=reading.status==='available'?formatLayerValue(k,reading.value):pointReasons[reading.status]||'Unavailable';
+ return '<p data-reading="'+k+'"><b>'+safe(label(k))+' · '+safe(source)+'</b><br>'+safe(status)+
+  '<br>Source cell '+safe(cell)+'<br>Pin offset '+safe(offset)+'<br>Display units '+safe(reading.units)+
+  (d?.units?'<br>Source units '+safe(d.units):'')+'<br>Valid '+safe(reading.valid)+'<br>Received '+safe(d?.captured)+
+  '<br>Freshness '+safe(freshness)+(d?.statistic?'<br>Statistic '+safe(d.statistic):'')+
+  (d?.method?'<br>Method '+safe(d.method):'')+'</p>';
 }
 function render(){
+const detailsOpen=$('#details')?.parentElement.open;
 for(const v of variants)document.body.classList.toggle(v,v===view)
 $('nav').innerHTML=variants.map((v,i)=>'<button aria-pressed="'+(v===view)+'" onclick="go(\''+v+'\')">'+names[i]+'</button>').join('')
 $('#study').innerHTML='<button aria-label="Previous design" onclick="cycle(-1)">←</button>Design study · '+view+' / '+names[variants.indexOf(view)]+'<button aria-label="Next design" onclick="cycle(1)">→</button>'
 $('aside').innerHTML=`<div class="row"><h1>Layers</h1><small>${enabled().length} selected</small></div><div class="default"><label class="caps" for="default">Default forecast model</label><select id="default" onchange="def=this.value;load()">${choose(models,def)}</select></div>`+
 Object.keys(layers).map(k=>`<div class="field"><div class="row"><label class="check"><input type="checkbox" ${active[k]?'checked':''} onchange="active['${k}']=this.checked;load()">${layers[k]}</label><span class="mode">${active[k]?mode(k):''}</span></div>
 ${active[k]?`<select aria-label="${layers[k]} model" class="${source[k]?'override':''}" onchange="source['${k}']=this.value;load()">${choose({'':'Default · '+models[def],hr:'Override · HRDPS',wn:'Override · WeatherNext 3'},source[k])}</select>${k==='cloud'?`<select aria-label="Cloud level" onchange="level=this.value;load()">${choose(levels,level)}</select>`:''}${k==='wind'?`<div class="options"><label><input type="checkbox" aria-label="Wind arrows" ${arrows?'checked':''} onchange="arrows=this.checked;update()"> Arrows</label><label><input type="checkbox" aria-label="Wind numbers" ${windNumbers?'checked':''} onchange="windNumbers=this.checked;update()"> Numbers</label></div>`:`<div class="options"><label><input type="radio" name="shading" aria-label="${layers[k]} shaded map" ${shaded===k?'checked':''} onchange="shaded='${k}';render()"> Shaded map</label><label><input type="checkbox" aria-label="${layers[k]} numbers" ${numbers[k]?'checked':''} onchange="numbers['${k}']=this.checked;update()"> Numbers</label></div>`}<div id="s-${k}" class="meta"></div>`:''}</div>`).join('')+
-`<p class="muted">One shaded map at a time. Other selected layers retain their numbers and arrows.</p><section id="values"></section><details><summary>Source details &amp; limits</summary><div id="details"></div></details>`
+`<p class="muted">One shaded map at a time. Other selected layers retain their numbers and arrows.</p><section id="values"></section><details ${detailsOpen?'open':''}><summary>Source details &amp; limits</summary><div id="details"></div></details>`
 clock();update()}
 function update(){
+loadPointProfiles();
 for(const k of enabled()){const badge=$('#s-'+k)?.closest('.field')?.querySelector('.mode');if(badge)badge.textContent=mode(k)}
 const on=enabled(),visible=on.filter(k=>ready(k))
-for(const k of on){const d=get(k),s=$('#s-'+k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):((stat(k).includes('derived')?'RH derived from provider mean temperature and dew point':d.method)||(['mean','ensemble mean','deterministic'].includes(stat(k))?'':stat(k))||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid')))+coverage(k)}
-$('#values').innerHTML='<div class="row"><h2>'+selectionLabel()+'</h2><small>'+hours[hour]+'</small></div>'+(site<0?'<p>Point readings unavailable.</p>':'')+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
-$('#details').innerHTML='<p>Local replay. Retained records have separate receipt times. Fixed retained basemap footprint. Blank weather areas have no displayed sample.</p>'+on.map(k=>'<p>'+label(k)+' · '+(model(k)==='wn'?'Google WeatherNext 3 experimental':'Environment and Climate Change Canada, HRDPS')+extra(k)+'<br>Received '+(get(k)?.receipt||'—')+'</p>').join('')+'<p>Past positions show earlier forecasts, not observations. Gaps are never filled from another model.</p><p>Wind vectors point toward movement. Speed is the magnitude of the mean vector. Towns are illustrative. Cloud cover is an area fraction.</p>'
+for(const k of on){const s=$('#s-'+k);
+ if(site<0){
+  const reading=pointReading(k),evidence=reading.evidence;
+  s.className='meta '+(reading.status==='available'||reading.status==='loading'?'muted':'gap');
+  s.textContent=reading.status==='available'?(evidence.method||evidence.statistic):pointReasons[reading.status]||'Unavailable';
+  continue;
+ }
+ const d=get(k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):((stat(k).includes('derived')?'RH derived from provider mean temperature and dew point':d.method)||(['mean','ensemble mean','deterministic'].includes(stat(k))?'':stat(k))||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid')))+coverage(k)}
+$('#values').innerHTML='<div class="row"><h2>'+safe(selectionLabel())+'</h2><small>'+hours[hour]+'</small></div>'+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
+$('#details').innerHTML=on.map(k=>readingDetails(k)).join('')+'<p>Past forecast times show retained forecasts. Wind vectors point toward movement. Cloud cover is an area fraction.</p>'
 $('#legend').innerHTML='<div class="tags">'+[...visible].sort((a,b)=>(b===shaded)-(a===shaded)).map(k=>'<span style="color:'+ink[k]+'">'+label(k)+' · '+src(k)+extra(k)+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+gradient(k)+')"></i> '+limits[k][1]+unit(k):' · '+mode(k)+(k==='wind'?' · m/s':''))+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')
 const compact=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t))
 const table=(i)=>'<h2>'+(i<0?selectionLabel():town[i])+'</h2><table><tr><th>Layer</th>'+windowHours().map(t=>{const h=hours[t];return '<th class="'+(hour===t?'sel':'')+'"><button aria-label="'+h+'" title="'+instants[t]+'" onclick="setTime('+t+')">'+compact(instants[t])+'</button></th>'}).join('')+'</tr>'+on.map(k=>'<tr><td>'+(k==='precipitation'?'Precip.':label(k))+'<small>'+(model(k)==='wn'?'WN3':src(k))+extra(k)+'</small></td>'+windowHours().map(h=>'<td class="'+(h===hour?'sel':'')+'">'+sample(k,i,h)+'</td>').join('')+'</tr>').join('')+'</table>'
@@ -243,6 +267,11 @@ presetPins.forEach(pin=>{
 });
 if(!custom.hidden){
  custom.firstElementChild.textContent=selection.label;
+ const pointLayers=enabled().sort((a,b)=>(b===shaded)-(a===shaded));
+ const selectedLayer=pointLayers.find(k=>pointReading(k).status==='available');
+ custom.querySelector('b').textContent=selectedLayer?formatPointReading(selectedLayer):'';
+ custom.querySelector('small').textContent=selectedLayer?label(selectedLayer):
+  pointLayers.some(k=>pointReading(k).status==='loading')?'Loading point readings…':'Point readings unavailable';
  const [x,y]=project(selection.coordinates),pinWidth=custom.offsetWidth,pinHeight=custom.offsetHeight;
  const townTargets=picker.presets.map(preset=>project(preset.coordinates));
  const gap=20,candidates=[[x-pinWidth/2,y-gap-pinHeight],[x-pinWidth/2,y+gap],

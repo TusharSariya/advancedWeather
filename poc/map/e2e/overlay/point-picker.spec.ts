@@ -18,7 +18,7 @@ async function open(page:Page, origin:string) {
     if (pathname==='/satellite.json') return route.fulfill({json:{bounds,year:2021}});
     if (pathname==='/satellite.png') return route.fulfill({body:pixelImage,contentType:'image/png'});
     if (pathname==='/frame') return route.fulfill({json:{why:'Fixture has no weather'}});
-    if (pathname==='/profile') return route.fulfill({status:404});
+    if (pathname==='/profile' || pathname.startsWith('/geometry/')) return route.fulfill({status:404});
     return route.continue();
   });
   await page.goto('/avalon');

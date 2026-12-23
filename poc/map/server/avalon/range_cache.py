@@ -168,3 +168,72 @@ def catalogue_records(version):
 def catalogue(anchor=ANCHOR,cutoff=None,now=None):
     now=now or datetime.now(timezone.utc).isoformat();cutoff=cutoff or now
     return build_index(catalogue_records(fingerprint()),anchor=anchor,cutoff=cutoff,now=now)
+
+
+# Public-town cells in the canonical res_0p1 namespace. The existing Avalon
+# summary crop uses a different flat-index scheme.
+MEMBER_CELLS = (4956673, 4949464)
+MEMBER_RUN = '2026-12-22T00:00:00+00:00'
+MEMBER_START = '2026-12-23T01:00:00+00:00'
+MEMBER_END = '2026-12-23T03:00:00+00:00'
+REPLAY_START = '2026-12-23T00:00:00+00:00'
+
+
+def original_member_selection():
+    from m4.wn3 import FIELDS
+
+    return dict(run=MEMBER_RUN, cell_ids=MEMBER_CELLS, fields=FIELDS,
+                start=MEMBER_START, end=MEMBER_END)
+
+
+def member_coverage():
+    """List explicit pins without exporting raw parent references or geometry."""
+    from m4.wn3.expanded import ExpandedIndex
+
+    snapshots = []
+    try:
+        with ExpandedIndex() as index:
+            for row in index.snapshots():
+                leads = row['available_leads']
+                if not leads or {c['id'] for c in row['cells']} != set(MEMBER_CELLS):
+                    continue
+                run = datetime.fromisoformat(row['run'])
+                snapshots.append(dict(cache='expanded', run=row['run'], revision=row['revision'],
+                                      cutoff=row['receipt'], expires=row['expires'], leads=leads,
+                                      start=(run + timedelta(hours=min(leads))).isoformat(),
+                                      end=(run + timedelta(hours=max(leads))).isoformat()))
+    except (OSError, ValueError, sqlite3.Error):
+        pass
+    try:
+        original = original_member_selection()
+        with original_member_index() as index:
+            revision = index.stage(**original)
+            result = index.query(**original, revision=revision, cutoff=datetime.now(timezone.utc).isoformat())
+        if result['receipt'] and result['expires'] and result['counts']['present']:
+            leads = [lead for i, lead in enumerate(result['leads'])
+                     if any(not mask for path in result['masks'] for field in path[i] for mask in field)]
+            snapshots.append(dict(cache='original', run=MEMBER_RUN, revision=revision,
+                                  cutoff=result['receipt'], expires=result['expires'],
+                                  leads=leads, start=REPLAY_START, end=MEMBER_END))
+    except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        pass
+    return dict(cellIds=MEMBER_CELLS, snapshots=snapshots)
+
+
+def original_member_index():
+    from m4.wn3.trajectories import TrajectoryIndex
+
+    return TrajectoryIndex(Reader(CAMPAIGN_CACHE))
+
+
+def query_member_paths(cache, **selection):
+    """Read the selected index at the supplied pin. Never choose another source."""
+    if cache == 'expanded':
+        from m4.wn3.expanded import ExpandedIndex
+
+        with ExpandedIndex() as index:
+            return index.query(**selection)
+
+    with original_member_index() as index:
+        index.stage(**original_member_selection())
+        return index.query(**selection)

@@ -1,0 +1,28 @@
+body.avalon-shell[data-avalon-view="map"] {margin:0;overflow:hidden}
+body.avalon-shell[data-avalon-view="map"] main {display:block;height:100dvh;padding:0}
+body.avalon-shell[data-avalon-view="map"] #geo {position:fixed;inset:0;width:100%;height:100dvh;min-height:0;z-index:0}
+body.avalon-shell[data-avalon-view="map"] header {position:fixed;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));right:auto;width:auto;height:44px;padding:0 10px;gap:12px;background:#10212ded;border:1px solid #476174;border-radius:10px;z-index:30}
+body.avalon-shell[data-avalon-view="map"] header strong {font-size:14px}
+body.avalon-shell[data-avalon-view="map"] header nav button {padding:0 10px;height:42px}
+body.avalon-shell[data-avalon-view="map"] .zoom {top:max(64px,calc(env(safe-area-inset-top) + 56px));right:max(8px,env(safe-area-inset-right));z-index:10}
+body.avalon-shell[data-avalon-view="map"] .loc {display:none}
+body.avalon-shell[data-avalon-view="map"] #credit {position:fixed;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;max-width:100%!important;padding:2px 8px;background:#10212ddd;z-index:21;font-size:10px!important;line-height:14px;pointer-events:auto}
+body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;bottom:calc(var(--avalon-timeline-height,56px) + 28px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 16px);max-height:28vh;overflow:auto;margin:0;padding:6px 9px;z-index:20}
+.avalon-shell .avalon-more {position:relative;font-size:12px}
+.avalon-shell .avalon-more summary {cursor:pointer;padding:10px;min-height:24px}
+.avalon-shell .avalon-more[open] {background:#10212d;border-radius:8px}
+.avalon-shell .avalon-more>a {display:block;padding:12px;color:#cde7ee;white-space:nowrap}
+.avalon-shell .avalon-more[open]>a {position:relative}
+.avalon-shell .avalon-legend-details summary {cursor:pointer;padding:5px}
+.avalon-shell .avalon-legend-details>span {display:block;padding:5px}
+@media(max-width:700px){
+ body.avalon-shell[data-avalon-view="map"] header {gap:3px;padding:0 4px;max-width:calc(100vw - 16px)}
+ body.avalon-shell[data-avalon-view="map"] header strong {font-size:0}
+ body.avalon-shell[data-avalon-view="map"] header strong span {font-size:18px}
+ body.avalon-shell[data-avalon-view="map"] header nav button {font-size:12px;padding:0 7px}
+}
+@media(prefers-reduced-motion:reduce){.avalon-shell *{scroll-behavior:auto}}
+.avalon-shell .avalon-more[open]>a {position:absolute;right:0;top:44px;min-width:180px;background:#10212df5;border:1px solid #476174;box-sizing:border-box}
+.avalon-shell .avalon-more[open]>a+a {top:86px}
+body.avalon-shell[data-avalon-view="map"] header[inert] {visibility:hidden;pointer-events:none}
+@media(max-width:700px){body.avalon-shell[data-avalon-view="map"] header{max-width:calc(100vw - 72px)}}

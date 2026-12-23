@@ -1,0 +1,12 @@
+{
+  "valid": "2026-12-23T01:00:00Z",
+  "versions": ["avalon-hrdps-surface-v1", "avalon-hrdps-precip-v1", "avalon-wn3-res-0p1-v1"],
+  "probes": [
+    {"name": "stjohns", "coordinates": [-52.71, 47.56], "cells": [2552475, 2552475, 252]},
+    {"name": "whitbourne", "coordinates": [-53.55, 47.42], "cells": [2494042, 2494042, 295]},
+    {"name": "interior", "coordinates": [-53.34, 47.38], "cells": [2504207, 2504207, 298]},
+    {"name": "shared edge", "coordinates": [-53.35, 47.38], "cells": [2501667, 2501667, 297]},
+    {"name": "outside", "coordinates": [-51.9, 47.5], "cells": [null, null, null]},
+    {"name": "coastline mask", "coordinates": [-54.5, 48.5], "cells": [null, null, 0], "maskedOn": "avalon-wn3-res-0p1-v1"}
+  ]
+}

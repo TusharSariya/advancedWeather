@@ -21,6 +21,8 @@ Use whole later nights and storms for evaluation. Hold out locations where possi
 
 [Issue 455](https://github.com/TusharSariya/advancedWeather/issues/455) owns the M4 integration. #474 and #475 provide the walkthrough and release evidence. Link the selected inputs, timing table, eligible windows and paired outcome calculation to the [PRD checks](../prd/0001-observing-trip.md). Document the alternate result when a forecast arrives late or a position lacks visibility evidence. If there is no observed outcome, record a reproducible fixture and any optional field study separately.
 
+For Milestone 6 (plan future astronomical events and make live V4 trip decisions in Avalon), see the [M6.7 walkthrough and release evidence](m6/7/3/README.md) and the [M6.7 epic release index](m6/7/README.md).
+
 ## Recording a result
 
 For a ticket, start at the path in its body, such as `docs/experiments/18-jupiter-track/README.md`. Create it when the work starts. Keep reproducible checks and small permitted fixtures beside it. Use `YYYY-MM-DD-short-name.md` for dated runs within that folder. Use the README to summarize what is verified and link each run. Include the issue, hypothesis, baseline, data period, rights, version identifiers, replay command, exclusions, sample counts, results, uncertainty and next decision. Link relevant [decision records](../decisions/README.md). Keep private inputs outside the public repository.

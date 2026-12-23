@@ -72,3 +72,7 @@ Install the server lock using the documented Python 3.14 environment. The lock i
 ## Map controls
 
 Map uses the full viewport. Layers opens the drawer, and Pin keeps it available while you configure weather. Graphs expands the bottom timeline, whose handle can be dragged or adjusted with arrow keys. Hide collapses it to a time indicator. F or Focus map enters focus mode, and Escape returns to the prior layout. More opens the Explorer and Jupiter example. The app remembers panel preferences on this browser. See [integration evidence](../../docs/experiments/map-overlay/README.md).
+
+## M6 walkthrough and release evidence
+
+For the full Milestone 6 observing-trip walkthrough (planning all 10 event classes, on-demand weather refresh, Design A trip-hidden comparison, V4 uncertainty/abstention, legal parked-stop recompute, explicit `#739` replay fallback, open ADR 0002 release gates, and clean-checkout verification commands), see [M6.7.3 walkthrough and release evidence](../../docs/experiments/m6/7/3/README.md) and the [M6.7 epic index](../../docs/experiments/m6/7/README.md).

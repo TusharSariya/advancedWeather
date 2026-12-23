@@ -72,7 +72,7 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios .scenario-hour{border-top:1px solid var(--line)}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css">
+</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css"><link rel="stylesheet" href="/event_timeline_bridge.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
@@ -183,7 +183,7 @@ let instants=[],forecastTimeline=null
 const fmt=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset',hour12:false}).format(new Date(t))
 const windowHours=()=>Array.from({length:Math.min(4,instants.length)},(_,i)=>Math.min(Math.max(0,hour-1),Math.max(0,instants.length-4))+i)
 function coverage(k){const times=forecastTimeline.records.filter(r=>r.model===model(k)&&r.field===field(k)).flatMap(r=>r.validTimes).sort();return times.length?' · Retained through '+fmt(times.at(-1)):''}
-function setTime(h){hour=Math.max(0,Math.min(instants.length-1,+h));start=windowHours()[0];end=windowHours().at(-1);load()}
+function setTime(h){hour=Math.max(0,Math.min(instants.length-1,+h));start=windowHours()[0];end=windowHours().at(-1);window.AvalonEventBridge?.onWeatherHourChange?.(hour);load()}
 function clock(){if(!forecastTimeline)return
 const existing=$('.clock input');if(existing){existing.value=hour;existing.setAttribute('aria-valuetext',hours[hour]);$('.clock>div strong').textContent=hours[hour];$('.clock small').textContent=instants[hour]+' · '+(instants[hour]<forecastTimeline.anchor?'Past forecast':'Forecast');return}
 $('.clock').innerHTML='<div><strong>'+hours[hour]+'</strong><br><small>'+instants[hour]+' · '+(instants[hour]<forecastTimeline.anchor?'Past forecast':'Forecast')+'</small></div><div><input list="forecast-days" aria-label="Forecast time" aria-valuetext="'+hours[hour]+'" type="range" min="0" max="'+(instants.length-1)+'" value="'+hour+'" oninput="setTime(this.value)"><datalist id="forecast-days">'+instants.map((t,i)=>t.endsWith('T00:00:00Z')?'<option value="'+i+'" label="'+fmt(t)+'"></option>':'').join('')+'</datalist><div class="ticks"><button onclick="setTime(hour-24)">−1 day</button><button onclick="setTime(hour-1)">−1 hour</button><button onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Replay</button><button onclick="setTime(hour+1)">+1 hour</button><button onclick="setTime(hour+24)">+1 day</button></div><div class="ticks"><small>'+fmt(forecastTimeline.start)+'</small><small>'+fmt(forecastTimeline.end)+'</small></div></div>'}
@@ -400,12 +400,13 @@ for(const c of active[shaded]?pts(shaded):[]){
 const v=value(c,shaded);if(shaded==='precipitation'&&v===0)continue;g.fillStyle=g.strokeStyle=color(shaded,v)
 g.beginPath();for(const [x,y] of c.corners||[[c.lon-.05,c.lat-.05],[c.lon+.05,c.lat-.05],[c.lon+.05,c.lat+.05],[c.lon-.05,c.lat+.05]])g.lineTo(X(x),Y(y))
 g.closePath();g.fill();g.stroke()}
-g=baseContext;g.globalAlpha=opacity;g.drawImage(weather,0,0,w,h);g.globalAlpha=1;vectors(true)
+g=baseContext;if(!window.AvalonEventBridge||window.AvalonEventBridge.isWeatherOverlayEnabled()){g.globalAlpha=opacity;g.drawImage(weather,0,0,w,h);g.globalAlpha=1}vectors(true)
 g.strokeStyle='#5d8da84a';g.fillStyle='#9fbecb';g.font='11px system-ui';g.lineWidth=1
 for(let a=-60;a<-49;a+=.25){g.beginPath();g.moveTo(X(a),0);g.lineTo(X(a),h);g.stroke();if(w>600&&a%0.5===0)g.fillText(Math.abs(a)+'°W',X(a)+4,13)}
 for(let a=45;a<50;a+=.25){g.beginPath();g.moveTo(0,Y(a));g.lineTo(w,Y(a));g.stroke();if(w>600)g.fillText(a+'°N',5,Y(a)-4)}
 const primary=active[shaded]&&ready(shaded)?shaded:enabled().find(k=>ready(k))
 const selection=AvalonSelection.current();
+window.AvalonEventBridge?.paintOverlay?.(g,{width:w,height:h,project,presets:picker.presets,selection});
 presetPins.forEach((pin,i)=>{
  picker.setPosition(pin,project(picker.presets[i].coordinates));
  pin.classList.toggle('chosen',selection.presetId===picker.presets[i].presetId);
@@ -448,6 +449,7 @@ if(!custom.hidden){
  const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#custom-anchor,#legend,#background,#point-tools'),n=>n.getBoundingClientRect())
  const used=[]
 for(const k of ['wind','humidity','temperature','precipitation','cloud']){
+ if(window.AvalonEventBridge&&!window.AvalonEventBridge.isWeatherOverlayEnabled())break
  if(!active[k]||(k==='wind'?!arrows&&!windNumbers:!numbers[k]))continue
  const dist=k==='wind'?Math.max(64,Math.min(90,w/9)):Math.max(84,w/6)
  for(const c of pts(k)){
@@ -1147,5 +1149,16 @@ if(memberReplay)mountMemberReplay();
     project: coords => window.AvalonSelection?.project(coords),
     store: window.AvalonPlanStore,
     getBasemap: () => base,
+  });
+  const {mountEventTimelineBridge} = await import('/event_timeline_bridge.mjs');
+  window.AvalonEventBridge = mountEventTimelineBridge({
+    planApi: window.AvalonPlan,
+    getWeatherContext: () => ({instants, hour, active, model, field, get}),
+    setWeatherHour: idx => setTime(idx),
+    setCloudLayerActive: enabled => {
+      active.cloud = Boolean(enabled);
+      load();
+    },
+    onRepaint: () => paint(),
   });
 }</script>

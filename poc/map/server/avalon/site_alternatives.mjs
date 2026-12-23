@@ -1336,7 +1336,11 @@ export function mountSiteAlternatives({
     panel.append(panelHead, metaRow, actionsRow, adviceBox, listWrap, detailBox, footerNote);
     dock.append(toggleBtn, panel);
 
-    geo.append(svg, pinLayer, callout, dock);
+    // Mount map-aligned overlays inside #geo, and mount the fixed dock on body
+    // so #geo's isolation stacking context cannot trap it beneath sibling bars
+    // like #event-overlay-controls (#843).
+    geo.append(svg, pinLayer, callout);
+    (doc?.body ?? geo).append(dock);
 
     function setPanelOpen(open, restoreFocus = false) {
         panel.hidden = !open;

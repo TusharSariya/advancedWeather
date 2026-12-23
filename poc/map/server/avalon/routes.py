@@ -1,12 +1,149 @@
 """Main-app routes for retained forecasts and optional local basemaps."""
 import hashlib,json,math,os,sqlite3,time,threading
+from dataclasses import asdict, replace
+from datetime import timedelta
 from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from fastapi import Request,HTTPException
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse,JSONResponse,Response
 ROOT=Path(__file__).parent
 LOCK=threading.Lock()
 HEADERS={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
+DIRECTION_FIXTURE = (ROOT.parents[3]
+                     / 'docs/experiments/directional-visibility/synthetic-replay.json')
+DIRECTION_SCENARIOS = ('bank', 'masked-bank', 'late-receipt', 'retained')
+DIRECTION_METHODS = ('visual', 'camera', 'telescope')
+
+
+def _evidence_id(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def _method_replay(snapshot, scenario, site, target, rows):
+    for row in rows:
+        for method in row['methods']:
+            method['key'] = dict(snapshot=snapshot, scenario=scenario, site=site, target=target,
+                                 instrument=method['method'], start_utc=row['valid_utc'],
+                                 end_utc=method.pop('end_utc', row['valid_utc']))
+    return dict(version='avalon-directional-replay/v1', snapshot=snapshot, scenario=scenario,
+                site=site, target=target, rows=rows)
+
+
+def _synthetic_direction_replay(scenario):
+    from .event_geometry import PUBLIC_SITES, stamp, utc
+    from .geometry import AIRLESS, horizon_trace
+    from .observing_methods import (Background, Bounds, ExposureSegment, RADIANCE_UNIT, Sample,
+                                    evaluate_camera, evaluate_telescope, evaluate_visual)
+    from .path_extinction import PathIdentity, integrate_path
+    from .ray_geometry import Cell, Layer, trace_ray
+
+    fixture = json.loads(DIRECTION_FIXTURE.read_text())
+    site = PUBLIC_SITES[fixture['site']]
+    target = fixture['target']
+    cells = tuple(Cell(c['cell_id'], tuple(tuple(x) for x in c['corners_deg']),
+                       tuple(Layer(*layer) for layer in c['layers'])) for c in fixture['cells'])
+    coefficient = fixture['bank_extinction_per_km']
+    timing = {key: fixture[key] for key in
+              ('release_utc', 'receipt_utc', 'complete_receipt_utc', 'cutoff_utc')}
+    if scenario == 'late-receipt':
+        timing['complete_receipt_utc'] = fixture['late_receipt_utc']
+    rows = []
+    optics = fixture['optics']
+    band = optics['band']
+    sky = Bounds(optics['background_radiance'], optics['background_radiance'])
+    target_radiance = Bounds(optics['target_excess_radiance'], optics['target_excess_radiance'])
+    target_rate = Bounds(optics['target_electrons_per_second'], optics['target_electrons_per_second'])
+    for point in fixture['positions']:
+        valid = point['valid_utc']
+        start = utc(valid)
+        effective_cutoff = min(start, utc(timing['cutoff_utc']))
+        qualified = all(utc(timing[key]) <= effective_cutoff
+                        for key in ('release_utc', 'receipt_utc', 'complete_receipt_utc'))
+        position = dict(point, site=site.id, convention=AIRLESS, source='Synthetic Jupiter direction')
+        terrain = horizon_trace(site, target, valid, position, {
+            'site': asdict(site), 'valid_utc': valid, 'bearing_deg': point['azimuth_deg'],
+            'convention': AIRLESS, 'bounds_deg': fixture['horizon_bounds_deg'],
+            'gaps': [], 'source': 'Synthetic terrain',
+        })
+        identity = PathIdentity(site.id, start, scenario)
+
+        def sightline(altitude):
+            segments = trace_ray(lat_deg=site.latitude_deg, lon_deg=site.longitude_deg,
+                                 observer_height_m=site.height_m, azimuth_deg=point['azimuth_deg'],
+                                 elevation_deg=altitude, ceiling_m=fixture['ceiling_m'],
+                                 radius_m=fixture['radius_m'], cells=cells)
+            if not qualified:
+                segments = tuple(replace(segment, cloud_layers=(), unknown_layers=(), grid_gap='after_cutoff')
+                                 for segment in segments)
+            elif scenario == 'masked-bank':
+                segments = tuple(replace(segment, cloud_layers=(), unknown_layers=(), grid_gap='masked_cell')
+                                 if segment.cell_id == 'bank' else segment for segment in segments)
+            return integrate_path(identity, segments, {('bank', 'low'): coefficient})
+
+        path = sightline(point['altitude_deg'])
+        zenith = sightline(90)
+        sample = Sample(path, terrain['status'] == 'clear', band,
+                        (Background('sky', 'sky', band, RADIANCE_UNIT, sky),),
+                        target_excess_radiance=target_radiance,
+                        unattenuated_target_electrons_per_second=target_rate)
+        mid = start + timedelta(seconds=optics['support_seconds'])
+        end = start + timedelta(seconds=optics['exposure_seconds'])
+        exposure = (ExposureSegment(start, mid, sample), ExposureSegment(mid, end, None))
+        traces = (
+            evaluate_visual(sample, min_contrast=optics['min_contrast']),
+            evaluate_camera(identity, end, exposure, band=band,
+                            max_support_seconds=optics['support_seconds'],
+                            detector_response=optics['detector_response'],
+                            min_signal_electrons=optics['min_signal_electrons'],
+                            max_charge_electrons=optics['max_charge_electrons']),
+            evaluate_telescope(sample, min_contrast=optics['min_contrast'],
+                               max_blur_arcsec=optics['max_blur_arcsec']),
+        )
+        methods = [asdict(trace) for trace in traces]
+        methods[1]['end_utc'] = stamp(end)
+        rows.append(dict(valid_utc=valid, horizon=terrain, path=asdict(path), zenith=asdict(zenith),
+                         methods=methods, cloud_context=None,
+                         weather=dict(timing, model=fixture['model'], valid_utc=valid,
+                                      effective_cutoff_utc=stamp(effective_cutoff),
+                                      eligibility='available' if qualified else 'after_cutoff'),
+                         loss_accounting='Direct cloud transmission already applied in method checks'))
+    result = _method_replay(_evidence_id(fixture), scenario, site.id, target, rows)
+    units = dict(slant_distance='m', altitude='deg', optical_depth='1', transmission='1',
+                 extinction='km^-1')
+    return dict(result, evidence_kind='simulation', units=units, declared_optics=optics,
+                synthetic_grid=dict(radius_m=fixture['radius_m'], ceiling_m=fixture['ceiling_m'],
+                                    cells=fixture['cells'], extinction_per_km={'bank/low': coefficient}))
+
+
+def _retained_direction_replay():
+    from .cell_profile import directional_profile
+    from .event_geometry import EventSpec, PUBLIC_SITES, stamp, utc
+
+    site, target = PUBLIC_SITES['whitbourne'], 'jupiter'
+    valid, cutoff = '2026-12-23T06:00:00Z', '2026-12-23T01:00:00Z'
+    context = directional_profile(EventSpec(target, site, cutoff, valid, valid), valid, 'reference')
+    cloud = context['cloud']
+    evidence = cloud['evidence'] or {}
+    receipts = [evidence[key] for key in ('receipt', 'recordReceipt') if evidence.get(key)]
+    complete_receipt = stamp(max(map(utc, receipts))) if evidence.get('recordReceipt') else None
+    weather = dict(valid_utc=valid, model=cloud['model'], release_utc=evidence.get('release'),
+                   receipt_utc=evidence.get('receipt'), complete_receipt_utc=complete_receipt,
+                   cutoff_utc=cutoff, effective_cutoff_utc=context['effective_weather_cutoff_utc'],
+                   eligibility=cloud['status'])
+    gap = 'retained_directional_inputs_unavailable'
+    row = dict(valid_utc=valid, horizon=context['horizon'], path=None, zenith=None,
+               cloud_context=cloud, weather=weather, loss_accounting=None,
+               support_gaps=['qualified_replay_position', 'qualified_terrain', 'cloud_layer_bounds',
+                             'extinction', 'band_matched_background', 'exposure_continuity', 'seeing'],
+               methods=[dict(method=method, status='unknown', limiting_reason=gap, checks=[])
+                        for method in DIRECTION_METHODS])
+    snapshot = _evidence_id(dict(position=context['horizon']['position'], cloud=cloud))
+    result = _method_replay(snapshot, 'retained', site.id, target, [row])
+    return dict(result, evidence_kind='retained-context',
+                units=dict(surface_distance='m', total_cloud='%'))
+
+
 def register(app):
     def guard(request):
         if request.url.hostname not in ('127.0.0.1','localhost','::1','testserver') or request.headers.get('sec-fetch-site')=='cross-site':raise HTTPException(403)
@@ -91,6 +228,16 @@ def register(app):
         except (KeyError, ValueError, OverflowError):
             raise HTTPException(400, 'Invalid direction request')
         return JSONResponse(result, headers=HEADERS)
+
+    @app.get('/avalon/directional-replay')
+    def directional_replay(request: Request, scenario: str):
+        guard(request)
+        if (request.query_params.multi_items() != [('scenario', scenario)]
+                or scenario not in DIRECTION_SCENARIOS):
+            raise HTTPException(400, 'Invalid directional replay request')
+        result = (_retained_direction_replay() if scenario == 'retained'
+                  else _synthetic_direction_replay(scenario))
+        return JSONResponse(jsonable_encoder(result), headers=HEADERS)
 
     @app.get('/geometry/{version}')
     def geometry(request:Request,version:str):

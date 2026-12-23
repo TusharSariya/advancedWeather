@@ -325,27 +325,42 @@ body[data-avalon-view="map"][data-avalon-timeline="hidden"] .event-timeline-stri
 /* Responsive mobile layout (320px safe, zero horizontal overflow) */
 @media (max-width: 700px) {
     body[data-avalon-view="map"] .event-overlay-controls {
-        top: max(164px, calc(env(safe-area-inset-top) + 156px));
+        top: max(208px, calc(env(safe-area-inset-top) + 200px));
         left: max(8px, env(safe-area-inset-left));
         right: max(8px, env(safe-area-inset-right));
         max-width: calc(100vw - 16px);
-        gap: 4px;
-        padding: 4px 6px;
+        gap: 3px;
+        padding: 3px 5px;
     }
 
     .event-toggle-pill {
-        padding: 3px 6px;
+        padding: 2px 5px;
+        gap: 3px;
         font-size: 10px;
     }
 
+    .event-toggle-pill input {
+        width: 12px;
+        height: 12px;
+    }
+
     .event-list-open {
-        padding: 3px 8px;
+        padding: 2px 7px;
         font-size: 10px;
-        min-height: 28px;
+        min-height: 24px;
     }
 
     .event-timeline-strip {
         font-size: 10px;
+        gap: 3px;
+        margin-top: 3px;
+        padding-top: 3px;
+    }
+
+    body[data-avalon-view="map"][data-avalon-timeline="compact"] .event-timeline-strip {
+        max-height: 96px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     .event-jump-group button {

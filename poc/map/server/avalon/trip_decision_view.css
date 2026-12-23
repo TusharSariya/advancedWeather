@@ -287,11 +287,11 @@
 
 body[data-avalon-view="map"] .tme-card {
     position: fixed;
-    top: 116px;
+    top: 158px;
     right: max(8px, env(safe-area-inset-right));
     z-index: 24;
     width: min(336px, calc(100vw - 16px));
-    max-height: calc(100dvh - var(--avalon-clock-height, 96px) - var(--avalon-credit-offset, 24px) - 186px);
+    max-height: calc(100dvh - var(--avalon-clock-height, 96px) - var(--avalon-credit-offset, 24px) - 228px);
     overflow-y: auto;
     padding: 8px 10px;
     border-radius: 10px;
@@ -400,7 +400,7 @@ body[data-avalon-view="map"][data-avalon-focus="true"] .tme-card {
     body[data-avalon-view="map"] .tme-card {
         top: auto;
         left: max(8px, env(safe-area-inset-left));
-        right: 114px;
+        right: 132px;
         bottom: calc(var(--avalon-clock-height, 132px) + var(--avalon-credit-offset, 28px) + 12px);
         width: auto;
         max-height: 80px;

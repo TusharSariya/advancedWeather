@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from fractions import Fraction
+import json
 from math import log
+from pathlib import Path
+import sqlite3
 import unittest
 
 from fastapi import FastAPI
@@ -14,6 +18,7 @@ from fastapi.testclient import TestClient
 from .event_geometry import EventSpec, PUBLIC_SITES, utc
 from .observing_methods import ExposureSegment
 from .routes import register
+from .site_viewing_direction import evaluate_sites_viewing_direction
 from .test_observing_methods import BAND, sample as opt_sample
 from .test_v4_live_scenarios import (
     CUTOFF_UTC,
@@ -27,6 +32,8 @@ from .test_v4_live_scenarios import (
 )
 from .v4_detection import Episode, Object as DetectionObject, Visual
 from .v4_event_success import (
+    DEFAULT_CLEAR_MIN_FRACTION,
+    DEFAULT_OVERCAST_MAX_FRACTION,
     EVENT_SUCCESS_SCHEMA_VERSION,
     OBSERVING_MODES,
     EventSuccessError,
@@ -37,8 +44,13 @@ from .v4_event_success import (
     resolve_event_success_payload,
 )
 from .v4_exposures import Margin, Segment, Window, clearance
-from .v4_live_scenarios import build_matched_directional_scenarios
+from .v4_live_scenarios import (
+    SCENARIOS_SCHEMA_VERSION,
+    build_matched_directional_scenarios,
+    build_scenarios_from_retained_wn3,
+)
 from .v4_worlds import Unknown
+from .wn3_refresh import CandidateSite
 from .test_object_geometry import FIELD, MID, RECEIPT as OBJ_RECEIPT
 
 
@@ -747,6 +759,398 @@ class EventSuccessRouteTest(unittest.TestCase):
         bad_resp = client.post("/avalon/v4/event-success", json=bad)
         self.assertEqual(bad_resp.status_code, 400)
         self.assertEqual(bad_resp.json()["code"], "private_coordinates_forbidden")
+
+
+def _make_bound_scenario(
+    bounds_by_member: dict[int, tuple[Fraction, Fraction]],
+    *,
+    valid_times_utc: tuple[str, ...] = (T17_UTC,),
+    include_frames: bool = True,
+) -> dict:
+    """Build a minimal v4_live_scenarios envelope with explicit combined clear-sky bounds."""
+    members = []
+    frames = []
+    for m_id, (lo, hi) in sorted(bounds_by_member.items()):
+        label = f"member-{m_id:02d}"
+        bound_obj = {
+            "lower_exact": f"{lo.numerator}/{lo.denominator}",
+            "upper_exact": f"{hi.numerator}/{hi.denominator}",
+            "lower": float(lo),
+            "upper": float(hi),
+        }
+        members.append({
+            "member_id": m_id,
+            "member_label": label,
+            "sites": {
+                "st-johns": {
+                    "combined_bounds": bound_obj,
+                    "reasons": ["synthetic_bound"],
+                }
+            },
+        })
+        if include_frames:
+            for t_utc in valid_times_utc:
+                frames.append({
+                    "member_id": m_id,
+                    "site_id": "st-johns",
+                    "valid_utc": t_utc,
+                    "combined_status": "eligible",
+                    "combined_bounds": bound_obj,
+                })
+    return {
+        "schema_version": SCENARIOS_SCHEMA_VERSION,
+        "scenario_id": "sc-threshold-test",
+        "status": "partial",
+        "decision_cutoff_utc": CUTOFF_UTC,
+        "as_of_utc": CUTOFF_UTC,
+        "evidence_kind": "retained",
+        "silent_fallback_permitted": False,
+        "candidate_sites": ["st-johns"],
+        "sites": {"st-johns": {"access_status": "verified_open"}},
+        "weather_provenance": {"valid_times_utc": list(valid_times_utc)},
+        "members": members,
+        "frames": frames,
+        "frames_truncated": not include_frames,
+    }
+
+
+class WeatherThresholdClassificationTest(unittest.TestCase):
+    def test_continuous_clear_overcast_intermediate_unresolved_and_boundary_bounds(self):
+        cases = {
+            0: (Fraction(991, 1000), Fraction(997, 1000)),  # continuous clear -> pass
+            1: (Fraction(1, 1000), Fraction(4, 1000)),      # continuous overcast -> fail
+            2: (Fraction(45, 100), Fraction(55, 100)),      # intermediate partial -> unknown
+            3: (Fraction(1, 10), Fraction(1, 10)),          # 90% cloud (#751 lead) -> unknown
+            4: (Fraction(0, 1), Fraction(1, 1)),            # unresolved [0, 1] -> unknown
+            5: (Fraction(70, 100), Fraction(90, 100)),      # straddles clear threshold -> unknown
+            6: (Fraction(2, 100), Fraction(8, 100)),        # straddles overcast threshold -> unknown
+            7: (Fraction(3, 4), Fraction(3, 4)),            # exact clear boundary -> pass
+            8: (Fraction(1, 20), Fraction(1, 20)),          # exact overcast boundary -> fail
+        }
+        expected = {
+            0: "pass",
+            1: "fail",
+            2: "unknown",
+            3: "unknown",
+            4: "unknown",
+            5: "unknown",
+            6: "unknown",
+            7: "pass",
+            8: "fail",
+        }
+        event = _simple_event(
+            "planets",
+            "evt-threshold-cases",
+            T17_UTC,
+            T18_UTC,
+            evidence_kind="retained",
+        )
+        session = {
+            "window_start_utc": T17_UTC,
+            "window_end_utc": T18_UTC,
+            "recording_duration_seconds": 1800,
+            "exposure_duration_seconds": 1800,
+            "scheduled_start_utc": T17_UTC,
+        }
+
+        for include_frames in (True, False):
+            with self.subTest(include_frames=include_frames):
+                scenarios = _make_bound_scenario(cases, include_frames=include_frames)
+                res = evaluate_event_success(
+                    scenarios=scenarios,
+                    event_visibility=event,
+                    session=session,
+                )
+                # Provenance envelope records exact defaults and non-calibrated meaning.
+                wt = res["weather_thresholds"]
+                self.assertTrue(wt["is_default"])
+                self.assertEqual(wt["clear_min_fraction"]["exact"], f"{DEFAULT_CLEAR_MIN_FRACTION.numerator}/{DEFAULT_CLEAR_MIN_FRACTION.denominator}")
+                self.assertEqual(wt["clear_min_fraction"]["value"], 0.75)
+                self.assertEqual(wt["overcast_max_fraction"]["exact"], f"{DEFAULT_OVERCAST_MAX_FRACTION.numerator}/{DEFAULT_OVERCAST_MAX_FRACTION.denominator}")
+                self.assertEqual(wt["overcast_max_fraction"]["value"], 0.05)
+                self.assertEqual(wt["clear_max_cloud_fraction"]["exact"], "1/4")
+                self.assertEqual(wt["overcast_min_cloud_fraction"]["exact"], "19/20")
+                self.assertIn("NOT calibrated trip-success probabilities", wt["meaning"])
+
+                by_member = {w["member_id"]: w["sites"]["st-johns"]["modes"]["continuous_recording"] for w in res["worlds"]}
+                for m_id, exp_status in expected.items():
+                    rec = by_member[m_id]
+                    self.assertEqual(rec["status"], exp_status, f"member {m_id} expected {exp_status}, got {rec}")
+                    if exp_status == "pass":
+                        self.assertGreater(rec["timing"]["guaranteed_seconds"], 0.0)
+                    elif exp_status == "fail":
+                        self.assertEqual(rec["timing"]["possible_seconds"], 0.0)
+                    else:
+                        self.assertEqual(rec["timing"]["guaranteed_seconds"], 0.0)
+                        self.assertGreater(rec["timing"]["possible_seconds"], 0.0)
+                        self.assertIsNotNone(rec["unknown_token"])
+
+                ms = res["sites"]["st-johns"]["modes"]["continuous_recording"]
+                self.assertEqual(ms["counts"], {"pass": 2, "fail": 2, "unknown": 5, "total": 9})
+                self.assertEqual(ms["mass"]["total"]["exact"], "1/1")
+                self.assertFalse(ms["renormalization_applied"])
+
+    def test_custom_and_strict_binary_weather_thresholds_and_validation(self):
+        scenarios = _make_bound_scenario({
+            0: (Fraction(991, 1000), Fraction(997, 1000)),
+            1: (Fraction(1, 1000), Fraction(4, 1000)),
+            2: (Fraction(0, 1), Fraction(1, 1)),
+            3: (Fraction(1, 1), Fraction(1, 1)),
+            4: (Fraction(0, 1), Fraction(0, 1)),
+        })
+        event = _simple_event("planets", "evt-threshold-override", T17_UTC, T18_UTC, evidence_kind="retained")
+        session = {
+            "window_start_utc": T17_UTC,
+            "window_end_utc": T18_UTC,
+            "recording_duration_seconds": 1800,
+        }
+
+        default_res = evaluate_event_success(scenarios=scenarios, event_visibility=event, session=session)
+        strict_res = resolve_event_success_payload({
+            "scenarios": scenarios,
+            "event_visibility": event,
+            "session": session,
+            "weather_thresholds": {"clear_min_fraction": "1/1", "overcast_max_fraction": "0/1"},
+        })
+        self.assertNotEqual(default_res["evaluation_id"], strict_res["evaluation_id"])
+        self.assertFalse(strict_res["weather_thresholds"]["is_default"])
+        self.assertEqual(strict_res["weather_thresholds"]["clear_min_fraction"]["exact"], "1/1")
+        self.assertEqual(strict_res["weather_thresholds"]["overcast_max_fraction"]["exact"], "0/1")
+
+        by_m = {w["member_id"]: w["sites"]["st-johns"]["modes"]["continuous_recording"]["status"] for w in strict_res["worlds"]}
+        self.assertEqual(by_m, {0: "unknown", 1: "unknown", 2: "unknown", 3: "pass", 4: "fail"})
+
+        # Invalid thresholds are rejected cleanly (both direct API and HTTP payload).
+        bad_configs = [
+            {"clear_min_fraction": "0.5", "overcast_max_fraction": "0.5"},
+            {"clear_min_fraction": 0.4, "overcast_max_fraction": 0.6},
+            {"clear_min_fraction": 1.1, "overcast_max_fraction": 0.05},
+            {"clear_min_fraction": 0.75, "overcast_max_fraction": -0.01},
+            {"clear_min_fraction": True, "overcast_max_fraction": 0.05},
+            {"clear_min_fraction": float("nan"), "overcast_max_fraction": 0.05},
+            {"clear_min_fraction": "not-a-fraction"},
+            {"clear_min_fraction": None},
+            {"clear_min_fraction": 0.75, "extra_key": 0.1},
+        ]
+        for bad_cfg in bad_configs:
+            with self.subTest(bad_cfg=bad_cfg):
+                with self.assertRaises(EventSuccessError):
+                    resolve_event_success_payload({
+                        "scenarios": scenarios,
+                        "event_visibility": event,
+                        "session": session,
+                        "weather_thresholds": bad_cfg,
+                    })
+
+        # HTTP route forwards valid override and rejects invalid override with 400.
+        client = TestClient(_build_app())
+        ok_resp = client.post("/avalon/v4/event-success", json={
+            "scenarios": scenarios,
+            "event_visibility": event,
+            "session": session,
+            "weather_thresholds": {"clear_min_fraction": "1/1", "overcast_max_fraction": "0/1"},
+        })
+        self.assertEqual(ok_resp.status_code, 200)
+        self.assertEqual(ok_resp.json()["weather_thresholds"]["clear_min_fraction"]["exact"], "1/1")
+
+        bad_resp = client.post("/avalon/v4/event-success", json={
+            "scenarios": scenarios,
+            "event_visibility": event,
+            "session": session,
+            "weather_thresholds": {"clear_min_fraction": 0.5, "overcast_max_fraction": 0.5},
+        })
+        self.assertEqual(bad_resp.status_code, 400)
+        self.assertEqual(bad_resp.json()["code"], "invalid_weather_thresholds")
+
+    def test_m5_wn3_sqlite_clear_vs_overcast_smoke_if_present(self):
+        """Read-only smoke test on local m5-wn3.sqlite verifying clear pass vs overcast fail mass."""
+        db_path = Path.home() / ".local/state/advancedWeather/m5-wn3.sqlite"
+        if not db_path.exists():
+            self.skipTest("Local m5-wn3.sqlite archive not present.")
+
+        stat_before = db_path.stat()
+        with closing(sqlite3.connect(f"{db_path.as_uri()}?mode=ro&immutable=1", uri=True)) as db:
+            full_pin = None
+            for rev, run, meta_raw in db.execute("SELECT revision, run, metadata FROM snapshots").fetchall():
+                meta = json.loads(meta_raw)
+                leads = db.execute(
+                    "SELECT COUNT(DISTINCT samples.lead) FROM snapshot_bands "
+                    "JOIN samples ON samples.band = snapshot_bands.band "
+                    "WHERE snapshot_bands.revision = ?",
+                    (rev,),
+                ).fetchone()[0]
+                if leads == 360:
+                    receipt = db.execute(
+                        "SELECT MAX(bands.receipt) FROM snapshot_bands "
+                        "JOIN bands ON bands.id = snapshot_bands.band "
+                        "WHERE snapshot_bands.revision = ?",
+                        (rev,),
+                    ).fetchone()[0]
+                    full_pin = (rev, run, meta, receipt)
+                    break
+
+        if full_pin is None:
+            self.skipTest("Complete 360-lead pin not found in m5-wn3.sqlite.")
+        rev, run, meta, receipt = full_pin
+        if datetime.fromisoformat(meta["expires"]) <= datetime.now(timezone.utc):
+            self.skipTest("Local m5-wn3.sqlite pin expired.")
+
+        run_utc = datetime.fromisoformat(run).isoformat().replace("+00:00", "Z")
+        receipt_utc = datetime.fromisoformat(receipt).isoformat().replace("+00:00", "Z")
+        expires_utc = datetime.fromisoformat(meta["expires"]).isoformat().replace("+00:00", "Z")
+        sites = tuple(CandidateSite(c["alias"], c["id"]) for c in meta["cells"])
+
+        def _run_window(start_utc: str, end_utc: str, recording_s: int, thresholds: dict | None = None) -> dict:
+            req = _make_live_request(
+                plan_kind="pinned-replay",
+                sites=[s.site_id for s in sites],
+                cutoff_utc=receipt_utc,
+                now_utc=receipt_utc,
+            )
+            vd = evaluate_sites_viewing_direction({
+                "decision_cutoff_utc": receipt_utc,
+                "as_of_utc": receipt_utc,
+                "event_id": "rc6-smoke-planets",
+                "target": "jupiter",
+                "event_interval": {"start_utc": start_utc, "end_utc": end_utc},
+                "evidence_kind": "simulation",
+                "min_clearance_deg": 0.0,
+                "sites": [
+                    {
+                        "site_id": s.site_id,
+                        "label": s.site_id,
+                        "access_status": "verified_open",
+                        "access_disposition": "eligible",
+                        "access_reasons": [],
+                        "track": [
+                            {"utc": start_utc, "azimuth_deg": 180.0, "altitude_deg": 35.0},
+                            {"utc": end_utc, "azimuth_deg": 180.0, "altitude_deg": 35.0},
+                        ],
+                        "terrain": {
+                            "site_id": s.site_id,
+                            "source": "synthetic-vd",
+                            "edition": "smoke-v1",
+                            "product": "dem-horizon",
+                            "evidence_kind": "simulation",
+                            "release_utc": run_utc,
+                            "received_utc": receipt_utc,
+                            "expires_utc": expires_utc,
+                            "vertical_datum": "CGVD2013",
+                            "sector_width_deg": 360.0,
+                            "resolution_m": 20.0,
+                            "complete": True,
+                            "sectors": [{"azimuth_min_deg": 0.0, "azimuth_max_deg": 360.0, "elevation_deg": 2.0, "margin_deg": 0.5}],
+                        },
+                        "buildings": {
+                            "site_id": s.site_id,
+                            "source": "synthetic-vd",
+                            "edition": "smoke-v1",
+                            "evidence_kind": "simulation",
+                            "release_utc": run_utc,
+                            "received_utc": receipt_utc,
+                            "expires_utc": expires_utc,
+                            "vertical_datum": "CGVD2013",
+                            "covered": True,
+                            "obstacles": [],
+                        },
+                        "lighting": {
+                            "site_id": s.site_id,
+                            "source": "synthetic-vd",
+                            "edition": "smoke-v1",
+                            "product": "daily",
+                            "units": "nW cm^-2 sr^-1",
+                            "date": start_utc[:10],
+                            "evidence_kind": "simulation",
+                            "release_utc": run_utc,
+                            "received_utc": receipt_utc,
+                            "expires_utc": expires_utc,
+                            "sectors": [{
+                                "azimuth_min_deg": 0.0,
+                                "azimuth_max_deg": 360.0,
+                                "radiance": 1.0,
+                                "local_glare": "none",
+                                "snow_flag": "snow_free",
+                                "lunar_flag": "none",
+                            }],
+                        },
+                    }
+                    for s in sites
+                ],
+            })
+            sc = build_scenarios_from_retained_wn3(
+                db_path,
+                live_request=req,
+                run_utc=run_utc,
+                revision=rev,
+                sites=sites,
+                valid_start_utc=start_utc,
+                valid_end_utc=end_utc,
+                decision_cutoff_utc=receipt_utc,
+                viewing_direction=vd,
+                cloud_reconciliation="envelope",
+                now_utc=receipt_utc,
+            )
+            ev = {
+                "event_class": "planets",
+                "event_id": f"rc6-smoke-{start_utc}",
+                "evidence_kind": "simulation",
+                "release_utc": run_utc,
+                "received_utc": receipt_utc,
+                "expires_utc": expires_utc,
+                "sites": {
+                    s.site_id: {
+                        "site_id": s.site_id,
+                        "status": "available",
+                        "intervals": [{"start_utc": start_utc, "end_utc": end_utc}],
+                    }
+                    for s in sites
+                },
+            }
+            return evaluate_event_success(
+                scenarios=sc,
+                event_visibility=ev,
+                session={
+                    "window_start_utc": start_utc,
+                    "window_end_utc": end_utc,
+                    "recording_duration_seconds": recording_s,
+                    "exposure_duration_seconds": recording_s,
+                },
+                weather_thresholds=thresholds,
+                plan_mode="simulation",
+            )
+
+        # Whitbourne Dec 23 22Z..24 09Z clear night gets strong pass mass vs strict binary cliff.
+        clear_def = _run_window("2026-12-23T22:00:00Z", "2026-12-24T09:00:00Z", 3600)
+        clear_strict = _run_window(
+            "2026-12-23T22:00:00Z",
+            "2026-12-24T09:00:00Z",
+            3600,
+            {"clear_min_fraction": "1/1", "overcast_max_fraction": "0/1"},
+        )
+        whb_def = clear_def["sites"]["whitbourne"]["modes"]["continuous_recording"]
+        whb_strict = clear_strict["sites"]["whitbourne"]["modes"]["continuous_recording"]
+        self.assertEqual(whb_def["mass"]["total"]["exact"], "1/1")
+        self.assertGreaterEqual(whb_def["mass"]["pass"]["value"], 0.8)
+        self.assertGreater(whb_def["mass"]["pass"]["value"], whb_strict["mass"]["pass"]["value"])
+
+        # Jan 3 overcast night gets strong fail mass vs strict binary cliff.
+        overcast_def = _run_window("2027-01-03T22:00:00Z", "2027-01-04T06:00:00Z", 3600)
+        overcast_strict = _run_window(
+            "2027-01-03T22:00:00Z",
+            "2027-01-04T06:00:00Z",
+            3600,
+            {"clear_min_fraction": "1/1", "overcast_max_fraction": "0/1"},
+        )
+        stj_ov_def = overcast_def["sites"]["st-johns"]["modes"]["continuous_recording"]
+        stj_ov_strict = overcast_strict["sites"]["st-johns"]["modes"]["continuous_recording"]
+        self.assertEqual(stj_ov_def["mass"]["total"]["exact"], "1/1")
+        self.assertGreaterEqual(stj_ov_def["mass"]["fail"]["value"], 0.5)
+        self.assertGreater(stj_ov_def["mass"]["fail"]["value"], stj_ov_strict["mass"]["fail"]["value"])
+
+        # Archive remains strictly unmodified.
+        stat_after = db_path.stat()
+        self.assertEqual(stat_before.st_size, stat_after.st_size)
+        self.assertEqual(stat_before.st_mtime_ns, stat_after.st_mtime_ns)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,423 @@
+{
+  "simulated": {
+    "st-johns": {
+      "solar": {
+        "spec": {
+          "target": "sun",
+          "site": {
+            "id": "st-johns",
+            "latitude_deg": 47.56,
+            "longitude_deg": -52.71,
+            "height_m": 50,
+            "height_datum": "WGS84 ellipsoid"
+          },
+          "cutoff_utc": "2026-12-23T01:00:00Z",
+          "start_utc": "2026-12-24T17:58:00Z",
+          "end_utc": "2026-12-24T18:06:00Z",
+          "setup_utc": null,
+          "version": "event-spec/v1"
+        },
+        "kind": "solar",
+        "event_id": "synthetic-solar",
+        "status": "central",
+        "contacts": {
+          "C1": "2026-12-24T17:59:00Z",
+          "C4": "2026-12-24T18:05:00Z",
+          "C2": "2026-12-24T18:01:00Z",
+          "C3": "2026-12-24T18:03:00Z"
+        },
+        "central_type": "total",
+        "support": {
+          "eclipse": {
+            "start_utc": "2026-12-24T17:59:00Z",
+            "end_utc": "2026-12-24T18:05:00Z",
+            "duration_seconds": 360.0
+          },
+          "partial": [
+            {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:01:00Z",
+              "duration_seconds": 120.0
+            },
+            {
+              "start_utc": "2026-12-24T18:03:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 120.0
+            }
+          ],
+          "central": {
+            "start_utc": "2026-12-24T18:01:00Z",
+            "end_utc": "2026-12-24T18:03:00Z",
+            "duration_seconds": 120.0
+          },
+          "full_c2_c3": true
+        },
+        "maximum_obscuration_fraction": 1.0,
+        "contact_uncertainty_seconds": 1,
+        "provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "solar-disc-linear",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": 60,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "reason": null,
+        "maximum_obscuration_utc": "2026-12-24T18:02:00Z",
+        "limb_model": null
+      },
+      "lunar": {
+        "spec": {
+          "target": "moon",
+          "site": {
+            "id": "st-johns",
+            "latitude_deg": 47.56,
+            "longitude_deg": -52.71,
+            "height_m": 50,
+            "height_datum": "WGS84 ellipsoid"
+          },
+          "cutoff_utc": "2026-12-23T01:00:00Z",
+          "start_utc": "2026-12-24T17:58:00Z",
+          "end_utc": "2026-12-24T18:06:00Z",
+          "setup_utc": null,
+          "version": "event-spec/v1"
+        },
+        "kind": "lunar",
+        "event_id": "synthetic-lunar",
+        "status": "below-horizon",
+        "phases": {
+          "penumbral": {
+            "phase": {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 360.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 360.0
+            },
+            "above_horizon_intervals": [],
+            "mathematical_horizon": "below-horizon",
+            "reason": null
+          },
+          "partial": {
+            "phase": {
+              "start_utc": "2026-12-24T18:00:00Z",
+              "end_utc": "2026-12-24T18:04:00Z",
+              "duration_seconds": 240.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T18:00:00Z",
+              "end_utc": "2026-12-24T18:04:00Z",
+              "duration_seconds": 240.0
+            },
+            "above_horizon_intervals": [],
+            "mathematical_horizon": "below-horizon",
+            "reason": null
+          },
+          "total": {
+            "phase": {
+              "start_utc": "2026-12-24T18:01:00Z",
+              "end_utc": "2026-12-24T18:03:00Z",
+              "duration_seconds": 120.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T18:01:00Z",
+              "end_utc": "2026-12-24T18:03:00Z",
+              "duration_seconds": 120.0
+            },
+            "above_horizon_intervals": [],
+            "mathematical_horizon": "below-horizon",
+            "reason": null
+          }
+        },
+        "mathematical_horizon": "below-horizon",
+        "reason": null,
+        "provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "lunar-phase-contacts",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "moon_provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "lunar-altitude-linear",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": 60,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "contact_uncertainty_seconds": 1,
+        "altitude_uncertainty_deg": 0.2
+      }
+    },
+    "whitbourne": {
+      "solar": {
+        "spec": {
+          "target": "sun",
+          "site": {
+            "id": "whitbourne",
+            "latitude_deg": 47.42,
+            "longitude_deg": -53.55,
+            "height_m": 50,
+            "height_datum": "WGS84 ellipsoid"
+          },
+          "cutoff_utc": "2026-12-23T01:00:00Z",
+          "start_utc": "2026-12-24T17:58:00Z",
+          "end_utc": "2026-12-24T18:06:00Z",
+          "setup_utc": null,
+          "version": "event-spec/v1"
+        },
+        "kind": "solar",
+        "event_id": "synthetic-solar",
+        "status": "partial-only",
+        "contacts": {
+          "C1": "2026-12-24T17:59:00Z",
+          "C4": "2026-12-24T18:05:00Z"
+        },
+        "central_type": null,
+        "support": {
+          "eclipse": {
+            "start_utc": "2026-12-24T17:59:00Z",
+            "end_utc": "2026-12-24T18:05:00Z",
+            "duration_seconds": 360.0
+          },
+          "partial": [
+            {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 360.0
+            }
+          ],
+          "central": null,
+          "full_c2_c3": false
+        },
+        "maximum_obscuration_fraction": 0.8935734379383551,
+        "contact_uncertainty_seconds": 1,
+        "provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "solar-disc-linear",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": 60,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "reason": null,
+        "maximum_obscuration_utc": "2026-12-24T18:02:00Z",
+        "limb_model": null
+      },
+      "lunar": {
+        "spec": {
+          "target": "moon",
+          "site": {
+            "id": "whitbourne",
+            "latitude_deg": 47.42,
+            "longitude_deg": -53.55,
+            "height_m": 50,
+            "height_datum": "WGS84 ellipsoid"
+          },
+          "cutoff_utc": "2026-12-23T01:00:00Z",
+          "start_utc": "2026-12-24T17:58:00Z",
+          "end_utc": "2026-12-24T18:06:00Z",
+          "setup_utc": null,
+          "version": "event-spec/v1"
+        },
+        "kind": "lunar",
+        "event_id": "synthetic-lunar",
+        "status": "resolved",
+        "phases": {
+          "penumbral": {
+            "phase": {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 360.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T17:59:00Z",
+              "end_utc": "2026-12-24T18:05:00Z",
+              "duration_seconds": 360.0
+            },
+            "above_horizon_intervals": [
+              {
+                "start_utc": "2026-12-24T18:02:36Z",
+                "end_utc": "2026-12-24T18:04:59Z",
+                "duration_seconds": 143.0
+              }
+            ],
+            "mathematical_horizon": "crosses-horizon",
+            "reason": null
+          },
+          "partial": {
+            "phase": {
+              "start_utc": "2026-12-24T18:00:00Z",
+              "end_utc": "2026-12-24T18:04:00Z",
+              "duration_seconds": 240.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T18:00:00Z",
+              "end_utc": "2026-12-24T18:04:00Z",
+              "duration_seconds": 240.0
+            },
+            "above_horizon_intervals": [
+              {
+                "start_utc": "2026-12-24T18:02:36Z",
+                "end_utc": "2026-12-24T18:03:59Z",
+                "duration_seconds": 83.0
+              }
+            ],
+            "mathematical_horizon": "crosses-horizon",
+            "reason": null
+          },
+          "total": {
+            "phase": {
+              "start_utc": "2026-12-24T18:01:00Z",
+              "end_utc": "2026-12-24T18:03:00Z",
+              "duration_seconds": 120.0
+            },
+            "usable_window": {
+              "start_utc": "2026-12-24T18:01:00Z",
+              "end_utc": "2026-12-24T18:03:00Z",
+              "duration_seconds": 120.0
+            },
+            "above_horizon_intervals": [
+              {
+                "start_utc": "2026-12-24T18:02:36Z",
+                "end_utc": "2026-12-24T18:02:59Z",
+                "duration_seconds": 23.0
+              }
+            ],
+            "mathematical_horizon": "crosses-horizon",
+            "reason": null
+          }
+        },
+        "mathematical_horizon": "crosses-horizon",
+        "reason": null,
+        "provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "lunar-phase-contacts",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "moon_provenance": {
+          "source": "simulation",
+          "evidence": "synthetic",
+          "native_time_scale": "UTC",
+          "frame": "true-north-clockwise;topocentric;AIRLESS",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture"
+          ],
+          "support": "lunar-altitude-linear",
+          "valid_start_utc": "2026-12-24T17:58:00Z",
+          "valid_end_utc": "2026-12-24T18:06:00Z",
+          "cadence_seconds": 60,
+          "uncertainty": "fixture bounds",
+          "phases": null,
+          "masks": null,
+          "release_utc": "2026-12-22T00:00:00Z",
+          "complete_receipt_utc": "2026-12-22T00:01:00Z",
+          "expires_utc": null,
+          "content_sha256": "synthetic"
+        },
+        "contact_uncertainty_seconds": 1,
+        "altitude_uncertainty_deg": 0.2
+      }
+    }
+  },
+  "retained": {
+    "st-johns": {
+      "receipt_utc": "2026-12-22T18:11:14.415754+00:00",
+      "source": "NASA/JPL Horizons",
+      "selected": {
+        "valid_utc": "2026-12-23T01:00:00Z",
+        "azimuth_deg": 133.272796724,
+        "altitude_deg": 63.505947585
+      },
+      "position_support": "exact-samples",
+      "eclipse_status": "unresolved",
+      "eclipse_reason": "lunar-phase-times-unavailable"
+    },
+    "whitbourne": {
+      "receipt_utc": "2026-12-22T18:11:14.868554+00:00",
+      "source": "NASA/JPL Horizons",
+      "selected": {
+        "valid_utc": "2026-12-23T01:00:00Z",
+        "azimuth_deg": 131.66487547,
+        "altitude_deg": 63.176515005
+      },
+      "position_support": "exact-samples",
+      "eclipse_status": "unresolved",
+      "eclipse_reason": "lunar-phase-times-unavailable"
+    }
+  }
+}

@@ -427,7 +427,11 @@ function canonicalize(value) {
 }
 
 export function canonicalJson(value) {
-    return JSON.stringify(canonicalize(value));
+    // Match Python json.dumps(..., ensure_ascii=True) byte-for-byte for Unicode labels (e.g. "St. John’s").
+    return JSON.stringify(canonicalize(value)).replace(
+        /[\u007f-\uffff]/g,
+        ch => `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    );
 }
 
 export function revisionPayload(plan) {
@@ -1191,13 +1195,30 @@ export function toV4Settings(plan) {
     };
 }
 
+function sameReceiptScope(prevPlan, raw) {
+    if (prevPlan === null || !isPlainObject(raw)) return false;
+    try {
+        const rawEvent = validateEvent(raw.event);
+        const rawCutoff = requireUtcStr(raw.decision_cutoff?.cutoff_utc, "decision_cutoff.cutoff_utc");
+        return canonicalJson(prevPlan.event) === canonicalJson(rawEvent) &&
+            prevPlan.decision_cutoff.cutoff_utc === rawCutoff;
+    } catch {
+        return false;
+    }
+}
+
 export function createObservingPlanStore(initialPlan = null) {
     let plan = null;
+    let lastReceipts = null;
     const decisions = new Map();
     const listeners = new Set();
 
     function current() {
         return plan === null ? null : deepClone(plan);
+    }
+
+    function currentReceipts() {
+        return lastReceipts === null ? null : deepClone(lastReceipts);
     }
 
     function subscribe(listener) {
@@ -1206,13 +1227,20 @@ export function createObservingPlanStore(initialPlan = null) {
         return () => listeners.delete(listener);
     }
 
-    function update(raw, {receipts = null, nowUtc = null} = {}) {
-        const next = buildObservingPlan(raw, {receipts, nowUtc, previousPlan: plan});
+    function update(raw, options = {}) {
+        const safeOpts = options && typeof options === "object" ? options : {};
+        const nowUtc = safeOpts.nowUtc ?? null;
+        const hasReceipts = Object.hasOwn(safeOpts, "receipts") && safeOpts.receipts !== undefined;
+        const effectiveReceipts = hasReceipts
+            ? safeOpts.receipts
+            : (sameReceiptScope(plan, raw) ? lastReceipts : null);
+        const next = buildObservingPlan(raw, {receipts: effectiveReceipts, nowUtc, previousPlan: plan});
         const changed = plan !== null ? changedFields(plan, next) : [];
         if (plan === null || plan.revision !== next.revision) {
             decisions.clear();
         }
         plan = next;
+        lastReceipts = effectiveReceipts === null ? null : deepClone(effectiveReceipts);
         const snapshot = deepClone(next);
         for (const listener of [...listeners]) listener(deepClone(snapshot), [...changed]);
         return snapshot;
@@ -1257,5 +1285,5 @@ export function createObservingPlanStore(initialPlan = null) {
     }
 
     if (initialPlan !== null) update(initialPlan);
-    return Object.freeze({current, subscribe, update, bindDecision, getViewDecision});
+    return Object.freeze({current, currentReceipts, subscribe, update, bindDecision, getViewDecision});
 }

@@ -314,6 +314,9 @@ function toRawPlanInput(plan) {
         },
         decision_cutoff: {
             cutoff_utc: plan.decision_cutoff.cutoff_utc,
+            ...(plan.decision_cutoff.as_of_utc !== null && plan.decision_cutoff.as_of_utc !== undefined
+                ? {as_of_utc: plan.decision_cutoff.as_of_utc}
+                : {}),
         },
         constraints: deepClone(plan.constraints),
     };
@@ -446,7 +449,19 @@ export function createPlanBindingController({
     const listeners = new Set();
 
     function seedInitialPlan() {
-        if (planStore.current() !== null) return;
+        const existing = planStore.current();
+        if (existing !== null) {
+            if (existing.decision_cutoff?.as_of_utc !== null && existing.decision_cutoff?.as_of_utc !== undefined) {
+                currentNowUtc = existing.decision_cutoff.as_of_utc;
+            }
+            if (typeof planStore.currentReceipts === "function") {
+                const storeReceipts = planStore.currentReceipts();
+                if (storeReceipts !== null) {
+                    currentReceipts = deepClone(storeReceipts);
+                }
+            }
+            return;
+        }
         const seed = initialPlan ?? defaultObservingPlanInput({cutoffUtc: currentNowUtc ?? DEFAULT_REPLAY_CUTOFF_UTC});
         planStore.update(seed, {receipts: currentReceipts, nowUtc: currentNowUtc});
     }
@@ -477,6 +492,13 @@ export function createPlanBindingController({
     let suppressExternalNotify = false;
     const unsubscribeStore = planStore.subscribe((plan, changed) => {
         if (suppressExternalNotify) return;
+        if (plan?.decision_cutoff?.as_of_utc !== null && plan?.decision_cutoff?.as_of_utc !== undefined) {
+            currentNowUtc = plan.decision_cutoff.as_of_utc;
+        }
+        if (typeof planStore.currentReceipts === "function") {
+            const storeReceipts = planStore.currentReceipts();
+            currentReceipts = storeReceipts === null ? null : deepClone(storeReceipts);
+        }
         const invalidated = changed.length > 0 ? [...VIEW_NAMES] : [];
         emit(changed, invalidated);
     });

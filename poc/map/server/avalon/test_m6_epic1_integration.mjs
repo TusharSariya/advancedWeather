@@ -568,11 +568,8 @@ test("privacy invariant & Python FastAPI /avalon/observing-plan/validate revisio
     assert.equal(pyResult.evidence_status, store.current().evidence_state.status);
 });
 
-// Known cross-module defects uncovered by this combined integration test (reported in docs/experiments/m6/1/README.md).
-// Marked with {todo} so they remain visible until follow-up fixes land in plan_binding.mjs / plan_entry.mjs.
-test("destination change after expired #825 plan keeps expired status (known currentNowUtc drift)", {
-    todo: "plan_binding.mjs caches currentNowUtc and drops as_of_utc in toRawPlanInput(), reverting expired #825 plans to ready",
-}, async () => {
+// Regression tests for the 3 cross-module defects uncovered during M6.1 integration testing.
+test("destination change after expired #825 plan keeps expired status and as_of_utc", async () => {
     const {store, binding, entry} = createSharedStack({nowUtc: "2026-12-23T21:00:00Z"});
     await entry.applySelection({
         planKind: "tonight",
@@ -582,14 +579,15 @@ test("destination change after expired #825 plan keeps expired status (known cur
         cutoffUtc: MOON_TARGET.default_cutoff_utc,
     }, {nowUtc: "2026-12-31T00:00:00Z"});
     assert.equal(store.current().evidence_state.status, "expired");
+    assert.equal(store.current().decision_cutoff.as_of_utc, "2026-12-31T00:00:00Z");
 
     binding.assignObservingSite({origin: "preset", presetId: "stjohns"});
     assert.equal(store.current().evidence_state.status, "expired");
+    assert.equal(store.current().decision_cutoff.as_of_utc, "2026-12-31T00:00:00Z");
+    assert.ok(store.current().decision_cutoff.stale_reasons.includes("snapshot_expired"));
 });
 
-test("destination change after late-receipt #825 plan keeps unavailable status (known receipt audit loss)", {
-    todo: "ObservingPlanStore does not persist raw receipts; plan_binding.mjs re-evaluates with receipts=null and flips unavailable to ready",
-}, async () => {
+test("destination change after late-receipt #825 plan keeps unavailable status and receipt audit", async () => {
     const {store, binding, entry} = createSharedStack({nowUtc: "2026-12-23T21:00:00Z"});
     await entry.applySelection({
         planKind: "tonight",
@@ -609,17 +607,30 @@ test("destination change after late-receipt #825 plan keeps unavailable status (
         }],
     });
     assert.equal(store.current().evidence_state.status, "unavailable");
+    assert.ok(store.current().evidence_state.unavailable_reasons.includes("no_eligible_receipts"));
+    assert.equal(store.currentReceipts().length, 1);
 
     binding.assignObservingSite({origin: "preset", presetId: "stjohns"});
     assert.equal(store.current().evidence_state.status, "unavailable");
+    assert.ok(store.current().evidence_state.unavailable_reasons.includes("no_eligible_receipts"));
+    assert.ok(store.current().decision_cutoff.stale_reasons.includes("receipt_after_cutoff"));
+
+    // Explicit target switch without receipts clears retained late receipt audit.
+    await entry.applySelection({
+        planKind: "tonight",
+        targetEntry: MOON_TARGET,
+        startUtc: MOON_TARGET.default_interval.start_utc,
+        endUtc: MOON_TARGET.default_interval.end_utc,
+        cutoffUtc: MOON_TARGET.default_cutoff_utc,
+    }, {nowUtc: MOON_TARGET.default_cutoff_utc, receipts: null});
+    assert.equal(store.currentReceipts(), null);
+    assert.equal(store.current().evidence_state.status, "ready");
 });
 
-test("target change via #825 preserves bound session origin and constraints (known cross-UI reset)", {
-    todo: "plan_entry.mjs buildRawPlanFromEntry resets origin_ref to st-johns and constraints to defaults instead of reading active store state",
-}, async () => {
+test("target change via #825 preserves bound session origin and constraints without leaking coordinates", async () => {
     const {store, binding, entry} = createSharedStack();
     binding.assignOrigin({origin: "map", coordinates: SYNTHETIC_GPS});
-    binding.updatePreferences({setup_minutes: 45});
+    binding.updatePreferences({setup_minutes: 45, return_deadline: "2026-12-24T05:00:00Z"});
     const boundOrigin = store.current().observer.origin_ref;
 
     await entry.applySelection({
@@ -632,4 +643,8 @@ test("target change via #825 preserves bound session origin and constraints (kno
 
     assert.deepEqual(store.current().observer.origin_ref, boundOrigin);
     assert.equal(store.current().constraints.setup_minutes, 45);
+    assert.equal(store.current().constraints.return_deadline_utc, null);
+    assertNoRawCoordinates(store.current());
+    assertNoCoordinateLeak(binding.serializePlanJson(), [SYNTHETIC_GPS]);
+    assert.deepEqual(binding.getSessionCoordinates("origin"), [...SYNTHETIC_GPS]);
 });

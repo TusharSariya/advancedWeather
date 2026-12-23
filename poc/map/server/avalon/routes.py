@@ -1287,6 +1287,74 @@ def register(app):
                 status_code=400, headers=HEADERS,
             )
 
+    @app.get('/avalon/sites/catalogue')
+    def site_catalogue(request: Request):
+        private_replay(request)
+        from .site_shortlist import ShortlistValidationError, get_public_catalogue, load_site_catalogue
+
+        configured = os.environ.get('AVALON_SITE_CATALOGUE_PATH')
+        if configured:
+            try:
+                loaded = load_site_catalogue(configured)
+                return JSONResponse(loaded, headers=HEADERS)
+            except ShortlistValidationError as exc:
+                return JSONResponse(
+                    {
+                        'evidence_status': 'unavailable',
+                        'silent_fallback_permitted': False,
+                        'unavailable_reasons': [exc.code],
+                        'message': exc.message,
+                    },
+                    status_code=503,
+                    headers=HEADERS,
+                )
+        return JSONResponse(get_public_catalogue(), headers=HEADERS)
+
+    @app.post('/avalon/sites/shortlist')
+    async def site_shortlist(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid site shortlist request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate site shortlist key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 65536:
+                raise HTTPException(413, 'Site shortlist request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Site shortlist body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .site_shortlist import ShortlistValidationError, build_site_shortlist
+        if type(payload) is not dict:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'invalid_type',
+                 'message': 'Request body must be a JSON object.'},
+                status_code=400, headers=HEADERS,
+            )
+        configured = os.environ.get('AVALON_SITE_CATALOGUE_PATH')
+        try:
+            result = await run_in_threadpool(
+                lambda: build_site_shortlist(payload, catalogue_path=configured or None)
+            )
+            return JSONResponse(result, headers=HEADERS)
+        except ShortlistValidationError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.post('/avalon/trip-v4')
     async def trip_v4(request: Request):
         private_replay(request)

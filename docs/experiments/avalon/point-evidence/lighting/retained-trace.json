@@ -1,0 +1,57 @@
+{
+  "site": "Whitbourne",
+  "crossing": [
+    "24/24",
+    "24/25"
+  ],
+  "trace": [
+    {
+      "kind": "daily",
+      "edition": "002",
+      "northeast0to2Km": [
+        {
+          "mean": 0.5453426241874695,
+          "coverage": 0.03540076980281385,
+          "missingM2": 3030377.830356252
+        },
+        {
+          "mean": 0.5453426241874695,
+          "coverage": 0.045916580485150925,
+          "missingM2": 2997341.4370411686
+        }
+      ]
+    },
+    {
+      "kind": "monthly",
+      "edition": "VCMCFG",
+      "northeast0to2Km": [
+        {
+          "mean": 1.6585316435742459,
+          "coverage": 0.643169669127502,
+          "missingM2": 1121015.5368417334
+        },
+        {
+          "mean": 1.8181486468256374,
+          "coverage": 0.6307605517501801,
+          "missingM2": 1159999.9285117588
+        }
+      ]
+    },
+    {
+      "kind": "annual",
+      "edition": "V22",
+      "northeast0to2Km": [
+        {
+          "mean": 1.192467492450299,
+          "coverage": 1,
+          "missingM2": 0
+        },
+        {
+          "mean": 1.364047588835331,
+          "coverage": 1,
+          "missingM2": 0
+        }
+      ]
+    }
+  ]
+}

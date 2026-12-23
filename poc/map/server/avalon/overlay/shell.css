@@ -6,8 +6,8 @@ body.avalon-shell[data-avalon-view="map"] header strong {font-size:14px}
 body.avalon-shell[data-avalon-view="map"] header nav button {padding:0 10px;height:42px}
 body.avalon-shell[data-avalon-view="map"] .zoom {top:max(64px,calc(env(safe-area-inset-top) + 56px));right:max(8px,env(safe-area-inset-right));z-index:10}
 body.avalon-shell[data-avalon-view="map"] .loc {display:none}
-body.avalon-shell[data-avalon-view="map"] #credit {position:fixed;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;max-width:100%!important;padding:2px 8px;background:#10212ddd;z-index:21;font-size:10px!important;line-height:14px;pointer-events:auto}
-body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;bottom:calc(var(--avalon-timeline-height,56px) + 28px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 16px);max-height:28vh;overflow:auto;margin:0;padding:6px 9px;z-index:20}
+body.avalon-shell[data-avalon-view="map"] #credit {position:fixed;bottom:env(safe-area-inset-bottom,0px);left:0;right:0;max-width:100%!important;padding:1px 4px;background:#10212ddd;z-index:21;font-size:10px!important;line-height:12px;white-space:normal;pointer-events:auto}
+body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;bottom:calc(var(--avalon-clock-height, 56px) + var(--avalon-credit-offset, 0px) + 4px);max-width:calc(100vw - 16px);max-height:28vh;overflow:auto;margin:0;padding:6px 9px;z-index:20}
 .avalon-shell .avalon-more {position:relative;font-size:12px}
 .avalon-shell .avalon-more summary {cursor:pointer;padding:10px;min-height:24px}
 .avalon-shell .avalon-more[open] {background:#10212d;border-radius:8px}
@@ -24,6 +24,7 @@ body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;botto
  .avalon-shell .avalon-legend-details summary {padding-block:2px}
 }
 @media(max-width:700px){
+ body.avalon-shell[data-avalon-view="map"] #legend {max-height:48px}
  body.avalon-shell[data-avalon-view="map"] header {gap:3px;padding:0 4px;max-width:calc(100vw - 16px)}
  body.avalon-shell[data-avalon-view="map"] header strong {font-size:0}
  body.avalon-shell[data-avalon-view="map"] header strong span {font-size:18px}

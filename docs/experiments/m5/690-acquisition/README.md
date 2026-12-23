@@ -1,6 +1,6 @@
 # Bounded WeatherNext 3 native acquisition
 
-2026-12-23 UTC · #737, part of #690 · Preflight and synthetic verification only.
+2026-12-23 UTC · #737, part of #690 · Live capture and local replay complete.
 
 The target is one synoptic WeatherNext 3 initialization from the canonical `res_0p1` ensemble, using 64 native members and eight fields for St. John's and Whitbourne through lead 360. Pin each GCS object generation separately. The readiness sentinel identifies the chosen initialization and group. Its creation time is retained separately from complete local receipt and valid time. Provider release remains unknown. The [prior three-lead capture](../../m4/wn3/README.md) informed the layout and codec profiles. The retained metadata matches all eight field profiles, and the new reader decodes its seven retained axes. It provides no evidence of new-run coverage.
 
@@ -39,7 +39,7 @@ python -B "$script" replay --plan "$private_plan" --output "$private_replay"
 
 Use an existing restricted Python environment with NumPy, Numcodecs and google-crc32c. Keep live stdout for the redacted counts and use the same immutable plan in replay. The output paths must already exist with mode 0700. Replay uses the retained requests and digests without a credential or ledger. Maximum provider replay requests are zero. Compare identical band files locally. Each band contains original members, leads, per-town cells, units, null masks and parent object generations/digests. The envelope cache is the handoff to an independent decoder. A null value leaves that lead incomplete, though it remains available to inspect with its mask. A missing required input stops subsequent bands. Completed bands are written incrementally and retained privately.
 
-## Verification and open checks
+## Local verification
 
 ```sh
 PYTHONPATH=poc/map/server:docs/experiments/m5/690-acquisition \
@@ -48,4 +48,20 @@ PYTHONPATH=poc/map/server:docs/experiments/m5/690-acquisition \
 
 Five synthetic tests pass. They exercise two adjacent bands with 25 leads, masks, paired range reuse, 121 fake requests and identical replay with zero additional requests. They reject corrupt or expired cache entries, offline misses, unsupported layouts, full range responses, short bodies, changed generations, duplicate headers, overlapping attempts and aggregate budget overflow.
 
-No new provider data, requests or actual billed costs were measured. The aggregate M5 production ledger was not initialized or reserved. Real identity and rights, observed lead-360 coverage, real offline equivalence, independent decoding and invoice reconciliation remain open for #737 and #702. The downstream request and retention estimate from #699 is pending review.
+## Acquisition results
+
+The single approved session followed the #699 estimate and used the existing entitled personal identity with the explicitly verified Requester Pays billing project. Provider access and the returned Standard-class canonical objects confirmed source identity. The [Google WeatherNext terms](https://developers.google.com/weathernext/guides/disclaimers) permit internal use under the terms applicable to each valid time. Retention and replay stayed private.
+
+| Check | Observed |
+| --- | --- |
+| Initialization and resolution | 2026-12-22 18:00 UTC, canonical 0.1° native ensemble |
+| Sentinel creation | 2026-12-23 01:34:24.565 UTC |
+| Completed receipt | First band 2026-12-23 03:24:05.716 UTC, all 15 bands 2026-12-23 03:36:28.114 UTC |
+| Valid times | Hourly from 2026-12-22 19:00 UTC through 2027-01-06 18:00 UTC |
+| Selected native coverage | 360/360 qualified leads, 64 ordered members, 8 fields and both towns. All 368,640 expected values present |
+| Provider attempts and body bytes | 1,217 GETs, 943,234,319 bytes, zero retries and zero unresolved attempts |
+| Ledger | USD 12.20 reserved within the shared USD 20 M5 ceiling. At published Standard rates the observed operations and body bytes imply approximately USD 0.106 before taxes and currency conversion. Provider billing reconciliation remains open |
+| Offline replay | 15/15 retained bands reproduced byte for byte, zero provider requests and zero byte changes to the M5 ledger |
+| Private retention | Expires 2026-12-30 03:22:10 UTC |
+
+The receipt timestamps use the time the inputs for each band were complete. An earlier decision can use only bands fully received by its cutoff. Provider release remains unknown. Coverage applies to the two selected town cells. The private archive and band outputs are available to #702 for independent decoding through the owner handoff. The replay above uses the same decoder as capture. Independent decoder agreement and actual invoiced cost remain open.

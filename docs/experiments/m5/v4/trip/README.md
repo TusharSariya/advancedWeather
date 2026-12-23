@@ -43,6 +43,17 @@ AVALON_CHECK_RETAINED=1 uv run --offline --with fastapi --with httpx --with nump
 BASE_URL=http://127.0.0.1:8789 node --test --test-concurrency=1 \
   poc/map/server/avalon/test_v4_trip_browser.mjs \
   poc/map/server/avalon/test_trip_view_browser.mjs \
-  poc/map/server/avalon/test_recheck_view_browser.mjs
+  poc/map/server/avalon/test_recheck_view_browser.mjs \
+  poc/map/server/avalon/test_reachability_browser.mjs
 git diff --check
+```
+
+The location and retained navigation suites also audit the v4 settings request. With the repository's existing Playwright Test dependencies available locally, run them serially.
+
+```sh
+AVALON_REPLAY_URL=http://127.0.0.1:8789 \
+  node poc/map/web/node_modules/@playwright/test/cli.js test \
+  --config poc/map/e2e/point-selection/playwright.config.ts --workers 1 \
+  poc/map/e2e/overlay/device-location.spec.ts \
+  poc/map/e2e/point-selection/retained.replay.ts
 ```

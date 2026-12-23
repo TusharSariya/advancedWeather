@@ -1,4 +1,5 @@
 import {test, expect, type Page} from '../../web/node_modules/@playwright/test/index.mjs';
+import {defaultV4Settings} from '../../server/avalon/v4_settings.mjs';
 
 const point = [-53.18, 47.38];
 const initial = {origin:'preset', presetId:'stjohns', revision:0};
@@ -241,11 +242,11 @@ for (const phone of [false,true]) test.describe(phone ? 'Trip origin on phone' :
   });
 
   test('saves and clears origin independently with external traffic blocked', async ({page,baseURL}) => {
-    const requests: {url:string,body:string|null}[] = [];
+    const requests: {url:string,method:string,body:string|null}[] = [];
     const messages:string[] = [];
     const downloads:string[] = [];
     const exits:string[] = [];
-    page.on('request',request => requests.push({url:request.url(),body:request.postData()}));
+    page.on('request',request => requests.push({url:request.url(),method:request.method(),body:request.postData()}));
     page.on('console',message => messages.push(message.text()));
     page.on('pageerror',error => exits.push(error.message));
     page.on('download',download => downloads.push(download.suggestedFilename()));
@@ -262,6 +263,7 @@ for (const phone of [false,true]) test.describe(phone ? 'Trip origin on phone' :
     await error(page,1);
     await expect(status(page)).toContainText('Location permission was denied.');
     await nav('Trip');
+    await expect(page.getByText('Retained provider evidence')).toBeVisible();
     await expect(originStatus).toHaveText('Trip origin is unset.');
     await source.focus();
     await page.keyboard.press('Tab');
@@ -319,8 +321,19 @@ for (const phone of [false,true]) test.describe(phone ? 'Trip origin on phone' :
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone?320:1366);
 
     expect(requests.every(({url}) => new URL(url).origin === baseURL)).toBe(true);
-    for (const {url,body} of requests) {
-      if (body) expect(Object.keys(JSON.parse(body)).sort()).toEqual(['cellId','field','gridVersion','model']);
+    const v4Settings = defaultV4Settings();
+    v4Settings.preferences.prices = {drive: .08, excess: 0, wait: 0, regret: 0};
+    v4Settings.preferences.switchHurdle = .15;
+    const tripPosts = requests.filter(({url}) => new URL(url).pathname === '/avalon/trip-v4');
+    expect(tripPosts).toHaveLength(1);
+    for (const {url,method,body} of requests) {
+      if (new URL(url).pathname === '/avalon/trip-v4') {
+        expect(url).toBe(baseURL + '/avalon/trip-v4');
+        expect(method).toBe('POST');
+        expect(JSON.parse(body!)).toEqual(v4Settings);
+      } else if (body) {
+        expect(Object.keys(JSON.parse(body)).sort()).toEqual(['cellId','field','gridVersion','model']);
+      }
       for (const coordinate of point) expect(url + (body??'')).not.toContain(String(coordinate));
     }
     const browserState = await page.evaluate(async () => ({

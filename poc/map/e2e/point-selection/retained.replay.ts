@@ -1,4 +1,5 @@
 import {test, expect, type Page} from '../../web/node_modules/@playwright/test/index.mjs';
+import {defaultV4Settings} from '../../server/avalon/v4_settings.mjs';
 
 const valid = '2026-12-23T01:00:00Z';
 const layers = ['cloud', 'wind', 'humidity', 'temperature', 'precipitation'];
@@ -50,6 +51,9 @@ for (const warm of [false, true]) {
     const requests: string[] = [];
     const posts: {model: string, field: string, gridVersion: string, cellId: number}[] = [];
     const secret = /53\.14017|47\.38012/;
+    const v4Settings = defaultV4Settings();
+    v4Settings.preferences.prices = {drive: .08, excess: 0, wait: 0, regret: 0};
+    v4Settings.preferences.switchHurdle = .15;
     await context.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
       if (url.origin !== baseURL) {
@@ -61,6 +65,17 @@ for (const warm of [false, true]) {
       if (secret.test(envelope)) {
         violations.push('raw fix in request');
         return route.abort();
+      }
+      if (url.pathname === '/avalon/trip-v4') {
+        try {
+          expect(req.method()).toBe('POST');
+          expect(url.search).toBe('');
+          expect(req.postDataJSON()).toEqual(v4Settings);
+        } catch {
+          violations.push('unexpected Trip settings request');
+          return route.abort();
+        }
+        return route.continue();
       }
       if (req.method() !== 'GET') {
         const body = req.postDataJSON();

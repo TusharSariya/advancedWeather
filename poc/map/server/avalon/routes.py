@@ -66,6 +66,32 @@ def register(app):
         except (KeyError, ValueError, OverflowError):
             raise HTTPException(400, 'Invalid sky request')
         return JSONResponse(result, headers=HEADERS)
+    @app.get('/direction_panel.mjs')
+    def direction_panel(request: Request):
+        guard(request)
+        return FileResponse(ROOT/'direction_panel.mjs', media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/direction')
+    def direction(request: Request, site: str, target: str, selected: str, cutoff: str,
+                  mode: str, setup: str | None = None):
+        guard(request)
+        from .cell_profile import directional_profile
+        from .event_geometry import EventSpec, PUBLIC_SITES, stamp, utc
+
+        parameters = request.query_params.multi_items()
+        if (len(parameters) != len(dict(parameters))
+                or set(dict(parameters)) - {'site', 'target', 'selected', 'cutoff', 'mode', 'setup'}
+                or any(len(value) > 48 for _, value in parameters)):
+            raise HTTPException(400, 'Invalid direction request')
+        try:
+            valid = stamp(utc(selected))
+            spec = EventSpec(target, PUBLIC_SITES[site], stamp(utc(cutoff)), valid, valid,
+                             stamp(utc(setup)) if setup else None)
+            result = directional_profile(spec, valid, mode)
+        except (KeyError, ValueError, OverflowError):
+            raise HTTPException(400, 'Invalid direction request')
+        return JSONResponse(result, headers=HEADERS)
+
     @app.get('/geometry/{version}')
     def geometry(request:Request,version:str):
         guard(request)

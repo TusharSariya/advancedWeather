@@ -1,14 +1,16 @@
 """Bounded cell profiles over the same qualified frames used by the Avalon map."""
 from array import array
 from collections import OrderedDict
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 import math
+import sqlite3
 import threading
 import time
 from datetime import timedelta
 
-from m4.cache import CAMPAIGN_CACHE
+from m4.cache import CAMPAIGN_CACHE, CacheError
 from .geometry import GRIDS, frame_grid_version, geometry_at
 from .range_cache import MemoReader, catalogue, fingerprint, grid_at
 from .timeline_index import stamp
@@ -264,3 +266,84 @@ def member_profile(data):
     return dict(model='WeatherNext 3', cache=cache, run=run, revision=revision, cutoff=cutoff,
                 field=field, units=result['units'][field], member=member, statistic=statistic,
                 expires=expires, frames=frames)
+
+
+class _ImmutableDirectionReader(MemoReader):
+    @contextmanager
+    def transaction(self):
+        uri = self.path.as_uri() + '?mode=ro&immutable=1'
+        with closing(sqlite3.connect(uri, uri=True)) as db:
+            db.execute('PRAGMA query_only=ON')
+            yield db
+
+
+def _directional_frame(valid):
+    """Read the campaign projection from a stable, local SQLite database."""
+    from .hr_full import grid_at as retained_frame
+
+    version = fingerprint()
+    if version[0] is None or version[1] is not None:
+        return dict(why='A stable retained snapshot is unavailable')
+    frame = retained_frame('cloud', valid, reader=_ImmutableDirectionReader(CAMPAIGN_CACHE))
+    if fingerprint() != version:
+        return dict(why='Retained snapshot changed during inspection')
+    return frame or dict(why='No retained frame for the exact UTC instant')
+
+
+def directional_profile(spec, valid, mode, *, now=None, terrain=None):
+    """Join one target bearing and qualified total-cloud frame at the exact UTC."""
+    from datetime import datetime, timezone
+    from .event_geometry import utc
+    from .geometry import CONTEXT_DISTANCE_M, bearing_cells, directional_position, horizon_trace
+
+    now = datetime.now(timezone.utc) if now is None else now
+    when = utc(valid)
+    cutoff = min(utc(spec.cutoff_utc), when, now)
+    position, position_gap = directional_position(spec, valid, mode, now)
+    if spec.setup_utc and when < utc(spec.setup_utc):
+        position, position_gap = None, 'Selected instant is before setup is complete.'
+    horizon = horizon_trace(spec.site, spec.target, valid, position, terrain)
+    cloud = dict(model='HRDPS', field='total cloud cover', units='%', role='context',
+                 interception='unknown', status='missing_direction', overhead=None,
+                 cells=[], distance_m=CONTEXT_DISTANCE_M, evidence=None)
+    result = dict(horizon=horizon, position_gap=position_gap, cloud=cloud,
+                  effective_weather_cutoff_utc=cutoff.isoformat())
+    if position is None:
+        return result
+
+    try:
+        frame = _directional_frame(valid)
+    except (OSError, CacheError, sqlite3.Error):
+        frame = dict(why='Retained forecast unavailable')
+    status = _qualification(frame, valid, 'cloud', cutoff.timestamp())
+    if status == 'available' and frame['expires'] <= now.timestamp():
+        status = 'expired'
+    cloud['status'] = status
+    if status != 'available':
+        return result
+    if (frame.get('source'), frame.get('field'), frame.get('statistic')) != ('HRDPS', 'cloud', 'deterministic'):
+        cloud['status'] = 'unqualified_source'
+        return result
+    grid = frame_grid_version('hr', 'cloud', frame)
+    if grid is None:
+        cloud['status'] = 'missing_footprint'
+        return result
+    try:
+        anchor, gap, segments = bearing_cells(frame['cells'], spec.site, position['azimuth_deg'])
+    except ValueError:
+        cloud['status'] = 'invalid_footprint'
+        return result
+
+    values = {cell['index']: cell.get('value') for cell in frame['cells']}
+
+    def sample(cell_id, gap):
+        value = values.get(cell_id)
+        if gap is None and (type(value) not in (int, float) or not 0 <= value <= 100):
+            gap = 'masked_cell'
+        return dict(cell_id=cell_id, cloud_percent=value if gap is None else None, gap=gap)
+
+    cloud.update(overhead=sample(anchor, gap),
+                 cells=[segment | sample(segment['cell_id'], segment['gap']) for segment in segments],
+                 evidence={key: frame[key] for key in EVIDENCE if key in frame},
+                 grid_version=grid)
+    return result

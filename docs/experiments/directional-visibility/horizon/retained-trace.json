@@ -1,0 +1,67 @@
+{
+  "kind": "Retained public-town forecast context and calculated geometry; no field observations",
+  "horizon": {
+    "version": "avalon-horizon/v1",
+    "site": {
+      "id": "whitbourne",
+      "latitude_deg": 47.42,
+      "longitude_deg": -53.55,
+      "height_m": 50,
+      "height_datum": "WGS84 ellipsoid"
+    },
+    "target": "jupiter",
+    "valid_utc": "2026-12-23T06:00:00Z",
+    "position": {
+      "site": "whitbourne",
+      "valid_utc": "2026-12-23T06:00:00Z",
+      "convention": "geometric airless; true bearing clockwise from north",
+      "azimuth_deg": 145.51795481521208,
+      "altitude_deg": 51.66436883001074,
+      "frame": "approximate geocentric equatorial of date projected to local horizon",
+      "source": "#387 analytic two-body approximation v1; unverified precision",
+      "replay_eligible": false,
+      "uncertainty_deg": null
+    },
+    "convention": "geometric airless; true bearing clockwise from north",
+    "status": "unknown",
+    "bounds_deg": null,
+    "gaps": [
+      "missing_terrain_sector"
+    ],
+    "terrain_source": null
+  },
+  "cloud": {
+    "model": "HRDPS",
+    "grid_version": "avalon-hrdps-surface-v1",
+    "status": "available",
+    "interception": "unknown",
+    "units": "%",
+    "overhead": {
+      "cell_id": 2494042,
+      "cloud_percent": 62.35,
+      "gap": null
+    },
+    "count": 47,
+    "start": {
+      "cell_id": 2494042,
+      "start_m": 0.0,
+      "end_m": 2047.706,
+      "gap": null,
+      "cloud_percent": 62.35
+    },
+    "end": {
+      "cell_id": 2478842,
+      "start_m": 99617.152,
+      "end_m": 100000.0,
+      "gap": null,
+      "cloud_percent": 57.025000000000006
+    },
+    "provenance": {
+      "initialization": "2026-12-22T18:00:00+00:00",
+      "release": null,
+      "receipt": "2026-12-22T23:29:39.291059+00:00",
+      "recordReceipt": "2026-12-22T23:32:48.530653+00:00",
+      "expires": 1798586978.5766149
+    }
+  }
+}

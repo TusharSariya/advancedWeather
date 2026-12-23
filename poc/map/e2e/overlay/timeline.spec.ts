@@ -9,6 +9,7 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
  await page.evaluate(()=>{
   let data={timeline:'compact',height:260,focus:false};const listeners=new Set<()=>void>();
   const state={get:()=>data,patch:(p:any)=>{data={...data,...p};listeners.forEach(f=>f())},subscribe:(f:()=>void)=>{listeners.add(f);return()=>listeners.delete(f)}};
+  (window as any).timelineState=state;
   (window as any).original=document.querySelector('input');
   (window as any).stop=(window as any).AvalonUI.timeline({root:document.body,state});
  });
@@ -23,9 +24,27 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
  await page.getByLabel('Hide forecast timeline').click();await expect(input).toBeHidden();
  await page.getByLabel('Show forecast timeline').click();await expect(input).toHaveValue('48');
  await page.getByLabel('Previous forecast hour').click();await expect(input).toHaveValue('47');
+ await expect(page.locator('.clock')).toHaveCSS('height',width<700?'92px':'56px');
  const height=await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height);
  const box=(await input.boundingBox())!;await page.mouse.click(box.x+5,box.y+box.height/2);
  expect(await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height)).toBe(height);
  expect(await page.evaluate(()=>document.querySelector('input')===(window as any).original)).toBe(true);
  await expect(page.locator('.profile-bands')).toHaveCount(0);
+ await page.mouse.move(0,0);
+ await page.getByLabel('Hide forecast timeline').click();
+ await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
+ await page.mouse.move(width/2,398);
+ await expect(page.locator('body')).toHaveAttribute('data-avalon-timeline','compact');
+ expect(await page.evaluate(()=>(window as any).timelineState.get().timeline)).toBe('hidden');
+ await input.focus();await page.mouse.move(0,0);await page.waitForTimeout(350);
+ await expect(input).toBeVisible();
+ await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
+ await expect(input).toBeHidden();
+ await page.mouse.move(width/2,398);await expect(input).toBeVisible();
+ const hit=(await input.boundingBox())!;
+ await page.mouse.move(hit.x+10,hit.y+hit.height/2);await page.mouse.down();await page.mouse.move(1,1);await page.waitForTimeout(350);
+ await expect(input).toBeVisible();await page.mouse.up();
+ await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
+ await expect(input).toBeHidden();
+ await page.getByLabel('Show forecast timeline').click();await expect(input).toBeVisible();
 });

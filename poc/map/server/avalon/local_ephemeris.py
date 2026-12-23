@@ -370,6 +370,33 @@ def _contiguous_runs(dts: Sequence[datetime], cadence_seconds: int) -> list[list
     return runs
 
 
+def _expand_single_sample_span(
+    start_dt: datetime,
+    end_dt: datetime,
+    cadence_seconds: int,
+    table_start_dt: datetime,
+    table_end_dt: datetime,
+) -> tuple[datetime, datetime, bool]:
+    """Expand a single-sample cadence hit (start_dt == end_dt) to one cadence bin.
+
+    Expands forward to ``[t, min(t + cadence, table_end)]``. If ``t`` sits at
+    the table end so forward expansion cannot produce a positive span, falls
+    back backward to ``[max(t - cadence, table_start), t]``. Returns
+    ``(span_start, span_end, expanded)`` where ``expanded`` is True only when
+    the span was widened beyond a single instant.
+    """
+    if end_dt > start_dt or cadence_seconds <= 0:
+        return start_dt, end_dt, False
+    step = timedelta(seconds=cadence_seconds)
+    fwd_end = min(start_dt + step, table_end_dt)
+    if fwd_end > start_dt:
+        return start_dt, fwd_end, True
+    bwd_start = max(start_dt - step, table_start_dt)
+    if bwd_start < start_dt:
+        return bwd_start, start_dt, True
+    return start_dt, end_dt, False
+
+
 def _window_summary(start_dt: datetime, end_dt: datetime, **extra: Any) -> dict[str, Any]:
     s_utc = _format_utc(start_dt)
     e_utc = _format_utc(end_dt)
@@ -504,6 +531,8 @@ def _build_local_horizons_data(
             tracks: dict[str, tuple[SkyPoint, ...]] = {}
             used_tables: list[_HorizonsTable] = []
             all_dts: list[datetime] = []
+            all_window_starts: list[datetime] = []
+            all_window_ends: list[datetime] = []
             overall_peak_alt = -91.0
             overall_peak_mag: float | None = None
 
@@ -514,16 +543,32 @@ def _build_local_horizons_data(
                 used_tables.extend([p_tbl, s_tbl])
                 dts = [r.dt for r in rows]
                 all_dts.extend(dts)
-                runs = _contiguous_runs(dts, max(p_tbl.cadence_seconds, s_tbl.cadence_seconds))
+                run_cadence_s = max(p_tbl.cadence_seconds, s_tbl.cadence_seconds)
+                tbl_start_dt = max(
+                    _parse_rfc3339(p_tbl.valid_start_utc, "valid_start_utc"),
+                    _parse_rfc3339(s_tbl.valid_start_utc, "valid_start_utc"),
+                )
+                tbl_end_dt = min(
+                    _parse_rfc3339(p_tbl.valid_end_utc, "valid_end_utc"),
+                    _parse_rfc3339(s_tbl.valid_end_utc, "valid_end_utc"),
+                )
+                runs = _contiguous_runs(dts, run_cadence_s)
                 windows = []
                 for run in runs:
                     run_rows = [p_tbl.rows[dt] for dt in run]
                     peak_r = max(run_rows, key=lambda r: r.altitude_deg)
+                    w_start, w_end, win_expanded = _expand_single_sample_span(
+                        run[0], run[-1], run_cadence_s, tbl_start_dt, tbl_end_dt
+                    )
+                    all_window_starts.append(w_start)
+                    all_window_ends.append(w_end)
                     windows.append(
                         _window_summary(
-                            run[0],
-                            run[-1],
+                            w_start,
+                            w_end,
                             sample_count=len(run),
+                            cadence_seconds=run_cadence_s,
+                            single_sample_cadence_expanded=win_expanded,
                             peak_utc=peak_r.valid_utc,
                             peak_local=to_st_johns_display(peak_r.valid_utc),
                             peak_altitude_deg=round(peak_r.altitude_deg, 3),
@@ -550,8 +595,14 @@ def _build_local_horizons_data(
                     "missing_row_count": len(p_tbl.missing_rows),
                 }
 
-            v_start = _format_utc(min(all_dts))
-            v_end = _format_utc(max(all_dts))
+            ev_cadence_s = max(t.cadence_seconds for t in used_tables)
+            raw_v_start_dt = min(all_dts)
+            raw_v_end_dt = max(all_dts)
+            v_start_dt = min(all_window_starts)
+            v_end_dt = max(all_window_ends)
+            event_single_expanded = (raw_v_start_dt == raw_v_end_dt) and (v_end_dt > v_start_dt)
+            v_start = _format_utc(v_start_dt)
+            v_end = _format_utc(v_end_dt)
             rec_utc = max(t.received_utc for t in used_tables)
             exp_utc = min(t.expires_utc for t in used_tables)
             models = sorted({t.model for t in target_tables_by_site.values()})
@@ -600,6 +651,8 @@ def _build_local_horizons_data(
                         "source_digests": {
                             sid: target_tables_by_site[sid].content_sha256 for sid in sorted(site_rows_map)
                         },
+                        "cadence_seconds": ev_cadence_s,
+                        "single_sample_cadence_expanded": event_single_expanded,
                         "interpolation_across_gaps": False,
                         "probability_claim_status": "none",
                     },
@@ -624,6 +677,8 @@ def _build_local_horizons_data(
         moon_bearings_by_site: dict[str, list[dict[str, Any]]] = {}
         used_tables = []
         all_dts = []
+        all_dark_starts: list[datetime] = []
+        all_dark_ends: list[datetime] = []
         any_full_moon = False
         max_illu_overall: float | None = None
         any_moonless = False
@@ -637,7 +692,27 @@ def _build_local_horizons_data(
             dark_dts = sorted(site_dts_map[site_id])
             all_dts.extend(dark_dts)
             cadence_s = max(s_tbl.cadence_seconds, m_tbl.cadence_seconds if m_tbl else s_tbl.cadence_seconds)
-            dark_windows = [_window_summary(run[0], run[-1], sample_count=len(run)) for run in _contiguous_runs(dark_dts, cadence_s)]
+            tbl_start_dt = _parse_rfc3339(s_tbl.valid_start_utc, "valid_start_utc")
+            tbl_end_dt = _parse_rfc3339(s_tbl.valid_end_utc, "valid_end_utc")
+            if m_tbl is not None:
+                tbl_start_dt = max(tbl_start_dt, _parse_rfc3339(m_tbl.valid_start_utc, "valid_start_utc"))
+                tbl_end_dt = min(tbl_end_dt, _parse_rfc3339(m_tbl.valid_end_utc, "valid_end_utc"))
+            dark_windows = []
+            for run in _contiguous_runs(dark_dts, cadence_s):
+                w_start, w_end, win_expanded = _expand_single_sample_span(
+                    run[0], run[-1], cadence_s, tbl_start_dt, tbl_end_dt
+                )
+                all_dark_starts.append(w_start)
+                all_dark_ends.append(w_end)
+                dark_windows.append(
+                    _window_summary(
+                        w_start,
+                        w_end,
+                        sample_count=len(run),
+                        cadence_seconds=cadence_s,
+                        single_sample_cadence_expanded=win_expanded,
+                    )
+                )
 
             # Sky target for dark-sky observing is overhead zenith (90 deg alt, 0 deg az)
             # at each astronomical-darkness sample so terrain horizon evaluation reflects
@@ -671,14 +746,36 @@ def _build_local_horizons_data(
                         moonlit_dts.append(dt)
                 moon_bearings_by_site[site_id] = moon_bearings
 
-            moonless_windows = [
-                _window_summary(run[0], run[-1], sample_count=len(run), window_kind="moonless_astronomical_darkness")
-                for run in _contiguous_runs(moonless_dts, cadence_s)
-            ]
-            moonlit_windows = [
-                _window_summary(run[0], run[-1], sample_count=len(run), window_kind="moonlit_astronomical_darkness")
-                for run in _contiguous_runs(moonlit_dts, cadence_s)
-            ]
+            moonless_windows = []
+            for run in _contiguous_runs(moonless_dts, cadence_s):
+                w_start, w_end, win_expanded = _expand_single_sample_span(
+                    run[0], run[-1], cadence_s, tbl_start_dt, tbl_end_dt
+                )
+                moonless_windows.append(
+                    _window_summary(
+                        w_start,
+                        w_end,
+                        sample_count=len(run),
+                        cadence_seconds=cadence_s,
+                        single_sample_cadence_expanded=win_expanded,
+                        window_kind="moonless_astronomical_darkness",
+                    )
+                )
+            moonlit_windows = []
+            for run in _contiguous_runs(moonlit_dts, cadence_s):
+                w_start, w_end, win_expanded = _expand_single_sample_span(
+                    run[0], run[-1], cadence_s, tbl_start_dt, tbl_end_dt
+                )
+                moonlit_windows.append(
+                    _window_summary(
+                        w_start,
+                        w_end,
+                        sample_count=len(run),
+                        cadence_seconds=cadence_s,
+                        single_sample_cadence_expanded=win_expanded,
+                        window_kind="moonlit_astronomical_darkness",
+                    )
+                )
             if moonless_windows:
                 any_moonless = True
 
@@ -713,8 +810,14 @@ def _build_local_horizons_data(
                 "missing_moon_rows": len(m_tbl.missing_rows) if m_tbl is not None else None,
             }
 
-        v_start = _format_utc(min(all_dts))
-        v_end = _format_utc(max(all_dts))
+        ev_cadence_s = max(t.cadence_seconds for t in used_tables)
+        raw_v_start_dt = min(all_dts)
+        raw_v_end_dt = max(all_dts)
+        v_start_dt = min(all_dark_starts)
+        v_end_dt = max(all_dark_ends)
+        event_single_expanded = (raw_v_start_dt == raw_v_end_dt) and (v_end_dt > v_start_dt)
+        v_start = _format_utc(v_start_dt)
+        v_end = _format_utc(v_end_dt)
         rec_utc = max(t.received_utc for t in used_tables)
         exp_utc = min(t.expires_utc for t in used_tables)
         models = sorted({t.model for t in used_tables})
@@ -771,6 +874,8 @@ def _build_local_horizons_data(
                     "sites": site_meta,
                     "moon_bearings_by_site": moon_bearings_by_site,
                     "sky_target_kind": "overhead_zenith",
+                    "cadence_seconds": ev_cadence_s,
+                    "single_sample_cadence_expanded": event_single_expanded,
                     "interpolation_across_gaps": False,
                     "probability_claim_status": "none",
                 },

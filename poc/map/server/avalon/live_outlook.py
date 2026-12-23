@@ -502,8 +502,13 @@ def _evaluate_horizon_pair(
     whitbourne_access: str,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
     site_vis = event.get("site_visibility") or {}
-    tracks_by_site = {
-        sid: [
+    ev_start_utc = str(event["valid_start_utc"])
+    ev_end_utc = str(event["valid_end_utc"])
+    meta = event.get("metadata") if isinstance(event.get("metadata"), Mapping) else {}
+    single_expanded = bool(meta.get("single_sample_cadence_expanded"))
+    tracks_by_site: dict[str, list[dict[str, Any]]] = {}
+    for sid in PUBLIC_ANCHORS:
+        pts = [
             {
                 "utc": b["valid_utc"],
                 "azimuth_deg": b["azimuth_deg"],
@@ -511,8 +516,16 @@ def _evaluate_horizon_pair(
             }
             for b in ((site_vis.get(sid) or {}).get("bearings") or ())
         ]
-        for sid in PUBLIC_ANCHORS
-    }
+        # For a single-sample cadence bin expanded to [ev_start_utc, ev_end_utc],
+        # hold the observed bearing across both endpoints so terrain horizon
+        # evaluation emits a non-zero segment instead of a missing_track gap.
+        if len(pts) == 1 and ev_end_utc > ev_start_utc and single_expanded:
+            b0 = pts[0]
+            pts = [
+                {"utc": ev_start_utc, "azimuth_deg": b0["azimuth_deg"], "altitude_deg": b0["altitude_deg"]},
+                {"utc": ev_end_utc, "azimuth_deg": b0["azimuth_deg"], "altitude_deg": b0["altitude_deg"]},
+            ]
+        tracks_by_site[sid] = pts
     wb_disp = {
         "verified_open": "eligible",
         "closed": "excluded",
@@ -675,6 +688,12 @@ def run_live_outlook(
             continue
 
         req_start_dt, req_end_dt = wn3_hours
+        ev_meta = event.get("metadata") if isinstance(event.get("metadata"), Mapping) else {}
+        # A single-sample cadence bin [t0, t0 + 1h] represents one hourly
+        # sample at t0; query only that 1h WN3 frame [t0, t0 + 1h) instead of
+        # pulling in the next lead past astronomical darkness.
+        if bool(ev_meta.get("single_sample_cadence_expanded")) and (req_end_dt - req_start_dt) == _HOUR:
+            req_end_dt = req_start_dt
         req_start_utc = _format_utc(req_start_dt)
         req_end_utc = _format_utc(req_end_dt)
         sess_end_dt = req_end_dt + _HOUR

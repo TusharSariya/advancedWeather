@@ -605,6 +605,96 @@ class LocalEphemerisTests(unittest.TestCase):
                 self.assertTrue(all(pt["altitude_deg"] < 0.0 for pt in moon_track))
                 self.assertEqual(moon_track[0]["altitude_deg"], -18.0)
 
+    def test_single_sample_planet_window_expands_to_cadence_bin_with_provenance(self):
+        cases = [
+            # Normal pre-dawn Venus: expands forward +3600s.
+            (
+                "forward",
+                "2026-Dec-24 06:00:00.0000",
+                "2026-Dec-24 12:00:00.0000",
+                "2026-12-24T09:00:00Z",
+                "2026-12-24T10:00:00Z",
+                3600.0,
+            ),
+            # Near table end: forward expansion clips to table valid_end_utc.
+            (
+                "clipped_forward",
+                "2026-Dec-24 06:00:00.0000",
+                "2026-Dec-24 09:30:00.0000",
+                "2026-12-24T09:00:00Z",
+                "2026-12-24T09:30:00Z",
+                1800.0,
+            ),
+            # Final sample at table end: falls back backward -3600s.
+            (
+                "backward_at_end",
+                "2026-Dec-24 06:00:00.0000",
+                "2026-Dec-24 09:00:00.0000",
+                "2026-12-24T08:00:00Z",
+                "2026-12-24T09:00:00Z",
+                3600.0,
+            ),
+        ]
+        sun_rows = [
+            ("2026-Dec-24 08:00", "110.0", "-30.0", "n.a.", "n.a."),
+            ("2026-Dec-24 09:00", "120.0", "-22.0", "n.a.", "n.a."),
+        ]
+        venus_rows = [
+            ("2026-Dec-24 08:00", "118.0", "7.5", "-4.5", "65.0"),
+            ("2026-Dec-24 09:00", "130.2", "14.7", "-4.5", "65.0"),
+        ]
+        for label, start_hdr, stop_hdr, exp_start, exp_end, exp_dur in cases:
+            with self.subTest(case=label), tempfile.TemporaryDirectory() as tmp:
+                cache = Path(tmp)
+                for site_id in ("st-johns", "whitbourne"):
+                    _write_json(
+                        cache / f"horizons-sun-{site_id}-20261224.json",
+                        _make_horizons_doc(
+                            "sun",
+                            site_id,
+                            sun_rows,
+                            start_hdr=start_hdr,
+                            stop_hdr=stop_hdr,
+                            fetched_utc="2026-12-23T19:00:00Z",
+                        ),
+                    )
+                    _write_json(
+                        cache / f"horizons-venus-{site_id}-20261224.json",
+                        _make_horizons_doc(
+                            "venus",
+                            site_id,
+                            venus_rows,
+                            start_hdr=start_hdr,
+                            stop_hdr=stop_hdr,
+                            fetched_utc="2026-12-23T19:00:00Z",
+                        ),
+                    )
+                idx = default_event_index(ephemeris_dir=cache)
+                res = idx.query(
+                    EventQuery(
+                        start_utc="2026-12-24T00:00:00Z",
+                        end_utc="2026-12-24T12:00:00Z",
+                        decision_cutoff_utc="2026-12-23T20:00:00Z",
+                        as_of_utc="2026-12-23T20:00:00Z",
+                    )
+                )
+                venus = next(e for e in res["events"] if e["target_id"] == "venus")
+                self.assertEqual(venus["valid_start_utc"], exp_start)
+                self.assertEqual(venus["valid_end_utc"], exp_end)
+                self.assertTrue(venus["metadata"]["single_sample_cadence_expanded"])
+                self.assertEqual(venus["metadata"]["cadence_seconds"], 3600)
+                for sid in ("st-johns", "whitbourne"):
+                    win = venus["metadata"]["sites"][sid]["windows"][0]
+                    self.assertEqual(win["start_utc"], exp_start)
+                    self.assertEqual(win["end_utc"], exp_end)
+                    self.assertEqual(win["duration_seconds"], exp_dur)
+                    self.assertEqual(win["sample_count"], 1)
+                    self.assertEqual(win["cadence_seconds"], 3600)
+                    self.assertTrue(win["single_sample_cadence_expanded"])
+                    # Bearing list keeps only the single observed Horizons sample.
+                    self.assertEqual(len(venus["site_visibility"][sid]["bearings"]), 1)
+                    self.assertEqual(venus["site_visibility"][sid]["bearings"][0]["valid_utc"], "2026-12-24T09:00:00Z")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -423,6 +423,104 @@ class LiveOutlookTests(unittest.TestCase):
         self.assertEqual(len(ev_vis["sites"]["st-johns"]["intervals"]), 1)
         self.assertEqual(ev_vis["sites"]["whitbourne"]["status"], "unavailable")
 
+    def test_single_sample_venus_evaluates_end_to_end_with_nonzero_window(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            ephem_dir = root / "ephem"
+            ephem_dir.mkdir(parents=True, exist_ok=True)
+            m4_db = root / "m4-cache.sqlite"
+            wn3_db = root / "m5-wn3.sqlite"
+
+            run_utc = "2027-01-04T06:00:00Z"
+            readiness_utc = "2027-01-04T07:00:00Z"
+            receipt_utc = "2027-01-04T07:30:00Z"
+            now_utc = "2027-01-04T08:00:00Z"
+            expires_utc = "2027-01-10T18:00:00Z"
+            expires_epoch = datetime.fromisoformat(expires_utc.replace("Z", "+00:00")).timestamp()
+
+            # Only 09:00Z satisfies Sun <= -18 deg and Venus >= 10 deg.
+            sun_rows = [
+                ("2027-Jan-04 08:00", "110.0", "-30.0", "n.a.", "n.a."),
+                ("2027-Jan-04 09:00", "120.0", "-22.0", "n.a.", "n.a."),
+                ("2027-Jan-04 10:00", "130.0", "-12.3", "n.a.", "n.a."),
+            ]
+            venus_rows = [
+                ("2027-Jan-04 08:00", "118.0", "7.5", "-4.5", "65.0"),
+                ("2027-Jan-04 09:00", "130.2", "14.7", "-4.5", "65.0"),
+                ("2027-Jan-04 10:00", "143.8", "21.6", "-4.5", "65.0"),
+            ]
+            for site_id in ("st-johns", "whitbourne"):
+                _write_json(
+                    ephem_dir / f"horizons-sun-{site_id}-20270104.json",
+                    _make_horizons_doc(
+                        "sun",
+                        site_id,
+                        sun_rows,
+                        start_hdr="2027-Jan-04 06:00:00.0000",
+                        stop_hdr="2027-Jan-04 12:00:00.0000",
+                        fetched_utc=receipt_utc,
+                    ),
+                )
+                _write_json(
+                    ephem_dir / f"horizons-venus-{site_id}-20270104.json",
+                    _make_horizons_doc(
+                        "venus",
+                        site_id,
+                        venus_rows,
+                        start_hdr="2027-Jan-04 06:00:00.0000",
+                        stop_hdr="2027-Jan-04 12:00:00.0000",
+                        fetched_utc=receipt_utc,
+                    ),
+                )
+            _build_synthetic_m4_cache(m4_db, receipt_utc=receipt_utc, expires_epoch=expires_epoch)
+            # Lead 3 (09:00Z): St. John's overcast, Whitbourne clear.
+            # Lead 4 (10:00Z): omitted from the 1h expanded Venus frame evaluation.
+            _build_synthetic_wn3_db(
+                wn3_db,
+                run_utc=run_utc,
+                readiness_utc=readiness_utc,
+                receipt_utc=receipt_utc,
+                expires_utc=expires_utc,
+                revision="c" * 64,
+                leads=[3, 4],
+                sj_cloud=(1.0, 0.0, 0.0, 1.0),
+                wb_cloud=(0.0, 0.0, 0.0, 0.0),
+            )
+
+            res = run_live_outlook(
+                days=2,
+                mode="visual",
+                assume_whitbourne_open=False,
+                now_utc=now_utc,
+                ephemeris_dir=ephem_dir,
+                m4_cache_path=m4_db,
+                wn3_db_path=wn3_db,
+            )
+            venus_id = f"{LOCAL_HORIZONS_PROVIDER_ID}-venus-2027-01-03"
+            venus = next(e for e in res["events"] if e["event_id"] == venus_id)
+
+            self.assertEqual(venus["valid_start_utc"], "2027-01-04T09:00:00Z")
+            self.assertEqual(venus["valid_end_utc"], "2027-01-04T10:00:00Z")
+            self.assertEqual(venus["wn3_window"]["start_utc"], "2027-01-04T09:00:00Z")
+            self.assertEqual(venus["wn3_window"]["end_utc"], "2027-01-04T10:00:00Z")
+            self.assertEqual(venus["wn3_window"]["hour_count"], 1)
+            self.assertEqual(venus["horizon"]["st-johns"]["overall_status"], "clear")
+            self.assertEqual(venus["horizon"]["whitbourne"]["overall_status"], "clear")
+
+            self.assertEqual(venus["strict_live_decision"]["action"], "abstain")
+            comp = venus["weather_horizon_comparison"]
+            self.assertEqual(comp["action"], "drive")
+            self.assertEqual(comp["winner_site_id"], "whitbourne")
+            self.assertIsNotNone(comp["drive_vs_home_utility_margin"])
+            self.assertGreater(comp["drive_vs_home_utility_margin"][0], 0.0)
+            self.assertEqual(comp["site_masses"]["st-johns"]["fail_mass"], 1.0)
+            self.assertEqual(comp["site_masses"]["whitbourne"]["pass_mass"], 1.0)
+
+            table = format_outlook_table(res)
+            self.assertIn("05:30-06:30 NST", table)
+            venus_line = next(line for line in table.splitlines() if "venus-2027-01-03" in line)
+            self.assertNotIn("n/a", venus_line)
+
 
 if __name__ == "__main__":
     unittest.main()

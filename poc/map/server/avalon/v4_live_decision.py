@@ -57,7 +57,7 @@ from .observing_plan import (
     parse_rfc3339_instant,
     to_st_johns_display,
 )
-from .v4_decision import MODEL_KINDS
+from .v4_decision import MAX_COMPLETIONS, MODEL_KINDS
 from .v4_error import (
     FIXED_SUITE,
     PayoffRange,
@@ -1129,6 +1129,18 @@ def build_751_opening_request(
 # Core live V4 decision evaluator
 # ---------------------------------------------------------------------------
 
+def _completion_count(worlds: JointWorlds, *, limit: int = MAX_COMPLETIONS) -> int:
+    """Count joint unknown completions, short-circuiting once past ``limit``."""
+    if worlds._compatible is not None:
+        return len(worlds._compatible)
+    count = 1
+    for _, domain in worlds._domains:
+        count *= len(domain)
+        if count > limit:
+            return count
+    return count
+
+
 def _empty_envelope(
     *,
     status: str,
@@ -1153,6 +1165,7 @@ def _empty_envelope(
     numerical_allowance: Fraction = Fraction(0),
     sampling_allowance: Fraction = Fraction(0),
     sampling_summary: dict[str, Any] | None = None,
+    missing_mass: float | None = None,
 ) -> dict[str, Any]:
     start_s = _format_utc(window_start_dt)
     end_s = _format_utc(window_end_dt)
@@ -1211,7 +1224,7 @@ def _empty_envelope(
             "detail": pivotal_detail,
             "limiting_hypothesis": None,
             "tie_weight": None,
-            "missing_mass": None,
+            "missing_mass": missing_mass,
             "error_allowance": float(total_err),
             "switch_hurdle": float(switch_hurdle),
             "margin_gap_to_hurdle": None,
@@ -1660,12 +1673,45 @@ def evaluate_live_decision(
             numerical_allowance=num_err, sampling_allowance=sim_allowance, sampling_summary=sampling_summary,
         )
 
+    # Enforce the same MAX_COMPLETIONS guard as pinned M5 v4_decision.py so
+    # native 64-member ensembles with many independent Unknown tokens abstain
+    # safely instead of enumerating 2^N completions indefinitely.
+    over_budget_models: list[str] = []
+    for model_id in list(cases.keys()):
+        if _completion_count(cases[model_id].worlds) > MAX_COMPLETIONS:
+            over_budget_models.append(model_id)
+            cases.pop(model_id)
+    if not cases:
+        max_missing = max((m["missing_mass"] for m in hyp_meta.values()), default=0.0)
+        return _empty_envelope(
+            status="abstain",
+            cutoff_dt=cutoff_dt, as_of_dt=as_of_dt,
+            window_start_dt=window_start_dt, window_end_dt=window_end_dt,
+            prices=prices_obj, switch_hurdle=hurdle, path_models=models_tuple,
+            reasons=[
+                "completion_budget_exceeded",
+                *(f"completion_budget_exceeded:{m}" for m in over_budget_models),
+            ],
+            pivotal_kind="missing_mass",
+            pivotal_detail=(
+                f"Joint unknown completion count exceeded MAX_COMPLETIONS={MAX_COMPLETIONS} "
+                f"for {', '.join(over_budget_models)}; abstaining without dropping unknowns or renormalizing."
+            ),
+            excluded_alts=excluded_serialized, unresolved_alts=unresolved_serialized,
+            weather_schedule_state=weather_state, weather_schedule_summary=weather_summary,
+            routing_summary=routing_summary, evidence_separation=evidence_separation,
+            plan_mode=plan_mode, missing_models=[*missing_models, *over_budget_models],
+            numerical_allowance=num_err, sampling_allowance=sim_allowance, sampling_summary=sampling_summary,
+            missing_mass=max_missing,
+        )
+
     # Guard against hard worlds being dropped (either explicitly signaled or per-hypothesis).
     dropped_total = int(dropped_worlds_detected) if isinstance(dropped_worlds_detected, int) and not isinstance(dropped_worlds_detected, bool) else (1 if dropped_worlds_detected else 0)
     dropped_total += sum(m["dropped_worlds_count"] for m in hyp_meta.values())
 
     unresolved_policy_tokens = tuple(f"policy/{u['policy_id']}" for u in unresolved_opts)
     unresolved_reason_tokens = list(unresolved_policy_tokens)
+    unresolved_reason_tokens.extend(f"completion-budget/{m}" for m in over_budget_models)
     if require_all_path_models:
         unresolved_reason_tokens.extend(f"uncovered_model/{m}" for m in missing_models)
     if dropped_total > 0:

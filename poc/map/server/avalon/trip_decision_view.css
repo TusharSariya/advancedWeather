@@ -1,0 +1,435 @@
+/* M6.6.2 (#847): Live V4 Trip decision view & Design A compact map explanation.
+ *
+ * Equal visual prominence for `drive`, `stay`, `wait`, and `abstain`
+ * (insufficient evidence). Fits cleanly beside existing Avalon overlays at
+ * both 1366px desktop and 320px mobile viewports without overlapping header,
+ * Layers, Plan entry, Event controls, Zoom, Alternatives dock, or Timeline.
+ */
+
+/* --- Shared action badges & equal-prominence cards --- */
+.tdv-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid #476174;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tdv-badge-simulation,
+.tdv-badge-unknown {
+    border-color: var(--gold, #ffce81);
+    color: var(--gold, #ffce81);
+}
+
+.tdv-badge-provider,
+.tdv-badge-retained {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+/* --- Trip drawer panel (#trip-decision-slot, after #trip-v4-slot) --- */
+.tdv-panel {
+    margin: 14px 0 18px;
+    padding: 12px;
+    border: 1px solid #476174;
+    border-radius: 10px;
+    background: #10212d;
+    display: grid;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.tdv-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tdv-head h3 {
+    margin: 0;
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: #f2f8fc;
+}
+
+.tdv-separate-tag {
+    font-size: 10px;
+    color: var(--mute, #abc1cf);
+}
+
+.tdv-prob-disclaimer {
+    margin: 0;
+    font-size: 11px;
+    color: var(--mute, #abc1cf);
+    padding: 4px 8px;
+    border-left: 2px solid #476174;
+    background: rgba(24, 47, 61, 0.45);
+}
+
+/* Equal prominence across all 4 actions + cleared/stale states */
+.tdv-action-card {
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 2px solid #476174;
+    background: #142b38;
+    display: grid;
+    gap: 4px;
+}
+
+.tdv-action-card[data-action="drive"] {
+    border-color: var(--mint, #69e2c4);
+}
+
+.tdv-action-card[data-action="stay"] {
+    border-color: #82c8e5;
+}
+
+.tdv-action-card[data-action="wait"] {
+    border-color: var(--gold, #ffce81);
+}
+
+.tdv-action-card[data-action="abstain"],
+.tdv-action-card[data-action="cleared"] {
+    border-color: #f08a7e;
+}
+
+.tdv-action-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tdv-action-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.tdv-action-title {
+    font-size: 15px;
+    color: #ffffff;
+}
+
+.tdv-action-detail,
+.tdv-next-check {
+    margin: 0;
+    font-size: 12px;
+    color: #d7e7f0;
+}
+
+.tdv-next-check {
+    color: var(--gold, #ffce81);
+    font-weight: 600;
+}
+
+/* Actionable itinerary (hidden when access is unknown or action is abstain) */
+.tdv-itinerary {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line, #284151);
+    background: #0d1c27;
+    display: grid;
+    gap: 6px;
+}
+
+.tdv-itinerary h4,
+.tdv-block h4 {
+    margin: 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--mint, #69e2c4);
+}
+
+.tdv-dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 10px;
+    font-size: 12px;
+}
+
+.tdv-dl dt {
+    color: var(--mute, #abc1cf);
+    font-weight: 600;
+}
+
+.tdv-dl dd {
+    margin: 0;
+    color: #f2f8fc;
+}
+
+.tdv-departure-cta {
+    justify-self: start;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--mint, #69e2c4);
+    background: #16443d;
+    color: #f2f8fc;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tdv-departure-withheld {
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px dashed var(--gold, #ffce81);
+    background: rgba(255, 206, 129, 0.08);
+    font-size: 12px;
+    color: var(--gold, #ffce81);
+}
+
+.tdv-departure-withheld p {
+    margin: 0;
+    color: inherit;
+}
+
+.tdv-block {
+    display: grid;
+    gap: 5px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line, #284151);
+}
+
+.tdv-comparison-text {
+    margin: 0;
+    font-size: 12px;
+    color: #f2f8fc;
+}
+
+.tdv-muted {
+    font-size: 11px;
+    color: var(--mute, #abc1cf);
+}
+
+.tdv-reason-list,
+.tdv-rank-list,
+.tdv-unresolved-list,
+.tdv-excluded-list {
+    margin: 0;
+    padding-left: 16px;
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+}
+
+.tdv-rank-list {
+    list-style: none;
+    padding-left: 0;
+}
+
+.tdv-rank-row {
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line, #284151);
+    background: #0d1c27;
+    display: grid;
+    gap: 2px;
+}
+
+.tdv-rank-meta {
+    font-size: 11px;
+    color: var(--mute, #abc1cf);
+}
+
+.tdv-evidence-link {
+    display: inline;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--mint, #69e2c4);
+    font-size: 11px;
+    text-decoration: underline;
+}
+
+.tdv-assumptions,
+.tdv-evidence-ledger {
+    margin-top: 2px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line, #284151);
+    font-size: 11px;
+}
+
+.tdv-assumptions p {
+    margin: 4px 0;
+    font-size: 11px;
+}
+
+.tdv-ev-row {
+    margin: 6px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #284151;
+    background: #0d1c27;
+    display: grid;
+    gap: 2px;
+}
+
+.tdv-ev-row p,
+.tdv-ev-row small {
+    margin: 0;
+    font-size: 11px;
+}
+
+/* --- Design A compact map explanation card (visible when Trip is collapsed) --- */
+.tme-card {
+    display: none;
+}
+
+body[data-avalon-view="map"] .tme-card {
+    position: fixed;
+    top: 116px;
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 24;
+    width: min(336px, calc(100vw - 16px));
+    max-height: calc(100dvh - var(--avalon-clock-height, 96px) - var(--avalon-credit-offset, 24px) - 186px);
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 2px solid #476174;
+    background: rgba(11, 28, 41, 0.94);
+    color: #f2f8fc;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.52);
+    display: grid;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+body[data-avalon-view="map"] .tme-card[data-action="drive"] {
+    border-color: var(--mint, #69e2c4);
+}
+
+body[data-avalon-view="map"] .tme-card[data-action="stay"] {
+    border-color: #82c8e5;
+}
+
+body[data-avalon-view="map"] .tme-card[data-action="wait"] {
+    border-color: var(--gold, #ffce81);
+}
+
+body[data-avalon-view="map"] .tme-card[data-action="abstain"],
+body[data-avalon-view="map"] .tme-card[data-action="cleared"] {
+    border-color: #f08a7e;
+}
+
+body[data-avalon-view="map"][data-avalon-focus="true"] .tme-card {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.tme-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.tme-action-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.tme-trip-btn {
+    margin-left: auto;
+    min-height: 26px;
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 6px;
+    border: 1px solid #4f7085;
+    background: #183242;
+    color: #f2f8fc;
+    cursor: pointer;
+}
+
+.tme-sites {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    font-size: 11px;
+}
+
+.tme-v4-choice {
+    color: var(--mint, #69e2c4);
+    font-weight: 600;
+}
+
+.tme-inspected {
+    color: var(--gold, #ffce81);
+    font-weight: 600;
+}
+
+.tme-summary-line,
+.tme-stale-msg,
+.tme-next-check,
+.tme-comparison {
+    margin: 0;
+    font-size: 11px;
+    color: #e4f0f6;
+}
+
+.tme-next-check {
+    color: var(--gold, #ffce81);
+    font-weight: 600;
+}
+
+.tme-comparison-unavailable {
+    color: var(--mute, #abc1cf);
+}
+
+.tme-prob-note {
+    font-size: 10px;
+    color: var(--mute, #abc1cf);
+}
+
+@media (max-width: 700px) {
+    body[data-avalon-view="map"] .tme-card {
+        top: auto;
+        left: max(8px, env(safe-area-inset-left));
+        right: 114px;
+        bottom: calc(var(--avalon-clock-height, 132px) + var(--avalon-credit-offset, 28px) + 12px);
+        width: auto;
+        max-height: 80px;
+        padding: 4px 7px;
+        gap: 2px;
+        font-size: 9.5px;
+        line-height: 1.2;
+    }
+
+    body[data-avalon-view="map"] .tme-action-badge,
+    body[data-avalon-view="map"] .tme-sites,
+    body[data-avalon-view="map"] .tme-summary-line,
+    body[data-avalon-view="map"] .tme-stale-msg,
+    body[data-avalon-view="map"] .tme-next-check,
+    body[data-avalon-view="map"] .tme-comparison {
+        font-size: 9.5px;
+    }
+
+    body[data-avalon-view="map"] .tme-prob-note {
+        font-size: 8.5px;
+    }
+
+    body[data-avalon-view="map"] .tme-trip-btn {
+        min-height: 22px;
+        padding: 1px 6px;
+        font-size: 9.5px;
+    }
+
+    .tdv-departure-cta {
+        min-height: 36px;
+    }
+}

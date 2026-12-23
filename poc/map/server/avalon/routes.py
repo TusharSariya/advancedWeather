@@ -91,6 +91,44 @@ def register(app):
             value=build_index([],anchor=ANCHOR,now=now,cutoff=now)
             value['why']='No readable retained forecasts. Open Explorer to use the illustrative scenes.'
         return JSONResponse(value,headers=HEADERS)
+    def private_replay(request):
+        guard(request)
+        if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
+            raise HTTPException(403)
+        origin = str(request.base_url).rstrip('/')
+        if request.headers.get('origin', origin) != origin:
+            raise HTTPException(403)
+        if request.query_params:
+            raise HTTPException(400, 'Unexpected member replay parameters')
+
+    @app.get('/avalon/members/coverage')
+    def member_coverage(request: Request):
+        private_replay(request)
+        from .range_cache import member_coverage as coverage
+        return JSONResponse(coverage(), headers=HEADERS)
+
+    @app.post('/avalon/members/profile')
+    async def member_profile(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid member replay request')
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 512:
+                raise HTTPException(413, 'Member replay body too large')
+            body.extend(chunk)
+        from .cell_profile import InvalidCell, member_profile as profile
+        try:
+            data = json.loads(body)
+            value = await run_in_threadpool(profile, data)
+        except (InvalidCell, json.JSONDecodeError, UnicodeDecodeError, RecursionError):
+            raise HTTPException(400, 'Invalid member replay request')
+        except (OSError, ValueError, RuntimeError, sqlite3.Error):
+            return JSONResponse({'status': 'unavailable', 'why': 'Pinned member replay unavailable'},
+                                status_code=503, headers=HEADERS)
+        return JSONResponse(value, headers=HEADERS)
+
     @app.post('/profile')
     async def selected_profile(request: Request):
         guard(request)

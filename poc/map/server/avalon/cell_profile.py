@@ -203,3 +203,64 @@ def cell_profile(model, field, grid, cell_id):
         return _cell_profile(model, field, grid, cell_id, columns[cell_id])
     except SnapshotChanged:
         return _cell_profile(model, field, grid, cell_id, columns[cell_id])
+
+
+def member_profile(data):
+    """Project one native member or a separately selected local statistic."""
+    import re
+    from m4.cache import utc
+    from m4.wn3 import FIELDS
+    from m4.wn3.trajectories import _hour
+    from .range_cache import MEMBER_CELLS, MEMBER_RUN, query_member_paths
+
+    if type(data) is not dict or data.keys() != {
+        'cache', 'run', 'revision', 'cutoff', 'cellIds', 'field', 'member', 'statistic', 'start', 'end'
+    }:
+        raise InvalidCell()
+    cache, run, revision, cutoff, cells, field, member, statistic, start, end = (
+        data[k] for k in ('cache', 'run', 'revision', 'cutoff', 'cellIds', 'field',
+                          'member', 'statistic', 'start', 'end')
+    )
+    if (cache not in ('expanded', 'original') or field not in FIELDS
+            or statistic not in ('member', 'mean') or type(member) is not int or not 0 <= member < 64
+            or type(cells) is not list or not 1 <= len(cells) <= 2
+            or any(type(c) is not int or c not in MEMBER_CELLS for c in cells)
+            or len(set(cells)) != len(cells)
+            or any(type(t) is not str or not 20 <= len(t) <= 32 for t in (run, cutoff, start, end))
+            or type(revision) is not str or not re.fullmatch(r'[0-9a-f]{64}', revision)):
+        raise InvalidCell()
+    try:
+        run, start, end = (_hour(t).isoformat() for t in (run, start, end))
+        cutoff = utc(cutoff)
+    except (ValueError, OverflowError):
+        raise InvalidCell() from None
+    if (cache == 'original' and run != MEMBER_RUN
+            or not timedelta(0) <= stamp(end) - stamp(start) < timedelta(hours=360)
+            or stamp(cutoff).timestamp() > time.time()):
+        raise InvalidCell()
+    result = query_member_paths(cache, run=run, revision=revision, cutoff=cutoff,
+                                cell_ids=cells, fields=[field], start=start, end=end)
+    expires = result['expires']
+    if isinstance(expires, str):
+        expires = stamp(expires).timestamp()
+    expired = expires is not None and expires <= max(time.time(), stamp(cutoff).timestamp())
+    frames = []
+    for i, valid in enumerate(result['valid']):
+        samples = []
+        for j, cell in enumerate(cells):
+            value = result['values'][member][i][0][j]
+            reason = result['gap_reasons'][member][i][0][j]
+            if statistic == 'mean':
+                values = [path[i][0][j] for path in result['values']]
+                gaps = [path[i][0][j] for path in result['gap_reasons']]
+                reason = next((gap for gap in gaps if gap), None)
+                if reason and any(gap is None for gap in gaps):
+                    reason = 'incomplete_ensemble'
+                value = None if reason else math.fsum(values) / len(values)
+            if expired:
+                value, reason = None, 'expired_parent'
+            samples.append(dict(cellId=cell, value=value, masked=reason is not None, reason=reason))
+        frames.append(dict(valid=valid, samples=samples))
+    return dict(model='WeatherNext 3', cache=cache, run=run, revision=revision, cutoff=cutoff,
+                field=field, units=result['units'][field], member=member, statistic=statistic,
+                expires=expires, frames=frames)

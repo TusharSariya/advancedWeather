@@ -1,0 +1,11 @@
+body[data-avalon-view="map"] .avalon-layers{position:fixed;left:8px;top:64px;z-index:35;font:inherit}
+.avalon-layers[hidden]{display:none!important}
+.avalon-layers button{min-height:44px;cursor:pointer;color:#dcecf1;background:#142c38;border:1px solid #57727e;border-radius:8px;padding:8px 12px;font:inherit}
+.avalon-layers button:focus-visible{outline:2px solid #ffcf78;outline-offset:2px}
+#avalon-layers-panel{position:absolute;left:0;top:50px;width:min(336px,calc(100vw - 16px));max-height:calc(100dvh - 130px);overflow:auto;overscroll-behavior:contain;background:#10212df5;color:#dcecf1;border:1px solid #57727e;border-radius:12px;box-sizing:border-box;padding:10px;transform:translateX(calc(-100% - 16px));visibility:hidden;transition:transform 200ms,visibility 200ms}
+.avalon-layers[data-open="true"] #avalon-layers-panel{transform:translateX(0);visibility:visible}
+.avalon-layers-actions{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}
+body[data-avalon-view="map"] #avalon-layers-panel aside{position:static!important;display:block!important;width:auto!important;height:auto!important;max-height:none!important;overflow:visible!important;grid-area:auto!important;padding:0;border:0}
+body[data-avalon-view="map"] #avalon-layers-panel #background{position:static!important;display:block!important;max-width:none!important;width:auto!important;margin:0 0 12px;padding:0!important}
+#avalon-layers-panel select{max-width:100%}
+@media(prefers-reduced-motion:reduce){#avalon-layers-panel{transition:none}}

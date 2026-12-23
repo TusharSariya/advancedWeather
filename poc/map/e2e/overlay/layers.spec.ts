@@ -1,0 +1,36 @@
+import {test,expect} from '../../web/node_modules/@playwright/test/index.mjs';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+const source=resolve('poc/map/server/avalon/overlay');
+for(const width of [390,1366])test('drawer preserves controls '+width,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.setContent('<body data-avalon-view="map"><main><aside><div class="row"><small>5 selected</small></div><label>Model<select><option>HRDPS</option><option selected>WN3</option></select></label><input type="checkbox" checked><span>Forecast unavailable</span></aside><div id="background"><label>Opacity<input type="range" value="45"></label></div><button id="map">Map</button></main></body>');
+ await page.addStyleTag({content:readFileSync(source+'/layers.css','utf8')});
+ await page.addScriptTag({content:readFileSync(source+'/layers.js','utf8')});
+ await page.evaluate(()=>{
+  let value={pinned:false,drawer:'closed',focus:false};const listeners=new Set<()=>void>();
+  const state={get:()=>value,patch:p=>{value={...value,...p};listeners.forEach(f=>f());},subscribe:f=>{listeners.add(f);return()=>listeners.delete(f);}};
+  (window as any).state=state;
+  (window as any).dispose=(window as any).AvalonUI.layers({root:document.body,state});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')state.patch({drawer:'closed',pinned:false});});
+ });
+ const toggle=page.locator('.avalon-layers-toggle');
+ await toggle.focus();await page.keyboard.press('Enter');
+ await expect(page.getByLabel('Model')).toHaveValue('WN3');
+ await page.getByLabel('Model').focus();await page.keyboard.press('Escape');
+ await expect(toggle).toBeFocused();
+ await toggle.click();await page.getByRole('button',{name:'Pin layers',exact:true}).click();
+ await page.locator('#map').click({force:true});
+ await expect(toggle).toHaveAttribute('aria-expanded','true');
+ await page.getByLabel('Opacity').fill('67');
+ await page.evaluate(()=>{document.querySelector('aside .row small')!.textContent='4 selected';});
+ await expect(toggle).toHaveText('Layers (4)');
+ await page.getByRole('button',{name:'Close layers',exact:true}).click();
+ await expect(toggle).toBeFocused();
+ await toggle.click();await expect(page.getByLabel('Opacity')).toHaveValue('67');
+ await expect(page.getByText('Forecast unavailable')).toBeVisible();
+ expect(await page.locator('#avalon-layers-panel').evaluate(e=>e.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
+ await page.evaluate(()=>(window as any).dispose());
+ await expect(page.locator('main > aside')).toHaveCount(1);
+ await expect(page.getByLabel('Opacity')).toHaveValue('67');
+});

@@ -77,3 +77,5 @@ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-co
  body[data-avalon-view="map"] .profile-lines>div{height:52px}
  body[data-avalon-view="map"] .profile-keys small{line-height:10px}
 }
+
+@media(min-width:701px){body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:48px}}

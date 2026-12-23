@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
  await page.setViewportSize({width,height:768});
  await page.route('**/*',r=>r.abort());
- await page.setContent('<body data-avalon-view="map"><div class="clock"><div><strong>Dec 24, 09:30 NST</strong><small>UTC</small></div><div id="profile-track"><div class="profile-dates">Dec 24</div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><button id="profile-layout">Separate graphs</button><div id="profile-chart">'+Array(5).fill('<svg><path d="M0 0L50 50"/></svg>').join('')+'</div><p>Unavailable at hour 48</p></div></div></body>');
+ await page.setContent('<body data-avalon-view="map"><div class="clock"><div><strong>Dec 24, 09:30 NST</strong><small>UTC</small></div><div id="profile-track"><div class="profile-dates">Dec 24</div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><button id="profile-layout">Separate graphs</button><div id="profile-chart">'+Array(5).fill('<svg width="40" height="20"><path d="M0 0L50 50"/></svg>').join('')+'</div><p>Unavailable at hour 48</p></div></div></body>');
  await page.addStyleTag({content:readFileSync('poc/map/server/avalon/overlay/timeline.css','utf8')});
  await page.addScriptTag({content:readFileSync('poc/map/server/avalon/overlay/timeline.js','utf8')});
  await page.evaluate(()=>{
@@ -40,7 +40,7 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
  await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
  await expect(input).toBeHidden();
  await page.mouse.move(width/2,398);await expect(input).toBeVisible();
- const hit=(await input.boundingBox())!;
+ const hit=(await page.locator('.clock strong').boundingBox())!;
  await page.mouse.move(hit.x+10,hit.y+hit.height/2);await page.mouse.down();await page.mouse.move(1,1);await page.waitForTimeout(350);
  await expect(input).toBeVisible();await page.mouse.up();
  await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
@@ -51,7 +51,7 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
 for(const width of [320,1366]) test('chart scrubber alignment '+width,async({page})=>{
  await page.setViewportSize({width,height:680});
  await page.route('**/*',r=>r.abort());
- await page.setContent('<body data-avalon-view="map" data-avalon-timeline="expanded"><div class="clock"><div>Selected forecast time</div><div id="profile-track"><div class="profile-dates"></div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><div id="profile-chart" class="rows"><div class="profile-keys">'+Array(5).fill('<button>Temperature <b>10°C</b><small>HRDPS</small></button>').join('')+'</div><div class="profile-lines">'+Array(5).fill('<div><svg></svg></div>').join('')+'</div></div></div></div></body>');
+ await page.setContent('<body data-avalon-view="map" data-avalon-timeline="expanded"><div class="clock"><div>Selected forecast time</div><div></div><div id="profile-track"><div class="profile-dates"></div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><div id="profile-chart" class="rows"><div class="profile-keys">'+Array(5).fill('<button>Temperature <b>10°C</b><small>HRDPS</small></button>').join('')+'</div><div class="profile-lines">'+Array(5).fill('<div><svg></svg></div>').join('')+'</div></div></div></div></body>');
  for(const file of ['profile_ui.css','overlay/timeline.css'])await page.addStyleTag({content:readFileSync('poc/map/server/avalon/'+file,'utf8')});
  await page.addScriptTag({content:'const $=s=>document.querySelector(s);'+readFileSync('poc/map/server/avalon/profile_ui.js','utf8')});
  await page.evaluate(()=> (window as any).positionProfileTrack());

@@ -1,11 +1,19 @@
 """Offline forecast frames and coverage from retained source captures."""
 import json, math, time, sqlite3
 from collections import OrderedDict
+from contextlib import contextmanager
+from threading import Lock
 from functools import lru_cache
 from datetime import datetime,timedelta,timezone
 from m4.aurora import Reader
 from m4.cache import CAMPAIGN_CACHE,Key,CacheError
 from .timeline_index import build_index
+
+try:
+    from pydantic_core import from_json as _fast_json
+except ImportError:
+    _fast_json = None
+
 SOURCE='wx654-frames'
 ANCHOR='2026-12-22T22:00:00Z'
 def fingerprint():
@@ -14,7 +22,7 @@ def fingerprint():
     for path in paths:
         try:
             stat = path.stat()
-            signatures.append((stat.st_ino, stat.st_mtime_ns, stat.st_size))
+            signatures.append((stat.st_dev, stat.st_ino, stat.st_mtime_ns, stat.st_size))
         except FileNotFoundError:
             signatures.append(None)
     return tuple(signatures)
@@ -54,12 +62,63 @@ class MemoReader(Reader):
             self.pages[identity] = super().catalogue(source=source, limit=limit, after=after)
         return self.pages[identity]
 
-def rows(reader,source):
+class CatalogueReader(MemoReader):
+    """Reuse a single read snapshot for the expensive WN3 catalogue pass."""
+
+    @contextmanager
+    def batch(self):
+        started = time.time()
+        self.next_expiry = math.inf
+        with super().transaction() as db:
+            db.execute('BEGIN')
+            self.connection = db
+            self.started = started
+            try:
+                yield
+            finally:
+                self.connection = None
+
+    @contextmanager
+    def transaction(self):
+        yield self.connection
+
+    def catalogue(self, *, source, limit=100, after=None):
+        page = super().catalogue(source=source, limit=limit, after=after)
+        for row in page:
+            self.note_expiry(row['expires'])
+        return page
+
+    def note_expiry(self, expires):
+        if self.started < expires < self.next_expiry:
+            self.next_expiry = expires
+
+    def get(self, key):
+        record = super().get(key)
+        if record is not None:
+            self.note_expiry(record['expires'])
+        return record
+
+    def get_projection(self, key):
+        # Each catalogue row is visited once. Keep the memo for shared parents.
+        return Reader.get(self, key)
+
+
+def _projection_json(payload):
+    if _fast_json is not None:
+        try:
+            return _fast_json(payload, cache_strings='keys')
+        except ValueError:
+            # The standard decoder also accepts UTF-16/32 and surrogate escapes.
+            pass
+    return json.loads(payload)
+
+
+def rows(reader,source,*,limit=100):
     result=[];after=None
     while True:
-        batch=reader.catalogue(source=source,after=after)
+        batch=reader.catalogue(source=source,after=after,limit=limit)
         result.extend(batch)
-        if len(batch)<100:return result
+        if len(batch)<limit:return result
         r=batch[-1];after=r['cursor']
 @lru_cache(maxsize=2)
 def frame_candidates(version):
@@ -124,20 +183,30 @@ def grid_at(model,field,valid,*,reader=None,version=None):
             return native(field,valid,cache=reader)
         return dict(why='No retained frame for this model and time')
     except (ValueError,KeyError,TypeError,CacheError,sqlite3.Error,OSError):return dict(why='Retained frame unavailable')
-@lru_cache(maxsize=2)
-def catalogue_records(version):
-    reader=MemoReader(CAMPAIGN_CACHE);records=[]
-    for row in rows(reader,SOURCE):
-        r=reader.get(Key(**row['key']))
-        if r is None:continue
-        d=json.loads(r['payload']);k=row['key']
-        if any(reader.get(Key(**p)) is None for p in d['parentKeys']):continue
-        rec=dict(model=k['member'],field=k['field'],statistic='mean',grid='avalon',source=d['source'],initialization=k['initialization'],revision=r['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(r['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']])
-        if k['field']=='precipitation':rec['intervals']={k['valid']:[d['intervalStart'],d['intervalEnd']]}
-        if k['member']=='wn':
-            cells={c['index']:c for c in d.get('cells',[])}
-            rec['pointValues']=[cells.get(d.get('sites',{}).get(n),{}).get('value') for n in ('stjohns','whitbourne')]
-        records.append(rec)
+def _catalogue_records(reader, version):
+    records=[]
+    for row in rows(reader, SOURCE, limit=500):
+        r = reader.get_projection(Key(**row['key']))
+        if r is None:
+            continue
+        d = _projection_json(r['payload'])
+        if any(reader.get(Key(**p)) is None for p in d['parentKeys']):
+            continue
+        key = row['key']
+        valid = key['valid']
+        record = dict(model=key['member'], field=key['field'], statistic='mean',
+                      grid='avalon', source=d['source'], initialization=key['initialization'],
+                      revision=r['digest'], receipt=d['receipt'],
+                      expires=datetime.fromtimestamp(r['expires'], timezone.utc).isoformat(),
+                      ready=True, validTimes=[valid], cachedTimes=[valid])
+        if key['field'] == 'precipitation':
+            record['intervals'] = {valid: [d['intervalStart'], d['intervalEnd']]}
+        if key['member'] == 'wn':
+            cells = {cell['index']: cell for cell in d.get('cells', [])}
+            sites = d.get('sites', {})
+            record['pointValues'] = [cells.get(sites.get(town), {}).get('value')
+                                     for town in ('stjohns', 'whitbourne')]
+        records.append(record)
     for row in rows(reader,'wx652-wn3-precipitation'):
         k=row['key'];d=grid_at('wn','precipitation',k['valid'],reader=reader,version=version)
         if 'why' in d:continue
@@ -161,9 +230,38 @@ def catalogue_records(version):
         rec=dict(model='hr',field=field,statistic='deterministic',grid='avalon',source='HRDPS',initialization=r['key']['initialization'],revision=r['digest'],receipt=max(p['receipt'] for p in parents),expires=datetime.fromtimestamp(min(p['expires'] for p in parents),timezone.utc).isoformat(),ready=True,validTimes=[valid],cachedTimes=[valid],qualification='Native decoder runs on frame request')
         if field=='precipitation':rec['intervals']={valid:[previous,valid]}
         records.append(rec)
-    from .hr_full import records as full_records
-    records.extend(full_records())
     return records
+
+
+_catalogue_lock = Lock()
+_catalogue_snapshot = None
+
+
+def catalogue_records(version):
+    """Cache verified results only until the campaign changes or a source expires."""
+    global _catalogue_snapshot
+    from .hr_full import records as full_records
+
+    with _catalogue_lock:
+        for _ in range(2):
+            if _catalogue_snapshot is not None:
+                signature, started, expiry, records = _catalogue_snapshot
+                if version == signature and started <= time.time() < expiry and fingerprint() == version:
+                    return records
+            reader = CatalogueReader(CAMPAIGN_CACHE)
+            with reader.batch():
+                records = _catalogue_records(reader, version)
+            full = full_records()
+            for record in full:
+                reader.note_expiry(datetime.fromisoformat(record['expires']).timestamp())
+            records.extend(full)
+            current = fingerprint()
+            if current == version and reader.started <= time.time() < reader.next_expiry:
+                _catalogue_snapshot = version, reader.started, reader.next_expiry, records
+                return records
+            version = current
+        raise CacheError('Campaign changed during forecast catalogue read')
+
 
 def catalogue(anchor=ANCHOR,cutoff=None,now=None):
     now=now or datetime.now(timezone.utc).isoformat();cutoff=cutoff or now

@@ -1,0 +1,31 @@
+{
+  "source_edition": "newfoundland-and-labrador-261201.osm.pbf",
+  "attribution": "\u00a9 OpenStreetMap contributors (https://www.openstreetmap.org/copyright)",
+  "pbf_replication_utc": "2026-12-01T20:58:13Z",
+  "legs": [
+    {
+      "origin": "St. John's",
+      "destination": "Whitbourne",
+      "route_duration_s": 4179.7,
+      "route_distance_m": 89819.2,
+      "table_duration_s": 4179.7,
+      "table_distance_m": 89819.2,
+      "snap_offsets_m": [
+        11.58250819,
+        491.1558257
+      ]
+    },
+    {
+      "origin": "Whitbourne",
+      "destination": "St. John's",
+      "route_duration_s": 4112.2,
+      "route_distance_m": 88619.2,
+      "table_duration_s": 4112.2,
+      "table_distance_m": 88619.2,
+      "snap_offsets_m": [
+        491.1558257,
+        11.58250819
+      ]
+    }
+  ]
+}

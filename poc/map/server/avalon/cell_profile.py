@@ -1,0 +1,205 @@
+"""Bounded cell profiles over the same qualified frames used by the Avalon map."""
+from array import array
+from collections import OrderedDict
+from dataclasses import dataclass
+from functools import lru_cache
+import math
+import threading
+import time
+from datetime import timedelta
+
+from m4.cache import CAMPAIGN_CACHE
+from .geometry import GRIDS, frame_grid_version, geometry_at
+from .range_cache import MemoReader, catalogue, fingerprint, grid_at
+from .timeline_index import stamp
+
+UNITS = dict(cloud='%', low='%', mid='%', high='%', humidity='%',
+             wind='m/s', temperature='K', precipitation='mm')
+EVIDENCE = ('source', 'units', 'statistic', 'receipt', 'recordReceipt', 'initialization',
+            'release', 'published', 'expires', 'intervalStart', 'intervalEnd', 'derived',
+            'method', 'parentReceipts', 'parentDigests', 'parents', 'revision', 'digest',
+            'missingPolicy', 'directionReason', 'unitsEvidence', 'decoderUnits')
+LAYER_LIMIT = 16
+PROFILE_LIMIT = 64
+_layer_cache = OrderedDict()
+_profile_cache = OrderedDict()
+_cache_lock = threading.Lock()
+# The model/field pair comes from an allowlist, so lock cardinality is fixed.
+_layer_locks = {(model, field): threading.Lock() for model in ('hr', 'wn') for field in UNITS}
+
+
+class InvalidCell(ValueError):
+    pass
+
+
+class SnapshotChanged(RuntimeError):
+    pass
+
+
+@dataclass
+class Layer:
+    expiry: float
+    frames: list
+
+
+def _remember(cache, key, value, cap):
+    cache[key] = value
+    cache.move_to_end(key)
+    if len(cache) > cap:
+        cache.popitem(last=False)
+
+
+@lru_cache(maxsize=len(GRIDS))
+def cell_columns(version):
+    geometry = geometry_at(version)
+    if geometry is None:
+        return None
+    return {cell['index']: column for column, cell in enumerate(geometry['cells'])}
+
+
+def _components(cell, field):
+    keys = ('value', 'u', 'v') if field == 'wind' else ('value',)
+    return tuple(v if type(v) in (int, float) and math.isfinite(v) else math.nan
+                 for v in (cell.get(key) for key in keys))
+
+
+def _qualification(frame, valid, field, now):
+    """Require exact retained identity, freshness and attached source evidence."""
+    if 'why' in frame:
+        return 'expired_or_missing_frame' if frame.get('authoritative') else 'missing_frame'
+    try:
+        if stamp(frame['valid']) != stamp(valid):
+            return 'time_mismatch'
+        if frame['units'] != UNITS[field] or not frame['source'] or not frame['statistic']:
+            return 'unqualified_source'
+        initialization = stamp(frame['initialization'])
+        if initialization > stamp(valid):
+            return 'time_mismatch'
+        expires = frame['expires']
+        if type(expires) not in (int, float) or not math.isfinite(expires):
+            return 'unqualified_source'
+        if expires <= now:
+            return 'expired'
+        times = [initialization.timestamp(), stamp(frame['receipt']).timestamp()]
+        for key in ('release', 'published', 'recordReceipt'):
+            if frame.get(key):
+                times.append(stamp(frame[key]).timestamp())
+        for parent in [*frame.get('parentReceipts', []), *frame.get('parents', [])]:
+            if isinstance(parent, str):
+                times.append(stamp(parent).timestamp())
+            else:
+                times.append(stamp(parent['receipt']).timestamp())
+                if parent.get('release'):
+                    times.append(stamp(parent['release']).timestamp())
+        if max(times) > now:
+            return 'after_cutoff'
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+        return 'unqualified_source'
+    if field == 'precipitation':
+        try:
+            if (stamp(frame['intervalEnd']) != stamp(valid)
+                    or stamp(frame['intervalStart']) != stamp(valid) - timedelta(hours=1)):
+                return 'invalid_interval'
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+            return 'invalid_interval'
+    return 'available'
+
+
+def _build_layer(model, field, version):
+    reader = MemoReader(CAMPAIGN_CACHE)
+    index = catalogue()
+    # The catalogue determines the visible UTC steps and may change on expiry.
+    expiry = min((stamp(row['expires']).timestamp() for row in index['records']), default=time.time() + 5)
+    now = time.time()
+    supported = any(g.model == model and field in g.fields for g in GRIDS.values())
+    frames = []
+    for valid in index['steps']:
+        if not supported:
+            frames.append((dict(valid=valid, status='unsupported_field'), None))
+            continue
+        frame = grid_at(model, field, valid, reader=reader, version=version)
+        status = _qualification(frame, valid, field, now)
+        if status != 'available':
+            if status == 'after_cutoff':
+                expiry = min(expiry, now + 1)
+            frames.append((dict(valid=valid, status=status), None))
+            continue
+        grid = frame_grid_version(model, field, frame)
+        if grid is None:
+            frames.append((dict(valid=valid, status='missing_footprint'), None))
+            continue
+        columns = cell_columns(grid)
+        size = 3 if field == 'wind' else 1
+        values = array('d', [math.nan]) * (size * len(columns))
+        for cell in frame['cells']:
+            start = size * columns[cell['index']]
+            for offset, value in enumerate(_components(cell, field)):
+                values[start + offset] = value
+        evidence = {key: frame[key] for key in EVIDENCE if key in frame}
+        frames.append((dict(evidence, valid=valid, status='available', gridVersion=grid), values))
+        expiry = min(expiry, frame['expires'])
+    return Layer(expiry, frames)
+
+
+def _project(layer, grid, column, field):
+    frames = []
+    size = 3 if field == 'wind' else 1
+    for evidence, values in layer.frames:
+        valid = evidence['valid']
+        if values is None:
+            frames.append(dict(valid=valid, status=evidence['status'], value=None))
+        elif evidence['gridVersion'] != grid:
+            frames.append(dict(valid=valid, status='identity_mismatch', value=None))
+        else:
+            value, *wind = values[size * column:size * (column + 1)]
+            frame = dict(evidence, value=value if math.isfinite(value) else None)
+            if frame['value'] is None:
+                frame['status'] = 'masked_cell'
+            if size == 3:
+                frame.update(zip(('u', 'v'), (v if math.isfinite(v) else None for v in wind)))
+            frames.append(frame)
+    return frames
+
+
+def _cell_profile(model, field, grid, cell_id, column):
+    with _layer_locks[model, field]:
+        version = fingerprint()
+        layer_key = (version, model, field)
+        key = (version, grid, cell_id, field, model)
+        with _cache_lock:
+            hit = _profile_cache.get(key)
+            if hit and hit['expires'] > time.time():
+                _profile_cache.move_to_end(key)
+                return hit
+            layer = _layer_cache.get(layer_key)
+            if layer and layer.expiry > time.time():
+                _layer_cache.move_to_end(layer_key)
+        if layer is None or layer.expiry <= time.time():
+            layer = _build_layer(model, field, version)
+        frames = _project(layer, grid, column, field)
+        result = dict(model=model, field=field, gridVersion=grid, cellId=cell_id,
+                      expires=layer.expiry, frames=frames)
+        if fingerprint() != version or layer.expiry <= time.time():
+            raise SnapshotChanged()
+        with _cache_lock:
+            _remember(_layer_cache, layer_key, layer, LAYER_LIMIT)
+            _remember(_profile_cache, key, result, PROFILE_LIMIT)
+        return result
+
+
+def cell_profile(model, field, grid, cell_id):
+    if (type(grid) is not str or grid not in GRIDS or model != GRIDS[grid].model
+            or type(field) is not str or field not in UNITS or type(cell_id) is not int
+            or not 0 <= cell_id < 2540 * 1290):
+        raise InvalidCell()
+    columns = cell_columns(grid)
+    if columns is None:
+        # A missing cold geometry probe cannot qualify a client-supplied cell.
+        cell_columns.cache_clear()
+        raise SnapshotChanged()
+    if cell_id not in columns:
+        raise InvalidCell()
+    try:
+        return _cell_profile(model, field, grid, cell_id, columns[cell_id])
+    except SnapshotChanged:
+        return _cell_profile(model, field, grid, cell_id, columns[cell_id])

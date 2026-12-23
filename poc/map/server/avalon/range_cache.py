@@ -1,5 +1,6 @@
 """Offline forecast frames and coverage from retained source captures."""
 import json, math, time, sqlite3
+from collections import OrderedDict
 from functools import lru_cache
 from datetime import datetime,timedelta,timezone
 from m4.aurora import Reader
@@ -8,20 +9,50 @@ from .timeline_index import build_index
 SOURCE='wx654-frames'
 ANCHOR='2026-12-22T22:00:00Z'
 def fingerprint():
-    paths=[CAMPAIGN_CACHE,CAMPAIGN_CACHE.with_name(CAMPAIGN_CACHE.name+"-wal")]
-    return tuple((p.stat().st_ino,p.stat().st_mtime_ns,p.stat().st_size) if p.exists() else None for p in paths)
+    paths = (CAMPAIGN_CACHE, CAMPAIGN_CACHE.with_name(CAMPAIGN_CACHE.name + '-wal'))
+    signatures = []
+    for path in paths:
+        try:
+            stat = path.stat()
+            signatures.append((stat.st_ino, stat.st_mtime_ns, stat.st_size))
+        except FileNotFoundError:
+            signatures.append(None)
+    return tuple(signatures)
 
 @lru_cache(maxsize=8)
 def metadata(source,version):
     return rows(Reader(CAMPAIGN_CACHE),source)
 
 class MemoReader(Reader):
-    def __init__(self,path):
-        super().__init__(path);self.memo={}
-    def get(self,key):
-        ident=key.identity()
-        if ident not in self.memo:self.memo[ident]=super().get(key)
-        return self.memo[ident]
+    """Reuse verified parent records over a bounded local profile build."""
+
+    def __init__(self, path):
+        super().__init__(path)
+        self.memo = OrderedDict()
+        self.pages = {}
+        self.bytes = 0
+
+    def get(self, key):
+        ident = key.identity()
+        if ident in self.memo:
+            self.memo.move_to_end(ident)
+            hit = self.memo[ident]
+            return hit if hit is None or hit['expires'] > time.time() else None
+        record = super().get(key)
+        self.memo[ident] = record
+        if record is not None:
+            self.bytes += len(record['payload'])
+        while len(self.memo) > 32 or self.bytes > 32 * 1024 * 1024:
+            _, evicted = self.memo.popitem(last=False)
+            if evicted is not None:
+                self.bytes -= len(evicted['payload'])
+        return record
+
+    def catalogue(self, *, source, limit=100, after=None):
+        identity = (source, limit, after)
+        if identity not in self.pages:
+            self.pages[identity] = super().catalogue(source=source, limit=limit, after=after)
+        return self.pages[identity]
 
 def rows(reader,source):
     result=[];after=None
@@ -30,34 +61,37 @@ def rows(reader,source):
         result.extend(batch)
         if len(batch)<100:return result
         r=batch[-1];after=r['cursor']
-def grid_at(model,field,valid):
+@lru_cache(maxsize=2)
+def frame_candidates(version):
+    candidates = {}
+    for row in metadata(SOURCE, version):
+        key = row['key']
+        identity = (key['member'], key['field'], datetime.fromisoformat(key['valid']))
+        candidates.setdefault(identity, []).append(row)
+    for group in candidates.values():
+        group.sort(key=lambda row: row['key']['initialization'], reverse=True)
+    return candidates
+
+
+def grid_at(model,field,valid,*,reader=None,version=None):
     if model=='hr':
         from .hr_full import grid_at as full
-        result=full(field,valid)
+        result=full(field,valid,reader=reader)
         if result is not None:return result
-    reader=Reader(CAMPAIGN_CACHE)
+    reader = reader if reader is not None else Reader(CAMPAIGN_CACHE)
     try:
         instant=datetime.fromisoformat(valid.replace('Z','+00:00'))
         if instant.tzinfo is None:raise ValueError()
         native_hour=instant in {datetime(2026,12,23,h,tzinfo=timezone.utc) for h in (1,2,3)}
+        native_result = None
         if model=='wn' and (field=='precipitation' or (native_hour and field in ('temperature','humidity'))):
             if field=='precipitation':from .wn_precip import grid_at as native
             else:from .wn_humidity import grid_at as native
-            result=native(field,valid)
-            if 'why' not in result:
-                if field=='humidity':
-                    projection=rows(reader,'wn3-display-461')
-                    if len(projection)==1:
-                        raw=reader.get(Key(**projection[0]['key']))
-                        needed=set(json.loads(raw['payload'])['digests']) if raw else set()
-                        parents=[reader.get(Key(**r['key'])) for r in rows(reader,'wn3-native-460') if r['digest'] in needed]
-                        if parents and all(p is not None for p in parents):
-                            result['parentReceipts']=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],receipt=p['receipt'],role='native member source') for p in parents]
-                            if max(p['receipt'] for p in parents)!=result['receipt']:
-                                raise ValueError('Native receipt mismatch')
-                return result
-        candidates=[r for r in metadata(SOURCE,fingerprint()) if r['key']['field']==field and r['key']['member']==model and datetime.fromisoformat(r['key']['valid'])==instant]
-        candidates.sort(key=lambda r:r['key']['initialization'],reverse=True)
+            native_result=native(field,valid,reader=reader)
+            if 'why' not in native_result:
+                return native_result
+        version = fingerprint() if version is None else version
+        candidates = frame_candidates(version).get((model, field, instant), ())
         for row in candidates:
             r=reader.get(Key(**row['key']))
             if r is None:continue
@@ -65,22 +99,29 @@ def grid_at(model,field,valid):
             parents=[reader.get(Key(**k)) for k in d['parentKeys']]
             if any(p is None for p in parents):continue
             result={k:v for k,v in d.items() if k!='parentKeys'}
-            result['parentReceipts']=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],receipt=p['receipt'],role='forecast source chunk') for p in parents]
+            if datetime.fromisoformat(d['valid']) != instant or datetime.fromisoformat(d['initialization']) != datetime.fromisoformat(r['key']['initialization']):
+                continue
+            result.update(
+                expires=min(d['expires'], r['expires'], *(p['expires'] for p in parents)),
+                release=r['key']['release'], revision=r['key']['revision'], digest=r['digest'],
+                recordReceipt=r['receipt'],
+                parentReceipts=[dict(field=p['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],
+                                     receipt=p['receipt'], role='forecast source chunk',
+                                     release=p['key']['release'], digest=p['digest']) for p in parents],
+            )
             if field=='humidity':
                 result.update(derived=True,method='Bolton 1980 over liquid water, applied to provider mean temperature and dew point; -35..35 C domain')
             if field=='wind':
                 result.update(statistic='provider mean wind vector',method='Speed is magnitude of the provider mean U/V vector')
             return result
-        if model=='wn' and field=='precipitation':
-            from .wn_precip import grid_at as native
-            return native(field,valid)
-        if model=='wn' and native_hour and field in ('temperature','humidity'):
-            from .wn_humidity import grid_at as native
-            return native(field,valid)
+        if native_result is not None:
+            return native_result
         if model=='hr':
-            if field=='precipitation':from .hr_precip import grid_at as native
-            else:from .hr_surface import grid_at as native
-            return native(field,valid)
+            if field=='precipitation':
+                from .hr_precip import grid_at as native
+                return native(field,valid,reader=reader)
+            from .hr_surface import grid_at as native
+            return native(field,valid,cache=reader)
         return dict(why='No retained frame for this model and time')
     except (ValueError,KeyError,TypeError,CacheError,sqlite3.Error,OSError):return dict(why='Retained frame unavailable')
 @lru_cache(maxsize=2)
@@ -98,7 +139,7 @@ def catalogue_records(version):
             rec['pointValues']=[cells.get(d.get('sites',{}).get(n),{}).get('value') for n in ('stjohns','whitbourne')]
         records.append(rec)
     for row in rows(reader,'wx652-wn3-precipitation'):
-        k=row['key'];d=grid_at('wn','precipitation',k['valid'])
+        k=row['key'];d=grid_at('wn','precipitation',k['valid'],reader=reader,version=version)
         if 'why' in d:continue
         cells={c['index']:c for c in d.get('cells',[])}
         records.append(dict(model='wn',field='precipitation',statistic='mean',grid='avalon',pointValues=[cells.get(d['sites'].get(n),{}).get('value') for n in ('stjohns','whitbourne')],source=d['source'],initialization=d['initialization'],revision=row['digest'],receipt=d['receipt'],expires=datetime.fromtimestamp(d['expires'],timezone.utc).isoformat(),ready=True,validTimes=[k['valid']],cachedTimes=[k['valid']],intervals={k['valid']:[d['intervalStart'],d['intervalEnd']]}))

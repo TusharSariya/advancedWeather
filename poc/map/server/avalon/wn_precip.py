@@ -40,13 +40,13 @@ def convert(record, valid):
                 statistic='provider ensemble mean',field=FIELD,intervalStart=record['intervalStart'],
                 intervalEnd=target.isoformat())
 
-def grid_at(field,valid):
+def grid_at(field,valid,*,reader=None):
     if field!='precipitation':
         return dict(why='Unsupported WeatherNext 3 field')
     try:
         from m4.cache import CAMPAIGN_CACHE, Key
         from m4.aurora import Reader
-        c=Reader(CAMPAIGN_CACHE)
+        c=reader if reader is not None else Reader(CAMPAIGN_CACHE)
         target=stamp(valid)
         init='2026-12-22T00:00:00+00:00'
         lead=(target-stamp(init)).total_seconds()/3600
@@ -72,6 +72,8 @@ def grid_at(field,valid):
         result=convert(dict(data,receipt=max(p['receipt'] for p in parents)),valid)
         result['parentReceipts']=[dict(field=p['key']['field'],receipt=p['receipt'],digest=p['digest']) for p in parents]
         result['expires']=min(rec['expires'],*(p['expires'] for p in parents))
+        result.update(release=rec['key']['release'], revision=rec['key']['revision'],
+                      digest=rec['digest'], recordReceipt=rec['receipt'])
         return result
     except (ValueError,KeyError,TypeError,OverflowError,CacheError,sqlite3.Error,OSError):
         return dict(why='WeatherNext 3 precipitation record unavailable or incompatible')

@@ -77,16 +77,21 @@ export BASE_URL=http://127.0.0.1:49776
 export PLAYWRIGHT_MODULE=/path/to/existing/playwright-core/index.mjs
 EXPECT_RETAINED_AURORA=1 node poc/map/server/avalon/test_event_inspector.mjs
 EXPECT_RETAINED_MOON=1 node poc/map/server/avalon/test_sky_view.mjs
+DIRECTION_RETAINED=1 node poc/map/server/avalon/test_direction_panel.mjs
 git diff --check
 ```
 
 After the relevant campaign expiry, omit the corresponding `EXPECT_RETAINED`
 setting to exercise the explicit unavailable state. The eight catalogue
 checks cover the shared loopback API, all eight event classes, retained zero
-handling, late and wrong-site records and a superseded revision. The new
-browser check passed at 1280×900 and 320×812 with 16 local catalogue requests
+handling, late and wrong-site records and a superseded revision. Full Avalon
+discovery ran 235 tests with five skipped. The new browser check passed at 1280×900 and 320×812 with 16 local catalogue requests
 at each width, zero external attempts and the original forecast time held.
 It exercised the two-town Jupiter switch, partial-only eclipse, five-second
 occultation, both 700 km red arc alternatives, and the retained OVATION
-intensity of zero. Provider requests, bytes downloaded, cache writes and
-incremental spend were zero.
+intensity of zero. The existing Sky and directional browser checks passed at
+both widths with retained Moon and directional evidence enabled. The initial
+parallel run timed out waiting for the forecast control in the event check.
+The event check passed when rerun by itself.
+Provider requests, bytes downloaded, cache writes and incremental spend were
+zero.

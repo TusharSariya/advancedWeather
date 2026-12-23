@@ -1412,6 +1412,48 @@ def register(app):
                 status_code=400, headers=HEADERS,
             )
 
+    @app.post('/avalon/sites/viewing-direction')
+    async def site_viewing_direction(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid viewing direction request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate viewing direction key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 262144:
+                raise HTTPException(413, 'Viewing direction request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Viewing direction body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .site_viewing_direction import ViewingDirectionError, evaluate_sites_viewing_direction
+        if type(payload) is not dict:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'invalid_type',
+                 'message': 'Request body must be a JSON object.'},
+                status_code=400, headers=HEADERS,
+            )
+        try:
+            result = await run_in_threadpool(evaluate_sites_viewing_direction, payload)
+            return JSONResponse(result, headers=HEADERS)
+        except ViewingDirectionError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.post('/avalon/trip-v4')
     async def trip_v4(request: Request):
         private_replay(request)

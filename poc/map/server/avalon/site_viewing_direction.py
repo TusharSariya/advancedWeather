@@ -1681,3 +1681,31 @@ def evaluate_sites_viewing_direction(payload: Mapping[str, Any]) -> dict[str, An
     # Final defense-in-depth invariant check on serialized output.
     _check_no_private_coordinates(result)
     return result
+
+
+def build_retained_site_viewing_input(site_id: str, **kwargs: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Lazy wrapper delegating to `retained_horizons.build_retained_site_viewing_input`.
+
+    Kept lazy so importing `site_viewing_direction` never requires `numpy`.
+    """
+    from .retained_horizons import build_retained_site_viewing_input as _builder
+
+    return _builder(site_id, **kwargs)
+
+
+def build_retained_viewing_direction_payload(
+    site_ids: Sequence[str], **kwargs: Any
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Lazy wrapper delegating to `retained_horizons.build_retained_viewing_direction_payload`."""
+    from .retained_horizons import build_retained_viewing_direction_payload as _builder
+
+    return _builder(site_ids, **kwargs)
+
+
+def evaluate_retained_sites_viewing_direction(
+    site_ids: Sequence[str], **kwargs: Any
+) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """Lazy wrapper delegating to `retained_horizons.evaluate_retained_sites_viewing_direction`."""
+    from .retained_horizons import evaluate_retained_sites_viewing_direction as _evaluator
+
+    return _evaluator(site_ids, **kwargs)

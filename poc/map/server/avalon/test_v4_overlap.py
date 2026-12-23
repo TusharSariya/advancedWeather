@@ -5,7 +5,13 @@ from fractions import Fraction
 from itertools import combinations, product
 from unittest import TestCase
 
-from .v4_overlap import column_score_bounds, overlap_candidates
+from .v4_overlap import (
+    column_score_bounds,
+    overlap_candidates,
+    reconciled_column_score_bounds,
+    reconciled_overlap_candidates,
+    union_residual,
+)
 
 
 def _inverse(matrix):
@@ -147,3 +153,146 @@ class OverlapTest(TestCase):
         for scores in ((), (1,) * 9, (0,) * 7 + (float("inf"),), (0,) * 7 + (None,)):
             with self.subTest(scores=scores), self.assertRaises(ValueError):
                 column_score_bounds((0, 0, 0), 0, scores)
+
+
+class ReconciledOverlapTest(TestCase):
+    def test_exact_tuples_delegate_unchanged(self):
+        cases = (
+            ((0, 0, 0), 0),
+            ((Fraction(1, 10), Fraction(2, 10), Fraction(3, 10)), Fraction(4, 10)),
+            ((0.4, 0.5, 0.5), 0.8),
+        )
+        scores = (1, 1, 0, -1, 0, 0, Fraction(1, 2), 0)
+        for covers, union in cases:
+            with self.subTest(covers=covers, union=union):
+                exact_laws = overlap_candidates(covers, union)
+                reconciled = reconciled_overlap_candidates(covers, union)
+                self.assertEqual(reconciled.candidates, exact_laws)
+                self.assertEqual(reconciled.residual, Fraction(0))
+                self.assertFalse(reconciled.reconciled)
+                self.assertEqual(reconciled.mode, "exact")
+                self.assertEqual(reconciled.violation_kind, "none")
+
+                exact_bounds = column_score_bounds(covers, union, scores)
+                rec_bounds = reconciled_column_score_bounds(covers, union, scores)
+                self.assertEqual(rec_bounds.minimum, exact_bounds.minimum)
+                self.assertEqual(rec_bounds.maximum, exact_bounds.maximum)
+                self.assertEqual(rec_bounds.residual, Fraction(0))
+                self.assertFalse(rec_bounds.reconciled)
+                self.assertEqual(rec_bounds.mode, "exact")
+                self.assertEqual(rec_bounds.violation_kind, "none")
+
+    def test_clear_sky_total_above_sum_layers_outer_envelope(self):
+        # Real WeatherNext 3 near-zero residual example from #886:
+        # L=0, M=0.0007, H=0, T=0.0067 -> residual = 0.0060.
+        covers = (Decimal("0"), Decimal("0.0007"), Decimal("0"))
+        union = Decimal("0.0067")
+        residual, kind = union_residual(covers, union)
+        self.assertEqual(residual, Fraction(6, 1000))
+        self.assertEqual(kind, "total_above_sum_layers")
+
+        clear_scores = (1, 0, 0, 0, 0, 0, 0, 0)
+        bounds = reconciled_column_score_bounds(covers, union, clear_scores)
+        self.assertTrue(bounds.reconciled)
+        self.assertEqual(bounds.mode, "envelope")
+        self.assertEqual(bounds.violation_kind, "total_above_sum_layers")
+        self.assertEqual(bounds.residual, Fraction(6, 1000))
+        # Outer envelope covers both projecting T -> L+M+H (clear=0.9993)
+        # and raising a layer to match T (clear=0.9933).
+        self.assertEqual(bounds.minimum.value, Fraction(9933, 10000))
+        self.assertEqual(bounds.maximum.value, Fraction(9993, 10000))
+
+        # Every minimal-L1 3-simplex point stays inside the envelope across
+        # single-mask indicators and mixed signed score vectors.
+        rec = reconciled_overlap_candidates(covers, union)
+        self.assertEqual(len(rec.projected_tuples), 4)
+        score_vectors = [
+            tuple(int(i == k) for i in range(8)) for k in range(8)
+        ] + [(1, 1, 0, 0, 0, 0, 0, 0), (1, 0, 0, -1, 1, 0, 0, -2)]
+        l_f, m_f, h_f = (Fraction(v) for v in covers)
+        t_f = Fraction(union)
+        interior_points = [
+            ((l_f + Fraction(2, 1000), m_f + Fraction(1, 1000), h_f + Fraction(1, 1000)), t_f - Fraction(2, 1000)),
+            ((l_f + Fraction(3, 1000), m_f + Fraction(3, 1000), h_f), t_f),
+            ((l_f, m_f, h_f + Fraction(3, 1000)), t_f - Fraction(3, 1000)),
+        ]
+        for sv in score_vectors:
+            env = reconciled_column_score_bounds(covers, union, sv)
+            for proj_covers, proj_union in interior_points:
+                pt = column_score_bounds(proj_covers, proj_union, sv)
+                self.assertGreaterEqual(pt.minimum.value, env.minimum.value)
+                self.assertLessEqual(pt.maximum.value, env.maximum.value)
+
+    def test_total_below_max_layer_includes_breakpoints(self):
+        covers = (Fraction(5, 10), Fraction(45, 100), Fraction(2, 10))
+        union = Fraction(4, 10)
+        residual, kind = union_residual(covers, union)
+        self.assertEqual(residual, Fraction(1, 10))
+        self.assertEqual(kind, "total_below_max_layer")
+
+        rec = reconciled_overlap_candidates(covers, union, max_residual=Fraction(1, 10))
+        self.assertTrue(rec.reconciled)
+        self.assertEqual(rec.mode, "envelope")
+        self.assertEqual(rec.violation_kind, "total_below_max_layer")
+        # Breakpoints at t = 0.40, 0.45 (where M stops clamping), and 0.50.
+        self.assertEqual(len(rec.projected_tuples), 3)
+        self.assertIn(((Fraction(45, 100), Fraction(45, 100), Fraction(2, 10)), Fraction(45, 100)), rec.projected_tuples)
+
+        # Interior points along the clamping path stay inside the envelope.
+        clear_scores = (1, 0, 0, 0, 0, 0, 0, 0)
+        env_clear = reconciled_column_score_bounds(covers, union, clear_scores)
+        self.assertEqual(env_clear.minimum.value, Fraction(5, 10))
+        self.assertEqual(env_clear.maximum.value, Fraction(6, 10))
+        low_only = (0, 1, 0, 0, 0, 0, 0, 0)
+        env_low = reconciled_column_score_bounds(covers, union, low_only)
+        for target_t in (Fraction(42, 100), Fraction(45, 100), Fraction(47, 100)):
+            clamped = tuple(min(c, target_t) for c in covers)
+            pt = column_score_bounds(clamped, target_t, low_only)
+            self.assertGreaterEqual(pt.minimum.value, env_low.minimum.value)
+            self.assertLessEqual(pt.maximum.value, env_low.maximum.value)
+
+    def test_residual_cap_boundary_and_zero_tolerance(self):
+        # residual == max_residual succeeds.
+        covers = (Fraction(0), Fraction(0), Fraction(0))
+        union = Fraction(1, 10)
+        rec = reconciled_overlap_candidates(covers, union, max_residual=Fraction(1, 10))
+        self.assertTrue(rec.reconciled)
+        self.assertEqual(rec.residual, Fraction(1, 10))
+
+        # max_residual=0 accepts exact tuples and rejects any positive residual.
+        exact = reconciled_overlap_candidates((0.1, 0.2, 0.3), 0.4, max_residual=0)
+        self.assertFalse(exact.reconciled)
+        self.assertEqual(exact.mode, "exact")
+        with self.assertRaises(ValueError):
+            reconciled_overlap_candidates((0, 0, 0), Fraction(1, 10000), max_residual=0)
+
+    def test_rejects_gross_violations_and_invalid_inputs(self):
+        # Gross violations above max_residual must raise ValueError.
+        for covers, union, cap in (
+            ((0.0, 0.0, 0.0), 0.1001, Fraction(1, 10)),
+            ((0.5, 0.1, 0.1), 0.39, Fraction(1, 10)),
+            ((0.1, 0.1, 0.1), 0.9, Fraction(1, 10)),
+            ((0.8, 0.8, 0.8), 0.2, Fraction(1, 10)),
+            # Out-of-range, NaN, Inf, bool, string.
+            ((-0.01, 0.0, 0.0), 0.0, Fraction(1, 10)),
+            ((0.0, 0.0, 1.01), 1.0, Fraction(1, 10)),
+            ((0.0, 0.0, 0.0), -0.01, Fraction(1, 10)),
+            ((0.0, 0.0, 0.0), 1.01, Fraction(1, 10)),
+            ((float("nan"), 0.0, 0.0), 0.0, Fraction(1, 10)),
+            ((0.0, float("inf"), 0.0), 0.0, Fraction(1, 10)),
+            ((True, 0.0, 0.0), 0.0, Fraction(1, 10)),
+            (("0.1", 0.0, 0.0), 0.1, Fraction(1, 10)),
+            # Invalid max_residual values.
+            ((0.0, 0.0, 0.0), 0.0, -0.01),
+            ((0.0, 0.0, 0.0), 0.0, 1.01),
+            ((0.0, 0.0, 0.0), 0.0, float("nan")),
+            ((0.0, 0.0, 0.0), 0.0, True),
+        ):
+            with self.subTest(covers=covers, union=union, cap=cap), self.assertRaises(ValueError):
+                reconciled_overlap_candidates(covers, union, max_residual=cap)
+        with self.assertRaises(ValueError):
+            reconciled_column_score_bounds((0, 0, 0), 0.01, (1,) * 7)
+        with self.assertRaises(ValueError):
+            union_residual((-0.1, 0.0, 0.0), 0.0)
+        with self.assertRaises(ValueError):
+            union_residual((0.0, 0.0, 0.0), 1.1)

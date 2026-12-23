@@ -25,6 +25,26 @@ class ColumnBounds:
     maximum: ColumnExtremum
 
 
+@dataclass(frozen=True)
+class ReconciledOverlap:
+    candidates: tuple[MaskMasses, ...]
+    residual: Fraction
+    reconciled: bool
+    mode: str
+    violation_kind: str
+    projected_tuples: tuple[tuple[tuple[Fraction, Fraction, Fraction], Fraction], ...]
+
+
+@dataclass(frozen=True)
+class ReconciledColumnBounds:
+    minimum: ColumnExtremum
+    maximum: ColumnExtremum
+    residual: Fraction
+    reconciled: bool
+    mode: str
+    violation_kind: str
+
+
 def _number(value: Number) -> Fraction:
     if isinstance(value, bool) or not isinstance(value, (int, float, Decimal, Fraction)):
         raise ValueError("expected a finite number")
@@ -101,4 +121,124 @@ def column_score_bounds(
     return ColumnBounds(
         min(extrema, key=lambda extremum: extremum.value),
         max(extrema, key=lambda extremum: extremum.value),
+    )
+
+
+def union_residual(layer_fractions: Sequence[Number], union_fraction: Number) -> tuple[Fraction, str]:
+    """Return exact union-violation residual and violation kind without modifying inputs."""
+    covers = _numbers(layer_fractions, 3)
+    union = _number(union_fraction)
+    if any(not 0 <= cover <= 1 for cover in (*covers, union)):
+        raise ValueError("cloud fractions must lie within [0, 1]")
+    lower = max(covers)
+    upper = min(Fraction(1), sum(covers))
+    if union < lower:
+        return lower - union, "total_below_max_layer"
+    if union > upper:
+        return union - upper, "total_above_sum_layers"
+    return Fraction(0), "none"
+
+
+def reconciled_overlap_candidates(
+    layer_fractions: Sequence[Number],
+    union_fraction: Number,
+    *,
+    max_residual: Number = Fraction(1, 10),
+) -> ReconciledOverlap:
+    """Return sound outer-envelope overlap laws within ``max_residual``.
+
+    When exact union holds, delegates unchanged to ``overlap_candidates`` with
+    ``mode="exact"``, ``reconciled=False``, and ``residual=0``.
+
+    When ``0 < residual <= max_residual``, returns the union of exact overlap
+    vertices across both minimal reconciliation directions:
+      (a) projecting ``T`` onto ``[max(L,M,H), min(1, L+M+H)]`` with original
+          layers ``(L, M, H)``, and
+      (b) minimally adjusting the violating layer(s) to match ``T`` (clamping
+          layers along ``t -> min(c, t)`` including breakpoints when ``T < max``,
+          or placing the deficit ``T - (L+M+H)`` onto each layer individually
+          when ``T > sum`` — the extreme vertices of the minimal-L1 2-simplex).
+
+    Gross violations with ``residual > max_residual`` or invalid values raise
+    ``ValueError``.
+    """
+    covers = _numbers(layer_fractions, 3)
+    union = _number(union_fraction)
+    limit = _number(max_residual)
+    if not Fraction(0) <= limit <= Fraction(1):
+        raise ValueError("max_residual must lie within [0, 1]")
+    residual, violation_kind = union_residual(covers, union)
+    if residual == 0:
+        return ReconciledOverlap(
+            candidates=overlap_candidates(covers, union),
+            residual=Fraction(0),
+            reconciled=False,
+            mode="exact",
+            violation_kind="none",
+            projected_tuples=((covers, union),),
+        )
+    if residual > limit:
+        raise ValueError(
+            f"cloud fractions exceed max reconciliation residual ({float(residual):.6f} > {float(limit):.6f})"
+        )
+
+    projected: dict[tuple[tuple[Fraction, Fraction, Fraction], Fraction], None] = {}
+    if violation_kind == "total_below_max_layer":
+        lo_union = max(covers)
+        # Include T, lo_union, and intermediate layer breakpoints so the entire
+        # piecewise-linear clamping path t -> (min(L,t), min(M,t), min(H,t), t)
+        # is exactly bracketed by its vertices.
+        break_ts = sorted({union, lo_union, *(c for c in covers if union < c < lo_union)})
+        for target_t in break_ts:
+            clamped = tuple(min(c, target_t) for c in covers)
+            projected[(clamped, target_t)] = None
+    else:
+        layer_sum = sum(covers)
+        deficit = union - layer_sum
+        # (a) Project total down to L + M + H with original layers.
+        projected[(covers, layer_sum)] = None
+        # (b) Extreme vertices of the minimal-L1 2-simplex raising layers to sum to T.
+        # Since c_i + deficit = T - sum_{j != i} c_j <= T <= 1, each vertex stays in [0, 1].
+        for idx in range(3):
+            adjusted = list(covers)
+            adjusted[idx] = covers[idx] + deficit
+            projected[(tuple(adjusted), union)] = None
+
+    merged: dict[MaskMasses, None] = {}
+    for proj_covers, proj_union in projected:
+        for law in overlap_candidates(proj_covers, proj_union):
+            merged[law] = None
+    return ReconciledOverlap(
+        candidates=tuple(merged),
+        residual=residual,
+        reconciled=True,
+        mode="envelope",
+        violation_kind=violation_kind,
+        projected_tuples=tuple(projected),
+    )
+
+
+def reconciled_column_score_bounds(
+    layer_fractions: Sequence[Number],
+    union_fraction: Number,
+    scores: Sequence[Number],
+    *,
+    max_residual: Number = Fraction(1, 10),
+) -> ReconciledColumnBounds:
+    """Return sound outer-envelope score bounds for eight fixed mask scores."""
+    weights = _numbers(scores, 8)
+    reconciled = reconciled_overlap_candidates(
+        layer_fractions, union_fraction, max_residual=max_residual
+    )
+    extrema = [
+        ColumnExtremum(sum(weight * mass for weight, mass in zip(weights, masses)), masses)
+        for masses in reconciled.candidates
+    ]
+    return ReconciledColumnBounds(
+        minimum=min(extrema, key=lambda extremum: extremum.value),
+        maximum=max(extrema, key=lambda extremum: extremum.value),
+        residual=reconciled.residual,
+        reconciled=reconciled.reconciled,
+        mode=reconciled.mode,
+        violation_kind=reconciled.violation_kind,
     )

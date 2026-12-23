@@ -1472,6 +1472,7 @@ class TestM6Epic5Integration(unittest.TestCase):
                     valid_end_utc=end_utc,
                     decision_cutoff_utc=receipt_utc,
                     viewing_direction=None,
+                    cloud_reconciliation="exact",
                     now_utc=receipt_utc,
                 )
                 parity = compare_with_m5_replay(res, baseline=M5_REPLAY_BASELINE_751)

@@ -430,6 +430,7 @@ class TestV4LiveScenarios(unittest.TestCase):
             valid_end_utc=end_utc,
             decision_cutoff_utc=receipt_utc,
             viewing_direction=vd,
+            cloud_reconciliation="exact",
             now_utc=receipt_utc,
         )
         parity = compare_with_m5_replay(result, baseline=M5_REPLAY_BASELINE_751)
@@ -741,6 +742,207 @@ class TestV4LiveScenarios(unittest.TestCase):
                 headers={"origin": "https://example.invalid"},
             )
             self.assertEqual(xorg.status_code, 403)
+
+    def test_cloud_reconciliation_envelope_and_exact_policies(self):
+        """Envelope mode reconciles small residuals soundly while rejecting gross violations."""
+        def fill_mixed(m: int, site_id: str, t_utc: str):
+            if m < 20:
+                # Clear-sky small positive residual (total_above_sum_layers = 0.0060).
+                return (0.0, 0.0007, 0.0, 0.0067)
+            if m < 40:
+                # Small negative residual (total_below_max_layer = 0.0200).
+                return (0.05, 0.02, 0.0, 0.03)
+            if m < 44:
+                # Gross violation (> 0.10): must remain impossible under both policies.
+                return (0.0, 0.0, 0.0, 0.25)
+            # Exact feasible frame.
+            return (0.2, 0.2, 0.1, 0.4)
+
+        req = _make_live_request(plan_kind="pinned-replay")
+        wn3 = _make_wn3_result(fill_fn=fill_mixed, evidence_kind="retained")
+        vd = _make_viewing_direction([
+            _make_site_vd_input("st-johns"),
+            _make_site_vd_input("whitbourne"),
+        ])
+
+        env = build_matched_directional_scenarios(req, wn3, vd)
+        self.assertEqual(env["cloud_reconciliation_policy"], "envelope")
+        self.assertEqual(env["coverage"]["cloud_reconciliation_policy"], "envelope")
+        self.assertEqual(env["max_union_residual"]["exact"], "1/10")
+        # 60 eligible members * 2 sites * 2 hours = 240 eligible; 40 reconciled members * 4 = 160 reconciled.
+        self.assertEqual(env["reconciled_frames_count"], 160)
+        self.assertEqual(env["coverage"]["reconciled_frames_count"], 160)
+        self.assertEqual(env["coverage"]["frames"]["eligible"], 240)
+        self.assertEqual(env["coverage"]["frames"]["reconciled"], 160)
+        self.assertEqual(env["coverage"]["frames"]["impossible"], 16)
+        self.assertEqual(env["coverage"]["paired_complete_members"], 60)
+        self.assertEqual(env["coverage"]["paired_missing_members"], 4)
+        self.assertFalse(env["coverage"]["renormalization_applied"])
+
+        by_member = {(f["member_id"], f["site_id"], f["valid_utc"]): f for f in env["frames"]}
+        f_above = by_member[(0, "st-johns", T17_UTC)]
+        self.assertEqual(f_above["weather_status"], "eligible")
+        self.assertEqual(f_above["reconciliation_mode"], "envelope")
+        self.assertEqual(f_above["reconciliation_violation_kind"], "total_above_sum_layers")
+        self.assertEqual(f_above["reconciliation_residual_exact"], "3/500")
+        self.assertIsNone(f_above["clear_fraction_exact"])
+        self.assertEqual(f_above["weather_bounds"]["lower_exact"], "9933/10000")
+        self.assertEqual(f_above["weather_bounds"]["upper_exact"], "9993/10000")
+        self.assertTrue(f_above["overlap"]["reconciled"])
+
+        f_below = by_member[(20, "st-johns", T17_UTC)]
+        self.assertEqual(f_below["weather_status"], "eligible")
+        self.assertEqual(f_below["reconciliation_mode"], "envelope")
+        self.assertEqual(f_below["reconciliation_violation_kind"], "total_below_max_layer")
+        self.assertEqual(f_below["reconciliation_residual_exact"], "1/50")
+        self.assertIsNone(f_below["clear_fraction_exact"])
+
+        f_gross = by_member[(40, "st-johns", T17_UTC)]
+        self.assertEqual(f_gross["weather_status"], "impossible")
+        self.assertEqual(f_gross["reconciliation_mode"], "envelope")
+        self.assertEqual(f_gross["reconciliation_residual_exact"], "1/4")
+        self.assertIsNone(f_gross["overlap"])
+
+        f_exact = by_member[(50, "st-johns", T17_UTC)]
+        self.assertEqual(f_exact["weather_status"], "eligible")
+        self.assertEqual(f_exact["reconciliation_mode"], "exact")
+        self.assertEqual(f_exact["reconciliation_residual_exact"], "0/1")
+        self.assertEqual(f_exact["clear_fraction_exact"], "3/5")
+        self.assertFalse(f_exact["overlap"]["reconciled"])
+
+        # Reconciled interval uncertainty propagates as Unknown domains, never point collapse:
+        # 4 gross missing + 20 reconciled (above) + 20 reconciled (below) = 44/64 = 11/16.
+        joint = build_world_table_for_scenarios(env)
+        self.assertEqual(joint.unknown_weight(), Fraction(44, 64))
+        domains = dict(joint._domains)
+        self.assertEqual(
+            domains[f"unk:{MEMBER_LABELS[0]}:st-johns"],
+            (Fraction(9933, 10000), Fraction(9993, 10000)),
+        )
+        self.assertNotIn(f"unk:{MEMBER_LABELS[50]}:st-johns", domains)
+
+        # Exact policy rejects all 40 non-exact members (160 frames) plus the 4 gross members (16 frames).
+        exact = build_matched_directional_scenarios(req, wn3, vd, cloud_reconciliation="exact")
+        self.assertEqual(exact["cloud_reconciliation_policy"], "exact")
+        self.assertEqual(exact["reconciled_frames_count"], 0)
+        self.assertEqual(exact["coverage"]["frames"]["eligible"], 80)
+        self.assertEqual(exact["coverage"]["frames"]["reconciled"], 0)
+        self.assertEqual(exact["coverage"]["frames"]["impossible"], 176)
+        self.assertEqual(exact["coverage"]["paired_complete_members"], 20)
+        self.assertEqual(exact["coverage"]["paired_missing_members"], 44)
+
+        # Invalid reconciliation policy or residual cap rejected via envelope API.
+        with self.assertRaises(LiveScenarioError) as ctx:
+            resolve_live_scenarios_payload({
+                "live_request": req,
+                "wn3_result": wn3,
+                "cloud_reconciliation": "clip",
+            })
+        self.assertEqual(ctx.exception.code, "invalid_cloud_reconciliation")
+        for bad_cap in (-0.1, 1.1, True, "0.1"):
+            with self.subTest(bad_cap=bad_cap), self.assertRaises(LiveScenarioError) as ctx:
+                resolve_live_scenarios_payload({
+                    "live_request": req,
+                    "wn3_result": wn3,
+                    "max_union_residual": bad_cap,
+                })
+            self.assertEqual(ctx.exception.code, "invalid_max_union_residual")
+
+    def test_envelope_reconciliation_recovers_clear_nights_on_m5_sqlite_if_present(self):
+        """Read-only smoke check on real clear nights in local m5-wn3.sqlite when available."""
+        db_path = Path.home() / ".local/state/advancedWeather/m5-wn3.sqlite"
+        if not db_path.exists():
+            self.skipTest("Local m5-wn3.sqlite archive not present.")
+
+        stat_before = db_path.stat()
+        with closing(sqlite3.connect(f"{db_path.as_uri()}?mode=ro&immutable=1", uri=True)) as db:
+            rows = db.execute("SELECT revision, run, metadata FROM snapshots").fetchall()
+            full_pin = None
+            for rev, run, meta_raw in rows:
+                meta = json.loads(meta_raw)
+                leads = db.execute(
+                    "SELECT COUNT(DISTINCT samples.lead) FROM snapshot_bands "
+                    "JOIN samples ON samples.band = snapshot_bands.band "
+                    "WHERE snapshot_bands.revision = ?",
+                    (rev,),
+                ).fetchone()[0]
+                if leads == 360:
+                    receipt = db.execute(
+                        "SELECT MAX(bands.receipt) FROM snapshot_bands "
+                        "JOIN bands ON bands.id = snapshot_bands.band "
+                        "WHERE snapshot_bands.revision = ?",
+                        (rev,),
+                    ).fetchone()[0]
+                    full_pin = (rev, run, meta, receipt)
+                    break
+
+        self.assertIsNotNone(full_pin, "Expected one complete 360-lead pin in m5-wn3.sqlite.")
+        rev, run, meta, receipt = full_pin
+        expires_dt = datetime.fromisoformat(meta["expires"])
+        if expires_dt <= datetime.now(timezone.utc):
+            self.skipTest("Local m5-wn3.sqlite pin expired.")
+
+        run_utc = datetime.fromisoformat(run).isoformat().replace("+00:00", "Z")
+        receipt_utc = datetime.fromisoformat(receipt).isoformat().replace("+00:00", "Z")
+        sites = tuple(CandidateSite(c["alias"], c["id"]) for c in meta["cells"])
+
+        expectations = (
+            ("2026-12-23T22:00:00Z", "2026-12-24T02:00:00Z", 607, 537, 33, 40),
+            ("2026-12-26T22:00:00Z", "2026-12-27T01:00:00Z", 497, 460, 15, 52),
+        )
+        for start_utc, end_utc, exp_elig, exp_rec, exp_imp, exp_paired in expectations:
+            req = _make_live_request(
+                plan_kind="pinned-replay",
+                sites=[s.site_id for s in sites],
+                cutoff_utc=receipt_utc,
+                now_utc=receipt_utc,
+            )
+            exact = build_scenarios_from_retained_wn3(
+                db_path,
+                live_request=req,
+                run_utc=run_utc,
+                revision=rev,
+                sites=sites,
+                valid_start_utc=start_utc,
+                valid_end_utc=end_utc,
+                decision_cutoff_utc=receipt_utc,
+                viewing_direction=None,
+                cloud_reconciliation="exact",
+                now_utc=receipt_utc,
+            )
+            self.assertEqual(exact["coverage"]["paired_complete_members"], 0)
+            self.assertEqual(exact["reconciled_frames_count"], 0)
+
+            env = build_scenarios_from_retained_wn3(
+                db_path,
+                live_request=req,
+                run_utc=run_utc,
+                revision=rev,
+                sites=sites,
+                valid_start_utc=start_utc,
+                valid_end_utc=end_utc,
+                decision_cutoff_utc=receipt_utc,
+                viewing_direction=None,
+                cloud_reconciliation="envelope",
+                now_utc=receipt_utc,
+            )
+            self.assertEqual(env["cloud_reconciliation_policy"], "envelope")
+            self.assertEqual(env["coverage"]["frames"]["eligible"], exp_elig)
+            self.assertEqual(env["coverage"]["frames"]["reconciled"], exp_rec)
+            self.assertEqual(env["coverage"]["frames"]["impossible"], exp_imp)
+            self.assertEqual(env["reconciled_frames_count"], exp_rec)
+            self.assertEqual(env["coverage"]["paired_complete_members"], exp_paired)
+            self.assertEqual(env["coverage"]["paired_missing_members"], 64 - exp_paired)
+            self.assertFalse(env["coverage"]["renormalization_applied"])
+            serialized = json.dumps(env)
+            self.assertNotIn(str(db_path), serialized)
+            self.assertNotIn("m5-wn3.sqlite", serialized)
+
+        stat_after = db_path.stat()
+        self.assertEqual(
+            (stat_before.st_ino, stat_before.st_size, stat_before.st_mtime_ns),
+            (stat_after.st_ino, stat_after.st_size, stat_after.st_mtime_ns),
+        )
 
 
 if __name__ == "__main__":

@@ -49,7 +49,15 @@ from .v4_live_adapter import (
     _FORBIDDEN_PROBABILITY_KEYS,
     _RAW_COORD_PAIR_RE,
 )
-from .v4_overlap import Number, _number, _numbers, column_score_bounds, overlap_candidates
+from .v4_overlap import (
+    Number,
+    _number,
+    _numbers,
+    column_score_bounds,
+    overlap_candidates,
+    reconciled_overlap_candidates,
+    union_residual,
+)
 from .v4_paths import CloudFrame, Footprint, PathModel, PinnedMember, build_paths
 from .v4_worlds import JointWorlds, PolicyOutcome, Unknown, World, WorldKey, join_worlds
 from .wn3_refresh import (
@@ -106,12 +114,17 @@ M5_REPLAY_BASELINE_751: dict[str, Any] = {
     "paired_input_mass": "36/64",
     "paired_missing_mass": "28/64",
 }
+CLOUD_RECONCILIATION_POLICIES = frozenset({"exact", "envelope"})
+DEFAULT_CLOUD_RECONCILIATION = "envelope"
+DEFAULT_MAX_UNION_RESIDUAL = Fraction(1, 10)
 _DEFAULT_MAX_VERBOSE_FRAMES = 2048
 _ENVELOPE_ALLOWED_KEYS = frozenset({
     "live_request",
     "wn3_result",
     "viewing_direction",
     "assume_cell_union",
+    "cloud_reconciliation",
+    "max_union_residual",
     "seed",
     "replicates",
     "timing_offsets_seconds",
@@ -263,6 +276,30 @@ def _validate_mask_scores(scores: Sequence[Number] | None, label: str) -> tuple[
     return parsed
 
 
+def _validate_cloud_reconciliation(
+    cloud_reconciliation: str,
+    max_union_residual: Number,
+) -> tuple[str, Fraction]:
+    if type(cloud_reconciliation) is not str or cloud_reconciliation not in CLOUD_RECONCILIATION_POLICIES:
+        raise LiveScenarioError(
+            "invalid_cloud_reconciliation",
+            f"cloud_reconciliation must be one of {sorted(CLOUD_RECONCILIATION_POLICIES)}.",
+        )
+    try:
+        limit = _number(max_union_residual)
+    except ValueError as exc:
+        raise LiveScenarioError(
+            "invalid_max_union_residual",
+            "max_union_residual must be a finite number in [0, 1].",
+        ) from exc
+    if not Fraction(0) <= limit <= Fraction(1):
+        raise LiveScenarioError(
+            "invalid_max_union_residual",
+            "max_union_residual must lie within [0, 1].",
+        )
+    return cloud_reconciliation, limit
+
+
 def _resolve_path_models(
     requested_names: Sequence[str],
     custom_models: Mapping[str, PathModel] | None,
@@ -322,11 +359,13 @@ def _evaluate_cloud_frame(
     raw_reasons: Mapping[str, str | None],
     units_ok: bool,
     assume_cell_union: bool,
+    cloud_reconciliation: str = DEFAULT_CLOUD_RECONCILIATION,
+    max_union_residual: Fraction = DEFAULT_MAX_UNION_RESIDUAL,
     parent_unavailable_reason: str | None,
     mask_scores: tuple[Fraction, ...],
     overlap_probe_scores: tuple[Fraction, ...] | None,
 ) -> tuple[CloudFrame, dict[str, Any]]:
-    """Validate exact-union compatibility and compute 8-mask overlap bounds for one frame."""
+    """Validate union compatibility and compute 8-mask overlap bounds for one frame."""
     field_values: list[float | None] = []
     field_fractions: list[Fraction | None] = []
     field_gaps: list[str | None] = []
@@ -350,6 +389,10 @@ def _evaluate_cloud_frame(
                 "overlap": None,
                 "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
                 "clear_fraction_exact": None,
+                "reconciliation_mode": None,
+                "reconciliation_residual": None,
+                "reconciliation_residual_exact": None,
+                "reconciliation_violation_kind": None,
             },
         )
 
@@ -400,6 +443,10 @@ def _evaluate_cloud_frame(
                 "overlap": None,
                 "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
                 "clear_fraction_exact": None,
+                "reconciliation_mode": None,
+                "reconciliation_residual": None,
+                "reconciliation_residual_exact": None,
+                "reconciliation_violation_kind": None,
             },
         )
 
@@ -418,6 +465,10 @@ def _evaluate_cloud_frame(
                 "overlap": None,
                 "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
                 "clear_fraction_exact": None,
+                "reconciliation_mode": None,
+                "reconciliation_residual": None,
+                "reconciliation_residual_exact": None,
+                "reconciliation_violation_kind": None,
             },
         )
 
@@ -437,27 +488,61 @@ def _evaluate_cloud_frame(
                 "overlap": None,
                 "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
                 "clear_fraction_exact": None,
+                "reconciliation_mode": None,
+                "reconciliation_residual": None,
+                "reconciliation_residual_exact": None,
+                "reconciliation_violation_kind": None,
             },
         )
 
     low, mid, high, total = (f for f in field_fractions if f is not None)
-    if not max(low, mid, high) <= total <= low + mid + high:
-        return (
-            CloudFrame(valid_utc, tuple(field_values), False),
-            {
-                "member_id": member_id,
-                "member_label": MEMBER_LABELS[member_id],
-                "site_id": site_id,
-                "valid_utc": valid_utc,
-                "valid_local": to_st_johns_display(valid_utc),
-                "weather_status": "impossible",
-                "reason": "exact_union_incompatible",
-                "field_gaps": dict(zip(CLOUD_FIELDS, field_gaps, strict=True)),
-                "overlap": None,
-                "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
-                "clear_fraction_exact": None,
-            },
-        )
+    residual, violation_kind = union_residual((low, mid, high), total)
+    residual_exact = f"{residual.numerator}/{residual.denominator}"
+
+    if cloud_reconciliation == "exact":
+        if residual > 0:
+            return (
+                CloudFrame(valid_utc, tuple(field_values), False),
+                {
+                    "member_id": member_id,
+                    "member_label": MEMBER_LABELS[member_id],
+                    "site_id": site_id,
+                    "valid_utc": valid_utc,
+                    "valid_local": to_st_johns_display(valid_utc),
+                    "weather_status": "impossible",
+                    "reason": "exact_union_incompatible",
+                    "field_gaps": dict(zip(CLOUD_FIELDS, field_gaps, strict=True)),
+                    "overlap": None,
+                    "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
+                    "clear_fraction_exact": None,
+                    "reconciliation_mode": "exact",
+                    "reconciliation_residual": float(residual),
+                    "reconciliation_residual_exact": residual_exact,
+                    "reconciliation_violation_kind": violation_kind,
+                },
+            )
+    else:
+        if residual > max_union_residual:
+            return (
+                CloudFrame(valid_utc, tuple(field_values), False),
+                {
+                    "member_id": member_id,
+                    "member_label": MEMBER_LABELS[member_id],
+                    "site_id": site_id,
+                    "valid_utc": valid_utc,
+                    "valid_local": to_st_johns_display(valid_utc),
+                    "weather_status": "impossible",
+                    "reason": "exact_union_incompatible",
+                    "field_gaps": dict(zip(CLOUD_FIELDS, field_gaps, strict=True)),
+                    "overlap": None,
+                    "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
+                    "clear_fraction_exact": None,
+                    "reconciliation_mode": "envelope",
+                    "reconciliation_residual": float(residual),
+                    "reconciliation_residual_exact": residual_exact,
+                    "reconciliation_violation_kind": violation_kind,
+                },
+            )
 
     if not assume_cell_union:
         return (
@@ -474,11 +559,34 @@ def _evaluate_cloud_frame(
                 "overlap": None,
                 "weather_bounds": _bound_record(Fraction(0), Fraction(1)),
                 "clear_fraction_exact": None,
+                "reconciliation_mode": None,
+                "reconciliation_residual": float(residual),
+                "reconciliation_residual_exact": residual_exact,
+                "reconciliation_violation_kind": violation_kind,
             },
         )
 
-    candidates = overlap_candidates((low, mid, high), total)
-    score_bounds = column_score_bounds((low, mid, high), total, mask_scores)
+    if cloud_reconciliation == "exact":
+        candidates = overlap_candidates((low, mid, high), total)
+        score_bounds = column_score_bounds((low, mid, high), total, mask_scores)
+        score_lo, score_hi = score_bounds.minimum.value, score_bounds.maximum.value
+        frame_mode = "exact"
+        frame_reconciled = False
+        projected_tuple_count = 1
+    else:
+        reconciled = reconciled_overlap_candidates(
+            (low, mid, high), total, max_residual=max_union_residual
+        )
+        candidates = reconciled.candidates
+        scored_values = [
+            sum(weight * mass for weight, mass in zip(mask_scores, masses))
+            for masses in candidates
+        ]
+        score_lo, score_hi = min(scored_values), max(scored_values)
+        frame_mode = reconciled.mode
+        frame_reconciled = reconciled.reconciled
+        projected_tuple_count = len(reconciled.projected_tuples)
+
     mask_envelopes = {
         MASK_LABELS[idx]: _bound_record(
             min(law[idx] for law in candidates),
@@ -489,13 +597,22 @@ def _evaluate_cloud_frame(
     overlap_info: dict[str, Any] = {
         "vertex_count": len(candidates),
         "mask_envelopes": mask_envelopes,
-        "score_bounds": _bound_record(score_bounds.minimum.value, score_bounds.maximum.value),
+        "score_bounds": _bound_record(score_lo, score_hi),
         "score_role": "clear_sky_only" if mask_scores == DEFAULT_CLEAR_MASK_SCORES else "caller_supplied_mask_scores",
+        "reconciliation_mode": frame_mode,
+        "reconciliation_residual": float(residual),
+        "reconciliation_residual_exact": residual_exact,
+        "reconciliation_violation_kind": violation_kind,
+        "reconciled": frame_reconciled,
+        "projected_tuple_count": projected_tuple_count,
     }
     if overlap_probe_scores is not None:
-        probe_bounds = column_score_bounds((low, mid, high), total, overlap_probe_scores)
+        probe_values = [
+            sum(weight * mass for weight, mass in zip(overlap_probe_scores, masses))
+            for masses in candidates
+        ]
         overlap_info["probe_bounds"] = {
-            **_bound_record(probe_bounds.minimum.value, probe_bounds.maximum.value),
+            **_bound_record(min(probe_values), max(probe_values)),
             "role": "overlap_sensitivity_probe",
             "calibrated": False,
         }
@@ -512,8 +629,12 @@ def _evaluate_cloud_frame(
             "reason": None,
             "field_gaps": dict(zip(CLOUD_FIELDS, field_gaps, strict=True)),
             "overlap": overlap_info,
-            "weather_bounds": _bound_record(score_bounds.minimum.value, score_bounds.maximum.value),
-            "clear_fraction_exact": f"{(1 - total).numerator}/{(1 - total).denominator}",
+            "weather_bounds": _bound_record(score_lo, score_hi),
+            "clear_fraction_exact": None if frame_reconciled else f"{(1 - total).numerator}/{(1 - total).denominator}",
+            "reconciliation_mode": frame_mode,
+            "reconciliation_residual": float(residual),
+            "reconciliation_residual_exact": residual_exact,
+            "reconciliation_violation_kind": violation_kind,
         },
     )
 
@@ -1196,6 +1317,8 @@ def build_matched_directional_scenarios(
     *,
     path_models: Mapping[str, PathModel] | None = None,
     assume_cell_union: bool = True,
+    cloud_reconciliation: str = DEFAULT_CLOUD_RECONCILIATION,
+    max_union_residual: Number = DEFAULT_MAX_UNION_RESIDUAL,
     seed: int = 842,
     replicates: int = 1,
     timing_offsets_seconds: Sequence[int] = (0,),
@@ -1213,6 +1336,9 @@ def build_matched_directional_scenarios(
     """
     if type(assume_cell_union) is not bool:
         raise LiveScenarioError("invalid_type", "assume_cell_union must be a boolean.")
+    reconciliation_policy, residual_limit = _validate_cloud_reconciliation(
+        cloud_reconciliation, max_union_residual
+    )
     if type(seed) is not int or type(replicates) is not int or replicates <= 0:
         raise LiveScenarioError("invalid_type", "seed must be an int and replicates a positive int.")
     if type(subhourly_window_seconds) is not int or subhourly_window_seconds <= 0:
@@ -1275,6 +1401,7 @@ def build_matched_directional_scenarios(
 
     frame_counts_total: Counter[str] = Counter()
     frame_counts_by_site: dict[str, Counter[str]] = {s: Counter() for s in candidate_sites}
+    reconciled_frames_count = 0
     member_weather_bounds: dict[str, dict[int, tuple[Fraction, Fraction]]] = {s: {} for s in candidate_sites}
     member_combined_bounds: dict[str, dict[int, tuple[Fraction, Fraction]]] = {s: {} for s in candidate_sites}
     member_weather_complete: dict[str, dict[int, bool]] = {s: {} for s in candidate_sites}
@@ -1324,6 +1451,8 @@ def build_matched_directional_scenarios(
                     raw_reasons=raw_rsns,
                     units_ok=units_ok,
                     assume_cell_union=assume_cell_union,
+                    cloud_reconciliation=reconciliation_policy,
+                    max_union_residual=residual_limit,
                     parent_unavailable_reason=parent_reason,
                     mask_scores=parsed_scores,
                     overlap_probe_scores=parsed_probe,
@@ -1332,6 +1461,8 @@ def build_matched_directional_scenarios(
                 w_status = fmeta["weather_status"]
                 frame_counts_total[w_status] += 1
                 frame_counts_by_site[site_id][w_status] += 1
+                if w_status == "eligible" and fmeta.get("reconciliation_mode") == "envelope":
+                    reconciled_frames_count += 1
 
                 w_lo = Fraction(fmeta["weather_bounds"]["lower_exact"])
                 w_hi = Fraction(fmeta["weather_bounds"]["upper_exact"])
@@ -1534,6 +1665,8 @@ def build_matched_directional_scenarios(
         "valid_times_utc": list(valid_times_utc),
         "candidate_sites": list(candidate_sites),
         "assume_cell_union": assume_cell_union,
+        "cloud_reconciliation": reconciliation_policy,
+        "max_union_residual": f"{residual_limit.numerator}/{residual_limit.denominator}",
         "seed": seed,
         "replicates": replicates,
         "timing_offsets_seconds": list(offsets),
@@ -1578,11 +1711,18 @@ def build_matched_directional_scenarios(
             for site_id, bounds in footprints_km.items()
         },
         "assume_cell_union": assume_cell_union,
+        "cloud_reconciliation_policy": reconciliation_policy,
+        "max_union_residual": _fraction_record(residual_limit),
+        "reconciled_frames_count": reconciled_frames_count,
         "coverage": {
             "member_count": MEMBER_COUNT,
+            "cloud_reconciliation_policy": reconciliation_policy,
+            "max_union_residual": _fraction_record(residual_limit),
+            "reconciled_frames_count": reconciled_frames_count,
             "frames": {
                 "total": sum(frame_counts_total.values()),
                 "eligible": frame_counts_total["eligible"],
+                "reconciled": reconciled_frames_count,
                 "impossible": frame_counts_total["impossible"],
                 "missing": frame_counts_total["missing"],
                 "unsupported": frame_counts_total["unsupported"],
@@ -1643,6 +1783,8 @@ def build_scenarios_from_retained_wn3(
     valid_end_utc: str,
     decision_cutoff_utc: str,
     viewing_direction: Mapping[str, Any] | None = None,
+    cloud_reconciliation: str = DEFAULT_CLOUD_RECONCILIATION,
+    max_union_residual: Number = DEFAULT_MAX_UNION_RESIDUAL,
     now_utc: str | None = None,
     **kwargs: Any,
 ) -> dict[str, Any]:
@@ -1662,6 +1804,8 @@ def build_scenarios_from_retained_wn3(
         live_request,
         wn3_result,
         viewing_direction,
+        cloud_reconciliation=cloud_reconciliation,
+        max_union_residual=max_union_residual,
         now_utc=now_utc,
         **kwargs,
     )
@@ -1768,6 +1912,8 @@ def resolve_live_scenarios_payload(payload: Mapping[str, Any]) -> dict[str, Any]
         payload.get("wn3_result"),
         payload.get("viewing_direction"),
         assume_cell_union=payload.get("assume_cell_union", True),
+        cloud_reconciliation=payload.get("cloud_reconciliation", DEFAULT_CLOUD_RECONCILIATION),
+        max_union_residual=payload.get("max_union_residual", DEFAULT_MAX_UNION_RESIDUAL),
         seed=payload.get("seed", 842),
         replicates=payload.get("replicates", 1),
         timing_offsets_seconds=payload.get("timing_offsets_seconds", (0,)),

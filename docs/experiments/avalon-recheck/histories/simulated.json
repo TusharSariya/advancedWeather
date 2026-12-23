@@ -1,0 +1,132 @@
+{
+  "evidence": "synthetic",
+  "feeds": [
+    "branch-cloud",
+    "aurora",
+    "expired-cloud",
+    "missing-cloud"
+  ],
+  "cutoffs": [
+    "2027-01-10T20:30:00-03:30",
+    "2027-01-10T21:05:00-03:30"
+  ],
+  "arrival": "2027-01-10T21:50:00-03:30",
+  "setup": "2027-01-10T22:05:00-03:30",
+  "end": "2027-01-10T22:20:00-03:30",
+  "records": [
+    {
+      "feed": "branch-cloud",
+      "snapshotId": "cloud-initial",
+      "source": "synthetic-cloud",
+      "model": "fixture-cloud",
+      "field": "cloud",
+      "statistic": "deterministic",
+      "grid": "synthetic",
+      "initialization": "2027-01-10T19:00:00-03:30",
+      "issued": "2027-01-10T20:00:00-03:30",
+      "published": "2027-01-10T20:05:00-03:30",
+      "receipt": "2027-01-10T20:20:00-03:30",
+      "parentReceipts": [],
+      "expires": "2027-01-10T23:30:00-03:30",
+      "ready": true,
+      "revision": "cloud-initial",
+      "validTimes": [
+        "2027-01-10T22:10:00-03:30"
+      ],
+      "cachedTimes": [
+        "2027-01-10T22:10:00-03:30"
+      ],
+      "intervals": {
+        "2027-01-10T22:10:00-03:30": [
+          "2027-01-10T21:50:00-03:30",
+          "2027-01-10T22:10:00-03:30"
+        ]
+      }
+    },
+    {
+      "feed": "branch-cloud",
+      "snapshotId": "cloud-revision",
+      "source": "synthetic-cloud",
+      "model": "fixture-cloud",
+      "field": "cloud",
+      "statistic": "deterministic",
+      "grid": "synthetic",
+      "initialization": "2027-01-10T19:00:00-03:30",
+      "issued": "2027-01-10T20:40:00-03:30",
+      "published": "2027-01-10T20:45:00-03:30",
+      "receipt": "2027-01-10T20:55:00-03:30",
+      "parentReceipts": [
+        "2027-01-10T21:02:00-03:30",
+        "2027-01-10T21:04:00-03:30"
+      ],
+      "expires": "2027-01-10T23:30:00-03:30",
+      "ready": true,
+      "revision": "cloud-revision",
+      "validTimes": [
+        "2027-01-10T22:20:00-03:30"
+      ],
+      "cachedTimes": [
+        "2027-01-10T22:20:00-03:30"
+      ],
+      "intervals": {
+        "2027-01-10T22:20:00-03:30": [
+          "2027-01-10T21:50:00-03:30",
+          "2027-01-10T22:20:00-03:30"
+        ]
+      }
+    },
+    {
+      "feed": "aurora",
+      "snapshotId": "aurora-instant",
+      "source": "synthetic-aurora",
+      "model": "fixture-aurora",
+      "field": "aurora",
+      "statistic": "deterministic",
+      "grid": "synthetic",
+      "initialization": "2027-01-10T19:00:00-03:30",
+      "issued": "2027-01-10T20:00:00-03:30",
+      "published": "2027-01-10T20:05:00-03:30",
+      "receipt": "2027-01-10T20:20:00-03:30",
+      "parentReceipts": [],
+      "expires": "2027-01-10T23:30:00-03:30",
+      "ready": true,
+      "revision": "aurora-instant",
+      "validTimes": [
+        "2027-01-10T22:00:00-03:30"
+      ],
+      "cachedTimes": [
+        "2027-01-10T22:00:00-03:30"
+      ],
+      "intervals": {}
+    },
+    {
+      "feed": "expired-cloud",
+      "snapshotId": "cloud-expired",
+      "source": "synthetic-cloud",
+      "model": "fixture-cloud",
+      "field": "cloud",
+      "statistic": "deterministic",
+      "grid": "synthetic",
+      "initialization": "2027-01-10T19:00:00-03:30",
+      "issued": "2027-01-10T20:00:00-03:30",
+      "published": "2027-01-10T20:05:00-03:30",
+      "receipt": "2027-01-10T20:20:00-03:30",
+      "parentReceipts": [],
+      "expires": "2027-01-10T20:25:00-03:30",
+      "ready": true,
+      "revision": "cloud-expired",
+      "validTimes": [
+        "2027-01-10T22:20:00-03:30"
+      ],
+      "cachedTimes": [
+        "2027-01-10T22:20:00-03:30"
+      ],
+      "intervals": {
+        "2027-01-10T22:20:00-03:30": [
+          "2027-01-10T21:50:00-03:30",
+          "2027-01-10T22:20:00-03:30"
+        ]
+      }
+    }
+  ]
+}

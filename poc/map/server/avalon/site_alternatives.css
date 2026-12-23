@@ -1,0 +1,497 @@
+/* M6.4.4 (#841): Design A · Explain the trip on the map.
+ * High-contrast route geometry, #840 viewing cones, drawer-independent pins,
+ * and collapsible accessible Alternatives panel for both map & satellite
+ * basemaps at desktop (1366px) and mobile (320px) viewports.
+ */
+
+.alt-svg-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+}
+
+/* Viewing cones (#840): clear / obstructed / unknown. */
+.alt-cone-sector {
+    vector-effect: non-scaling-stroke;
+    transition: opacity 120ms ease;
+}
+
+.alt-cone-clear {
+    fill: rgba(105, 226, 196, 0.20);
+    stroke: #69e2c4;
+    stroke-width: 1.5;
+}
+
+.alt-cone-obstructed {
+    fill: rgba(240, 138, 126, 0.28);
+    stroke: #f08a7e;
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+.alt-cone-unknown {
+    fill: rgba(255, 206, 129, 0.14);
+    stroke: #ffce81;
+    stroke-width: 1.4;
+    stroke-dasharray: 3 4;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-cone-clear {
+    fill: rgba(105, 226, 196, 0.26);
+    stroke: #8cf5db;
+    stroke-width: 2;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-cone-obstructed {
+    fill: rgba(240, 138, 126, 0.34);
+    stroke: #ffb3a8;
+    stroke-width: 2;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-cone-unknown {
+    fill: rgba(255, 206, 129, 0.20);
+    stroke: #ffe0a8;
+    stroke-width: 1.8;
+}
+
+/* Local OSRM road geometry: high-contrast halo legible over weather & clouds. */
+.alt-route-casing {
+    fill: none;
+    stroke: #051119;
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.92;
+}
+
+.alt-route-line {
+    fill: none;
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.alt-route-rec {
+    stroke: #69e2c4;
+}
+
+.alt-route-alt {
+    stroke: #ffce81;
+    stroke-dasharray: 9 5;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-route-casing {
+    stroke: #02080d;
+    stroke-width: 10.5;
+    opacity: 0.97;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-route-rec {
+    stroke: #8efce0;
+    stroke-width: 5;
+}
+
+.alt-svg-overlay[data-basemap="satellite"] .alt-route-alt {
+    stroke: #ffe09e;
+    stroke-width: 5;
+}
+
+.alt-endpoint {
+    stroke: #051119;
+    stroke-width: 3;
+}
+
+.alt-endpoint-origin {
+    fill: #ffffff;
+}
+
+.alt-endpoint-dest.alt-endpoint-rec {
+    fill: #69e2c4;
+}
+
+.alt-endpoint-dest.alt-endpoint-alt {
+    fill: #ffce81;
+}
+
+/* Drawer-independent accessible candidate pins. */
+.alt-pins-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    overflow: hidden;
+}
+
+.alt-pin {
+    position: absolute;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transform: translate(-50%, -50%);
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 2px solid #476174;
+    background: rgba(7, 19, 28, 0.94);
+    color: #f2f8fc;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+}
+
+.alt-pin:hover {
+    border-color: var(--mint, #69e2c4);
+    z-index: 6;
+}
+
+.alt-pin:focus-visible {
+    outline: 3px solid var(--gold, #ffce81);
+    outline-offset: 2px;
+    z-index: 7;
+}
+
+.alt-pin-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 8px;
+    background: #8aa6b8;
+}
+
+.alt-pin-feasible .alt-pin-dot {
+    background: #69e2c4;
+}
+
+.alt-pin-unresolved .alt-pin-dot {
+    background: #ffce81;
+}
+
+.alt-pin-excluded .alt-pin-dot {
+    background: #f08a7e;
+}
+
+.alt-pin-unavailable .alt-pin-dot {
+    background: #9bb1bf;
+}
+
+.alt-pin.is-inspected {
+    border-color: #ffce81;
+    box-shadow: 0 0 0 2px rgba(255, 206, 129, 0.45), 0 3px 12px rgba(0, 0, 0, 0.65);
+    z-index: 6;
+}
+
+.alt-pin.is-recommended {
+    border-color: #69e2c4;
+}
+
+.alt-pin.is-recommended.is-inspected {
+    box-shadow: 0 0 0 2px rgba(105, 226, 196, 0.5), 0 3px 12px rgba(0, 0, 0, 0.65);
+}
+
+/* Route & geometry status callout pill on the map. */
+.alt-route-callout {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    z-index: 12;
+    max-width: min(460px, calc(100% - 24px));
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #4f7085;
+    background: rgba(7, 18, 27, 0.94);
+    color: #f2f8fc;
+    font-size: 12px;
+    line-height: 1.35;
+    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.5);
+    overflow-wrap: anywhere;
+    pointer-events: auto;
+}
+
+.alt-route-callout[data-basemap="satellite"] {
+    border-color: #7ca3bc;
+    background: rgba(4, 11, 18, 0.96);
+}
+
+.alt-route-callout[hidden] {
+    display: none;
+}
+
+.alt-gap {
+    color: #ffce81;
+}
+
+/* On Map view, tuck callout clear of header, Layers, and Plan entry bar. */
+body[data-avalon-view="map"] .alt-route-callout {
+    top: max(164px, calc(env(safe-area-inset-top) + 156px));
+    left: 8px;
+    max-width: min(420px, calc(100% - 16px));
+    font-size: 11px;
+}
+
+/* Toggle & collapsible keyboard-navigable Alternatives dock. */
+.alt-dock {
+    position: absolute;
+    right: 8px;
+    bottom: 84px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    max-width: calc(100% - 16px);
+    pointer-events: none;
+}
+
+body[data-avalon-view="map"] .alt-dock {
+    position: fixed;
+    right: 8px;
+    bottom: calc(var(--avalon-clock-height, 96px) + var(--avalon-credit-offset, 24px) + 12px);
+    z-index: 35;
+}
+
+body[data-avalon-view="map"][data-avalon-focus="true"] .alt-dock,
+body[data-avalon-view="map"][data-avalon-focus="true"] .alt-route-callout {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.alt-toggle-btn {
+    pointer-events: auto;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #4f7085;
+    background: rgba(11, 28, 41, 0.95);
+    color: #f2f8fc;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.alt-toggle-btn[data-evidence-status="ready"] {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+.alt-toggle-btn[data-evidence-status="stale"],
+.alt-toggle-btn[data-evidence-status="expired"],
+.alt-toggle-btn[data-evidence-status="simulation"] {
+    border-color: var(--gold, #ffce81);
+    color: var(--gold, #ffce81);
+}
+
+.alt-panel {
+    pointer-events: auto;
+    width: min(340px, calc(100vw - 24px));
+    max-height: min(60dvh, 460px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #4f7085;
+    background: rgba(12, 26, 37, 0.97);
+    color: #f2f8fc;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.alt-panel[hidden] {
+    display: none;
+}
+
+.alt-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.alt-panel-head h2 {
+    margin: 0;
+    font-size: 15px;
+}
+
+.alt-close-btn,
+.alt-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--line, #284151);
+    background: #182f3d;
+    color: #f2f8fc;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.alt-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.alt-btn[aria-pressed="true"] {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+.alt-meta {
+    margin: 6px 0;
+    color: var(--mute, #abc1cf);
+    font-size: 11px;
+}
+
+.alt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+}
+
+.alt-advice {
+    margin: 6px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line, #284151);
+    background: rgba(24, 47, 61, 0.65);
+}
+
+.alt-advice p {
+    margin: 0;
+    font-size: 11px;
+}
+
+.alt-inspect-note {
+    color: var(--gold, #ffce81);
+}
+
+.alt-rec-note {
+    color: var(--mint, #69e2c4);
+}
+
+.alt-list {
+    display: grid;
+    gap: 4px;
+    margin: 8px 0;
+}
+
+.alt-group-label {
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mute, #abc1cf);
+    font-weight: 650;
+}
+
+.alt-option {
+    display: grid;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line, #284151);
+    background: #10222f;
+    cursor: pointer;
+}
+
+.alt-option:hover {
+    border-color: var(--mint, #69e2c4);
+}
+
+.alt-option:focus-visible {
+    outline: 3px solid var(--gold, #ffce81);
+    outline-offset: 1px;
+}
+
+.alt-option.is-selected {
+    border-color: var(--gold, #ffce81);
+    background: #193547;
+}
+
+.alt-option-feasible.is-selected {
+    border-color: var(--mint, #69e2c4);
+}
+
+.alt-option-excluded strong {
+    color: #ffb1a7;
+}
+
+.alt-option-unresolved strong {
+    color: #ffce81;
+}
+
+.alt-option strong {
+    font-size: 12px;
+}
+
+.alt-option small {
+    font-size: 11px;
+    color: var(--mute, #abc1cf);
+}
+
+.alt-detail {
+    border-top: 1px solid var(--line, #284151);
+    margin-top: 8px;
+    padding-top: 8px;
+}
+
+.alt-detail h3 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    text-transform: none;
+    letter-spacing: normal;
+    color: #fff;
+}
+
+.alt-detail p {
+    margin: 3px 0;
+    font-size: 11px;
+    color: var(--mute, #abc1cf);
+}
+
+.alt-footnote {
+    margin: 8px 0 0;
+    padding-top: 6px;
+    border-top: 1px solid var(--line, #284151);
+    font-size: 10px;
+    color: var(--mute, #abc1cf);
+}
+
+@media (max-width: 700px) {
+    .alt-toggle-btn,
+    .alt-close-btn,
+    .alt-btn,
+    .alt-pin {
+        min-height: 44px;
+    }
+
+    .alt-pin {
+        padding: 4px 10px;
+    }
+
+    .alt-dock {
+        bottom: 12px;
+        right: 8px;
+    }
+
+    body[data-avalon-view="map"] .alt-dock {
+        bottom: calc(var(--avalon-clock-height, 132px) + var(--avalon-credit-offset, 28px) + 12px);
+    }
+
+    .alt-panel {
+        width: calc(100vw - 24px);
+        max-height: min(55dvh, calc(100dvh - 180px));
+    }
+
+    body[data-avalon-view="map"] .alt-route-callout {
+        top: max(168px, calc(env(safe-area-inset-top) + 160px));
+        font-size: 11px;
+    }
+}

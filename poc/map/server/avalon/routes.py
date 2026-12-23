@@ -873,6 +873,7 @@ def register(app):
     @app.get('/profile_ui.js')
     @app.get('/profile_ui.css')
     @app.get('/plan_entry.css')
+    @app.get('/site_alternatives.css')
     def asset(request:Request):
         guard(request)
         return FileResponse(ROOT/request.url.path[1:],headers=HEADERS)
@@ -916,6 +917,7 @@ def register(app):
     @app.get('/observing_plan.mjs')
     @app.get('/plan_binding.mjs')
     @app.get('/plan_entry.mjs')
+    @app.get('/site_alternatives.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')

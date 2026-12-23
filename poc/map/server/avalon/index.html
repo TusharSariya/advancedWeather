@@ -72,7 +72,7 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios .scenario-hour{border-top:1px solid var(--line)}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css">
+</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
@@ -465,6 +465,7 @@ for(const k of ['wind','humidity','temperature','precipitation','cloud']){
  g.fillStyle='#102632';g.beginPath();g.roundRect(-half,-10,half*2,20,9);g.fill();g.fillStyle=ink[k];g.font='600 11px system-ui';g.textAlign='center';g.fillText(text,0,4)}
  g.restore()
  }}
+ document.dispatchEvent(new Event('avalon:mappaint'));
 }
 const legendPlacement=()=>{const l=$('#legend');if(innerWidth<=700)$('#geo').after(l);else $('#geo').append(l)};legendPlacement();addEventListener('resize',legendPlacement);
 const background=$('#background');$('#geo').before(background);background.after($('#credit'));
@@ -1139,5 +1140,12 @@ if(memberReplay)mountMemberReplay();
   window.AvalonPlan = mountPlanEntry({
     store: window.AvalonPlanStore,
     onInvalidate: () => document.dispatchEvent(new Event('avalon:directioninvalidate')),
+  });
+  const {mountSiteAlternatives} = await import('/site_alternatives.mjs');
+  window.AvalonSiteAlternatives = mountSiteAlternatives({
+    geo: document.querySelector('#geo'),
+    project: coords => window.AvalonSelection?.project(coords),
+    store: window.AvalonPlanStore,
+    getBasemap: () => base,
   });
 }</script>

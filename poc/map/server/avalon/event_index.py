@@ -1639,11 +1639,13 @@ class BundledCatalogueSimulationAdapter:
         return out
 
 
-def default_event_index() -> EventIndex:
+def default_event_index(*, extra_adapters: Sequence[EventAdapter] = ()) -> EventIndex:
     """Create the default Avalon EventIndex backed by bundled local adapters."""
     index = EventIndex()
     index.register_adapter(BundledHorizonsAdapter())
     index.register_adapter(BundledCatalogueSimulationAdapter())
+    for adapter in extra_adapters:
+        index.register_adapter(adapter)
     return index
 
 

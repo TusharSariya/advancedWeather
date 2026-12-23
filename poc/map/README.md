@@ -68,3 +68,7 @@ The timeline uses one thin neutral scrubber rail with a visible handle and date 
 The header opens the existing Explorer and the illustrative Jupiter walkthrough. `/explorer?offline=1` preserves the synthetic scene and existing source panels. The walkthrough links to the failure and sharing example. Every view runs on the same loopback port. Existing root URLs with `offline` or `forecast` parameters continue to open the explorer.
 
 Install the server lock using the documented Python 3.14 environment. The lock includes NumPy and ecCodes for native cached GRIB decoding. Run `PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B -m unittest poc.map.server.avalon.test_integration` for integration smoke checks. The previous design study remains archived under `docs/experiments/map-first-review`; main runtime adapters live under `poc/map/server/avalon`.
+
+## Map controls
+
+Map uses the full viewport. Layers opens the drawer, and Pin keeps it available while you configure weather. Graphs expands the bottom timeline, whose handle can be dragged or adjusted with arrow keys. Hide collapses it to a time indicator. F or Focus map enters focus mode, and Escape returns to the prior layout. More opens the Explorer and Jupiter example. The app remembers panel preferences on this browser. See [integration evidence](../../docs/experiments/map-overlay/README.md).

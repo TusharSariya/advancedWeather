@@ -12,6 +12,7 @@ for (const width of [390, 1366]) {
       return route.continue();
     });
     await page.goto('/avalon');
+    await page.locator('.avalon-more summary').click();
     await expect(page.getByRole('link', { name: 'Explorer ↗' })).toBeVisible();
     await expect(page.locator('#profile-hours')).toHaveCount(0);
     await page.getByRole('link', { name: 'Jupiter example', exact: true }).click();
@@ -19,6 +20,7 @@ for (const width of [390, 1366]) {
     await page.getByRole('link', { name: 'Failure and sharing example' }).click();
     await expect(page).toHaveURL(/\/sharing-example/);
     await page.getByRole('link', { name: 'Forecast map' }).click();
+    await page.locator('.avalon-more summary').click();
     // The explorer link opens a separate tab and shares the same app origin.
     const opened = page.waitForEvent('popup');
     await page.getByRole('link', { name: 'Explorer ↗' }).click();
@@ -51,6 +53,7 @@ for (const width of [390, 1366]) {
       return {height: rail.height, color: rail.backgroundColor};
     })).toEqual({height: '3px', color: 'rgb(140, 147, 153)'});
     expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(28);
+    await page.getByRole('button',{name:'Expand forecast graphs',exact:true}).click();
     await expect(page.locator('.profile-dates span').first()).toBeVisible();
     await expect(page.locator('.profile-lines polyline').first()).toBeVisible();
     await slider.focus();

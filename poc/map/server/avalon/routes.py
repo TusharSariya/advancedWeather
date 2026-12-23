@@ -18,6 +18,11 @@ def register(app):
     def asset(request:Request):
         guard(request)
         return FileResponse(ROOT/request.url.path[1:],headers=HEADERS)
+    @app.get('/overlay/{name}')
+    def overlay(request:Request,name:str):
+        guard(request)
+        if name not in {f'{part}.{ext}' for part in ('shell','layers','timeline','focus') for ext in ('css','js')}:raise HTTPException(404)
+        return FileResponse(ROOT/'overlay'/name,headers=HEADERS)
     @app.get('/map.json')
     @app.get('/satellite.json')
     @app.get('/satellite.png')

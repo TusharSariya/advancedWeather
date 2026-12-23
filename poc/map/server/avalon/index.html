@@ -89,7 +89,7 @@ const mode=k=>k==='wind'?[arrows?'Arrows':'',windNumbers?'Numbers':''].filter(Bo
 const ink={cloud:'#b6e2ec',humidity:'#ffce81',temperature:'#ff9989',precipitation:'#91eacb',wind:'#fff'}
 const gradient=k=>{const [lo,hi]=limits[k];return Array.from({length:17},(_,i)=>color(k,lo+(hi-lo)*i/16)+' '+(i*100/16)+'%').join(',')}
 const label=k=>k==='cloud'?levels[level]:layers[k],stat=k=>get(k)?.statistic||'',extra=k=>model(k)==='wn'?(stat(k).includes('derived')?' · derived':k==='wind'?' · mean vector':' · mean'):''
-function go(v){view=v;history.replaceState(null,'','/avalon?variant='+v);window.scrollTo(0,0);load()}
+function go(v){view=v;document.body.dataset.avalonView=v==='A'?'map':'other';history.replaceState(null,'','/avalon?variant='+v);window.scrollTo(0,0);load()}
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
 onkeydown=e=>{if(!e.target.closest('input,select,textarea,[contenteditable]')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
 const pending=new Map(),frames=new Map()
@@ -145,7 +145,7 @@ let live=$('#capture-live');if(!live){live=document.createElement('span');live.i
 live.textContent='Valid for '+hours[hour]+'. '+selected.map(({k,d})=>label(k)+' captured '+(d?stampLabel(d.captured):get(k)?.why?'unavailable':'loading')).join('. ')
 }
 function render(){
-document.body.className=view
+for(const v of variants)document.body.classList.toggle(v,v===view)
 $('nav').innerHTML=variants.map((v,i)=>'<button aria-pressed="'+(v===view)+'" onclick="go(\''+v+'\')">'+names[i]+'</button>').join('')
 $('#study').innerHTML='<button aria-label="Previous design" onclick="cycle(-1)">←</button>Design study · '+view+' / '+names[variants.indexOf(view)]+'<button aria-label="Next design" onclick="cycle(1)">→</button>'
 $('aside').innerHTML=`<div class="row"><h1>Layers</h1><small>${enabled().length} selected</small></div><div class="default"><label class="caps" for="default">Default forecast model</label><select id="default" onchange="def=this.value;load()">${choose(models,def)}</select></div>`+
@@ -229,3 +229,31 @@ const background=$('#background');$('#geo').before(background);background.after(
 new ResizeObserver(paint).observe($('#geo'))
 fetch('/timeline').then(r=>r.json()).then(d=>{document.querySelector('#forecast-loading')?.remove();forecastTimeline=d;if(d.why){const message=document.createElement('p');message.setAttribute('role','status');message.textContent=d.why;document.querySelector('header').after(message);}const a=Date.parse(d.start),b=Date.parse(d.end);instants=Array.from({length:Math.floor((b-a)/3600000)+1},(_,i)=>new Date(a+i*3600000).toISOString().replace('.000Z','Z'));hours.push(...instants.map(fmt));hour=Math.min(instants.length-1,Math.max(0,instants.indexOf(d.anchor))+3);setTime(hour)}).catch(()=>{$('.clock').textContent='Timeline unavailable. Reload after restoring local records.'})
 </script><script src="/profile_ui.js"></script>
+
+<link rel="stylesheet" href="/overlay/shell.css"><script src="/overlay/shell.js"></script><link rel="stylesheet" href="/overlay/layers.css"><script src="/overlay/layers.js"></script><link rel="stylesheet" href="/overlay/timeline.css"><script src="/overlay/timeline.js"></script><link rel="stylesheet" href="/overlay/focus.css"><script src="/overlay/focus.js"></script>
+<style>
+body[data-avalon-view="map"] header:has(.avalon-more[open]){z-index:70}
+body[data-avalon-view="map"] .avalon-more[open]>a{position:fixed;left:8px;right:auto;top:54px;width:200px;box-sizing:border-box}
+body[data-avalon-view="map"] .avalon-more[open]>a+a{top:100px}
+body[data-avalon-view="map"] #credit{position:fixed;bottom:0;left:8px;z-index:31;padding:1px 4px;font-size:9px;pointer-events:none}
+body[data-avalon-view="map"] .clock{bottom:16px}
+body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:16px}
+body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:16px}
+body[data-avalon-view="map"] .loc{display:none}
+body[data-avalon-view="map"] .zoom{top:64px}
+body[data-avalon-view="map"] #legend{font-size:10px;padding:4px;max-width:calc(100vw - 16px)}
+body[data-avalon-view="map"] #forecast-loading,body[data-avalon-view="map"] header+p[role="status"]{position:fixed;top:115px;left:8px;z-index:34;background:#10212df2;padding:8px;max-width:calc(100vw - 16px)}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:nth-child(2){display:none}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-track{display:block}
+body[data-avalon-view="map"][data-avalon-focus="true"] .clock,body[data-avalon-view="map"][data-avalon-focus="true"] .avalon-timeline-controls{display:none!important}
+body[data-avalon-view="map"] .clock #captures{font-size:10px}
+@media(max-width:700px){body[data-avalon-view="map"] header{max-width:calc(100vw - 94px)!important;gap:0!important}body[data-avalon-view="map"] header nav button{padding:0 5px!important}body[data-avalon-view="map"] header strong{display:none}body[data-avalon-view="map"] #legend{max-height:48px;overflow:auto;bottom:calc(var(--avalon-timeline-height) + 36px)!important}body[data-avalon-view="map"] .profile-toolbar{flex-wrap:wrap}body[data-avalon-view="map"] #profile-chart{grid-template-columns:100px minmax(0,1fr)}}
+body[data-avalon-view="map"][data-avalon-timeline="expanded"] #profile-back,body[data-avalon-view="map"][data-avalon-timeline="expanded"] #profile-next{display:none}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls [data-action="compact"],body[data-avalon-view="map"][data-avalon-timeline="expanded"] .avalon-timeline-controls [data-action="expanded"]{display:none}
+@media(max-width:700px){body[data-avalon-view="map"] #credit{max-width:calc(100vw - 16px)!important;white-space:normal;line-height:10px;font-size:8px;background:#10212de8}body[data-avalon-view="map"] .clock{bottom:28px!important}body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:28px}body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:28px}body[data-avalon-view="map"][data-avalon-timeline="expanded"] .avalon-timeline-controls{bottom:calc(var(--avalon-timeline-height) - 40px);right:16px}body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-top:40px}body[data-avalon-view="map"] .avalon-focus-button{padding:8px;font-size:12px}body[data-avalon-view="map"] header nav button{font-size:11px!important;padding:0 4px!important}body[data-avalon-view="map"] .avalon-more summary{padding:10px 5px}}
+</style>
+<script>
+document.body.dataset.avalonView=view==='A'?'map':'other';
+const overlayState=window.AvalonUI.createState();
+for(const part of ['shell','layers','timeline','focus'])window.AvalonUI[part]({root:document.body,state:overlayState});
+</script>

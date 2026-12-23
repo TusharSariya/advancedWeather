@@ -78,6 +78,97 @@ def _trip_cloud_context():
     return missing
 
 
+RECHECK_FIXTURES = ROOT.parents[3] / 'docs/experiments/avalon-recheck'
+RECHECK_HRDPS_PACKAGE = '73e0e457f4aa9f497cd4e3f749de454b17b6fc0346543a8c397181ff552c93a5'
+RECHECK_HRDPS_VALID = '2026-12-23T01:00:00Z'
+RECHECK_HRDPS_CUTOFF = '2026-12-22T10:14:37.210127Z'
+
+
+def _recheck_histories():
+    from copy import deepcopy
+    from .recheck_history import replay_decision, utc, stamp
+
+    fixture = json.loads((RECHECK_FIXTURES / 'histories/simulated.json').read_text())
+    options = {k: fixture[k] for k in ('feeds', 'arrival', 'setup', 'end')}
+    initial, recheck = fixture['cutoffs']
+    records = fixture['records']
+    late = deepcopy(records)
+    receipt = '2027-01-10T21:06:00-03:30'
+    late[1]['parentReceipts'][-1] = receipt
+    departure = replay_decision(late, cutoff=initial, **options).history
+    # The expiry case simulates a retention change at 21:00, after departure.
+    expired = deepcopy(late)
+    expired[0]['expires'] = '2027-01-10T21:00:00-03:30'
+    early = deepcopy(records)
+    early[1].update(issued='2027-01-10T20:31:00-03:30', published='2027-01-10T20:35:00-03:30',
+                    receipt='2027-01-10T20:38:00-03:30',
+                    parentReceipts=['2027-01-10T20:39:00-03:30'])
+    if any(replay_decision(rows, cutoff=initial, **options).history != departure
+           for rows in (records, early)):
+        raise ValueError('Future receipt changed the departure history')
+    home_recheck = '2027-01-10T20:40:00-03:30'
+    cases = {}
+    for name, rows in [('late', late), ('timely', records), ('expired', expired), ('early', early)]:
+        result = replay_decision(rows, cutoff=recheck, **options)
+        home_history = replay_decision(records if name == 'expired' else rows, cutoff=home_recheck, **options)
+        cases[name] = dict(history=asdict(result.history), homeHistory=asdict(home_history.history),
+                           exclusions=[asdict(row) for row in result.exclusions],
+                           finalReceipt=utc(max(map(stamp, rows[1]['parentReceipts']))))
+    return dict(departure=asdict(departure), cases=cases)
+
+
+def _recheck_retained_cloud():
+    """Qualify the original M3 walkthrough frame independently of Avalon layers."""
+    try:
+        from ..extensions.m3_packages import Reader, metadata, number, package, utc, SAFE_MISSING_REASONS
+    except ImportError:
+        from extensions.m3_packages import Reader, metadata, number, package, utc, SAFE_MISSING_REASONS
+
+    class ImmutableReader(Reader):
+        @contextmanager
+        def _db(self):
+            path = self.root / 'catalogue.sqlite3'
+            if path.with_name(path.name + '-wal').exists():
+                raise ValueError('Pending catalogue writes')
+            with closing(sqlite3.connect(path.as_uri() + '?mode=ro&immutable=1', uri=True)) as db:
+                yield db
+
+    fixed = dict(validUtc=RECHECK_HRDPS_VALID, cutoffUtc=RECHECK_HRDPS_CUTOFF, source='HRDPS')
+    try:
+        p = package(ImmutableReader(), RECHECK_HRDPS_PACKAGE)
+        provenance = metadata(p)
+        m = p['manifest']
+        if (provenance['synthetic'] or provenance['source'] != fixed['source']
+                or provenance['field'] != 'cloud_total' or provenance['member'] != 'deterministic'
+                or any(utc(provenance[k]) > utc(fixed['cutoffUtc']) for k in
+                       ('issueUtc', 'releaseUtc', 'fullReceiptUtc') if provenance[k] is not None)):
+            raise ValueError('Ineligible walkthrough package')
+        frame = next(f for f in m['frames'] if f['validUtc'] == fixed['validUtc'])
+        cells = json.loads(p['files'][frame['file']])
+        samples = {}
+        for site in ('stjohns', 'whitbourne'):
+            matches = [c for c in cells if c['index'] == frame['sites'][site]]
+            if len(matches) != 1:
+                raise ValueError('Ambiguous native cell')
+            c = matches[0]
+            value = c['value']
+            if (type(c['index']) is not int or c['index'] < 0
+                    or not number(c['lat']) or not -90 <= c['lat'] <= 90
+                    or not number(c['lon']) or not -180 <= c['lon'] <= 180
+                    or (value is not None and (not number(value) or not 0 <= value <= 100))):
+                raise ValueError('Invalid native cloud cell')
+            reason = c.get('missingReason')
+            samples[site] = dict(index=c['index'], lat=c['lat'], lon=c['lon'], value=value,
+                                 masked=value is None, reason=None if value is not None else
+                                 reason if isinstance(reason, str) and reason in SAFE_MISSING_REASONS
+                                 else 'masked_cell')
+        return dict(fixed, **{k: v for k, v in provenance.items() if k != 'source'},
+                    status='available', attribution='Environment and Climate Change Canada',
+                    expiresUtc=m.get('expires_at'), originalSha256=frame['sha256'], samples=samples)
+    except (OSError, sqlite3.Error, ValueError, TypeError, KeyError, StopIteration):
+        return dict(fixed, status='unavailable', reason='Walkthrough package missing, expired or invalid')
+
+
 def _evidence_id(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
@@ -522,6 +613,9 @@ def register(app):
         guard(request)
         return FileResponse(ROOT / request.url.path[1:], media_type='text/javascript', headers=HEADERS)
 
+    @app.get('/recheck_view.mjs')
+    @app.get('/recheck_routes.mjs')
+    @app.get('/recheck_policy.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')
@@ -544,6 +638,22 @@ def register(app):
         except (OSError, ValueError, TypeError):
             return JSONResponse({'why': 'Trip preference replay unavailable'}, status_code=503, headers=HEADERS)
         return JSONResponse(dict(fixture, retainedCloud=_trip_cloud_context()), headers=HEADERS)
+
+    @app.get('/avalon/recheck')
+    def recheck(request: Request):
+        guard(request)
+        if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
+            raise HTTPException(403)
+        if request.query_params or request.headers.get('origin', str(request.base_url).rstrip('/')) != str(request.base_url).rstrip('/'):
+            raise HTTPException(400, 'Unexpected recheck replay inputs')
+        try:
+            routes = json.loads((RECHECK_FIXTURES / 'alternatives/fixture.json').read_text())
+            access = json.loads((REACHABILITY_FIXTURES / 'access/simulated-access.json').read_text())['document']
+            histories = _recheck_histories()
+        except (OSError, ValueError, KeyError, TypeError):
+            return JSONResponse({'why': 'Trip recheck replay unavailable'}, status_code=503, headers=HEADERS)
+        return JSONResponse(dict(version='avalon-recheck/v1', routes=routes, access=access,
+                                 histories=histories, retainedCloud=_recheck_retained_cloud()), headers=HEADERS)
 
     @app.get('/avalon/reachability')
     def reachability(request: Request):

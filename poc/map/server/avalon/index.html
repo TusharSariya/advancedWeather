@@ -325,6 +325,7 @@ function renderArticle(on){
   </div><p>… Loading · — Sample unavailable</p>
   <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
   <div id="trip-preference-slot"></div>
+  <div id="trip-recheck-slot"></div>
   <div id="reachability-slot"></div>
   <div id="direction-trip-slot"></div>
   <button onclick="go('B')">Compare places</button>`;
@@ -556,9 +557,9 @@ body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:h
 body[data-avalon-view="map"] .zoom{top:64px}
 .trip-origin-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .trip-origin-controls select{max-width:100%}
-.trip-preference-view{margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
-.trip-preference-view h3,.trip-preference-view h4{margin-block:12px 4px}
-.trip-preference-view p{overflow-wrap:anywhere}
+:is(.trip-preference-view,.trip-recheck-view){margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
+:is(.trip-preference-view,.trip-recheck-view) :is(h3,h4){margin-block:12px 4px}
+:is(.trip-preference-view,.trip-recheck-view) p{overflow-wrap:anywhere}
 .trip-preference-controls,.trip-preference-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:8px}
 .trip-preference-controls{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);min-inline-size:0;padding:8px}
 .trip-preference-controls label{display:grid;align-content:start;gap:4px}
@@ -566,7 +567,10 @@ body[data-avalon-view="map"] .zoom{top:64px}
 .trip-preference-controls input{width:100%;min-width:0;box-sizing:border-box}
 .trip-preference-card{min-width:0;padding:8px;border:1px solid var(--line);border-radius:4px}
 .trip-preference-card p{margin-block:4px}
-@media(max-width:700px){.trip-preference-controls :is(button,input),.trip-preference-view summary{min-height:44px}}
+.trip-preference-card small{overflow-wrap:anywhere}
+.recheck-cases{display:flex;flex-wrap:wrap;gap:0 12px;border:1px solid var(--line);min-inline-size:0}
+.recheck-cases label{display:flex;align-items:center;gap:6px;min-height:44px}
+@media(max-width:700px){.trip-preference-controls :is(button,input),:is(.trip-preference-view,.trip-recheck-view) summary{min-height:44px}}
 .reachability-track{position:relative;height:12px;margin:5px 0 8px;background:#30414c;border-radius:4px;overflow:hidden}
 .reachability-track span{position:absolute;inset-block:0;border-inline-end:1px solid #172a33}
 .reachability-track [data-phase="driving"]{background:#8ebcda}
@@ -706,6 +710,40 @@ if(!memberReplay){
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)mounted?.refresh()});
  window.addEventListener('pageshow',()=>mounted?.refresh());
  renderTripPreferences();
+}
+</script>
+
+<script type="module">
+if(!memberReplay){
+ let pending,mounted;
+ async function renderRecheck(){
+  const slot=$('#trip-recheck-slot');
+  if(!slot)return;
+  if(!pending){
+   pending=Promise.all([
+    import('/recheck_view.mjs'),
+    fetch('/avalon/recheck').then(reply=>{
+     if(!reply.ok)throw Error('Trip recheck replay unavailable');
+     return reply.json();
+    }),
+   ]).then(([{mountRecheckView},data])=>{
+    const panel=document.createElement('section');
+    const refresh=mountRecheckView(panel,data);
+    return {panel,refresh};
+   }).catch(()=>null);
+  }
+  if(mounted===undefined)mounted=await pending;
+  if(!slot.isConnected)return;
+  if(!mounted) slot.textContent='Trip recheck replay unavailable.';
+  else {
+   mounted.refresh();
+   if(mounted.panel.parentNode!==slot)slot.replaceChildren(mounted.panel);
+  }
+ }
+ document.addEventListener('avalon:articlechange',renderRecheck);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)mounted?.refresh()});
+ window.addEventListener('pageshow',()=>mounted?.refresh());
+ renderRecheck();
 }
 </script>
 

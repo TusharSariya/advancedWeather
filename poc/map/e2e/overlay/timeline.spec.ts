@@ -14,17 +14,16 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
   (window as any).stop=(window as any).AvalonUI.timeline({root:document.body,state});
  });
  const input=page.getByLabel('Forecast time',{exact:true});
- await expect(input).toBeVisible();await expect(page.locator('#profile-panel')).toBeHidden();
+ await expect(input).toBeVisible();await expect(page.locator('#profile-panel')).toBeVisible();
  await input.focus();await input.press('End');await expect(input).toHaveValue('48');
  await page.getByLabel('Expand forecast graphs').click();
  await expect(page.locator('#profile-panel')).toBeVisible();await expect(page.locator('svg')).toHaveCount(5);
- const handle=page.getByRole('separator');await handle.focus();await handle.press('End');
- expect(await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height)).toBeLessThanOrEqual(461);
- await page.setViewportSize({width,height:400});await expect(handle).toHaveAttribute('aria-valuemax','240');
+ await expect(page.getByRole('separator', {includeHidden:true})).toBeHidden();
+ await page.setViewportSize({width,height:400});
  await page.getByLabel('Hide forecast timeline').click();await expect(input).toBeHidden();
  await page.getByLabel('Show forecast timeline').click();await expect(input).toHaveValue('48');
  await page.getByLabel('Previous forecast hour').click();await expect(input).toHaveValue('47');
- await expect(page.locator('.clock')).toHaveCSS('height',width<700?'92px':'56px');
+
  const height=await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height);
  const box=(await input.boundingBox())!;await page.mouse.click(box.x+5,box.y+box.height/2);
  expect(await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height)).toBe(height);
@@ -47,4 +46,21 @@ for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
  await page.evaluate(()=> (document.activeElement as HTMLElement)?.blur());
  await expect(input).toBeHidden();
  await page.getByLabel('Show forecast timeline').click();await expect(input).toBeVisible();
+});
+
+for(const width of [320,1366]) test('chart scrubber alignment '+width,async({page})=>{
+ await page.setViewportSize({width,height:680});
+ await page.route('**/*',r=>r.abort());
+ await page.setContent('<body data-avalon-view="map" data-avalon-timeline="expanded"><div class="clock"><div>Selected forecast time</div><div id="profile-track"><div class="profile-dates"></div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><div id="profile-chart" class="rows"><div class="profile-keys">'+Array(5).fill('<button>Temperature <b>10°C</b><small>HRDPS</small></button>').join('')+'</div><div class="profile-lines">'+Array(5).fill('<div><svg></svg></div>').join('')+'</div></div></div></div></body>');
+ for(const file of ['profile_ui.css','overlay/timeline.css'])await page.addStyleTag({content:readFileSync('poc/map/server/avalon/'+file,'utf8')});
+ await page.addScriptTag({content:'const $=s=>document.querySelector(s);'+readFileSync('poc/map/server/avalon/profile_ui.js','utf8')});
+ await page.evaluate(()=> (window as any).positionProfileTrack());
+ const track=await page.locator('#profile-track').boundingBox(),plot=await page.locator('.profile-lines').boundingBox();
+ expect(track).toEqual(plot);
+ await expect(page.getByLabel('Forecast time',{exact:true})).toHaveCSS('opacity','0');
+ expect(await page.locator('.profile-ticks').evaluate(e=>getComputedStyle(e,'::before').display)).toBe('none');
+ expect(await page.locator('.clock').evaluate(e=>e.scrollHeight<=e.clientHeight)).toBe(true);
+ const input=page.getByLabel('Forecast time',{exact:true});
+ await input.focus();await input.press('End');await expect(input).toHaveValue('48');
+ await input.press('Home');await expect(input).toHaveValue('0');
 });

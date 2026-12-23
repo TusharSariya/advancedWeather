@@ -22,9 +22,9 @@
     function patch(input) {
       const update = valid(input), before = value;
       value = { ...value, ...update };
-      if (matchMedia('(max-width: 700px)').matches && value.drawer !== 'closed' && value.timeline === 'expanded') {
-        if (update.timeline === 'expanded') value.drawer = 'closed';
-        else value.timeline = 'compact';
+      if (matchMedia('(max-width: 700px)').matches && (value.pinned || value.drawer !== 'closed') && value.timeline === 'expanded') {
+        if (update.timeline !== 'expanded' && (update.pinned === true || ['open','preview'].includes(update.drawer))) value.timeline = 'compact';
+        else { value.drawer = 'closed'; value.pinned = false; }
       }
       if (Object.keys(value).every(k => value[k] === before[k])) return;
       try { localStorage.setItem(KEY, JSON.stringify({pinned:value.pinned,timeline:value.timeline,height:value.height})); } catch {}
@@ -78,7 +78,7 @@
         const s = state.get();
         // Native controls keep their Escape behavior while being edited.
         if (target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
-        if (s.drawer !== 'closed' && !s.focus) state.patch({drawer:'closed',pinned:false});
+        if ((s.pinned || s.drawer !== 'closed') && !s.focus) state.patch({drawer:'closed',pinned:false});
         else if (s.timeline === 'expanded' && !s.focus) state.patch({timeline:'compact'});
         else if (s.focus) toggle();
         else return;

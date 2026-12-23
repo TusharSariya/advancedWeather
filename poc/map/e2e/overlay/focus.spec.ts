@@ -42,9 +42,29 @@ test('preferences validate, exclude transient data and survive unavailable stora
  expect(Object.keys(result.stored).sort()).toEqual(['height','pinned','timeline']);
  expect(result.reloaded.focus).toBe(false);
  expect(result.reloaded.drawer).toBe('closed');
+ expect(result.reloaded.pinned).toBe(false);
  expect(result.stored.height).toBe(900);
  expect(result.malformed).toMatchObject({pinned:false,timeline:'compact',focus:false});
  expect(result.disabled.height).toBe(300);
  await page.emulateMedia({reducedMotion:'reduce'});
  expect(await page.getByRole('button',{name:'Show controls'}).evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
+});
+
+test('mobile expansion clears pins across resize, reload and Escape',async({page})=>{
+ await setup(page);
+ await page.evaluate(()=>(window as any).state.patch({pinned:true,drawer:'open',timeline:'expanded'}));
+ await page.setViewportSize({width:390,height:844});
+ await expect.poll(()=>page.evaluate(()=>(window as any).state.get())).toMatchObject({pinned:false,drawer:'closed',timeline:'expanded'});
+ await page.evaluate(()=>(window as any).state.patch({pinned:true}));
+ expect(await page.evaluate(()=>(window as any).state.get())).toMatchObject({pinned:true,timeline:'compact'});
+ await page.locator('#map').focus();await page.keyboard.press('Escape');
+ expect(await page.evaluate(()=>(window as any).state.get())).toMatchObject({pinned:false,drawer:'closed'});
+ const loaded=await page.evaluate(()=>{
+  localStorage.setItem('avalon.panels.v1',JSON.stringify({pinned:true,timeline:'expanded',height:260}));
+  return (window as any).AvalonUI.createState().get();
+ });
+ expect(loaded).toMatchObject({pinned:false,drawer:'closed',timeline:'expanded'});
+ await page.evaluate(()=>(window as any).state.patch({pinned:true,drawer:'open'}));
+ await page.evaluate(()=>(window as any).state.patch({timeline:'expanded'}));
+ expect(await page.evaluate(()=>(window as any).state.get())).toMatchObject({pinned:false,drawer:'closed',timeline:'expanded'});
 });

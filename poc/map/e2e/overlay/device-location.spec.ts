@@ -19,7 +19,8 @@ async function open(page:Page, origin:string, mode = 'supported') {
         [-53.23,47.33],[-53.13,47.33],[-53.13,47.43],[-53.23,47.43],
       ]}],
     }});
-    if (['/satellite.json','/frame','/profile','/satellite.png'].includes(url.pathname)) {
+    if (url.pathname.startsWith('/geometry/') ||
+        ['/satellite.json','/frame','/profile','/satellite.png'].includes(url.pathname)) {
       return route.fulfill({status:404, json:{}});
     }
     return route.continue();

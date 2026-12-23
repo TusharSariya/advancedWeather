@@ -26,6 +26,22 @@ EVENT_CLASSES = {
     'aurora': 'aurora', 'field': 'field', 'radiant': 'radiant', 'comet': 'comet',
     'occultation': 'occultation', 'illuminated-pass': 'illuminated-pass',
 }
+EVENT_CATEGORY_MAP = {
+    'jupiter': 'planets',
+    'solar-eclipse': 'eclipse',
+    'lunar-eclipse': 'eclipse',
+    'aurora': 'aurora',
+    'field': 'deep_sky',
+    'radiant': 'meteor_shower',
+    'comet': 'comet',
+    'occultation': 'occultation',
+    'illuminated-pass': 'satellite_pass',
+}
+
+
+def event_category(event: str) -> str:
+    """Map a legacy catalogue event key to its canonical M6.2 index category."""
+    return EVENT_CATEGORY_MAP[event]
 RETAINED_GAPS = {
     'solar-eclipse': 'Site-matched solar contacts and lunar limb coverage are unavailable.',
     'lunar-eclipse': 'Lunar phase contacts and a qualified local altitude track are unavailable.',

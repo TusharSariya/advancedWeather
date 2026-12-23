@@ -1031,6 +1031,80 @@ def register(app):
             raise HTTPException(400, 'Invalid event request')
         return JSONResponse(result, headers=HEADERS)
 
+    @app.get('/avalon/events/query')
+    def event_index_get(request: Request):
+        guard(request)
+        origin = str(request.base_url).rstrip('/')
+        if request.headers.get('origin', origin) != origin:
+            raise HTTPException(403)
+        from .event_index import EventIndexError, default_event_index, validate_query_payload
+
+        multi_keys = {'category', 'categories', 'site_ids', 'evidence_kinds'}
+        raw_payload = {}
+        for key, value in request.query_params.multi_items():
+            if len(value) > 256:
+                return JSONResponse(
+                    {'status': 'invalid', 'code': 'invalid_length', 'message': 'Query parameter exceeds length limit.'},
+                    status_code=400, headers=HEADERS,
+                )
+            if key in multi_keys:
+                raw_payload.setdefault(key, []).append(value)
+            elif key in raw_payload:
+                return JSONResponse(
+                    {'status': 'invalid', 'code': 'duplicate_parameter', 'message': f"Duplicate parameter '{key}'."},
+                    status_code=400, headers=HEADERS,
+                )
+            else:
+                raw_payload[key] = value
+        try:
+            query = validate_query_payload(raw_payload)
+            index = getattr(request.app.state, 'event_index', None) or default_event_index()
+            result = index.query(query)
+        except EventIndexError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+        return JSONResponse(result, headers=HEADERS)
+
+    @app.post('/avalon/events/query')
+    async def event_index_post(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid event query request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate event query key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 8192:
+                raise HTTPException(413, 'Event query request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Event query body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .event_index import EventIndexError, default_event_index, validate_query_payload
+        try:
+            query = validate_query_payload(payload)
+            index = getattr(request.app.state, 'event_index', None) or default_event_index()
+            result = index.query(query)
+        except EventIndexError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+        return JSONResponse(result, headers=HEADERS)
+
     @app.get('/sky_view.mjs')
     def sky_view(request: Request):
         guard(request)

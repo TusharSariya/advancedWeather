@@ -19,6 +19,14 @@ async function open(page:Page, origin:string, mode = 'supported') {
         [-53.23,47.33],[-53.13,47.33],[-53.13,47.43],[-53.23,47.43],
       ]}],
     }});
+    if (mode === 'trip' && url.pathname.startsWith('/geometry/')) {
+      const gridVersion = url.pathname.split('/').at(-1);
+      return route.fulfill({json:{gridVersion,cells:[{
+        index:17,lon:-53.18,lat:47.38,corners:[
+          [-53.23,47.33],[-53.13,47.33],[-53.13,47.43],[-53.23,47.43],
+        ],
+      }]}});
+    }
     if (url.pathname.startsWith('/geometry/') ||
         ['/satellite.json','/frame','/profile','/satellite.png'].includes(url.pathname)) {
       return route.fulfill({status:404, json:{}});
@@ -223,5 +231,112 @@ test.describe('320 CSS pixels', () => {
     expect(await current(page)).not.toHaveProperty('accuracyM');
     await expect(status(page)).toBeEmpty();
     await expect(page.locator('#device-location-accuracy')).toBeHidden();
+  });
+});
+
+for (const phone of [false,true]) test.describe(phone ? 'Trip origin on phone' : 'Trip origin on desktop', () => {
+  test.use({
+    viewport:phone ? {width:320,height:680} : {width:1366,height:826},
+    hasTouch:phone, isMobile:phone,
+  });
+
+  test('saves and clears origin independently with external traffic blocked', async ({page,baseURL}) => {
+    const requests: {url:string,body:string|null}[] = [];
+    const messages:string[] = [];
+    const downloads:string[] = [];
+    const exits:string[] = [];
+    page.on('request',request => requests.push({url:request.url(),body:request.postData()}));
+    page.on('console',message => messages.push(message.text()));
+    page.on('pageerror',error => exits.push(error.message));
+    page.on('download',download => downloads.push(download.suggestedFilename()));
+    await open(page,baseURL!,'trip');
+    const trip = () => page.evaluate(() => (window as any).AvalonTrip.current());
+    const nav = (name:string) => page.locator('nav').getByRole('button',{name,exact:true}).press('Enter');
+    const originStatus = page.locator('#trip-origin-status');
+    const source = page.getByLabel('Trip origin source');
+    const destination = page.getByLabel('Destination',{exact:true});
+    const set = page.getByRole('button',{name:'Set origin',exact:true});
+    const clear = page.getByRole('button',{name:'Clear origin',exact:true});
+
+    await requestFix(page);
+    await error(page,1);
+    await expect(status(page)).toContainText('Location permission was denied.');
+    await nav('Trip');
+    await expect(originStatus).toHaveText('Trip origin is unset.');
+    await source.focus();
+    await page.keyboard.press('Tab');
+    await expect(set).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(originStatus).toHaveText('St. John’s');
+    await destination.selectOption('whitbourne');
+    await expect(destination).toHaveValue('whitbourne');
+    const townState = await trip();
+    expect(townState).toMatchObject({origin:{kind:'preset',presetId:'stjohns'},destinationId:'whitbourne'});
+    expect(new Set([townState.origin.id,townState.destinationId,townState.weatherSelectionId]).size).toBe(3);
+
+    await nav('Map');
+    await page.getByRole('button',{name:'Pick point',exact:true}).press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    expect(await current(page)).toMatchObject({origin:'map'});
+    expect(await trip()).toMatchObject({origin:townState.origin,destinationId:'whitbourne'});
+    expect((await trip()).weatherSelectionId).not.toBe(townState.weatherSelectionId);
+    await nav('Trip');
+    await source.selectOption('inspected');
+    await set.press('Enter');
+    await expect(originStatus).toHaveText('Map point');
+    expect((await trip()).origin.kind).toBe('map');
+
+    await nav('Map');
+    await requestFix(page);
+    await fix(page,50);
+    await expect(status(page)).toContainText('Accuracy radius 50 m.');
+    expect((await trip()).origin.kind).toBe('map');
+    await nav('Trip');
+    await expect(source).toHaveValue('inspected');
+    await expect.poll(() => requests.some(({body})=>body?.includes('"cellId":17'))).toBe(true);
+    const beforeOriginActions = requests.length;
+    await set.press('Enter');
+    await expect(originStatus).toHaveText('Device location · Accuracy radius 50 m');
+    expect((await trip()).origin).toMatchObject({kind:'device',accuracyM:50,fixTimeUtc:expect.stringMatching(/Z$/)});
+    expect(requests).toHaveLength(beforeOriginActions);
+
+    await nav('Map');
+    await page.getByLabel('Public town').selectOption('whitbourne');
+    await nav('Trip');
+    await expect(originStatus).toHaveText('Device location · Accuracy radius 50 m');
+    const beforeClear = requests.length;
+    await set.focus();
+    await page.keyboard.press('Tab');
+    await expect(clear).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(set).toBeFocused();
+    await expect(originStatus).toHaveText('Trip origin is unset.');
+    expect(await trip()).toMatchObject({origin:null,destinationId:'whitbourne'});
+    expect(requests).toHaveLength(beforeClear);
+    await expect(page.locator('#device-location-accuracy')).toBeHidden();
+    expect(await current(page)).toMatchObject({origin:'preset',presetId:'whitbourne'});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(phone?320:1366);
+
+    expect(requests.every(({url}) => new URL(url).origin === baseURL)).toBe(true);
+    for (const {url,body} of requests) {
+      if (body) expect(Object.keys(JSON.parse(body)).sort()).toEqual(['cellId','field','gridVersion','model']);
+      for (const coordinate of point) expect(url + (body??'')).not.toContain(String(coordinate));
+    }
+    const browserState = await page.evaluate(async () => ({
+      url: location.href, history: history.state, local: Object.entries(localStorage),
+      session: Object.entries(sessionStorage), cookies: document.cookie,
+      cache: await caches.keys(), databases: await indexedDB.databases(),
+    }));
+    for (const coordinate of point) {
+      expect(JSON.stringify({browserState,messages})).not.toContain(String(coordinate));
+    }
+    expect(browserState).toMatchObject({history:null,session:[],cookies:'',cache:[],databases:[]});
+    expect(downloads).toEqual([]);
+    expect(exits).toEqual([]);
+    await page.reload();
+    await expect(originStatus).toHaveText('Trip origin is unset.');
+    expect(await trip()).toMatchObject({origin:null,destinationId:null});
+    expect(await current(page)).toMatchObject(initial);
   });
 });

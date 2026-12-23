@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join} from "node:path";
 import {test} from "node:test";
-import {prepareGeometry, resolvePoint} from "./point_selection.mjs";
+import {createTripPoints, prepareGeometry, resolvePoint} from "./point_selection.mjs";
 
 const fixture = JSON.parse(readFileSync(new URL("./point_selection_fixtures.json", import.meta.url)));
 const cell = (index, lon, lat, corners) => ({index, lon, lat, corners});
@@ -75,3 +75,25 @@ if (process.env.AVALON_GEOMETRY_PROBE_DIR) {
         }
     });
 }
+
+test("a trip origin is a detached snapshot and an invalid correction keeps it", () => {
+    const presets = [{presetId: "town", label: "Fixture town", coordinates: [1, 2]}];
+    const coordinates = [3, 4];
+    let weather = {origin: "device", coordinates, accuracyM: 50, revision: 1};
+    const trip = createTripPoints(presets, () => weather);
+    assert.equal(trip.current().origin, null);
+    assert.equal(trip.setDestination("town"), true);
+    assert.equal(trip.setOrigin("inspected"), true);
+    const saved = trip.current();
+    coordinates[0] = 5;
+    weather = {origin: "map", coordinates: [6, 7], revision: 2};
+    assert.deepEqual(trip.current().origin, saved.origin);
+    assert.deepEqual(saved.origin.coordinates, [3, 4]);
+    assert.equal(saved.origin.accuracyM, 50);
+    assert.notEqual(trip.current().weatherSelectionId, saved.weatherSelectionId);
+    assert.equal(trip.setOrigin("unknown"), false);
+    assert.equal(trip.setDestination("unknown"), false);
+    assert.equal(trip.current().origin, saved.origin);
+    trip.clearOrigin();
+    assert.deepEqual(trip.current(), {origin: null, destinationId: "town", weatherSelectionId: "weather:2"});
+});

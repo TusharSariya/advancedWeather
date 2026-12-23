@@ -45,6 +45,27 @@ def register(app):
     def point_selection(request:Request):
         guard(request)
         return FileResponse(ROOT/'point_selection.mjs',media_type='text/javascript',headers=HEADERS)
+    @app.get('/sky_view.mjs')
+    def sky_view(request: Request):
+        guard(request)
+        return FileResponse(ROOT/'sky_view.mjs', media_type='text/javascript', headers=HEADERS)
+    @app.get('/avalon/sky')
+    def sky_track(request: Request, site: str, target: str, selected: str, cutoff: str,
+                  start: str, end: str, mode: str, setup: str | None = None):
+        guard(request)
+        from .event_geometry import EventSpec, PUBLIC_SITES, sky_track as track, stamp, utc
+        parameters = request.query_params.multi_items()
+        if (len(parameters) != len(dict(parameters))
+                or set(dict(parameters)) - {'site', 'target', 'selected', 'cutoff', 'start', 'end', 'mode', 'setup'}
+                or any(len(value) > 48 for _, value in parameters)):
+            raise HTTPException(400, 'Invalid sky request')
+        try:
+            spec = EventSpec(target, PUBLIC_SITES[site], stamp(utc(cutoff)), stamp(utc(start)),
+                             stamp(utc(end)), stamp(utc(setup)) if setup is not None else None)
+            result = track(spec, selected, mode)
+        except (KeyError, ValueError, OverflowError):
+            raise HTTPException(400, 'Invalid sky request')
+        return JSONResponse(result, headers=HEADERS)
     @app.get('/geometry/{version}')
     def geometry(request:Request,version:str):
         guard(request)

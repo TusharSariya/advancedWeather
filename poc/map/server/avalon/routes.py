@@ -911,6 +911,7 @@ def register(app):
     @app.get('/recheck_policy.mjs')
     @app.get('/v4_trip.mjs')
     @app.get('/v4_settings.mjs')
+    @app.get('/observing_plan.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')
@@ -1131,6 +1132,76 @@ def register(app):
             raise HTTPException(403)
         if request.query_params and not allow_query:
             raise HTTPException(400, 'Unexpected member replay parameters')
+
+    @app.get('/observing_plan.schema.json')
+    @app.get('/avalon/observing-plan/schema')
+    def observing_plan_schema(request: Request):
+        guard(request)
+        if request.query_params:
+            raise HTTPException(400, 'Unexpected schema query parameters')
+        return FileResponse(ROOT / 'observing_plan.schema.json', media_type='application/json', headers=HEADERS)
+
+    @app.post('/avalon/observing-plan/validate')
+    async def observing_plan_validate(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid observing plan request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate observing plan key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 16384:
+                raise HTTPException(413, 'Observing plan request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse({'status': 'invalid', 'code': 'malformed_json',
+                                 'message': 'Observing plan body must be valid JSON with unique keys.'},
+                                status_code=400, headers=HEADERS)
+        from .observing_plan import PlanValidationError, build_observing_plan, evaluate_receipts
+        if type(payload) is not dict:
+            return JSONResponse({'status': 'invalid', 'code': 'invalid_type',
+                                 'message': 'Request body must be a JSON object.'},
+                                status_code=400, headers=HEADERS)
+        try:
+            if 'plan' in payload:
+                allowed = {'plan', 'receipts', 'now_utc', 'previous_plan'}
+                if set(payload.keys()) - allowed:
+                    raise PlanValidationError('unexpected_field', 'Unexpected envelope field(s).')
+                raw_plan = payload['plan']
+                receipts = payload.get('receipts')
+                now_utc = payload.get('now_utc')
+                previous_plan = payload.get('previous_plan')
+            else:
+                raw_plan = payload
+                receipts = None
+                now_utc = None
+                previous_plan = None
+            plan = build_observing_plan(
+                raw_plan,
+                receipts=receipts,
+                now_utc=now_utc,
+                previous_plan=previous_plan,
+            )
+            receipt_audit = (evaluate_receipts(receipts, plan['decision_cutoff']['cutoff_utc'],
+                                               plan['decision_cutoff']['as_of_utc'])
+                             if receipts is not None else None)
+            return JSONResponse(
+                {'status': 'valid', 'plan': plan, 'receipt_audit': receipt_audit},
+                headers=HEADERS,
+            )
+        except PlanValidationError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
 
     @app.post('/avalon/trip-v4')
     async def trip_v4(request: Request):

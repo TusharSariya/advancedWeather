@@ -1,0 +1,31 @@
+{
+  "valid_times_utc": ["2026-12-22T22:00:00+00:00", "2026-12-22T22:10:00+00:00"],
+  "uniform": {
+    "slant_length_km": 2,
+    "extinction_per_km": 0.5,
+    "subdivision_km": [0, 0.25, 1, 2]
+  },
+  "zenith": {
+    "provider_cover_fraction": 0.9,
+    "cloudy_columns": 9,
+    "equal_area_columns": 10,
+    "layer_bounds_m": [[0, 1000], [1000, 2000]]
+  },
+  "strips": {
+    "strip_width_km": 2,
+    "slab_thickness_km": 1.1547005383792517,
+    "gap_bounds_x_km": [-1.5, 0.5],
+    "parallel_xy_km": [[0, -1], [0, 1]],
+    "crossing_xy_km": [[-1, 0], [1, 0]],
+    "extinction_per_km": 0.5
+  },
+  "stacked_clouds": {
+    "transmission_threshold": 0.5,
+    "unit_optical_depth": 0.5,
+    "equal_area_columns": {
+      "whitbourne-a": [[], [], ["low", "middle"], ["low", "middle"], ["low", "high"], ["low", "high"], ["middle", "high"], ["middle", "high"]],
+      "whitbourne-b": [[], [], ["low"], ["middle"], ["high"], ["low", "middle", "high"], ["low", "middle", "high"], ["low", "middle", "high"]],
+      "st-johns-control": [[], [], [], [], ["low", "middle"], ["low", "middle"], ["low", "middle"], ["low", "middle"]]
+    }
+  }
+}

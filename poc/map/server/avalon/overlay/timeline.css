@@ -50,22 +50,18 @@ body[data-avalon-view="map"] #profile-chart.overlay .profile-lines{max-height:no
  body[data-avalon-view="map"] .avalon-timeline-controls button{font-size:11px;padding:4px 6px}
 }
 
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{padding:4px 12px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{padding:1px 12px}
 body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:first-child{padding-right:285px;min-height:24px}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-chart{display:block;padding-top:18px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-chart{display:block;padding-top:12px}
 body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-keys{display:none}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines{height:24px;min-height:24px!important}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines>div{position:absolute;inset:0;height:24px}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:48px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines{height:14px;min-height:14px!important}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines>div{position:absolute;inset:0;height:14px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:44px}
 @media(max-width:699px){
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{padding-bottom:38px}
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:first-child{padding-right:0}
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
 }
-body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-chart{padding-top:12px}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines,
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines>div{height:14px;min-height:14px!important}
-body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:32px}
 @media(max-width:700px){
  body[data-avalon-view="map"] .clock{width:auto!important}
  body[data-avalon-view="map"][data-avalon-timeline="expanded"] .avalon-timeline-controls{bottom:4px!important}
@@ -77,5 +73,3 @@ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-co
  body[data-avalon-view="map"] .profile-lines>div{height:52px}
  body[data-avalon-view="map"] .profile-keys small{line-height:10px}
 }
-
-@media(min-width:701px){body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:48px}}

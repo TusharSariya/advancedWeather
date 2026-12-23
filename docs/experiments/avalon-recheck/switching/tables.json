@@ -1,0 +1,14 @@
+{
+  "evidence": "synthetic",
+  "twoUpdates": [
+    {"signal": "HL", "A": 0.8, "B": 0.2, "home": 0.9},
+    {"signal": "LH", "A": 0.2, "B": 0.8, "home": 0.9}
+  ],
+  "forecast": {"L": 0.25, "H": 0.75},
+  "calibration": {
+    "I": {"LL": ["00"], "LH": ["01", "10"], "HL": ["01", "10"], "HH": ["11"]},
+    "II": {"LL": ["00", "11"], "LH": ["01"], "HL": ["10"], "HH": ["00", "11"]}
+  },
+  "waitCost": 0.1,
+  "burdenMinutes": [[90, 90], [0, 60]]
+}

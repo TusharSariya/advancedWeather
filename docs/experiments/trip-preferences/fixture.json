@@ -1,0 +1,129 @@
+{
+  "version": "avalon-trip-replay/v1",
+  "example": "v3-2015",
+  "snapshotId": "synthetic-2015-v1",
+  "labels": {"home": "Home", "nearby": "Nearby", "farther": "Farther"},
+  "limits": {"eventStartUtc": "2027-01-09T23:45:00Z", "eventEndUtc": "2027-01-10T01:45:00Z", "minimumContinuousSeconds": 600},
+  "input": {
+    "target": "jupiter",
+    "mode": "visual",
+    "model": "Stipulated cloud power",
+    "routing": {
+      "decisionAt": "2027-01-09T23:45:00Z",
+      "returnBy": "2027-01-10T02:45:00Z",
+      "minimumMs": 600000,
+      "outboundDrivingCapMs": 86400000,
+      "delayMs": 900000,
+      "home": {"setupMs": 0, "cooldownMs": 0, "packingMs": 0, "id": "home", "node": "home"},
+      "sites": [
+        {
+          "setupMs": 0,
+          "cooldownMs": 0,
+          "packingMs": 0,
+          "id": "nearby",
+          "vehicle": "passenger_car",
+          "parkingMs": 0,
+          "walkInMs": 0,
+          "walkOutMs": 0,
+          "exitMs": 0,
+          "access": {
+            "schemaVersion": 1,
+            "evidenceMode": "simulation",
+            "candidateId": "nearby",
+            "components": {"roadEndpoint": "nearby-roadEndpoint", "parking": "nearby-parking", "walk": "nearby-walk", "observingPosition": "nearby-observingPosition", "exit": "nearby-exit", "gate": "nearby-gate"},
+            "records": [
+              {"id": "nearby-roadEndpoint-1", "candidateId": "nearby", "component": "roadEndpoint", "segmentId": "nearby-roadEndpoint", "direction": "outbound", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "nearby-parking-1", "candidateId": "nearby", "component": "parking", "segmentId": "nearby-parking", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "nearby-walk-1", "candidateId": "nearby", "component": "walk", "segmentId": "nearby-walk", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "nearby-observingPosition-1", "candidateId": "nearby", "component": "observingPosition", "segmentId": "nearby-observingPosition", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "nearby-exit-1", "candidateId": "nearby", "component": "exit", "segmentId": "nearby-exit", "direction": "return", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "nearby-gate-1", "candidateId": "nearby", "component": "gate", "segmentId": "nearby-gate", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required", "permittedFrom": "2027-01-09T23:45:00Z", "permittedThrough": "2027-01-10T02:45:00Z"}
+            ]
+          }
+        },
+        {
+          "setupMs": 0,
+          "cooldownMs": 0,
+          "packingMs": 0,
+          "id": "farther",
+          "vehicle": "passenger_car",
+          "parkingMs": 0,
+          "walkInMs": 0,
+          "walkOutMs": 0,
+          "exitMs": 0,
+          "access": {
+            "schemaVersion": 1,
+            "evidenceMode": "simulation",
+            "candidateId": "farther",
+            "components": {"roadEndpoint": "farther-roadEndpoint", "parking": "farther-parking", "walk": "farther-walk", "observingPosition": "farther-observingPosition", "exit": "farther-exit", "gate": "farther-gate"},
+            "records": [
+              {"id": "farther-roadEndpoint-1", "candidateId": "farther", "component": "roadEndpoint", "segmentId": "farther-roadEndpoint", "direction": "outbound", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "farther-parking-1", "candidateId": "farther", "component": "parking", "segmentId": "farther-parking", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "farther-walk-1", "candidateId": "farther", "component": "walk", "segmentId": "farther-walk", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "farther-observingPosition-1", "candidateId": "farther", "component": "observingPosition", "segmentId": "farther-observingPosition", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "farther-exit-1", "candidateId": "farther", "component": "exit", "segmentId": "farther-exit", "direction": "return", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required"},
+              {"id": "farther-gate-1", "candidateId": "farther", "component": "gate", "segmentId": "farther-gate", "direction": "both", "vehicle": "passenger_car", "basis": "simulated", "sourceId": "fictional-land-manager", "revision": 1, "releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "permission": "allowed", "season": "allowed", "reservation": "not_required", "permittedFrom": "2027-01-09T23:45:00Z", "permittedThrough": "2027-01-10T02:45:00Z"}
+            ]
+          }
+        }
+      ],
+      "graph": {
+        "version": "synthetic-trip-graph/v1",
+        "evidenceMode": "simulation",
+        "vertices": ["home", "nearby-roadEndpoint", "nearby-exit", "farther-roadEndpoint", "farther-exit"],
+        "edges": [
+          {"id": "nearby-outbound", "kind": "road", "durationMs": 1200000, "evidence": {"releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "id": "nearby-outbound-available", "closures": []}, "from": "home", "to": "nearby-roadEndpoint"},
+          {"id": "nearby-return", "kind": "road", "durationMs": 1200000, "evidence": {"releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "id": "nearby-return-available", "closures": []}, "from": "nearby-exit", "to": "home"},
+          {"id": "farther-outbound", "kind": "road", "durationMs": 3600000, "evidence": {"releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "id": "farther-outbound-available", "closures": []}, "from": "home", "to": "farther-roadEndpoint"},
+          {"id": "farther-return", "kind": "road", "durationMs": 3600000, "evidence": {"releasedAt": "2027-01-09T23:05:00Z", "receivedAt": "2027-01-09T23:15:00Z", "validFrom": "2027-01-09T23:45:00Z", "validThrough": "2027-01-10T02:45:00Z", "expiresAt": "2027-01-10T02:46:00Z", "id": "farther-return-available", "closures": []}, "from": "farther-exit", "to": "home"}
+        ]
+      }
+    },
+    "scenarios": [
+      {"id": "synthetic-2015", "weight": 1, "outboundDelayMs": 0, "returnDelayMs": 0, "snapshots": {"home": "synthetic-2015-v1", "nearby": "synthetic-2015-v1", "farther": "synthetic-2015-v1"}}
+    ],
+    "traces": [
+      {
+        "version": "avalon-stipulated-visibility/v1",
+        "evidence_kind": "simulation",
+        "sourceId": "trip-preferences-2015",
+        "snapshot": "synthetic-2015-v1",
+        "scenario": "synthetic-2015",
+        "site": "home",
+        "target": "jupiter",
+        "rows": [
+          {"valid_utc": "2027-01-09T23:45:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-09T23:45:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0.35}, "methods": [{"method": "visual", "status": "pass", "key": {"snapshot": "synthetic-2015-v1", "site": "home", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-09T23:45:00Z", "end_utc": "2027-01-09T23:55:00Z"}}]},
+          {"valid_utc": "2027-01-09T23:55:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-09T23:55:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0.35}, "methods": [{"method": "visual", "status": "fail", "key": {"snapshot": "synthetic-2015-v1", "site": "home", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-09T23:55:00Z", "end_utc": "2027-01-10T02:45:00Z"}}]}
+        ]
+      },
+      {
+        "version": "avalon-stipulated-visibility/v1",
+        "evidence_kind": "simulation",
+        "sourceId": "trip-preferences-2015",
+        "snapshot": "synthetic-2015-v1",
+        "scenario": "synthetic-2015",
+        "site": "nearby",
+        "target": "jupiter",
+        "rows": [
+          {"valid_utc": "2027-01-09T23:45:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-09T23:45:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0.05}, "methods": [{"method": "visual", "status": "fail", "key": {"snapshot": "synthetic-2015-v1", "site": "nearby", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-09T23:45:00Z", "end_utc": "2027-01-10T00:05:00Z"}}]},
+          {"valid_utc": "2027-01-10T00:05:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-10T00:05:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0.05}, "methods": [{"method": "visual", "status": "pass", "key": {"snapshot": "synthetic-2015-v1", "site": "nearby", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-10T00:05:00Z", "end_utc": "2027-01-10T00:25:00Z"}}]},
+          {"valid_utc": "2027-01-10T00:25:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-10T00:25:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0.05}, "methods": [{"method": "visual", "status": "fail", "key": {"snapshot": "synthetic-2015-v1", "site": "nearby", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-10T00:25:00Z", "end_utc": "2027-01-10T02:45:00Z"}}]}
+        ]
+      },
+      {
+        "version": "avalon-stipulated-visibility/v1",
+        "evidence_kind": "simulation",
+        "sourceId": "trip-preferences-2015",
+        "snapshot": "synthetic-2015-v1",
+        "scenario": "synthetic-2015",
+        "site": "farther",
+        "target": "jupiter",
+        "rows": [
+          {"valid_utc": "2027-01-09T23:45:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-09T23:45:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0}, "methods": [{"method": "visual", "status": "fail", "key": {"snapshot": "synthetic-2015-v1", "site": "farther", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-09T23:45:00Z", "end_utc": "2027-01-10T00:45:00Z"}}]},
+          {"valid_utc": "2027-01-10T00:45:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-10T00:45:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0}, "methods": [{"method": "visual", "status": "pass", "key": {"snapshot": "synthetic-2015-v1", "site": "farther", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-10T00:45:00Z", "end_utc": "2027-01-10T01:45:00Z"}}]},
+          {"valid_utc": "2027-01-10T01:45:00Z", "weather": {"release_utc": "2027-01-09T23:05:00Z", "receipt_utc": "2027-01-09T23:15:00Z", "complete_receipt_utc": "2027-01-09T23:15:00Z", "cutoff_utc": "2027-01-09T23:45:00Z", "valid_utc": "2027-01-10T01:45:00Z", "expires_utc": "2027-01-10T02:46:00Z", "model": "Stipulated cloud power", "eligibility": "available", "effective_cloud": 0}, "methods": [{"method": "visual", "status": "fail", "key": {"snapshot": "synthetic-2015-v1", "site": "farther", "target": "jupiter", "scenario": "synthetic-2015", "instrument": "visual", "start_utc": "2027-01-10T01:45:00Z", "end_utc": "2027-01-10T02:45:00Z"}}]}
+        ]
+      }
+    ]
+  }
+}

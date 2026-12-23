@@ -62,3 +62,13 @@ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-co
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:first-child{padding-right:0}
  body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
 }
+body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-chart{padding-top:12px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines,
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines>div{height:14px;min-height:14px!important}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:32px}
+@media(max-width:700px){
+ body[data-avalon-view="map"] .clock{width:auto!important}
+ body[data-avalon-view="map"][data-avalon-timeline="expanded"] .avalon-timeline-controls{bottom:4px!important}
+ body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-top:0!important}
+ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
+}

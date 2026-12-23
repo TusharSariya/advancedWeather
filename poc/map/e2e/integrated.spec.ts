@@ -34,7 +34,7 @@ for (const width of [390, 1366]) {
 }
 
 for (const width of [390, 1366]) {
-  test(`neutral scrubber preserves controls and graphs at ${width}px`, async ({ page, context, baseURL }) => {
+  test(`chart scrubber preserves controls and graphs at ${width}px`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     await context.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL!).origin ? route.continue() : route.abort());
     const times = Array.from({length: 49}, (_, i) => new Date(Date.UTC(2026, 11, 23, i)).toISOString().replace('.000Z', 'Z'));
@@ -48,11 +48,8 @@ for (const width of [390, 1366]) {
     const slider = page.getByRole('slider', {name: 'Forecast time', exact: true});
     await expect(slider).toBeVisible();
     await expect(page.locator('.profile-bands, .profile-ticks i')).toHaveCount(0);
-    expect(await page.locator('.profile-ticks').evaluate(el => {
-      const rail = getComputedStyle(el, '::before');
-      return {height: rail.height, color: rail.backgroundColor};
-    })).toEqual({height: '3px', color: 'rgb(140, 147, 153)'});
-    expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(28);
+    expect(await page.locator('.profile-ticks').evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
+    await expect(slider).toHaveCSS('opacity','0');
     await page.getByRole('button',{name:'Expand forecast graphs',exact:true}).click();
     await expect(page.locator('.profile-dates span').first()).toBeVisible();
     await expect(page.locator('.profile-lines polyline').first()).toBeVisible();

@@ -38,6 +38,7 @@
     const sync = () => {
       const focused = state.get().focus;
       header.inert = focused && root.dataset.avalonView === 'map';
+      root.classList.toggle('avalon-shell-focus', header.inert);
       if (focused || root.dataset.avalonView !== 'map') close(false);
     };
     const viewObserver = new MutationObserver(sync);
@@ -51,7 +52,7 @@
       root.removeEventListener('pointerdown', outside); root.removeEventListener('keydown', keyboard);
       header.inert = false;
       positions.reverse().forEach(([a, next]) => header.insertBefore(a, next?.parentNode === header ? next : menu));
-      menu.remove(); root.classList.remove('avalon-shell');
+      menu.remove(); root.classList.remove('avalon-shell', 'avalon-shell-focus');
       const details = legend?.querySelector('.avalon-legend-details');
       if (details) { [...details.children].slice(1).forEach(el => details.before(el)); details.remove(); }
     };

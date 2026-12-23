@@ -26,3 +26,5 @@ body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;botto
 .avalon-shell .avalon-more[open]>a+a {top:86px}
 body.avalon-shell[data-avalon-view="map"] header[inert] {visibility:hidden;pointer-events:none}
 @media(max-width:700px){body.avalon-shell[data-avalon-view="map"] header{max-width:calc(100vw - 72px)}}
+
+body.avalon-shell-focus[data-avalon-view="map"] #legend,body.avalon-shell-focus[data-avalon-view="map"] .zoom {visibility:hidden;pointer-events:none}

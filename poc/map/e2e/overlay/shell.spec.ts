@@ -24,6 +24,8 @@ for(const width of [320,390,1366]) test('viewport shell '+width,async({page})=>{
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
  await expect(page.locator('.avalon-legend-details>span')).toBeHidden();
  await page.getByText('Other layers').click();await expect(page.locator('.avalon-legend-details>span')).toBeVisible();
+ await page.evaluate(()=>window['state'].patch({focus:true}));
+ await expect(page.locator('.zoom')).toBeHidden();await expect(page.locator('#legend')).toBeHidden();await expect(page.locator('#credit')).toBeVisible();
  await page.evaluate(()=>window['cleanup']());
  await expect(page.locator('header>a')).toHaveCount(2);
 });

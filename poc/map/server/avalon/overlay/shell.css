@@ -15,6 +15,14 @@ body.avalon-shell[data-avalon-view="map"] #legend {position:fixed;left:8px;botto
 .avalon-shell .avalon-more[open]>a {position:relative}
 .avalon-shell .avalon-legend-details summary {cursor:pointer;padding:5px}
 .avalon-shell .avalon-legend-details>span {display:block;padding:5px}
+@media(min-width:701px){
+ body.avalon-shell[data-avalon-view="map"] #credit {
+  left:max(8px,env(safe-area-inset-left));right:auto;
+  width:fit-content;max-width:calc(100% - 16px)!important;
+ }
+ body.avalon-shell[data-avalon-view="map"] #legend {padding:4px 8px}
+ .avalon-shell .avalon-legend-details summary {padding-block:2px}
+}
 @media(max-width:700px){
  body.avalon-shell[data-avalon-view="map"] header {gap:3px;padding:0 4px;max-width:calc(100vw - 16px)}
  body.avalon-shell[data-avalon-view="map"] header strong {font-size:0}

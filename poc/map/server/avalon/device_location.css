@@ -34,3 +34,10 @@
   stroke-width: 1.5px;
 }
 #device-location-accuracy[hidden] { display: none; }
+
+@media (min-width: 701px) {
+  #point-tools button, #point-tools select {
+    min-height: 32px;
+    padding-inline: 7px;
+  }
+}

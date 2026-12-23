@@ -6,7 +6,7 @@ for(const [width,height] of [[320,680],[390,844],[1366,768],[1440,900]])test('ma
  await expect(page.locator('#profile-track')).toBeAttached({timeout:90000});
  const initial=await page.evaluate(()=>({hour,site,scale}));
  const area=async()=>page.evaluate(()=>{
- const boxes=[...document.querySelectorAll('header,.avalon-layers-toggle,.avalon-focus-button,.clock,.zoom,.loc,#legend,.avalon-timeline-controls,#credit')].filter(e=>e.checkVisibility({visibilityProperty:true,opacityProperty:true})).map(e=>e.getBoundingClientRect());
+ const boxes=[...document.querySelectorAll('header,.avalon-layers-toggle,.avalon-focus-button,.clock,.zoom,.loc,#legend,.avalon-timeline-controls,#credit,#point-tools')].filter(e=>e.checkVisibility({visibilityProperty:true,opacityProperty:true})).map(e=>e.getBoundingClientRect());
  let open=0;for(let y=0;y<innerHeight;y+=2)for(let x=0;x<innerWidth;x+=2)if(!boxes.some(r=>x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom))open++;
  return open*4/innerWidth/innerHeight;
  });

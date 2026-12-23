@@ -22,12 +22,13 @@ function time(utc) {
   return `${utc} · ${local.format(new Date(utc))}${fraction} (America/St_Johns)`;
 }
 
-function angle(value) {
-  return value == null ? 'Unknown' : `${value.toFixed(2)}°`;
+function angle(value, precision = 2) {
+  return value == null ? 'Unknown' : `${value.toFixed(precision)}°`;
 }
 
-function azimuth(value) {
-  return angle(value >= 359.995 ? 0 : value);
+function azimuth(value, precision = 2) {
+  const roundingThreshold = 360 - 0.5 * 10 ** -precision;
+  return angle(value >= roundingThreshold ? 0 : value, precision);
 }
 
 function interval(row) {
@@ -42,11 +43,11 @@ function words(value) {
   return value?.replaceAll('-', ' ') ?? 'Unavailable';
 }
 
-function qualifiedDirections(geometry, add, selected) {
+function qualifiedDirections(geometry, add, selected, precision = 2) {
   const point = geometry.points.find(row => row.valid_utc === selected);
   if (point) {
-    add('True azimuth', azimuth(point.azimuth_deg));
-    add('Airless altitude', angle(point.altitude_deg));
+    add('True azimuth', azimuth(point.azimuth_deg, precision));
+    add('Airless altitude', angle(point.altitude_deg, precision));
   }
   if (geometry.identity) add('Target identity', `${geometry.identity.name} · ${geometry.identity.id}`);
   if (geometry.epoch_utc) add('Coordinate or orbit epoch', time(geometry.epoch_utc));
@@ -55,7 +56,7 @@ function qualifiedDirections(geometry, add, selected) {
 
 const renderers = {
   jupiter(geometry, add, record) {
-    qualifiedDirections(geometry, add, record.selected_utc);
+    qualifiedDirections(geometry, add, record.selected_utc, 1);
     add('Replay coverage', geometry.replay_gap ?? 'Unavailable');
     for (const [kind, transit] of Object.entries(geometry.transits)) {
       add(`${kind === 'feature' ? 'Feature' : 'Shadow'} transit`,

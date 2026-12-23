@@ -1,0 +1,82 @@
+{
+  "evidence": "provider-computed positions at illustrative town anchors",
+  "january_reference": {
+    "st-johns": [
+      {
+        "valid_utc": "2027-01-10T00:00:00Z",
+        "azimuth_deg": 79.284264452,
+        "altitude_deg": 8.978522989
+      },
+      {
+        "valid_utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 95.842014759,
+        "altitude_deg": 24.141019814
+      },
+      {
+        "valid_utc": "2027-01-10T02:30:00Z",
+        "azimuth_deg": 108.148284211,
+        "altitude_deg": 34.058754183
+      },
+      {
+        "valid_utc": "2027-01-10T04:00:00Z",
+        "azimuth_deg": 131.415578567,
+        "altitude_deg": 47.270937438
+      }
+    ],
+    "whitbourne": [
+      {
+        "valid_utc": "2027-01-10T00:00:00Z",
+        "azimuth_deg": 78.660637858,
+        "altitude_deg": 8.394622205
+      },
+      {
+        "valid_utc": "2027-01-10T01:30:00Z",
+        "azimuth_deg": 95.137116929,
+        "altitude_deg": 23.589411041
+      },
+      {
+        "valid_utc": "2027-01-10T02:30:00Z",
+        "azimuth_deg": 107.323964402,
+        "altitude_deg": 33.560773591
+      },
+      {
+        "valid_utc": "2027-01-10T04:00:00Z",
+        "azimuth_deg": 130.282834126,
+        "altitude_deg": 46.933144011
+      }
+    ]
+  },
+  "december_retained_replay": {
+    "cutoff_utc": "2026-12-23T01:00:00Z",
+    "sites": {
+      "st-johns": {
+        "moon_position": {
+          "valid_utc": "2026-12-23T01:00:00Z",
+          "azimuth_deg": 133.272796724,
+          "altitude_deg": 63.505947585
+        },
+        "complete_receipt_utc": "2026-12-22T18:11:14.415754+00:00",
+        "expires_utc": "2026-12-29T18:11:12.862712Z",
+        "jupiter": "unavailable",
+        "transits": {
+          "feature": null,
+          "shadow": null
+        }
+      },
+      "whitbourne": {
+        "moon_position": {
+          "valid_utc": "2026-12-23T01:00:00Z",
+          "azimuth_deg": 131.66487547,
+          "altitude_deg": 63.176515005
+        },
+        "complete_receipt_utc": "2026-12-22T18:11:14.868554+00:00",
+        "expires_utc": "2026-12-29T18:11:12.862712Z",
+        "jupiter": "unavailable",
+        "transits": {
+          "feature": null,
+          "shadow": null
+        }
+      }
+    }
+  }
+}

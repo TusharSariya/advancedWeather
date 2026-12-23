@@ -57,7 +57,7 @@ article{padding:12px 9px}td small{font-size:11px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.captures{grid-column:1/-1;font-size:12px;border-top:1px solid #294450;padding-top:8px}.capture-row{margin:5px 0;display:inline-block;vertical-align:top;margin-right:18px}.captures{max-height:210px;overflow:auto}.captures details{margin-top:6px}.captures p{overflow-wrap:anywhere}.capture-track{height:8px;position:relative}.capture-track i{position:absolute;height:6px;border-left:2px solid #ffce81}.capture-title{color:#abc1cf}
 @media(min-width:701px){#legend{max-height:64px;overflow:auto}}.captures .capture-row b{display:block}.captures .capture-row br{display:none}@media(max-width:700px){#legend{position:static;max-width:none;margin:0;padding:8px 12px;order:1}}
 </style><link rel="stylesheet" href="/profile_ui.css">
-<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a></header>
+<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
 <button type="button" id="keyboard-point" aria-pressed="false" aria-describedby="point-instructions">Pick point</button>
@@ -395,6 +395,19 @@ fetch('/timeline').then(r=>r.json()).then(d=>{document.querySelector('#forecast-
 body[data-avalon-view="map"] header:has(.avalon-more[open]){z-index:70}
 body[data-avalon-view="map"] .avalon-more[open]>a{position:fixed;left:8px;right:auto;top:54px;width:200px;box-sizing:border-box}
 body[data-avalon-view="map"] .avalon-more[open]>a+a{top:100px}
+body.avalon-shell .avalon-more[open]>a+a+a{top:128px}
+body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a+a+a{top:146px}
+#sky-view{color:inherit;background:var(--panel);border:1px solid #476174;border-radius:12px;width:min(610px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:16px;overflow:auto}
+#sky-view::backdrop{background:#071019b0}
+#sky-view h2:focus{outline:none}
+#sky-view .row{flex-wrap:wrap}
+#sky-controls{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+#sky-controls label{display:grid;gap:4px}
+#sky-controls input,#sky-controls select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px}
+#sky-view th,#sky-view td{white-space:normal}
+#sky-view .sky-presets{display:flex;gap:6px;flex-wrap:wrap;margin-block:10px}
+#sky-source{overflow-wrap:anywhere}
+#sky-result{color:inherit}
 body[data-avalon-view="map"] .clock{bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:var(--avalon-credit-offset, 0px)}
@@ -464,3 +477,29 @@ new MutationObserver(repaintLayout).observe($('#legend'), {childList:true, subtr
 </script>
 
 <link rel="stylesheet" href="/device_location.css"><script src="/device_location.js"></script>
+
+<dialog id="sky-view" aria-labelledby="sky-title">
+  <div class="row"><h2 id="sky-title" tabindex="-1" autofocus>Dated sky positions</h2><form method="dialog"><button>Close</button></form></div>
+  <div class="sky-presets">
+    <button type="button" data-sky-time="2027-01-10T02:30">January 9 reference</button>
+    <button type="button" data-sky-time="2026-12-23T01:00">December 22 at 21:30</button>
+  </div>
+  <form id="sky-controls">
+    <label>Illustrative observer <select name="site"><option value="st-johns">St. John’s</option><option value="whitbourne">Whitbourne</option></select></label>
+    <label>Target <select name="target"><option value="jupiter">Jupiter</option><option value="moon">Moon</option><option value="sun">Sun</option></select></label>
+    <label>Sky date and time (UTC) <input type="datetime-local" name="selected" value="2027-01-10T02:30" required></label>
+    <label>View <select name="mode"><option value="reference">Reference inspection</option><option value="replay">Eligible replay</option></select></label>
+    <label>Decision cutoff (UTC) <input type="datetime-local" name="cutoff" value="2026-12-23T01:00" required></label>
+    <label>Setup complete (UTC, optional) <input type="datetime-local" name="setup"></label>
+    <button type="submit">Show sky positions</button>
+  </form>
+  <p id="sky-result" role="status"></p>
+  <table id="sky-track" hidden>
+    <caption>Exact samples on the selected UTC date</caption>
+    <thead><tr><th scope="col">Time (UTC)</th><th scope="col">True azimuth (°)</th><th scope="col">Airless altitude (°)</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p>Feature transit: unavailable. Shadow transit: unavailable. Each requires its own contact timings.</p>
+  <details id="sky-provenance" hidden><summary>Position source and eligibility</summary><p id="sky-source"></p></details>
+</dialog>
+<script type="module" src="/sky_view.mjs"></script>

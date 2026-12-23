@@ -4,11 +4,13 @@ test('actual retained comparison and missing replay', async ({page}) => {
   await page.goto('/?offline=1');
   await page.getByLabel('Explorer panel').selectOption('m4-alternatives');
   await page.getByRole('button',{name:'Read retained local IFS capture'}).click();
-  await expect(page.getByText(/retained-capture/)).toContainText('67.725%');
-  await expect(page.getByText(/retained-capture/)).toContainText('95.500%');
-  await expect(page.getByText(/retained-capture/)).toContainText('release unknown');
+  await expect(page.getByText('HRDPS 67.725%',{exact:true})).toBeVisible();
+  await expect(page.getByText('HRDPS 95.500%',{exact:true})).toBeVisible();
+  await page.getByText('Source and grid details',{exact:true}).click();
+  await expect(page.getByText(/Provider release unknown/)).toBeVisible();
   await page.route('**/api/extensions/v1/m4_alternatives/replay', r=>r.fulfill({json:{status:'missing',points:[]}}));
   await page.getByRole('button',{name:'Read retained local IFS capture'}).click();
-  await expect(page.getByText(/missing\. /)).toBeVisible();
-  await expect(page.getByText(/67.725%/)).toHaveCount(0);
+  await expect(page.getByText('Local IFS evidence unavailable. No replacement was fetched.')).toBeVisible();
+  await expect(page.getByText('IFS unavailable',{exact:true})).toHaveCount(2);
+  await expect(page.getByText(/IFS − HRDPS/)).toHaveCount(0);
 });

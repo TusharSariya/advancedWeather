@@ -8,6 +8,10 @@ Advanced Weather is a proposed observing trip planner for eastern Newfoundland. 
 
 **Stage · Planning and research.** The examples illustrate the proposed model. There is no live prediction service or validated success percentage yet.
 
+## Run the app
+
+Follow [local setup](poc/map/README.md), then run `python3 poc/map/run.py`. The forecast map, source explorer and illustrative trip walkthrough share one local server. Existing private forecast records and retained basemaps remain outside the repository. Without them, the explorer still offers the labelled synthetic examples and the map explains missing coverage.
+
 ## First milestone
 
 Replay a Jupiter trip from St. John's toward Whitbourne with illustrative travel times. Compare the same sky at both locations, show how setup changes the usable window and explain when the evidence cannot support a recommendation.

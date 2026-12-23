@@ -1,6 +1,6 @@
-# Newfoundland map POC
+# Advanced Weather local app
 
-Synthetic weather only: no forecast skill, observing access or trip recommendation.
+The app opens the Avalon forecast map using retained local weather records. The Explorer and Jupiter walkthrough also include labelled synthetic examples.
 Tested prerequisites: Python 3.14.3, Node 26.5.0, npm with the committed lock,
 Chrome 159.0.8154.113. Python and web dependencies are exact-pinned in their locks.
 Installation needs package registries; subsequent offline checks need no providers.
@@ -13,7 +13,8 @@ npm ci --prefix poc/map/web
 python3 poc/map/run.py
 ```
 
-Real geography: http://127.0.0.1:8000/ sends viewport requests to OpenFreeMap.
+The default map at http://127.0.0.1:8000/ reads retained basemaps locally.
+The explicit `/explorer` route sends viewport requests to OpenFreeMap unless `?offline=1` is supplied.
 Review [provider intake](web/README.md) before an authorized live session.
 Offline option: http://127.0.0.1:8000/?offline=1 uses a source-free controlled
 style, so it cannot establish geographic alignment. No GPS or private position
@@ -57,3 +58,13 @@ command is:
 ```sh
 poc/map/web/node_modules/.bin/playwright test -c poc/map/e2e/m2/playwright.config.ts
 ```
+
+## Integrated forecast map
+
+`python3 poc/map/run.py` now opens the Avalon forecast map on the main server. Use `--basemap-dir PATH` for an existing private retained basemap directory, or set `WEATHER_BASEMAP_DIR`. The default private location is `~/.local/share/advancedWeather/basemaps`. The app reads the existing local weather cache and never acquires provider data during navigation. Missing or expired samples appear unavailable. Forecast dates are retained snapshots and require an explicit operator acquisition to change.
+
+The timeline uses one thin neutral scrubber rail with a visible handle and date labels. Layer colors remain in the point graphs; the rail carries no availability bands. The slider keeps its full hit area, arrow-key hourly steps and Page Up/Down daily steps.
+
+The header opens the existing Explorer and the illustrative Jupiter walkthrough. `/explorer?offline=1` preserves the synthetic scene and existing source panels. The walkthrough links to the failure and sharing example. Every view runs on the same loopback port. Existing root URLs with `offline` or `forecast` parameters continue to open the explorer.
+
+Install the server lock using the documented Python 3.14 environment. The lock includes NumPy and ecCodes for native cached GRIB decoding. Run `PYTHONPATH=poc/map/server poc/map/server/.venv/bin/python -B -m unittest poc.map.server.avalon.test_integration` for integration smoke checks. The previous design study remains archived under `docs/experiments/map-first-review`; main runtime adapters live under `poc/map/server/avalon`.

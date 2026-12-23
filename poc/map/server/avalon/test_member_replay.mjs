@@ -89,10 +89,45 @@ try {
   await table.waitFor();
   assert.equal(full.frames.length,360);
   assert.equal(full.frames.filter(frame=>frame.samples.every(sample=>!sample.masked)).length,360);
-  await slider.focus();
-  await page.keyboard.press('End');
-  assert.equal(await slider.inputValue(),'359');
+  const fieldControl = page.getByLabel('WeatherNext field');
+  const compareExpandedFrame = async (profile, offset) => {
+   const frame = profile.frames[offset];
+   const local = new Intl.DateTimeFormat('en-CA', {timeZone:'America/St_Johns', month:'short',
+    day:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'shortOffset', hour12:false})
+    .format(new Date(frame.valid));
+   assert(await clock.textContent()===local+' · '+frame.valid,'Expanded clock mismatch');
+   const row = table.getByRole('row').filter({has:page.locator('[data-replay-hour="'+offset+'"]')});
+   const formatter = new Intl.NumberFormat('en-CA',{maximumSignificantDigits:6});
+   const unit = profile.units==='1' ? 'fraction' : profile.units;
+   for (const [site,sample] of frame.samples.entries()) {
+    const cell = row.getByRole('cell').nth(site+1);
+    assert(await cell.evaluate(element=>element.firstChild.textContent)===sample.value+' '+unit,
+     'Expanded profile differs from the verified API value or units');
+    assert(await cell.locator('small').textContent()==='Unmasked','Expanded profile mask mismatch');
+    const pinValue = page.locator('#pins .pin').nth(site).locator('b');
+    assert(await pinValue.textContent()===formatter.format(sample.value)+' '+unit,
+     'Expanded marker differs from the verified API value or units');
+   }
+  };
+  await slider.press('Home');
+  for (let hour=0; hour<23; hour++) await slider.press('ArrowRight');
+  await compareExpandedFrame(full,23);
+  await slider.press('ArrowRight');
+  await compareExpandedFrame(full,24);
+  await slider.press('End');
+  await compareExpandedFrame(full,359);
   assert.equal(await member.inputValue(),'63');
+
+  const fields = await fieldControl.locator('option').evaluateAll(options=>options.map(o=>o.value));
+  assert.equal(fields.length,8);
+  for (const field of fields.slice(1)) {
+   const fieldPending = page.waitForResponse(response=>response.url().endsWith('/members/profile'));
+   await fieldControl.selectOption(field);
+   const profile = await (await fieldPending).json();
+   await table.waitFor();
+   assert.equal(profile.field,field);
+   await compareExpandedFrame(profile,359);
+  }
   await page.getByLabel('Reading').selectOption('mean');
   await page.waitForFunction(()=>document.querySelector('#member-replay-summary').textContent.includes('Local mean'));
   assert.equal(await member.inputValue(),'63');

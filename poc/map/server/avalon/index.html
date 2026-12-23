@@ -63,8 +63,14 @@ article{padding:12px 9px}td small{font-size:11px}
 <button type="button" id="keyboard-point" aria-pressed="false" aria-describedby="point-instructions">Pick point</button>
 <button type="button" id="center-point" aria-label="Center selected point">Center</button>
 <button type="button" id="reset-point" aria-label="Reset to St. John’s">Reset</button>
+<button type="button" id="device-location-toggle" aria-expanded="false" aria-controls="device-location">Use my location</button>
+<div id="device-location" hidden>
+ <p id="device-location-explainer">Center the Avalon map using one location fix. Your device may use network positioning. The map keeps the fix in this page only.</p>
+ <button type="button" id="device-location-action" aria-describedby="device-location-explainer">Locate once</button>
+ <p id="device-location-status" role="status"></p>
+</div>
 <span id="point-instructions" class="sr-only">Click or tap the map, or use Pick point. Move the crosshair with arrow keys, hold Shift for finer steps, and press Enter to select or Escape to cancel.</span>
-</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><b></b><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
+</div><svg id="device-location-accuracy" aria-hidden="true" hidden><circle/></svg><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><b></b><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
 <div id="study"></div>
 <script src="/map_picker.js"></script>
 <script>
@@ -218,6 +224,7 @@ const rx=cv.width/w,ry=cv.height/h;
 let g=cv.getContext('2d');g.setTransform(rx,0,0,ry,0,0)
 const {project}=picker.layout(w,h),X=x=>project([x,0])[0],Y=y=>project([0,y])[1];
 scale=picker.scale;
+window.drawDeviceAccuracy?.(project);
 const pts=k=>(get(k)?.cells||[]).filter(c=>value(c,k)!=null&&X(c.lon)>-65&&X(c.lon)<w+65&&Y(c.lat)>-70&&Y(c.lat)<h+70)
 g.fillStyle='#15232e';g.fillRect(0,0,w,h);if(base==='map'&&geography){const [a,b,c,d]=geography.bounds;g.fillStyle='#365146';g.fillRect(X(a),Y(d),X(c)-X(a),Y(b)-Y(d))}
 const lines=(coordinates,fill)=>{g.beginPath();for(const ring of coordinates){ring.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)))}if(fill)g.fill('evenodd');else g.stroke()}
@@ -362,3 +369,5 @@ for(const element of document.querySelectorAll('header,.clock,#legend,#credit,#p
 document.addEventListener('transitionend',event=>{if(event.target.id==='avalon-layers-panel')repaintLayout()});
 document.addEventListener('toggle',repaintLayout,true);
 </script>
+
+<link rel="stylesheet" href="/device_location.css"><script src="/device_location.js"></script>

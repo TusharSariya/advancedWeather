@@ -1,0 +1,24 @@
+{
+  "radius_m": 6371000,
+  "observer_height_m": 50,
+  "ceiling_m": 7500,
+  "grid_bearing_deg": 86.9,
+  "width_m": 18000,
+  "rays": {
+    "low": [78.7, 8.4],
+    "high": [95.1, 23.6]
+  },
+  "cells": [
+    {"id": "overhead", "edges_m": [-1000, 1000], "layers": [["middle", 3000, 3700], ["high", 6000, 6800]]},
+    {"id": "approach", "edges_m": [1000, 10000], "layers": []},
+    {"id": "bank", "edges_m": [10000, 11000], "layers": [["low", 1000, 2000]]},
+    {"id": "far", "edges_m": [11000, 60000], "layers": []}
+  ],
+  "bank_height_cases_m": {
+    "baseline": [1000, 2000],
+    "raised_base": [1750, 2000],
+    "lowered_top": [1000, 1500],
+    "shorter_intersection": [1550, 1625],
+    "top_only": [null, 2000]
+  }
+}

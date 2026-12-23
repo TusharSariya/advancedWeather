@@ -161,3 +161,46 @@ export function classifyEvidenceFootprint(footprint, point, accuracyM) {
     if (sides.every(row => row.every(side => side > EDGE_EPSILON))) return "contained";
     return "uncertain";
 }
+
+/** Trip endpoints are page-local snapshots, independent of the weather picker. */
+export function createTripPoints(presets, readSelection) {
+    let origin = null;
+    let destinationId = null;
+    let originRevision = 0;
+    const town = id => presets.find(preset => preset.presetId === id);
+
+    function setOrigin(choice) {
+        const source = choice === "inspected" ? readSelection() : town(choice);
+        if (!coordinate(source?.coordinates)) return false;
+        const {label, presetId, accuracyM, fixTimeUtc} = source;
+        origin = Object.freeze({
+            id: `origin:${++originRevision}`,
+            kind: presetId ? "preset" : source.origin,
+            label,
+            presetId,
+            coordinates: Object.freeze([...source.coordinates]),
+            accuracyM,
+            fixTimeUtc,
+        });
+        return true;
+    }
+
+    function setDestination(id) {
+        if (id && !town(id)) return false;
+        destinationId = id || null;
+        return true;
+    }
+
+    return Object.freeze({
+        current() {
+            return Object.freeze({
+                origin,
+                destinationId,
+                weatherSelectionId: `weather:${readSelection().revision}`,
+            });
+        },
+        setOrigin,
+        clearOrigin() { origin = null; },
+        setDestination,
+    });
+}

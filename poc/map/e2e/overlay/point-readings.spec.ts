@@ -192,11 +192,12 @@ for(const phone of [false,true])test.describe(phone?'phone':'desktop',()=>{
   expect(await selection()).toEqual(selected);
 
   await nav('Trip');
-  await expect(destination.locator('option:checked')).toHaveText('Map point');
+  await expect(destination.locator('option:checked')).toHaveText('Follow weather point · Map point');
   await expect(tripCloud.locator('.row').filter({has:page.locator('button[title="'+utc+'"]')}).locator('b')).toHaveText('34.0%');
   await expect(article).toContainText('Illustrative plan');
   await expect(article).toContainText('Station observations, site imagery, terrain and lighting evidence are unavailable');
-  await expect(article).toContainText('Trip origin is unset. Route, access, target visibility and travel time are unresolved.');
+  await expect(article.locator('#trip-origin-status')).toHaveText('Trip origin is unset.');
+  await expect(article).toContainText('Route, access, target visibility and travel time are unresolved.');
   await expect(article.getByRole('link')).toHaveCount(0);
   await article.getByRole('combobox',{name:'From'}).selectOption('2');
   await article.getByRole('combobox',{name:'Until'}).selectOption('3');
@@ -213,7 +214,7 @@ for(const phone of [false,true])test.describe(phone?'phone':'desktop',()=>{
 
   const before=requests.length;
   await point(page,[-57,49]);
-  await expect(destination.locator('option:checked')).toHaveText('Map point');
+  await expect(destination.locator('option:checked')).toHaveText('Follow weather point · Map point');
   await expect(article).toContainText('Outside retained forecast coverage');
   await expect(tripCloud.locator('b')).toHaveText(['— Outside retained grid','— Outside retained grid']);
   expect(requests).toHaveLength(before);
@@ -224,17 +225,20 @@ for(const phone of [false,true])test.describe(phone?'phone':'desktop',()=>{
   await nav('Map');
   await page.getByRole('button',{name:'Reset to St. John’s'}).click();
   await nav('Trip');
-  await expect(destination).toHaveValue('stjohns');
+  await expect(destination.locator('option:checked')).toHaveText('Follow weather point · St. John’s');
   await expect(tripCloud.locator('b').first()).toHaveText('70.0%');
   await destination.selectOption('whitbourne');
   await expect(tripCloud.locator('b').first()).toHaveText('80.0%');
+  expect(await selection()).toMatchObject({presetId:'stjohns'});
   await nav('Compare');
   await expect(comparisonTown).toHaveValue('whitbourne');
-  await expect(article).toContainText('Both locations are the same town');
+  await expect(article).not.toContainText('Both locations are the same town');
   await nav('Map');
   await page.getByLabel('Public town',{exact:true}).selectOption('stjohns');
   await nav('Trip');
-  await expect(destination).toHaveValue('stjohns');
+  await expect(destination).toHaveValue('whitbourne');
+  await expect(tripCloud.locator('b').first()).toHaveText('80.0%');
+  await destination.selectOption('');
   await expect(tripCloud.locator('b').first()).toHaveText('70.0%');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(phone?390:1366);
   if(phone){

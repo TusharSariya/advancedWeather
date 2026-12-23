@@ -65,7 +65,7 @@ article{padding:12px 9px}td small{font-size:11px}
 <button type="button" id="reset-point" aria-label="Reset to St. John’s">Reset</button>
 <button type="button" id="device-location-toggle" aria-expanded="false" aria-controls="device-location">Use my location</button>
 <div id="device-location" hidden>
- <p id="device-location-explainer">Center the Avalon map using one location fix. Your device may use network positioning. The map keeps the fix in this page only.</p>
+ <p id="device-location-explainer">Center the Avalon map using one location fix. Your device may use network positioning. The map keeps the fix in this page only. You can set it as your origin in Trip.</p>
  <button type="button" id="device-location-action" aria-describedby="device-location-explainer">Locate once</button>
  <p id="device-location-status" role="status"></p>
 </div>
@@ -77,7 +77,7 @@ article{padding:12px 9px}td small{font-size:11px}
 const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]
 let base=new URLSearchParams(location.search).get('background')==='satellite'?'satellite':'map',opacity=.45,geography=null,satellite=null,satelliteMeta=null
 Promise.all([fetch('/map.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/satellite.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([m,sm])=>{geography=m&&Array.isArray(m.features)&&m.features.every(f=>f?.geometry&&f.properties&&Array.isArray(f.geometry.coordinates))&&Array.isArray(m.bounds)&&m.bounds.length===4&&m.bounds.every(Number.isFinite)&&m.bounds[0]<m.bounds[2]&&m.bounds[1]<m.bounds[3]?m:null;satelliteMeta=sm&&sm.year===2021&&Array.isArray(sm.bounds)&&sm.bounds.length===4&&sm.bounds.every(Number.isFinite)&&sm.bounds[0]<sm.bounds[2]&&sm.bounds[1]<sm.bounds[3]?sm:null;sm=satelliteMeta;if(sm){const im=new Image();im.onload=()=>{satellite=im;paint()};im.src='/satellite.png'}paint()})
-let articleContent,creditMarkup;
+let articleContent,creditMarkup,tripPoints,originChoice='stjohns';
 let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='wn',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3,comparisonPreset
 if(new URLSearchParams(location.search).get('layers')==='all')Object.keys(active).forEach(k=>active[k]=true);
 if(!variants.includes(view))view='A'
@@ -224,6 +224,18 @@ function comparisonTable(title,caption,times,on,reading){
   }</tr>`).join('')
  }</tbody></table>`;
 }
+function tripOriginControls(origin,towns){
+ const accuracy=origin?.accuracyM;
+ const uncertainty=Number.isFinite(accuracy)?' · Accuracy radius '+(accuracy<1?'under 1':Math.round(accuracy).toLocaleString('en-CA'))+' m':'';
+ return `<div class="step"><h2>Trip origin</h2>
+  <p id="trip-origin-status" role="status">${origin?safe(origin.label)+uncertainty:'Trip origin is unset.'}</p>
+  <div class="trip-origin-controls">
+   <select id="trip-origin-choice" aria-label="Trip origin source" onchange="originChoice=this.value">
+    ${choose({...towns,inspected:'Inspected weather point'},originChoice)}</select>
+   <button id="trip-origin-set" type="button" onclick="tripPoints.setOrigin(originChoice);renderArticle(enabled())">Set origin</button>
+   <button id="trip-origin-clear" type="button" ${origin?'':'disabled'} onclick="tripPoints.clearOrigin();renderArticle(enabled());$('#trip-origin-set').focus()">Clear origin</button>
+  </div></div>`;
+}
 function renderArticle(on){
  const article=$('article');
  if(view==='A'){if(articleContent){article.replaceChildren();articleContent=undefined}return}
@@ -247,19 +259,23 @@ function renderArticle(on){
    comparisonTable(picker.presets[townIndex].label,'Comparison town',times,on,(k,i)=>sample(k,townIndex,i)):windowMessage}
   <p>… Loading · — Sample unavailable</p><button onclick="go('A')">Edit layers</button>`;
  }else{
+  if(!tripPoints)return;
+  const {origin,destinationId}=tripPoints.current();
+  const destinationIndex=picker.presets.findIndex(preset=>preset.presetId===destinationId);
   const timeOptions=Object.fromEntries(availableHours.map(i=>[i,safe(hours[i])]));
   content=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
-  <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="AvalonSelection.selectPreset(this.value)">
-  ${selection.presetId?'':`<option value="" selected disabled>${name}</option>`}${choose(towns,selection.presetId)}</select></p></div>
+  ${tripOriginControls(origin,towns)}
+  <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);renderArticle(enabled())">
+  ${choose({'':'Follow weather point · '+name,...towns},destinationId??'')}</select></p></div>
   <div class="step"><h2>Newfoundland local time</h2><p>
   <select id="trip-start" aria-label="From" onchange="start=+this.value;update()">${choose(timeOptions,start)}</select> to
   <select id="trip-end" aria-label="Until" onchange="end=+this.value;update()">${choose(timeOptions,end)}</select></p></div>
   <div class="step"><h2>Conditions at destination</h2>
-  ${validWindow?outsideMessage+on.map(k=>`<section aria-label="${label(k)}">
-   <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
+  ${validWindow?(destinationId?'':outsideMessage)+on.map(k=>`<section aria-label="${label(k)}">
+   <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${destinationId?sample(k,destinationIndex,i):articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
   </div><p>… Loading · — Sample unavailable</p>
   <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
-  <p>Trip origin is unset. Route, access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p>
+  <p>Route, access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p>
   <button onclick="go('B')">Compare places</button>`;
  }
  if(articleContent===content)return;
@@ -429,6 +445,9 @@ body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:h
 .pin.compact:focus-visible>span{display:block;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 6px;background:#0b1c29;border:1px solid var(--mint);border-radius:4px}
 @media(max-width:700px){#point-tools button,#point-tools select{min-height:44px}}
 body[data-avalon-view="map"] .zoom{top:64px}
+.trip-origin-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.trip-origin-controls select{max-width:100%}
+@media(max-width:700px){.trip-origin-controls :is(button,select),#trip-destination{min-height:44px}}
 body[data-avalon-view="map"] #legend{font-size:10px;padding:4px;max-width:calc(100vw - 16px)}
 body[data-avalon-view="map"] #forecast-loading,body[data-avalon-view="map"] header+p[role="status"]{position:fixed;top:115px;left:8px;z-index:34;background:#10212df2;padding:8px;max-width:calc(100vw - 16px)}
 body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:nth-child(2){display:none}
@@ -477,6 +496,12 @@ new MutationObserver(repaintLayout).observe($('#legend'), {childList:true, subtr
 </script>
 
 <link rel="stylesheet" href="/device_location.css"><script src="/device_location.js"></script>
+<script type="module">
+import {createTripPoints} from '/point_selection.mjs';
+tripPoints=createTripPoints(picker.presets,AvalonSelection.current);
+window.AvalonTrip=Object.freeze({current:tripPoints.current});
+if(instants.length)renderArticle(enabled());
+</script>
 
 <dialog id="sky-view" aria-labelledby="sky-title">
   <div class="row"><h2 id="sky-title" tabindex="-1" autofocus>Dated sky positions</h2><form method="dialog"><button>Close</button></form></div>

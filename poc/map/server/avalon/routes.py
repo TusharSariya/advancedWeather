@@ -1141,6 +1141,12 @@ def register(app):
             raise HTTPException(400, 'Unexpected schema query parameters')
         return FileResponse(ROOT / 'observing_plan.schema.json', media_type='application/json', headers=HEADERS)
 
+    @app.get('/avalon/provider-cache/policy')
+    def provider_cache_policy_status(request: Request):
+        private_replay(request)
+        from .provider_cache_policy import policy_summary
+        return JSONResponse(policy_summary(), headers=HEADERS)
+
     @app.post('/avalon/observing-plan/validate')
     async def observing_plan_validate(request: Request):
         private_replay(request)

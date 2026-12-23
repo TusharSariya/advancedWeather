@@ -294,14 +294,25 @@ class LocalEphemerisTests(unittest.TestCase):
             self.assertEqual(bearings[0]["local"]["offset"], "-03:30")
 
             # Dark-sky & Moon: moonless sub-window (22:00Z..23:00Z) separated from moonlit.
+            # Sky-target bearings represent overhead dark-sky zenith (alt 90 deg, az 0 deg);
+            # actual Moon altitude/azimuth samples are preserved in metadata.
             dark = by_id[f"{LOCAL_HORIZONS_PROVIDER_ID}-dark-sky-2026-12-23"]
             self.assertTrue(dark["metadata"]["has_moonless_window"])
             self.assertFalse(dark["metadata"]["is_full_moon_night"])
+            self.assertEqual(dark["metadata"]["sky_target_kind"], "overhead_zenith")
             sj_dark = dark["metadata"]["sites"]["st-johns"]
             self.assertEqual(len(sj_dark["moonless_dark_windows"]), 1)
             self.assertEqual(sj_dark["moonless_dark_windows"][0]["start_utc"], "2026-12-23T22:00:00Z")
             self.assertEqual(sj_dark["moon_illumination"]["max_illumination_pct"], 43.8)
-            self.assertEqual(dark["site_visibility"]["st-johns"]["bearings"][0]["compass"], "E")
+            dark_bearings = dark["site_visibility"]["st-johns"]["bearings"]
+            self.assertTrue(len(dark_bearings) == sj_dark["dark_sample_count"])
+            self.assertEqual(dark_bearings[0]["altitude_deg"], 90.0)
+            self.assertEqual(dark_bearings[0]["azimuth_deg"], 0.0)
+            self.assertEqual(dark_bearings[0]["compass"], "N")
+            moon_bearings = dark["metadata"]["moon_bearings_by_site"]["st-johns"]
+            self.assertEqual(moon_bearings[0]["compass"], "E")
+            self.assertEqual(moon_bearings[0]["azimuth_deg"], 85.0)
+            self.assertEqual(moon_bearings[0]["altitude_deg"], -5.0)
 
             # Aurora OVATION: native_zero distinct from positive and missing.
             aur = by_id[f"{LOCAL_OVATION_PROVIDER_ID}-20261223T1912Z"]
@@ -462,6 +473,137 @@ class LocalEphemerisTests(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(out_dir.stat().st_mode), 0o700)
             self.assertEqual(stat.S_IMODE(dest.stat().st_mode), 0o600)
             self.assertEqual(json.loads(dest.read_text(encoding="utf-8"))["ok"], True)
+
+    def test_moonless_dark_sky_evaluates_clear_against_retained_horizon(self):
+        import sqlite3
+        from avalon.retained_horizons import (
+            DEFAULT_HRDEM_SOURCE,
+            REQUIRED_VERTICAL_DATUM,
+            evaluate_retained_sites_viewing_direction,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = Path(tmp) / "ephem"
+            cache.mkdir()
+            sun_rows = [
+                ("2027-Jan-03 22:00", "250.0", "-20.0", "n.a.", "n.a."),
+                ("2027-Jan-03 23:00", "265.0", "-30.0", "n.a.", "n.a."),
+                ("2027-Jan-04 00:00", "280.0", "-40.0", "n.a.", "n.a."),
+                ("2027-Jan-04 01:00", "295.0", "-50.0", "n.a.", "n.a."),
+            ]
+            # Moon stays well below horizon all night (classic moonless dark-sky night).
+            moon_rows = [
+                ("2027-Jan-03 22:00", "275.0", "-18.0", "-5.2", "12.0"),
+                ("2027-Jan-03 23:00", "285.0", "-28.0", "-5.2", "12.0"),
+                ("2027-Jan-04 00:00", "295.0", "-35.0", "-5.2", "12.0"),
+                ("2027-Jan-04 01:00", "310.0", "-30.0", "-5.2", "12.0"),
+            ]
+            for site_id in ("st-johns", "whitbourne"):
+                _write_json(
+                    cache / f"horizons-sun-{site_id}-20270103-20270104.json",
+                    _make_horizons_doc(
+                        "sun",
+                        site_id,
+                        sun_rows,
+                        start_hdr="2027-Jan-03 21:00:00.0000",
+                        stop_hdr="2027-Jan-04 02:00:00.0000",
+                        fetched_utc="2027-01-03T12:00:00Z",
+                    ),
+                )
+                _write_json(
+                    cache / f"horizons-moon-{site_id}-20270103-20270104.json",
+                    _make_horizons_doc(
+                        "moon",
+                        site_id,
+                        moon_rows,
+                        start_hdr="2027-Jan-03 21:00:00.0000",
+                        stop_hdr="2027-Jan-04 02:00:00.0000",
+                        fetched_utc="2027-01-03T12:00:00Z",
+                    ),
+                )
+
+            # Synthetic CGVD2013 HRDEM flat terrain cache.
+            m4_db = Path(tmp) / "m4-cache.sqlite"
+            size = 21
+            res_m = 10.0
+            half = (size * res_m) / 2.0
+            values = [[50.0 for _ in range(size)] for _ in range(size)]
+            conn = sqlite3.connect(str(m4_db))
+            try:
+                conn.execute(
+                    "CREATE TABLE objects (source TEXT, key TEXT, valid TEXT, receipt TEXT, expires REAL, payload BLOB)"
+                )
+                for site_id in ("st-johns", "whitbourne"):
+                    payload = {
+                        "schemaVersion": 1,
+                        "site": site_id,
+                        "source": "NRCan HRDEM 1 m DTM",
+                        "edition": "synthetic-hrdem-v1",
+                        "crs": "EPSG:3979",
+                        "datum": REQUIRED_VERTICAL_DATUM,
+                        "resolutionMetres": res_m,
+                        "units": "m",
+                        "width": size,
+                        "height": size,
+                        "transform": {"x0": -half, "dx": res_m, "rx": 0.0, "y0": half, "ry": 0.0, "dy": -res_m},
+                        "values": values,
+                        "nodata": -32767.0,
+                        "mask": None,
+                        "receipt": "2027-01-03T12:00:00Z",
+                    }
+                    conn.execute(
+                        "INSERT INTO objects (source, key, valid, receipt, expires, payload) VALUES (?, ?, ?, ?, ?, ?)",
+                        (
+                            DEFAULT_HRDEM_SOURCE,
+                            json.dumps({"field": site_id, "source": DEFAULT_HRDEM_SOURCE}),
+                            "2027-01-03T00:00:00+00:00",
+                            "2027-01-03T12:00:00Z",
+                            1800000000.0,
+                            json.dumps(payload).encode("utf-8"),
+                        ),
+                    )
+                conn.commit()
+            finally:
+                conn.close()
+
+            index = default_event_index(ephemeris_dir=cache)
+            res = index.query(
+                EventQuery(
+                    start_utc="2027-01-03T20:00:00Z",
+                    end_utc="2027-01-04T04:00:00Z",
+                    decision_cutoff_utc="2027-01-03T18:00:00Z",
+                    as_of_utc="2027-01-03T18:00:00Z",
+                )
+            )
+            dark = next(e for e in res["events"] if e["event_id"] == f"{LOCAL_HORIZONS_PROVIDER_ID}-dark-sky-2027-01-03")
+            tracks_by_site = {
+                sid: [
+                    {"utc": b["valid_utc"], "azimuth_deg": b["azimuth_deg"], "altitude_deg": b["altitude_deg"]}
+                    for b in dark["site_visibility"][sid]["bearings"]
+                ]
+                for sid in ("st-johns", "whitbourne")
+            }
+            vd, _diags = evaluate_retained_sites_viewing_direction(
+                ("st-johns", "whitbourne"),
+                decision_cutoff_utc="2027-01-03T18:00:00Z",
+                as_of_utc="2027-01-03T18:00:00Z",
+                tracks_by_site=tracks_by_site,
+                cache_path=m4_db,
+                event_id=dark["event_id"],
+                target="dark-sky",
+                event_interval={"start_utc": dark["valid_start_utc"], "end_utc": dark["valid_end_utc"]},
+                access_by_site={
+                    "st-johns": {"access_status": "verified_open", "access_disposition": "eligible"},
+                    "whitbourne": {"access_status": "unknown", "access_disposition": "unresolved"},
+                },
+            )
+            by_site = {s["site_id"]: s for s in vd["sites"]}
+            for sid in ("st-johns", "whitbourne"):
+                self.assertEqual(by_site[sid]["overall_status"], "clear")
+                moon_track = dark["metadata"]["moon_bearings_by_site"][sid]
+                self.assertEqual(len(moon_track), 4)
+                self.assertTrue(all(pt["altitude_deg"] < 0.0 for pt in moon_track))
+                self.assertEqual(moon_track[0]["altitude_deg"], -18.0)
 
 
 if __name__ == "__main__":

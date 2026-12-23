@@ -1,0 +1,11 @@
+.avalon-focus-button { display:none }
+body[data-avalon-view="map"] .avalon-focus-button {
+  display:block; position:fixed; top:max(8px,env(safe-area-inset-top)); right:max(8px,env(safe-area-inset-right));
+  z-index:80; min-height:44px; padding:8px 14px; border:1px solid #77929b; border-radius:8px;
+  background:#10212deb; color:#eefaff; cursor:pointer; transition:background 200ms ease;
+}
+body[data-avalon-view="map"] .avalon-focus-button:hover { background:#25424d }
+body[data-avalon-view="map"] .avalon-focus-button:focus-visible { outline:3px solid #ffcf78; outline-offset:2px }
+@media(prefers-reduced-motion:reduce) {
+  body[data-avalon-view="map"] .avalon-focus-button { transition:none }
+}

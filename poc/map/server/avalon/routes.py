@@ -1237,6 +1237,51 @@ def register(app):
         from .hrdps_refresh import hrdps_contract_summary
         return JSONResponse(hrdps_contract_summary(), headers=HEADERS)
 
+    @app.post('/avalon/weather/check-schedule')
+    async def weather_check_schedule(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid weather check schedule request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate weather check schedule key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 32768:
+                raise HTTPException(413, 'Weather check schedule request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Weather check schedule body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .weather_check_schedule import ScheduleValidationError, schedule_from_payload
+        if type(payload) is not dict:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'invalid_type',
+                 'message': 'Request body must be a JSON object.'},
+                status_code=400, headers=HEADERS,
+            )
+        try:
+            policy = getattr(request.app.state, 'provider_cache_policy', None)
+            result = await run_in_threadpool(
+                lambda: schedule_from_payload(payload, policy=policy)
+            )
+            return JSONResponse(result, headers=HEADERS)
+        except ScheduleValidationError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.post('/avalon/observing-plan/validate')
     async def observing_plan_validate(request: Request):
         private_replay(request)

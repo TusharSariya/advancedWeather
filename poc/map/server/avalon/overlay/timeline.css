@@ -17,3 +17,59 @@ body[data-avalon-view="map"][data-avalon-timeline="hidden"] .avalon-timeline-con
 body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-right:280px;min-height:32px}
 @media(max-width:699px){body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{grid-template-columns:1fr;gap:0;padding-bottom:36px}body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-track{grid-column:1!important}body[data-avalon-view="map"] .avalon-timeline-controls{bottom:4px}body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock{padding-bottom:44px}body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-right:0}}
 @media(prefers-reduced-motion:reduce){body[data-avalon-view="map"] .clock{transition:none}}
+
+/* Fit the chart to its content, including every enabled layer. */
+body[data-avalon-view="map"]:not([data-avalon-timeline="hidden"]) .clock{
+ height:auto;max-height:none;overflow:visible;display:block!important;
+ padding:8px 12px 42px;
+}
+body[data-avalon-view="map"] .avalon-timeline-controls{bottom:4px}
+body[data-avalon-view="map"] .avalon-timeline-resize{display:none!important}
+body[data-avalon-view="map"]:not([data-avalon-timeline="hidden"]) .clock #profile-panel{display:block!important}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-dates{display:block}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-toolbar,
+body[data-avalon-view="map"][data-avalon-timeline="compact"] #captures{display:none}
+body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-right:0}
+body[data-avalon-view="map"] .profile-toolbar{gap:4px}
+body[data-avalon-view="map"] .profile-keys button{height:auto;min-height:36px}
+body[data-avalon-view="map"] #profile-chart.rows .profile-keys button{height:36px}
+body[data-avalon-view="map"] .profile-lines>div{height:36px}
+body[data-avalon-view="map"] #profile-chart.overlay .profile-lines{max-height:none}
+@media(max-width:699px){
+ body[data-avalon-view="map"]:not([data-avalon-timeline="hidden"]) .clock{padding:6px 8px 42px}
+ body[data-avalon-view="map"] .profile-toolbar{flex-wrap:nowrap}
+ body[data-avalon-view="map"] .profile-toolbar b{flex-basis:auto;font-size:11px}
+ body[data-avalon-view="map"] .profile-toolbar button{min-height:32px;font-size:10px;padding:2px}
+ body[data-avalon-view="map"] .clock>div:first-child{font-size:11px;min-height:26px}
+ body[data-avalon-view="map"] .clock>div:first-child small{font-size:9px}
+ body[data-avalon-view="map"] .profile-keys b{float:none;display:block}
+ body[data-avalon-view="map"] .profile-keys button{min-height:44px}
+ body[data-avalon-view="map"] #profile-chart.rows .profile-keys button,
+ body[data-avalon-view="map"] .profile-lines>div{height:44px}
+ body[data-avalon-view="map"] .avalon-timeline-controls{right:10px;gap:2px}
+ body[data-avalon-view="map"] .avalon-timeline-controls button{font-size:11px;padding:4px 6px}
+}
+
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{padding:1px 12px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:first-child{padding-right:285px;min-height:24px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] #profile-chart{display:block;padding-top:12px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-keys{display:none}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines{height:14px;min-height:14px!important}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .profile-lines>div{position:absolute;inset:0;height:14px}
+body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:44px}
+@media(max-width:699px){
+ body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock{padding-bottom:38px}
+ body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:first-child{padding-right:0}
+ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
+}
+@media(max-width:700px){
+ body[data-avalon-view="map"] .clock{width:auto!important}
+ body[data-avalon-view="map"][data-avalon-timeline="expanded"] .avalon-timeline-controls{bottom:4px!important}
+ body[data-avalon-view="map"][data-avalon-timeline="expanded"] .clock>div:first-child{padding-top:0!important}
+ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-controls{bottom:4px}
+}
+@media(max-width:700px){
+ body[data-avalon-view="map"] #profile-chart.rows .profile-keys button,
+ body[data-avalon-view="map"] .profile-lines>div{height:52px}
+ body[data-avalon-view="map"] .profile-keys small{line-height:10px}
+}

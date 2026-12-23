@@ -72,7 +72,7 @@ main{height:auto!important;min-height:calc(100dvh - 62px)}
 
 /* The plot and its dates share the same horizontal coordinate system. */
 #profile-chart{padding-top:22px}
-.profile-lines #profile-track{position:absolute;inset:0;z-index:2}
+#profile-track{position:absolute;z-index:2;margin:0!important}
 #profile-track .profile-dates{position:absolute;left:0;right:0;top:-22px;margin:0;height:22px;pointer-events:none}
 #profile-track .profile-ticks{position:absolute;inset:0;margin:0;height:auto}
 #profile-track .profile-ticks::before{display:none}

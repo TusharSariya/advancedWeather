@@ -1355,6 +1355,51 @@ def register(app):
                 status_code=400, headers=HEADERS,
             )
 
+    @app.post('/avalon/routes/round-trip')
+    async def routes_round_trip(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid round-trip routing request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate routing request key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 131072:
+                raise HTTPException(413, 'Round-trip routing request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Routing body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .local_routing import RoutingValidationError, route_round_trip
+        if type(payload) is not dict:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'invalid_type',
+                 'message': 'Request body must be a JSON object.'},
+                status_code=400, headers=HEADERS,
+            )
+        configured = os.environ.get('AVALON_OSRM_REFERENCE_PATH')
+        try:
+            result = await run_in_threadpool(
+                lambda: route_round_trip(payload, reference_path=configured or None)
+            )
+            return JSONResponse(result, headers=HEADERS)
+        except RoutingValidationError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
     @app.post('/avalon/trip-v4')
     async def trip_v4(request: Request):
         private_replay(request)

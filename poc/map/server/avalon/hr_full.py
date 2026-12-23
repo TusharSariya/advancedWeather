@@ -25,22 +25,29 @@ def project(field,lead,cache):
             c['u'],c['v']=vector(c['value'],d['value'])
         parents.append(direction)
     return dict(cells=cells,sites=sites,units=FIELDS[field][-1],source='HRDPS',field=field,valid=(RUN+timedelta(hours=lead)).isoformat(),initialization=RUN.isoformat(),receipt=max(p['receipt'] for p in parents),expires=min(p['expires'] for p in parents),statistic='deterministic',parentKeys=[p['key'] for p in parents],parentDigests=[p['digest'] for p in parents])
-def _grid_at(field,valid):
+def _grid_at(field,valid,reader):
     if field not in ('cloud','wind','humidity','temperature'):return None
     try:dt=datetime.fromisoformat(valid.replace('Z','+00:00'))
     except (ValueError,AttributeError):return dict(why='Invalid forecast time')
     if dt.tzinfo is None:return dict(why='Timezone required')
     h=(dt-RUN).total_seconds()/3600
     if h!=int(h) or not 1<=h<=48:return None
-    reader=Reader(CAMPAIGN_CACHE)
+    reader=reader if reader is not None else Reader(CAMPAIGN_CACHE)
     r=reader.get(key(field,int(h),SOURCE))
     if r is None:return dict(authoritative=True,why='HRDPS projection missing or expired')
     try:d=json.loads(r['payload'])
     except (ValueError,TypeError):return dict(authoritative=True,why='HRDPS projection invalid')
     if not valid_parents(d,field,int(h)):return dict(authoritative=True,why='Invalid source identity')
+    parents = []
     for k,digest in zip(d['parentKeys'],d['parentDigests']):
         parent=reader.get(Key(**k))
         if parent is None or parent['digest']!=digest:return dict(authoritative=True,why='HRDPS source expired or changed')
+        parents.append(parent)
+    d.update(expires=min(d['expires'], r['expires'], *(p['expires'] for p in parents)),
+             release=r['key']['release'], revision=r['key']['revision'], digest=r['digest'],
+             recordReceipt=r['receipt'],
+             parentReceipts=[dict(field=p['key']['field'], receipt=p['receipt'],
+                                  release=p['key']['release'], digest=p['digest']) for p in parents])
     return d
 def records():
     reader=Reader(CAMPAIGN_CACHE)
@@ -66,6 +73,6 @@ def valid_parents(d,field,lead):
     valid=(RUN+timedelta(hours=lead)).isoformat()
     return d.get('field')==field and d.get('initialization')==RUN.isoformat() and d.get('valid')==valid and d.get('parentKeys')==expected and len(d.get('parentDigests',[]))==len(expected)
 
-def grid_at(field,valid):
-    try:return _grid_at(field,valid)
+def grid_at(field,valid,*,reader=None):
+    try:return _grid_at(field,valid,reader)
     except (ValueError,KeyError,TypeError,RuntimeError):return dict(authoritative=True,why='HRDPS projection failed qualification')

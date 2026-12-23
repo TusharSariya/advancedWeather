@@ -1,8 +1,10 @@
 """Native retained HRDPS surface cells. No transport in this module."""
 import math
 import copy
+import threading
 from collections import OrderedDict
 _DECODED=OrderedDict()
+_DECODE_LOCK=threading.Lock()
 _GEOMETRY={}
 from datetime import datetime, timedelta
 from m4.aurora import Reader
@@ -20,12 +22,18 @@ def vector(speed,direction):
 
 def decode(raw,field,lead,run=RUN):
     identity=(raw["digest"],field,lead,run.isoformat())
-    if identity in _DECODED:
+    with _DECODE_LOCK:
+        hit = _DECODED.get(identity)
+        if hit is not None:
+            _DECODED.move_to_end(identity)
+    if hit is not None:
+        return copy.deepcopy(hit)
+    result = _decode(raw, field, lead, run)
+    with _DECODE_LOCK:
+        _DECODED[identity] = result
         _DECODED.move_to_end(identity)
-        return copy.deepcopy(_DECODED[identity])
-    result=_decode(raw,field,lead,run)
-    _DECODED[identity]=result
-    if len(_DECODED)>16:_DECODED.popitem(last=False)
+        if len(_DECODED) > 16:
+            _DECODED.popitem(last=False)
     return copy.deepcopy(result)
 
 def _decode(raw,field,lead,run=RUN):
@@ -84,7 +92,7 @@ def grid_at(field,valid,cache=None):
                 directions={c['index']:c['value'] for c in dc};parents.append(direction)
             else:directionReason='Direction missing or expired; speed remains available'
             for c in cells:c['u'],c['v']=vector(c['value'],directions.get(c['index']))
-        return dict(cells=cells,sites=sites,units=units,source='HRDPS',field=field,valid=dt.isoformat(),initialization=RUN.isoformat(),receipt=max(p['receipt'] for p in parents),expires=min(p['expires'] for p in parents),parents=[dict(digest=p['digest'],receipt=p['receipt']) for p in parents],directionReason=directionReason,geometry='Native rotated grid; corner averages of adjacent centres')
+        return dict(cells=cells,sites=sites,units=units,source='HRDPS',field=field,valid=dt.isoformat(),initialization=RUN.isoformat(),receipt=max(p['receipt'] for p in parents),expires=min(p['expires'] for p in parents),statistic='deterministic',revision=raw['key']['revision'],release=raw['key']['release'],parents=[dict(digest=p['digest'],receipt=p['receipt'],release=p['key']['release']) for p in parents],directionReason=directionReason,geometry='Native rotated grid; corner averages of adjacent centres')
     except (ValueError,KeyError,TypeError,CacheError):return dict(why='HRDPS source record failed qualification')
 
 def grid(field,hour):

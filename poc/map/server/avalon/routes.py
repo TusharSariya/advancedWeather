@@ -1,5 +1,6 @@
 """Main-app routes for retained forecasts and optional local basemaps."""
-import hashlib,json,math,os,time,threading
+import hashlib,json,math,os,sqlite3,time,threading
+from starlette.concurrency import run_in_threadpool
 from pathlib import Path
 from fastapi import Request,HTTPException
 from fastapi.responses import FileResponse,JSONResponse,Response
@@ -66,6 +67,43 @@ def register(app):
             value=build_index([],anchor=ANCHOR,now=now,cutoff=now)
             value['why']='No readable retained forecasts. Open Explorer to use the illustrative scenes.'
         return JSONResponse(value,headers=HEADERS)
+    @app.post('/profile')
+    async def selected_profile(request: Request):
+        guard(request)
+        # Require loopback transport and same-origin browser requests. Requests
+        # from local scripts may omit the Origin header.
+        if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
+            raise HTTPException(403)
+        if request.headers.get('origin', str(request.base_url).rstrip('/')) != str(request.base_url).rstrip('/'):
+            raise HTTPException(403)
+        if (request.query_params or request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid profile request')
+        length = request.headers.get('content-length')
+        if length is not None and (not length.isascii() or not length.isdecimal() or len(length) > 3 or int(length) > 256):
+            raise HTTPException(413, 'Profile body too large')
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 256:
+                raise HTTPException(413, 'Profile body too large')
+            body.extend(chunk)
+        try:
+            data = json.loads(body)
+            if type(data) is not dict or data.keys() != {'model', 'field', 'gridVersion', 'cellId'}:
+                raise ValueError()
+        except (ValueError, RecursionError):
+            raise HTTPException(400, 'Invalid profile request')
+        from .cell_profile import InvalidCell, SnapshotChanged, cell_profile
+        try:
+            value = await run_in_threadpool(cell_profile, data['model'], data['field'],
+                                            data['gridVersion'], data['cellId'])
+        except InvalidCell:
+            raise HTTPException(400, 'Invalid grid selection')
+        except (SnapshotChanged, OSError, RuntimeError, sqlite3.Error):
+            return JSONResponse({'status': 'unavailable', 'why': 'Retained profile unavailable'},
+                                status_code=503, headers=HEADERS)
+        return JSONResponse(value, headers=HEADERS)
+
     @app.get('/frame')
     @app.get('/profile')
     def weather(request:Request,model:str='',field:str='',valid:str=''):

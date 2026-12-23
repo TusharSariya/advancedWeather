@@ -51,9 +51,9 @@ def project(p, field, valid, receipt=None):
         result.append(dict(c, value=sum(vals)/64 if good else None, corners=[[x-.05,y-.05],[x+.05,y-.05],[x+.05,y+.05],[x-.05,y+.05]]))
     return dict(cells=result, sites=dict(stjohns=252, whitbourne=295), receipt=receipt or p['receipt'], initialization=init.isoformat(), valid=target.isoformat(), source='Google WeatherNext 3', units='%' if field=='humidity' else 'K', statistic='ensemble mean', derived=field=='humidity', method=METHOD if field=='humidity' else 'mean of 64 native temperature members', expires=p['expires'], release=p.get('release'), missingPolicy='Any missing or invalid member masks the cell')
 
-def grid_at(field, valid):
+def grid_at(field, valid, *, reader=None):
     try:
-        reader = Reader(CAMPAIGN_CACHE)
+        reader = reader if reader is not None else Reader(CAMPAIGN_CACHE)
         rows = reader.catalogue(source='wn3-display-461')
         if len(rows) != 1:
             raise ValueError('Projection unavailable')
@@ -66,8 +66,16 @@ def grid_at(field, valid):
         needed = set(p['digests'])
         if not needed or not needed.issubset({r['digest'] for r in parents}):
             raise ValueError('Parent record missing or expired')
-        receipts = [r['receipt'] for r in parents if r['digest'] in needed]
-        return project(p, field, valid, max(receipts, key=stamp))
+        required = [r for r in parents if r['digest'] in needed]
+        result = project(p, field, valid, max((r['receipt'] for r in required), key=stamp))
+        result.update(expires=min(p['expires'], record['expires'], *(r['expires'] for r in required)),
+                      revision=record['key']['revision'], digest=record['digest'],
+                      recordReceipt=record['receipt'],
+                      parentReceipts=[dict(field=r['key']['field'].split('/res_0p1/')[-1].split('/c/')[0],
+                                           receipt=r['receipt'], release=r['key']['release'],
+                                           digest=r['digest'], role='native member source')
+                                      for r in required])
+        return result
     except (ValueError, KeyError, TypeError, IndexError, AttributeError, CacheError, sqlite3.Error, OSError):
         return dict(why='WN3 paired native records unavailable for this field and time')
 

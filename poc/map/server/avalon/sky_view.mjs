@@ -1,3 +1,5 @@
+import {attachEventInspector} from '/event_inspector.mjs';
+
 const dialog = document.querySelector('#sky-view');
 const opener = document.querySelector('#sky-open');
 const form = dialog.querySelector('#sky-controls');
@@ -112,3 +114,5 @@ dialog.querySelectorAll('[data-sky-time]').forEach(button => button.addEventList
   form.elements.selected.value = button.dataset.skyTime;
   show();
 }));
+
+if (dialog.querySelector('#dated-events')) attachEventInspector(dialog);

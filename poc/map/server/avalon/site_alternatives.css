@@ -476,6 +476,15 @@ body[data-avalon-view="map"][data-avalon-focus="true"] .alt-route-callout {
         padding: 4px 10px;
     }
 
+    .alt-toggle-btn {
+        padding: 4px 8px;
+        font-size: 10.5px;
+        max-width: 118px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
     .alt-dock {
         bottom: 12px;
         right: 8px;
@@ -491,7 +500,7 @@ body[data-avalon-view="map"][data-avalon-focus="true"] .alt-route-callout {
     }
 
     body[data-avalon-view="map"] .alt-route-callout {
-        top: max(236px, calc(env(safe-area-inset-top) + 228px));
+        top: max(268px, calc(env(safe-area-inset-top) + 260px));
         font-size: 11px;
     }
 }

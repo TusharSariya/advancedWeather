@@ -1,3 +1,6 @@
+#point-tools:has(#device-location:not([hidden])) {
+  z-index: 40;
+}
 #device-location {
   flex: 0 0 100%;
   padding: 8px 10px;

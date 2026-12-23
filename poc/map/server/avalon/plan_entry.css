@@ -70,7 +70,10 @@
     border: 1px solid var(--line, #284151);
     color: var(--mute, #abc1cf);
     font-size: 11px;
-    white-space: nowrap;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
 }
 
 .plan-entry-views-chip[hidden] {

@@ -80,7 +80,10 @@ def create_app(scene_dir=None, *, api_only=False, web_dir=None):
     else:
         from extensions import register_extensions
     register_extensions(app)
-    from .avalon.routes import register
+    if __package__:
+        from .avalon.routes import register
+    else:
+        from avalon.routes import register
     if not api_only:register(app)
 
     @app.get('/')

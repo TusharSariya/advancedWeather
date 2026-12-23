@@ -1,6 +1,6 @@
-# Newfoundland map POC
+# Advanced Weather local app
 
-Synthetic weather only: no forecast skill, observing access or trip recommendation.
+The app opens the Avalon forecast map using retained local weather records. The Explorer and Jupiter walkthrough also include labelled synthetic examples.
 Tested prerequisites: Python 3.14.3, Node 26.5.0, npm with the committed lock,
 Chrome 159.0.8154.113. Python and web dependencies are exact-pinned in their locks.
 Installation needs package registries; subsequent offline checks need no providers.
@@ -13,7 +13,8 @@ npm ci --prefix poc/map/web
 python3 poc/map/run.py
 ```
 
-Real geography: http://127.0.0.1:8000/ sends viewport requests to OpenFreeMap.
+The default map at http://127.0.0.1:8000/ reads retained basemaps locally.
+The explicit `/explorer` route sends viewport requests to OpenFreeMap unless `?offline=1` is supplied.
 Review [provider intake](web/README.md) before an authorized live session.
 Offline option: http://127.0.0.1:8000/?offline=1 uses a source-free controlled
 style, so it cannot establish geographic alignment. No GPS or private position

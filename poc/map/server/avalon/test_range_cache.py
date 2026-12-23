@@ -14,7 +14,7 @@ class Range(unittest.TestCase):
   with patch('poc.map.server.avalon.range_cache.metadata',side_effect=CacheError('integrity')):
    self.assertIn('why',range_cache.grid_at('wn','cloud','2026-12-23T01:00:00Z'))
  def test_catalogue_cutoff(self):
-  from test_timeline_index import record
+  from poc.map.server.avalon.test_timeline_index import record
   with patch('poc.map.server.avalon.range_cache.catalogue_records',return_value=[record()]):
    d=range_cache.catalogue(anchor='2026-12-22T12:00:00Z',cutoff='2026-12-22T07:00:00Z',now='2026-12-22T12:00:00Z')
    self.assertEqual(d['records'],[])

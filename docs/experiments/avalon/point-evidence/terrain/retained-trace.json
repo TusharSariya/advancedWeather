@@ -1,0 +1,24 @@
+{
+  "evidenceDate": "2026-12-22",
+  "bearingDegTrue": 90,
+  "nativeCrs": "EPSG:3979",
+  "verticalDatum": "CGVD2013",
+  "anchors": [
+    {
+      "site": "Whitbourne",
+      "samples": [
+        {"distanceM": 0, "product": "HRDEM", "row": 200, "col": 200, "groundM": 67.67196655273438, "surfaceM": 69.50826263427734},
+        {"distanceM": 50, "product": "HRDEM", "row": 170, "col": 240, "groundM": 68.31875610351562, "surfaceM": 69.32185363769531},
+        {"distanceM": 500, "product": "MRDEM fallback", "row": 40, "col": 64, "groundM": 62.44453048706055, "surfaceM": 64.41253662109375}
+      ]
+    },
+    {
+      "site": "St. John's",
+      "samples": [
+        {"distanceM": 0, "product": "HRDEM", "row": 200, "col": 200, "groundM": 1.4186140298843384, "surfaceM": 12.282443046569824},
+        {"distanceM": 50, "product": "HRDEM", "row": 169, "col": 240, "groundM": -0.718106210231781, "surfaceM": -0.718106210231781},
+        {"distanceM": 500, "product": "MRDEM fallback", "row": 39, "col": 64, "groundM": -0.7539032101631165, "surfaceM": -0.730226457118988}
+      ]
+    }
+  ]
+}

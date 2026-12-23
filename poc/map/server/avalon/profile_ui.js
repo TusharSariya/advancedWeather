@@ -13,6 +13,7 @@ function profileScale(k){
  return [Math.floor(lo),Math.ceil(hi)]
 }
 function profileStatus(k){
+ if(site<0)return 'Point readings unavailable';
  const key=model(k)+'/'+field(k);
  return profilePending.has(key)?'Loading…':profileErrors.has(key)?'Load failed · retry on interaction':'Unavailable';
 }
@@ -57,7 +58,7 @@ function drawProfiles(refresh=true){
  if(!stable){stable=document.createElement('div');stable.id='profile-track';stable.innerHTML='<div class="profile-dates"></div><div class="profile-ticks" aria-label="Forecast time scrubber"></div>';box.before(stable);stable.querySelector('.profile-ticks').append(oldRange)}
  const captureSaved=$('#captures');if(captureSaved)captureSaved.remove();
  box.innerHTML=
-  '<div class="profile-toolbar"><b>'+town[site]+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Reference</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
+  '<div class="profile-toolbar"><b>'+selectionLabel()+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Reference</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
   '<div id="profile-chart" class="'+profileLayout+'"><div class="profile-keys">'+legend+'</div><div class="profile-lines">'+(profileLayout==='overlay'?graphic(rows):rows.map(r=>'<div>'+graphic([r])+'</div>').join(''))+'</div></div>'+
   '';
  positionProfileTrack();
@@ -71,7 +72,7 @@ function drawProfiles(refresh=true){
  const receiptStatus=pending?' · Loading '+pending+' layers…':failed?' · '+failed+' layer loads failed':'';
  const receipts=on.map(k=>profileValue(k,hour)==null?null:profileData(k)?.frames?.[hour]?.receipt).filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b));
  if(capturesBox&&receipts.length){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent='Captured '+stampLabel(receipts[0])+(receipts[0]===receipts.at(-1)?'':' – '+stampLabel(receipts.at(-1)))+' · '+receipts.length+' of '+on.length+' layers'+receiptStatus;}
- else if(capturesBox){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent=pending?'Loading captured values…':failed?'Profile load failed · retry on interaction':'No captured values at this hour · 0 of '+on.length+' layers';}
+ else if(capturesBox){const summary=capturesBox.querySelector('summary');if(summary)summary.textContent=site<0?'Point readings unavailable':pending?'Loading captured values…':failed?'Profile load failed · retry on interaction':'No captured values at this hour · 0 of '+on.length+' layers';}
  for(const el of box.querySelectorAll('.profile-lines,.profile-ticks'))el.onclick=e=>{if(e.target.tagName==='INPUT')return;const r=el.getBoundingClientRect();setTime(Math.round((instants.length-1)*(e.clientX-r.left)/r.width))};
  if(focusPick!=null)box.querySelector('[data-hour="'+focusPick+'"]')?.focus({preventScroll:true});
  else if(focusId&&box.contains(document.getElementById(focusId)))document.getElementById(focusId).focus({preventScroll:true});

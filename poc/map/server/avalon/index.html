@@ -58,12 +58,18 @@ article{padding:12px 9px}td small{font-size:11px}
 @media(min-width:701px){#legend{max-height:64px;overflow:auto}}.captures .capture-row b{display:block}.captures .capture-row br{display:none}@media(max-width:700px){#legend{position:static;max-width:none;margin:0;padding:8px 12px;order:1}}
 </style><link rel="stylesheet" href="/profile_ui.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a></header>
-<p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="pins"></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
+<p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
+<select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
+<button type="button" id="keyboard-point" aria-pressed="false" aria-describedby="point-instructions">Pick point</button>
+<button type="button" id="center-point" aria-label="Center selected point">Center</button>
+<button type="button" id="reset-point" aria-label="Reset to St. John’s">Reset</button>
+<span id="point-instructions" class="sr-only">Click or tap the map, or use Pick point. Move the crosshair with arrow keys, hold Shift for finer steps, and press Enter to select or Escape to cancel.</span>
+</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
 <div id="study"></div>
+<script src="/map_picker.js"></script>
 <script>
 const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],town=['St. John’s','Whitbourne'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]
 let base=new URLSearchParams(location.search).get('background')==='satellite'?'satellite':'map',opacity=.45,geography=null,satellite=null,satelliteMeta=null
-const merc=y=>Math.log(Math.tan(Math.PI/4+y*Math.PI/360))*180/Math.PI
 Promise.all([fetch('/map.json').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/satellite.json').then(r=>r.ok?r.json():null).catch(()=>null)]).then(([m,sm])=>{geography=m&&Array.isArray(m.features)&&m.features.every(f=>f?.geometry&&f.properties&&Array.isArray(f.geometry.coordinates))&&Array.isArray(m.bounds)&&m.bounds.length===4&&m.bounds.every(Number.isFinite)&&m.bounds[0]<m.bounds[2]&&m.bounds[1]<m.bounds[3]?m:null;satelliteMeta=sm&&sm.year===2021&&Array.isArray(sm.bounds)&&sm.bounds.length===4&&sm.bounds.every(Number.isFinite)&&sm.bounds[0]<sm.bounds[2]&&sm.bounds[1]<sm.bounds[3]?sm:null;sm=satelliteMeta;if(sm){const im=new Image();im.onload=()=>{satellite=im;paint()};im.src='/satellite.png'}paint()})
 let view=new URLSearchParams(location.search).get('variant'),hour=1,site=0,def='wn',scale=1,level='cloud',active={cloud:true,wind:true,humidity:false,temperature:false,precipitation:false},source={cloud:'',wind:'wn',humidity:'',temperature:'',precipitation:''},epoch=0,results={},start=0,end=3
 if(new URLSearchParams(location.search).get('layers')==='all')Object.keys(active).forEach(k=>active[k]=true);
@@ -82,14 +88,14 @@ const get=(k,h=hour)=>results[k+h],ready=(k,h=hour)=>get(k,h)?.cells,unit=k=>k==
 function value(c,k){if(!Number.isFinite(c?.value))return null
 if(k==='wind'&&model(k)==='wn')return Number.isFinite(c.u)&&Number.isFinite(c.v)?Math.hypot(c.u,c.v):null
 return k==='temperature'?c.value-273.15:c.value}
-function sample(k,i,h=hour){const d=get(k,h);if(!d?.cells)return d?'—':'…'
+function sample(k,i,h=hour){if(i<0)return '—';const d=get(k,h);if(!d?.cells)return d?'—':'…'
 const idx=i?d.sites.whitbourne:(d.sites.stjohns??d.sites['st-johns']),v=value(d.cells.find(c=>c.index===idx),k)
 return v==null?'—':v.toFixed(k==='precipitation'?3:1)+unit(k)}
 const mode=k=>k==='wind'?[arrows?'Arrows':'',windNumbers?'Numbers':''].filter(Boolean).join(' + ')||'Readings only':k===shaded?'Shaded map':numbers[k]?'Numbers':'Readings only'
 const ink={cloud:'#b6e2ec',humidity:'#ffce81',temperature:'#ff9989',precipitation:'#91eacb',wind:'#fff'}
 const gradient=k=>{const [lo,hi]=limits[k];return Array.from({length:17},(_,i)=>color(k,lo+(hi-lo)*i/16)+' '+(i*100/16)+'%').join(',')}
 const label=k=>k==='cloud'?levels[level]:layers[k],stat=k=>get(k)?.statistic||'',extra=k=>model(k)==='wn'?(stat(k).includes('derived')?' · derived':k==='wind'?' · mean vector':' · mean'):''
-function go(v){view=v;document.body.dataset.avalonView=v==='A'?'map':'other';history.replaceState(null,'','/avalon?variant='+v);window.scrollTo(0,0);load()}
+function go(v){picker.cancel();view=v;document.body.dataset.avalonView=v==='A'?'map':'other';history.replaceState(null,'','/avalon?variant='+v);window.scrollTo(0,0);load()}
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
 onkeydown=e=>{if(!e.target.closest('input,select,textarea,[contenteditable]')&&['ArrowLeft','ArrowRight'].includes(e.key))cycle(e.key==='ArrowLeft'?-1:1)}
 const pending=new Map(),frames=new Map()
@@ -135,14 +141,14 @@ function captures(){
 if(!forecastTimeline||!$('.clock input'))return
 let box=$('#captures');if(!box){box=document.createElement('div');box.id='captures';box.className='captures';$('.clock').append(box)}
 const opened=box.querySelector('details')?.open
-const selected=enabled().map(k=>{const frame=get(k);const candidates=captureRecords(k,instants[hour]);return {k,d:captureInfo(frame||candidates[0]),pending:!frame}})
-box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(model(k)==='wn'?'WN3':'HRDPS')+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):get(k)?.why?'Unavailable':'Reading cache…')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
+const selected=enabled().map(k=>{if(site<0)return {k,d:null,pending:false};const frame=get(k);const candidates=captureRecords(k,instants[hour]);return {k,d:captureInfo(frame||candidates[0]),pending:!frame}})
+box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(model(k)==='wn'?'WN3':'HRDPS')+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):site<0||get(k)?.why?'Unavailable':'Reading cache…')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
 box.querySelector('details').open=!!opened
 let track=$('#capture-track');if(!track){track=document.createElement('div');track.id='capture-track';track.className='capture-track';track.setAttribute('aria-label','Run or capture changes');$('.clock input').after(track)}
 const trackKey=enabled().map(k=>model(k)+field(k)).join();if(trackKey!==captureTrackKey){captureTrackKey=trackKey;const changes=new Set();for(const k of enabled()){let previous='';for(let i=0;i<instants.length;i++){const records=captureRecords(k,instants[i]);const r=records[0],v=r?r.initialization+' '+r.receipt:'';if(i&&v!==previous)changes.add(i);previous=v}}
 track.innerHTML=[...changes].map(i=>'<i title="Run or capture change '+safe(hours[i])+'" style="left:'+i/(instants.length-1)*100+'%"></i>').join('')}
 let live=$('#capture-live');if(!live){live=document.createElement('span');live.id='capture-live';live.setAttribute('role','status');live.className='sr-only';box.after(live)}
-live.textContent='Valid for '+hours[hour]+'. '+selected.map(({k,d})=>label(k)+' captured '+(d?stampLabel(d.captured):get(k)?.why?'unavailable':'loading')).join('. ')
+live.textContent='Valid for '+hours[hour]+'. '+selected.map(({k,d})=>label(k)+' captured '+(d?stampLabel(d.captured):site<0||get(k)?.why?'unavailable':'loading')).join('. ')
 }
 function render(){
 for(const v of variants)document.body.classList.toggle(v,v===view)
@@ -157,41 +163,61 @@ function update(){
 for(const k of enabled()){const badge=$('#s-'+k)?.closest('.field')?.querySelector('.mode');if(badge)badge.textContent=mode(k)}
 const on=enabled(),visible=on.filter(k=>ready(k))
 for(const k of on){const d=get(k),s=$('#s-'+k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):((stat(k).includes('derived')?'RH derived from provider mean temperature and dew point':d.method)||(['mean','ensemble mean','deterministic'].includes(stat(k))?'':stat(k))||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid')))+coverage(k)}
-$('#values').innerHTML='<div class="row"><h2>'+town[site]+'</h2><small>'+hours[hour]+'</small></div>'+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
+$('#values').innerHTML='<div class="row"><h2>'+selectionLabel()+'</h2><small>'+hours[hour]+'</small></div>'+(site<0?'<p>Point readings unavailable.</p>':'')+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
 $('#details').innerHTML='<p>Local replay. Retained records have separate receipt times. Fixed retained basemap footprint. Blank weather areas have no displayed sample.</p>'+on.map(k=>'<p>'+label(k)+' · '+(model(k)==='wn'?'Google WeatherNext 3 experimental':'Environment and Climate Change Canada, HRDPS')+extra(k)+'<br>Received '+(get(k)?.receipt||'—')+'</p>').join('')+'<p>Past positions show earlier forecasts, not observations. Gaps are never filled from another model.</p><p>Wind vectors point toward movement. Speed is the magnitude of the mean vector. Towns are illustrative. Cloud cover is an area fraction.</p>'
 $('#legend').innerHTML='<div class="tags">'+[...visible].sort((a,b)=>(b===shaded)-(a===shaded)).map(k=>'<span style="color:'+ink[k]+'">'+label(k)+' · '+src(k)+extra(k)+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+gradient(k)+')"></i> '+limits[k][1]+unit(k):' · '+mode(k)+(k==='wind'?' · m/s':''))+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')
 const compact=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t))
-const table=(i)=>'<h2>'+town[i]+'</h2><table><tr><th>Layer</th>'+windowHours().map(t=>{const h=hours[t];return '<th class="'+(hour===t?'sel':'')+'"><button aria-label="'+h+'" title="'+instants[t]+'" onclick="setTime('+t+')">'+compact(instants[t])+'</button></th>'}).join('')+'</tr>'+on.map(k=>'<tr><td>'+(k==='precipitation'?'Precip.':label(k))+'<small>'+(model(k)==='wn'?'WN3':src(k))+extra(k)+'</small></td>'+windowHours().map(h=>'<td class="'+(h===hour?'sel':'')+'">'+sample(k,i,h)+'</td>').join('')+'</tr>').join('')+'</table>'
-if(view==='B')$('article').innerHTML='<h3>Same layers · Newfoundland local time</h3><h1>Compare places</h1>'+table(0)+table(1)+'<p>— Sample unavailable · Local forecast times</p><button onclick="go(\'A\')">Edit layers</button>'
-if(view==='C')$('article').innerHTML=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1><div class="step"><h3>01 / Location</h3><p><select aria-label="Destination" onchange="site=+this.value;update()">${choose(town,site)}</select></p></div><div class="step"><h3>02 / Local forecast time</h3><p><select aria-label="From" onchange="start=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),start)}</select> to <select aria-label="Until" onchange="end=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),end)}</select></p></div><div class="step"><h3>03 / Conditions at destination</h3>${start>=end?'<p class="gap">Choose an end after the start.</p>':on.map(k=>'<p>'+label(k)+' · '+src(k)+extra(k)+'</p>'+windowHours().map(i=>i>=start&&i<=end?'<div class="row"><button onclick="setTime('+i+')">'+hours[i]+'</button><b>'+sample(k,site,i)+'</b></div>':'').join('')).join('')}</div><p>— No sample. Access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p><button onclick="go('B')">Compare both places</button>`
+const table=(i)=>'<h2>'+(i<0?selectionLabel():town[i])+'</h2><table><tr><th>Layer</th>'+windowHours().map(t=>{const h=hours[t];return '<th class="'+(hour===t?'sel':'')+'"><button aria-label="'+h+'" title="'+instants[t]+'" onclick="setTime('+t+')">'+compact(instants[t])+'</button></th>'}).join('')+'</tr>'+on.map(k=>'<tr><td>'+(k==='precipitation'?'Precip.':label(k))+'<small>'+(model(k)==='wn'?'WN3':src(k))+extra(k)+'</small></td>'+windowHours().map(h=>'<td class="'+(h===hour?'sel':'')+'">'+sample(k,i,h)+'</td>').join('')+'</tr>').join('')+'</table>'
+if(view==='B')$('article').innerHTML='<h3>Same layers · Newfoundland local time</h3><h1>Compare places</h1>'+(site<0?table(-1)+table(0):table(0)+table(1))+'<p>— Sample unavailable · Local forecast times</p><button onclick="go(\'A\')">Edit layers</button>'
+if(view==='C')$('article').innerHTML=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1><div class="step"><h3>01 / Location</h3><p><select aria-label="Destination" onchange="AvalonSelection.selectPreset(picker.presets[+this.value].presetId)">${site<0?'<option value="-1" selected disabled>'+selectionLabel()+'</option>':''}${choose(town,site)}</select></p></div><div class="step"><h3>02 / Local forecast time</h3><p><select aria-label="From" onchange="start=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),start)}</select> to <select aria-label="Until" onchange="end=+this.value;update()">${choose(Object.fromEntries(windowHours().map(i=>[i,hours[i]])),end)}</select></p></div><div class="step"><h3>03 / Conditions at destination</h3>${start>=end?'<p class="gap">Choose an end after the start.</p>':on.map(k=>'<p>'+label(k)+' · '+src(k)+extra(k)+'</p>'+windowHours().map(i=>i>=start&&i<=end?'<div class="row"><button onclick="setTime('+i+')">'+hours[i]+'</button><b>'+sample(k,site,i)+'</b></div>':'').join('')).join('')}</div><p>— No sample. Access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p><button onclick="go('B')">Compare both places</button>`
 captures();drawProfiles();paint()}
-function zoom(d){scale=d?Math.min(Math.min(1.35,1.66*(1-110/$('#geo').clientWidth)/.84),Math.max(.68,scale+0.16*d)):1;paint()}
+const cv=$('#geo canvas'),picker=createAvalonPicker(cv,paint);
+const selectionLabel=()=>AvalonSelection.current().label;
+const presetPins=picker.presets.map(({label,presetId})=>{
+ const pin=document.createElement('button');
+ pin.type='button';pin.className='pin';pin.dataset.town=label;
+ const name=document.createElement('span');name.textContent=label;
+ pin.append(name,document.createElement('b'),document.createElement('small'));
+ pin.onclick=()=>AvalonSelection.selectPreset(presetId);
+ $('#pins').append(pin);return pin;
+});
+document.addEventListener('avalon:selectionchange',({detail})=>{
+ site=picker.presets.findIndex(preset=>preset.presetId===detail.presetId);
+ if(instants.length)update();else paint();
+});
+function zoom(d){if(d)picker.zoom(d);else AvalonSelection.fit()}
 function paint(){
-const cv=$('canvas'),w=cv.clientWidth,h=cv.clientHeight,ratio=devicePixelRatio
+const {width:w,height:h}=cv.getBoundingClientRect(),ratio=devicePixelRatio;
 if(!w||!h)return
-cv.width=w*ratio;cv.height=h*ratio
-let g=cv.getContext('2d');g.scale(ratio,ratio)
-const z=Math.min(w/1.66,h/0.99)*scale,X=x=>w*.5+(x+53.13)*z,Y=y=>h*.60-(merc(y)-merc(47.49))*z
+cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio)
+const rx=cv.width/w,ry=cv.height/h;
+let g=cv.getContext('2d');g.setTransform(rx,0,0,ry,0,0)
+const {project}=picker.layout(w,h),X=x=>project([x,0])[0],Y=y=>project([0,y])[1];
+scale=picker.scale;
 const pts=k=>(get(k)?.cells||[]).filter(c=>value(c,k)!=null&&X(c.lon)>-65&&X(c.lon)<w+65&&Y(c.lat)>-70&&Y(c.lat)<h+70)
 g.fillStyle='#15232e';g.fillRect(0,0,w,h);if(base==='map'&&geography){const [a,b,c,d]=geography.bounds;g.fillStyle='#365146';g.fillRect(X(a),Y(d),X(c)-X(a),Y(b)-Y(d))}
 const lines=(coordinates,fill)=>{g.beginPath();for(const ring of coordinates){ring.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)))}if(fill)g.fill('evenodd');else g.stroke()}
-const named=[];function vectors(over){for(const f of geography?.features||[]){const {type,coordinates}=f.geometry,p=f.properties,l=p.layer
+const named=[];function vectors(over){
+if(!geography)return;
+const [west,south,east,north]=geography.bounds;
+g.save();g.beginPath();g.rect(X(west),Y(north),X(east)-X(west),Y(south)-Y(north));g.clip();
+for(const f of geography.features){const {type,coordinates}=f.geometry,p=f.properties,l=p.layer
 if(l==='water'&&!over){g.fillStyle='#0c2435';g.strokeStyle='#99bed0';g.lineWidth=.7;if(type==='Polygon')lines(coordinates,!over);if(type==='MultiPolygon')for(const poly of coordinates)lines(poly,!over)}
 if(over&&l==='coast'){g.strokeStyle='#99bed0';g.lineWidth=.7;lines(type==='LineString'?[coordinates]:coordinates,false)}
 if(over&&l==='transportation'&&['motorway','trunk','primary','secondary'].includes(p.class)){g.strokeStyle='#f6d9a6';g.lineWidth=p.class==='motorway'?1.5:.8;lines(type==='LineString'?[coordinates]:coordinates,false)}
 if(over&&l==='place'&&type==='Point'&&['city','town','village'].includes(p.class)){
 const [x,y]=coordinates,px=X(x),py=Y(y);g.font='11px system-ui';const width=g.measureText(p.name||'').width
 if(py<65||py>h-65||px<4||px+width>w-4)continue
-if([[-52.71,47.56],[-53.55,47.42]].some(([a,b])=>px<X(a)+65&&px+width>X(a)-65&&py>Y(b)-90&&py<Y(b)+18))continue
+if(picker.presets.map(p=>p.coordinates).some(([a,b])=>px<X(a)+65&&px+width>X(a)-65&&py>Y(b)-90&&py<Y(b)+18))continue
 if(named.some(([a,b,c])=>px<a+c+12&&px+width>a-12&&Math.abs(py-b)<24))continue
 named.push([px,py,width]);g.lineWidth=3;g.strokeStyle='#0b1c29';g.fillStyle='#fff';g.strokeText(p.name||'',px,py);g.fillText(p.name||'',px,py)
 }
-}}
+}g.restore();}
 if(base==='satellite'&&satellite){const [a,b,c,d]=satelliteMeta.bounds;g.drawImage(satellite,X(a),Y(d),X(c)-X(a),Y(b)-Y(d))}else if(base==='map')vectors(false)
 const link=(text,href)=>'<a style="padding:0;border:0;background:none;font-size:inherit" target="_blank" rel="noopener" href="'+href+'">'+text+'</a>'
-$('#credit').innerHTML=(base==='satellite'?(satellite?'2021 Sentinel-2 · ≈310 m/px preview · black ocean patches unavailable · '+link('© ESA WorldCover / modified Copernicus Sentinel data (2021), ESA WorldCover consortium','https://esa-worldcover.org/en/data-access')+' · '+link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):'Satellite sample unavailable'):'')+(geography?(base==='satellite'?' · ':'')+link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')+' · '+link('OpenMapTiles','https://openmaptiles.org/')+' · '+link('OpenFreeMap','https://openfreemap.org/'):(base==='satellite'?' · ':'')+'Map sample unavailable')+' · Fixed offline area'
+$('#credit').innerHTML=(base==='satellite'?(satellite?'2021 Sentinel-2 · ≈310 m/px preview · black ocean patches unavailable · '+link('© ESA WorldCover / modified Copernicus Sentinel data (2021), ESA WorldCover consortium','https://esa-worldcover.org/en/data-access')+' · '+link('CC BY 4.0','https://creativecommons.org/licenses/by/4.0/'):'Satellite sample unavailable'):'')+(geography?(base==='satellite'?' · ':'')+link('© OpenStreetMap contributors','https://www.openstreetmap.org/copyright')+' · '+link('OpenMapTiles','https://openmaptiles.org/')+' · '+link('OpenFreeMap','https://openfreemap.org/'):(base==='satellite'?' · ':'')+'Map sample unavailable')+' · Blank map areas have no retained basemap'
 
-const baseContext=g,weather=document.createElement('canvas');weather.width=cv.width;weather.height=cv.height;g=weather.getContext('2d');g.scale(ratio,ratio)
+const baseContext=g,weather=document.createElement('canvas');weather.width=cv.width;weather.height=cv.height;g=weather.getContext('2d');g.setTransform(rx,0,0,ry,0,0)
 for(const c of active[shaded]?pts(shaded):[]){
 const v=value(c,shaded);if(shaded==='precipitation'&&v===0)continue;g.fillStyle=g.strokeStyle=color(shaded,v)
 g.beginPath();for(const [x,y] of c.corners||[[c.lon-.05,c.lat-.05],[c.lon+.05,c.lat-.05],[c.lon+.05,c.lat+.05],[c.lon-.05,c.lat+.05]])g.lineTo(X(x),Y(y))
@@ -201,9 +227,35 @@ g.strokeStyle='#5d8da84a';g.fillStyle='#9fbecb';g.font='11px system-ui';g.lineWi
 for(let a=-60;a<-49;a+=.25){g.beginPath();g.moveTo(X(a),0);g.lineTo(X(a),h);g.stroke();if(w>600&&a%0.5===0)g.fillText(Math.abs(a)+'°W',X(a)+4,13)}
 for(let a=45;a<50;a+=.25){g.beginPath();g.moveTo(0,Y(a));g.lineTo(w,Y(a));g.stroke();if(w>600)g.fillText(a+'°N',5,Y(a)-4)}
 const primary=active[shaded]&&ready(shaded)?shaded:enabled().find(k=>ready(k))
-$('#pins').innerHTML=[[-52.71,47.56],[-53.55,47.42]].map(([x,y],i)=>'<button class="pin '+(site===i?'chosen':'')+'" style="left:'+X(x)+'px;top:'+Y(y)+'px" onclick="site='+i+';update()">'+town[i]+(primary?'<b>'+sample(primary,i)+'</b><small>'+label(primary)+'</small>':'')+'</button>').join('')
+const selection=AvalonSelection.current();
+presetPins.forEach((pin,i)=>{
+ picker.setPosition(pin,project(picker.presets[i].coordinates));
+ pin.classList.toggle('chosen',selection.presetId===picker.presets[i].presetId);
+ pin.setAttribute('aria-pressed',String(selection.presetId===picker.presets[i].presetId));
+ pin.querySelector('b').textContent=primary?sample(primary,i):'';
+ pin.querySelector('small').textContent=primary?label(primary):'';
+});
+const custom=$('#custom-pin'),anchor=$('#custom-anchor');
+custom.hidden=anchor.hidden=selection.origin==='preset';
+presetPins.forEach(pin=>{
+ pin.classList.toggle('compact',!custom.hidden);
+ if(custom.hidden)pin.removeAttribute('aria-label');else pin.setAttribute('aria-label',pin.dataset.town);
+});
+if(!custom.hidden){
+ custom.firstElementChild.textContent=selection.label;
+ const [x,y]=project(selection.coordinates),pinWidth=custom.offsetWidth,pinHeight=custom.offsetHeight;
+ const townTargets=picker.presets.map(preset=>project(preset.coordinates));
+ const gap=20,candidates=[[x-pinWidth/2,y-gap-pinHeight],[x-pinWidth/2,y+gap],
+ [x+gap,y-pinHeight/2],[x-gap-pinWidth,y-pinHeight/2]];
+ const fits=([left,top])=>left>=0&&top>=0&&left+pinWidth<=w&&top+pinHeight<=h;
+ const missesTowns=([left,top])=>townTargets.every(([tx,ty])=>
+   tx+16<=left||tx-16>=left+pinWidth||ty+16<=top||ty-16>=top+pinHeight);
+ picker.setPosition(anchor,[x,y]);
+ picker.setPosition(custom,candidates.find(candidate=>fits(candidate)&&missesTowns(candidate))
+   ||candidates.find(missesTowns)||candidates[0]);
+}
  const box=cv.getBoundingClientRect()
- const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#legend,#background'),n=>n.getBoundingClientRect())
+ const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#custom-anchor,#legend,#background,#point-tools'),n=>n.getBoundingClientRect())
  const used=[]
 for(const k of ['wind','humidity','temperature','precipitation','cloud']){
  if(!active[k]||(k==='wind'?!arrows&&!windNumbers:!numbers[k]))continue
@@ -226,7 +278,8 @@ for(const k of ['wind','humidity','temperature','precipitation','cloud']){
 }
 const legendPlacement=()=>{const l=$('#legend');if(innerWidth<=700)$('#geo').after(l);else $('#geo').append(l)};legendPlacement();addEventListener('resize',legendPlacement);
 const background=$('#background');$('#geo').before(background);background.after($('#credit'));
-new ResizeObserver(paint).observe($('#geo'))
+new ResizeObserver(paint).observe($('#geo'));
+addEventListener('resize',paint);
 fetch('/timeline').then(r=>r.json()).then(d=>{document.querySelector('#forecast-loading')?.remove();forecastTimeline=d;if(d.why){const message=document.createElement('p');message.setAttribute('role','status');message.textContent=d.why;document.querySelector('header').after(message);}const a=Date.parse(d.start),b=Date.parse(d.end);instants=Array.from({length:Math.floor((b-a)/3600000)+1},(_,i)=>new Date(a+i*3600000).toISOString().replace('.000Z','Z'));hours.push(...instants.map(fmt));hour=Math.min(instants.length-1,Math.max(0,instants.indexOf(d.anchor))+3);setTime(hour)}).catch(()=>{$('.clock').textContent='Timeline unavailable. Reload after restoring local records.'})
 </script><script src="/profile_ui.js"></script>
 
@@ -240,6 +293,22 @@ body[data-avalon-view="map"] .clock{bottom:16px}
 body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:16px}
 body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:16px}
 body[data-avalon-view="map"] .loc{display:none}
+#point-tools{position:absolute;top:68px;right:8px;z-index:10;display:flex;gap:3px;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:flex-end}
+#point-tools button,#point-tools select{font-size:12px;min-height:34px;padding:5px 8px;background:#10212df2}
+body[data-avalon-view="map"] #point-tools{top:112px}
+body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:hidden}
+#point-crosshair{position:absolute;z-index:11;color:#fff;font:bold 34px/1 system-ui;text-shadow:0 0 4px #001;transform:translate(-50%,-50%);pointer-events:none}
+#custom-pin{pointer-events:none;border-color:var(--gold);transform:none;z-index:2}
+#custom-pin small{display:block}
+#custom-pin:after{display:none}
+#custom-anchor{position:absolute;width:18px;height:18px;border:3px solid var(--gold);border-radius:50%;box-shadow:0 0 0 2px #0d1c29;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
+.pin:after{box-sizing:border-box;bottom:-5px;left:calc(50% - 4px)}
+.pin.compact{z-index:2;background:none;border:none;box-shadow:none;transform:translate(-50%,-50%);width:32px;height:32px;padding:0}
+.pin.compact:after{width:9px;height:9px;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--mint)}
+.pin.compact>span,.pin.compact>b,.pin.compact>small{display:none}
+.pin.compact:focus-visible{z-index:4}
+.pin.compact:focus-visible>span{display:block;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 6px;background:#0b1c29;border:1px solid var(--mint);border-radius:4px}
+@media(max-width:700px){#point-tools button,#point-tools select{min-height:44px}}
 body[data-avalon-view="map"] .zoom{top:64px}
 body[data-avalon-view="map"] #legend{font-size:10px;padding:4px;max-width:calc(100vw - 16px)}
 body[data-avalon-view="map"] #forecast-loading,body[data-avalon-view="map"] header+p[role="status"]{position:fixed;top:115px;left:8px;z-index:34;background:#10212df2;padding:8px;max-width:calc(100vw - 16px)}
@@ -256,4 +325,11 @@ body[data-avalon-view="map"][data-avalon-timeline="compact"] .avalon-timeline-co
 document.body.dataset.avalonView=view==='A'?'map':'other';
 const overlayState=window.AvalonUI.createState();
 for(const part of ['shell','layers','timeline','focus'])window.AvalonUI[part]({root:document.body,state:overlayState});
+let layoutFrame;
+function repaintLayout(){cancelAnimationFrame(layoutFrame);layoutFrame=requestAnimationFrame(paint)}
+overlayState.subscribe(repaintLayout);
+const observedLayout=new ResizeObserver(repaintLayout);
+for(const element of document.querySelectorAll('header,.clock,#legend,#credit,#point-tools,#avalon-layers-panel'))observedLayout.observe(element);
+document.addEventListener('transitionend',event=>{if(event.target.id==='avalon-layers-panel')repaintLayout()});
+document.addEventListener('toggle',repaintLayout,true);
 </script>

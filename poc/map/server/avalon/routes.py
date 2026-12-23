@@ -37,6 +37,19 @@ def register(app):
             if not isinstance(expiry,(int,float)) or not math.isfinite(expiry) or expiry<=time.time() or hashlib.sha256(body).hexdigest()!=manifest['files'][name]:raise ValueError()
         except (OSError,ValueError,KeyError,TypeError):raise HTTPException(404)
         return Response(body,media_type='image/png' if name.endswith('.png') else 'application/json',headers=HEADERS)
+    @app.get('/point_selection.mjs')
+    def point_selection(request:Request):
+        guard(request)
+        return FileResponse(ROOT/'point_selection.mjs',media_type='text/javascript',headers=HEADERS)
+    @app.get('/geometry/{version}')
+    def geometry(request:Request,version:str):
+        guard(request)
+        if request.query_params:raise HTTPException(404)
+        from .geometry import geometry_at
+        with LOCK:
+            result=geometry_at(version)
+        if result is None:raise HTTPException(404)
+        return JSONResponse(result,headers=HEADERS)
     @app.get('/timeline')
     def timeline(request:Request):
         guard(request)
@@ -68,5 +81,7 @@ def register(app):
                     from .range_cache import grid_at
                     result=grid_at(model,field,valid)
                     if 'why' in result and not result.get('authoritative'):result=fallback(model,field,valid)
+                    from .geometry import frame_grid_version
+                    result=dict(result,gridVersion=frame_grid_version(model,field,result))
                 return JSONResponse(result,headers=HEADERS)
         except Exception:return JSONResponse({'why':'Retained forecast unavailable'},headers=HEADERS)

@@ -137,6 +137,7 @@
       displayedScale = z / baseScale;
       const longitude = center[0], north = merc(center[1]);
       projection = {
+        area,
         project: ([lon, lat]) => [x + (lon-longitude)*z, y - (merc(lat)-north)*z],
         unproject: ([px, py]) => [longitude + (px-x)/z, latitude(north-(py-y)/z)],
       };

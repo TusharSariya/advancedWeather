@@ -9,6 +9,18 @@
 #device-location p { margin: 0 0 6px; }
 #device-location-status:not(:empty) { margin: 6px 0 0; }
 #device-location-status:empty { margin: 0; }
+#device-location.location-result:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#device-location.location-result #device-location-explainer { display: none; }
+#device-location.location-result #device-location-status {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+}
 #device-location-accuracy {
   position: absolute;
   inset: 0;

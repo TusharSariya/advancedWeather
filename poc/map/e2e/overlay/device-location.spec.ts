@@ -13,6 +13,12 @@ async function open(page:Page, origin:string, mode = 'supported') {
       start:'2026-12-22T23:00:00Z', end:'2026-12-23T04:00:00Z', anchor:'2026-12-23T01:00:00Z',records:[],
     }});
     if (url.pathname === '/map.json') return route.fulfill({json:{bounds:[-54,47.1,-52.15,47.88],features:[]}});
+    if (mode === 'forecast' && url.pathname === '/frame') return route.fulfill({json:{
+      expires:Date.now()/1000+60,sites:{stjohns:0,whitbourne:0},
+      cells:[{index:0,lon:-53.18,lat:47.38,value:50,u:2,v:2,corners:[
+        [-53.23,47.33],[-53.13,47.33],[-53.13,47.43],[-53.23,47.43],
+      ]}],
+    }});
     if (['/satellite.json','/frame','/profile','/satellite.png'].includes(url.pathname)) {
       return route.fulfill({status:404, json:{}});
     }
@@ -78,7 +84,7 @@ test('only an explicit opt-in sends one request to the mock and draws the meter 
   await fix(page);
   expect(await current(page)).toMatchObject({origin:'device', coordinates:point, accuracyM:25,revision:1});
   expect((await current(page)).fixTimeUtc).toMatch(/Z$/);
-  await expect(status(page)).toContainText(/Newfoundland time\. Accuracy radius 25 m\./);
+  await expect(status(page)).toContainText(/GMT[-−][23]:30 · Accuracy radius 25 m\./);
   const radius = page.locator('#device-location-accuracy circle');
   await expect(radius).toBeVisible();
   const originalRadius = Number(await radius.getAttribute('r'));
@@ -181,20 +187,34 @@ test('cancel, a newer map tap, reset and the local deadline invalidate callbacks
 test.describe('320 CSS pixels', () => {
   test.use({hasTouch:true,isMobile:true,viewport:{width:320,height:680}});
   test('shows a low accuracy fix and keeps manual refinement accessible', async ({page,baseURL}) => {
-    await open(page,baseURL!);
-    await requestFix(page);
+    await open(page,baseURL!,'forecast');
+    await expect(page.locator('#legend')).toContainText('Other layers');
+    await toggle(page).tap();
+    const initialPanel = (await page.locator('#device-location').boundingBox())!;
+    await page.getByRole('button', {name:'Locate once',exact:true}).tap();
     await fix(page,2200);
     await expect(status(page)).toContainText('Accuracy radius 2,200 m. Low accuracy.');
     expect(await current(page)).toMatchObject({origin:'device',accuracyM:2200});
+    await expect(page.locator('#device-location-explainer')).toBeHidden();
     const panel = (await page.locator('#device-location').boundingBox())!;
+    const legend = (await page.locator('#legend').boundingBox())!;
+    expect(panel.height).toBeLessThan(initialPanel.height);
+    expect(legend.y - (panel.y+panel.height)).toBeGreaterThan(130);
     for (const selector of ['#custom-anchor','#custom-pin']) {
-      const box = (await page.locator(selector).boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x+box.width).toBeLessThanOrEqual(320);
-      const overlapsPanel = box.x < panel.x+panel.width && panel.x < box.x+box.width &&
-        box.y < panel.y+panel.height && panel.y < box.y+box.height;
-      expect(overlapsPanel).toBe(false);
+      await expect.poll(async () => {
+        const box = (await page.locator(selector).boundingBox())!;
+        if (box.x < 0 || box.x+box.width > 320) return false;
+        return [panel,legend].every(obstacle =>
+          box.x+box.width <= obstacle.x || obstacle.x+obstacle.width <= box.x ||
+          box.y+box.height <= obstacle.y || obstacle.y+obstacle.height <= box.y);
+      }, {message:selector+' clears the location panel and forecast legend'}).toBe(true);
     }
+    await page.getByRole('button',{name:'Close location',exact:true}).tap();
+    await expect(page.locator('#device-location')).toBeHidden();
+    expect(await current(page)).toMatchObject({origin:'device',accuracyM:2200});
+    await toggle(page).tap();
+    await expect(status(page)).toContainText('Accuracy radius 2,200 m.');
+    expect((await calls(page)).calls).toHaveLength(1);
     await page.getByRole('button',{name:'Pick point',exact:true}).tap();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');

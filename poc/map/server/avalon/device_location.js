@@ -16,7 +16,9 @@
   // This only drives a regional warning. Each layer has its own coverage.
   const extent = {west: -54.55, south: 46.45, east: -51.95, north: 48.55};
   const timeFormat = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/St_Johns', dateStyle: 'medium', timeStyle: 'medium',
+    timeZone: 'America/St_Johns', month: 'short', day: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    timeZoneName: 'shortOffset',
   });
   const fallback = 'Pick a point on the map or choose a town.';
   let pending = null;
@@ -25,11 +27,13 @@
   function setPanel(open) {
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Close location' : 'Use my location';
   }
 
   function finish(message, nextAction) {
     clearTimeout(pending?.timer);
     pending = null;
+    panel.classList.toggle('location-result', Boolean(message));
     status.textContent = message;
     action.textContent = nextAction;
   }
@@ -58,9 +62,9 @@
       latitude < extent.south || latitude > extent.north;
     const time = new Date(timestamp);
     const meters = accuracy < 1 ? 'under 1' : Math.round(accuracy).toLocaleString('en-CA');
-    const message = 'Fix at ' + timeFormat.format(time) + ' Newfoundland time. Accuracy radius ' + meters + ' m.';
+    const message = 'Fix at ' + timeFormat.format(time) + ' · Accuracy radius ' + meters + ' m.';
     const outside = outsideAvalon ? ' Outside the retained Avalon area. Use Fit to see both towns.' : '';
-    const warning = accuracy > uncertainAccuracyM ? ' Low accuracy. ' + fallback : '';
+    const warning = accuracy > uncertainAccuracyM ? ' Low accuracy. Refine on the map.' : '';
     appliedRevision = selection.current().revision + 1;
     finish(message + outside + warning, 'Locate again');
     selection.selectDevice([longitude, latitude], {accuracyM: accuracy, fixTimeUtc: time.toISOString()});
@@ -83,6 +87,7 @@
     };
     ticket.timer = setTimeout(timeout, timeoutMs);
     pending = ticket;
+    panel.classList.add('location-result');
     status.textContent = 'Locating…';
     action.textContent = 'Cancel location';
     try {

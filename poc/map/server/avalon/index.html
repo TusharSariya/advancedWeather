@@ -222,7 +222,7 @@ if(!w||!h)return
 cv.width=Math.round(w*ratio);cv.height=Math.round(h*ratio)
 const rx=cv.width/w,ry=cv.height/h;
 let g=cv.getContext('2d');g.setTransform(rx,0,0,ry,0,0)
-const {project}=picker.layout(w,h),X=x=>project([x,0])[0],Y=y=>project([0,y])[1];
+const {project,area}=picker.layout(w,h),X=x=>project([x,0])[0],Y=y=>project([0,y])[1];
 scale=picker.scale;
 window.drawDeviceAccuracy?.(project);
 const pts=k=>(get(k)?.cells||[]).filter(c=>value(c,k)!=null&&X(c.lon)>-65&&X(c.lon)<w+65&&Y(c.lat)>-70&&Y(c.lat)<h+70)
@@ -279,15 +279,19 @@ if(!custom.hidden){
  custom.querySelector('b').textContent=selectedLayer?formatPointReading(selectedLayer):'';
  custom.querySelector('small').textContent=selectedLayer?label(selectedLayer):
   pointLayers.some(k=>pointReading(k).status==='loading')?'Loading point readings…':'Point readings unavailable';
- const [x,y]=project(selection.coordinates),pinWidth=custom.offsetWidth,pinHeight=custom.offsetHeight;
+ const [x,y]=project(selection.coordinates);
+ const {width:pinWidth,height:pinHeight}=custom.getBoundingClientRect();
  const townTargets=picker.presets.map(preset=>project(preset.coordinates));
  const gap=20,candidates=[[x-pinWidth/2,y-gap-pinHeight],[x-pinWidth/2,y+gap],
  [x+gap,y-pinHeight/2],[x-gap-pinWidth,y-pinHeight/2]];
  const fits=([left,top])=>left>=0&&top>=0&&left+pinWidth<=w&&top+pinHeight<=h;
+ const clear=([left,top])=>left>=area.left&&top>=area.top
+   &&left+pinWidth<=area.right&&top+pinHeight<=area.bottom;
  const missesTowns=([left,top])=>townTargets.every(([tx,ty])=>
    tx+16<=left||tx-16>=left+pinWidth||ty+16<=top||ty-16>=top+pinHeight);
  picker.setPosition(anchor,[x,y]);
- picker.setPosition(custom,candidates.find(candidate=>fits(candidate)&&missesTowns(candidate))
+ picker.setPosition(custom,candidates.find(candidate=>clear(candidate)&&missesTowns(candidate))
+   ||candidates.find(clear)||candidates.find(candidate=>fits(candidate)&&missesTowns(candidate))
    ||candidates.find(missesTowns)||candidates[0]);
 }
  const box=cv.getBoundingClientRect()
@@ -368,6 +372,7 @@ const observedLayout=new ResizeObserver(repaintLayout);
 for(const element of document.querySelectorAll('header,.clock,#legend,#credit,#point-tools,#avalon-layers-panel'))observedLayout.observe(element);
 document.addEventListener('transitionend',event=>{if(event.target.id==='avalon-layers-panel')repaintLayout()});
 document.addEventListener('toggle',repaintLayout,true);
+new MutationObserver(repaintLayout).observe($('#legend'), {childList:true, subtree:true});
 </script>
 
 <link rel="stylesheet" href="/device_location.css"><script src="/device_location.js"></script>

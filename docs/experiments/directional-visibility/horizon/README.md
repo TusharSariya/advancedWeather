@@ -59,16 +59,19 @@ incremental spend were zero.
 
 The combined fixture and regression run passed 27 checks with two optional
 retained checks skipped. The required directional run passed all five checks.
-The existing sky browser test passed with retained Moon replay. The expanded
-360-lead member view passed a separate desktop and phone smoke check. The
-existing full member browser test requires the original three-hour snapshot,
-which was absent from local retained coverage.
+The existing sky browser test passed with retained Moon replay. An independent
+rerun with the full local decode dependencies passed all 29 tests, including
+both retained checks. The independent browser run passed the fixture and
+retained directional tests and the full member replay regression on desktop
+and phone. Member replay opened both the original three-hour snapshot and the
+expanded 360-lead snapshot.
 
 ## Offline rerun
 
 From the repository root with cached dependencies, the first command runs the
 fixture and regression suites. The second additionally requires the unexpired
-local HRDPS campaign and its original GRIB.
+local HRDPS campaign and its original GRIB. The third runs both retained checks
+with the full local decode dependencies and requires the retained member snapshots.
 
 ```sh
 PYTHONPATH=poc/map/server uv run --offline --with fastapi==0.115.12 --with httpx \
@@ -79,10 +82,17 @@ PYTHONPATH=poc/map/server uv run --offline --with fastapi==0.115.12 --with httpx
 DIRECTION_RETAINED=1 PYTHONPATH=poc/map/server uv run --offline \
   --with fastapi==0.115.12 --with httpx --with eccodes \
   python -B -m unittest poc.map.server.avalon.test_directional_profile -v
+AVALON_RETAINED_MEMBER_CHECK=1 DIRECTION_RETAINED=1 PYTHONPATH=poc/map/server \
+  uv run --offline --with fastapi --with httpx --with numpy --with uvicorn \
+  --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  python -B -m unittest poc.map.server.avalon.test_directional_profile \
+  poc.map.server.avalon.test_event_geometry poc.map.server.avalon.test_ray_geometry \
+  poc.map.server.avalon.test_geometry poc.map.server.avalon.test_cell_profile \
+  poc.map.server.avalon.test_member_replay -v
 git diff --check
 ```
 
-Run the browser test against a local server; the following runner extends
+Run the browser test against a local server. The following runner extends
 immutable reads to the existing map and sky routes used by the test.
 
 ```sh
@@ -116,4 +126,19 @@ export PLAYWRIGHT_MODULE="$PWD/../advancedWeather-M4/poc/map/web/node_modules/pl
 node poc/map/server/avalon/test_direction_panel.mjs
 DIRECTION_RETAINED=1 node poc/map/server/avalon/test_direction_panel.mjs
 BASE_URL=http://127.0.0.1:49718 node poc/map/server/avalon/test_sky_view.mjs
+```
+
+For the full member browser regression, start the standard local server with
+the full decode dependencies on the same port.
+
+```sh
+PYTHONPATH=poc/map/server uv run --offline --with fastapi --with httpx \
+  --with numpy --with uvicorn --with numcodecs --with blosc2 --with eccodes \
+  --with google-crc32c python -B -m poc.map.server.app --port 49718
+```
+
+From the terminal with Playwright configured:
+
+```sh
+AVALON_TEST_URL=http://127.0.0.1:49718 node poc/map/server/avalon/test_member_replay.mjs
 ```

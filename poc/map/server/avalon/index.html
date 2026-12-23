@@ -317,6 +317,7 @@ function renderArticle(on){
   ${tripOriginControls(origin,towns)}
   <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);document.dispatchEvent(new Event('avalon:directioninvalidate'));renderArticle(enabled())">
   ${choose({'':'Follow weather point · '+name,...towns},destinationId??'')}</select></p></div>
+  <div id="plan-binding-slot"></div>
   <div class="step"><h2>Newfoundland local time</h2><p>
   <select id="trip-start" aria-label="From" onchange="start=+this.value;update()">${choose(timeOptions,start)}</select> to
   <select id="trip-end" aria-label="Until" onchange="end=+this.value;update()">${choose(timeOptions,end)}</select></p></div>
@@ -640,12 +641,49 @@ new MutationObserver(repaintLayout).observe($('#legend'), {childList:true, subtr
 }
 </script>
 
-<link rel="stylesheet" href="/device_location.css"><script src="/device_location.js"></script>
+<link rel="stylesheet" href="/device_location.css"><link rel="stylesheet" href="/plan_binding.css"><script src="/device_location.js"></script>
 <script type="module">
 import {createTripPoints} from '/point_selection.mjs';
 tripPoints=createTripPoints(picker.presets,AvalonSelection.current);
 window.AvalonTrip=Object.freeze({current:tripPoints.current});
 if(instants.length)renderArticle(enabled());
+</script>
+<script type="module">
+if(!memberReplay){
+ const {createPlanBindingController,mountPlanBinding}=await import('/plan_binding.mjs');
+ const controller=createPlanBindingController({eventTarget:document});
+ window.AvalonPlanStore=controller.store;
+ window.AvalonPlanBinding=controller;
+ let mounted;
+ const renderPlanBinding=()=>{
+  const slot=$('#plan-binding-slot');
+  if(!slot){
+   if(mounted){mounted.destroy();mounted=undefined;}
+   return;
+  }
+  if(!mounted||!slot.contains(mounted.element)){
+   mounted?.destroy();
+   mounted=mountPlanBinding(slot,{controller,getSelection:()=>window.AvalonSelection?.current()??null});
+  }else{
+   mounted.render();
+  }
+ };
+ let banner;
+ document.addEventListener('avalon:planchange',({detail})=>{
+  if(!detail?.invalidatedViews?.length)return;
+  const host=view==='A'?$('#legend'):view==='B'?$('article'):null;
+  if(!host){banner?.remove();return;}
+  if(!banner){
+   banner=document.createElement('p');
+   banner.className='plan-invalidation-banner';
+   banner.setAttribute('role','status');
+  }
+  banner.textContent='Plan updated (rev '+detail.revision.slice(0,10)+') · Prior Map, Compare and Trip scores cleared ('+detail.changedFields.join(', ')+').';
+  if(banner.parentNode!==host)host.prepend(banner);
+ });
+ document.addEventListener('avalon:articlechange',renderPlanBinding);
+ renderPlanBinding();
+}
 </script>
 
 <script type="module">

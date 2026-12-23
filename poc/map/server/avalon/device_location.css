@@ -1,0 +1,43 @@
+#device-location {
+  flex: 0 0 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font-size: 12px;
+}
+#device-location p { margin: 0 0 6px; }
+#device-location-status:not(:empty) { margin: 6px 0 0; }
+#device-location-status:empty { margin: 0; }
+#device-location.location-result:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#device-location.location-result #device-location-explainer { display: none; }
+#device-location.location-result #device-location-status {
+  grid-row: 1;
+  grid-column: 1;
+  margin: 0;
+}
+#device-location-accuracy {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#device-location-accuracy circle {
+  fill: #ffce8126;
+  stroke: var(--gold);
+  stroke-width: 1.5px;
+}
+#device-location-accuracy[hidden] { display: none; }
+
+@media (min-width: 701px) {
+  #point-tools button, #point-tools select {
+    min-height: 32px;
+    padding-inline: 7px;
+  }
+}

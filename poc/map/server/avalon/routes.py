@@ -14,6 +14,8 @@ def register(app):
     def page(request:Request):
         guard(request)
         return FileResponse(ROOT/'index.html',headers=HEADERS)
+    @app.get('/device_location.js')
+    @app.get('/device_location.css')
     @app.get('/map_picker.js')
     @app.get('/profile_ui.js')
     @app.get('/profile_ui.css')

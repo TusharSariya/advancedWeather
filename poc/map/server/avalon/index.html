@@ -123,9 +123,14 @@ function read(path){
  if(!pending.has(path))pending.set(path,fetch(path).then(r=>r.json()).then(d=>{if(d.cells){const expiry=typeof d.expires==='number'?d.expires*1000:Date.parse(d.expires);frames.set(path,{data:d,until:Math.min(Date.now()+60000,Number.isFinite(expiry)?expiry:Infinity)});if(frames.size>48)frames.delete(frames.keys().next().value)}return d}).catch(()=>({})).finally(()=>pending.delete(path)))
  return pending.get(path)
 }
-let scrubTimer
+let scrubTimer, directionLayerKey
 function load(){
 if(!instants.length)return
+const layerKey=JSON.stringify([def,enabled().map(k=>[k,model(k),field(k)])]);
+if(layerKey!==directionLayerKey){
+ if(directionLayerKey!==undefined)document.dispatchEvent(new Event('avalon:directioninvalidate'));
+ directionLayerKey=layerKey;
+}
 const focus=document.activeElement,idx=[...document.querySelectorAll('aside input,aside select')].indexOf(focus),key=focus.getAttribute('aria-label')||focus.id
 const n=++epoch;results={};render()
 if(idx>=0){const controls=[...document.querySelectorAll('aside input,aside select')];(key?controls.find(c=>(c.getAttribute('aria-label')||c.id)===key):controls[idx])?.focus({preventScroll:true})}
@@ -240,7 +245,7 @@ function tripOriginControls(origin,towns){
 }
 function renderArticle(on){
  const article=$('article');
- if(view==='A'){if(articleContent){article.replaceChildren();articleContent=undefined}return}
+ if(view==='A'){if(articleContent){article.replaceChildren();articleContent=undefined;document.dispatchEvent(new Event('avalon:articlechange'))}return}
  const selection=AvalonSelection.current(),name=safe(selection.label);
  const towns=Object.fromEntries(picker.presets.map(({presetId,label})=>[presetId,safe(label)]));
  const availableHours=windowHours();
@@ -267,7 +272,7 @@ function renderArticle(on){
   const timeOptions=Object.fromEntries(availableHours.map(i=>[i,safe(hours[i])]));
   content=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
   ${tripOriginControls(origin,towns)}
-  <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);renderArticle(enabled())">
+  <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);document.dispatchEvent(new Event('avalon:directioninvalidate'));renderArticle(enabled())">
   ${choose({'':'Follow weather point · '+name,...towns},destinationId??'')}</select></p></div>
   <div class="step"><h2>Newfoundland local time</h2><p>
   <select id="trip-start" aria-label="From" onchange="start=+this.value;update()">${choose(timeOptions,start)}</select> to
@@ -277,12 +282,14 @@ function renderArticle(on){
    <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${destinationId?sample(k,destinationIndex,i):articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
   </div><p>… Loading · — Sample unavailable</p>
   <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
-  <p>Route, access, target visibility and travel time are unresolved. This sketch makes no trip recommendation.</p>
+  <div id="direction-trip-slot"></div>
+  <p>Route, access, target visibility and travel time for this trip window are unresolved. This sketch makes no trip recommendation.</p>
   <button onclick="go('B')">Compare places</button>`;
  }
  if(articleContent===content)return;
  const focused=article.contains(document.activeElement)?document.activeElement.id:'';
  article.innerHTML=articleContent=content;
+ document.dispatchEvent(new Event('avalon:articlechange'));
  if(focused)document.getElementById(focused)?.focus({preventScroll:true});
 }
 const cv=$('#geo canvas'),picker=createAvalonPicker(cv,paint);
@@ -464,7 +471,13 @@ body.avalon-shell[data-avalon-view="map"] .avalon-more[open]>a+a+a{top:146px}
 #direction-cells[hidden]{display:none}
 #direction-cells:focus-visible{outline:2px solid #b4deff;outline-offset:2px}
 #direction-cells li{flex:0 0 9.5rem;padding:8px;border:1px solid var(--line);border-radius:8px}
-#direction-source{overflow-wrap:anywhere}
+#direction-source,.method-replay{overflow-wrap:anywhere}
+.method-replay{border-top:1px solid var(--line);margin-block:12px;padding-block:10px}
+.method-replay input,.method-replay select{max-width:100%}
+.method-replay :is(label,button){display:block;margin-top:8px}
+.method-replay [data-results] h3{margin-top:14px}
+.method-replay ul{padding-inline-start:20px}
+@media(max-width:700px){.method-replay :is(select,button){min-height:44px}}
 body[data-avalon-view="map"] .clock{bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-controls{margin-bottom:var(--avalon-credit-offset, 0px)}
 body[data-avalon-view="map"] .avalon-timeline-resize{margin-bottom:var(--avalon-credit-offset, 0px)}
@@ -787,7 +800,25 @@ if(memberReplay)mountMemberReplay();
     <details id="direction-source" hidden><summary>Forecast source and timing</summary><p></p></details>
   </section>
   <details id="sky-provenance" hidden><summary>Position source and eligibility</summary><p id="sky-source"></p></details>
+  <div id="direction-sky-slot"></div>
 </dialog>
+<template id="method-replay-template">
+  <section class="method-replay">
+    <h2>Directional method replay</h2>
+    <p>Whitbourne · Jupiter · fixed replay dates (Newfoundland local time)</p>
+    <label>Directional evidence
+      <select data-scenario>
+        <option value="bank">January 9 simulation · clear overhead and cloud bank</option>
+        <option value="masked-bank">January 9 simulation · cloud bank cell masked</option>
+        <option value="late-receipt">January 9 simulation · weather received after cutoff</option>
+        <option value="retained">December 23 retained HRDPS cloud context</option>
+      </select>
+    </label>
+    <button type="button" data-run>Run directional replay</button>
+    <p role="status"></p>
+    <div data-results></div>
+  </section>
+</template>
 <script type="module">if(!memberReplay){
   await import('/sky_view.mjs');
   await import('/direction_panel.mjs');

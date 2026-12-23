@@ -1,0 +1,138 @@
+{
+  "site": "whitbourne",
+  "target": "jupiter",
+  "model": "Synthetic cloud bank",
+  "release_utc": "2027-01-09T22:30:00Z",
+  "receipt_utc": "2027-01-09T22:45:00Z",
+  "complete_receipt_utc": "2027-01-09T23:00:00Z",
+  "cutoff_utc": "2027-01-09T23:30:00Z",
+  "late_receipt_utc": "2027-01-09T23:45:00Z",
+  "positions": [
+    {
+      "valid_utc": "2027-01-10T00:00:00Z",
+      "azimuth_deg": 78.7,
+      "altitude_deg": 8.4
+    },
+    {
+      "valid_utc": "2027-01-10T01:30:00Z",
+      "azimuth_deg": 95.1,
+      "altitude_deg": 23.6
+    }
+  ],
+  "radius_m": 6371000,
+  "ceiling_m": 7500,
+  "bank_extinction_per_km": 1000,
+  "cells": [
+    {
+      "cell_id": "overhead",
+      "corners_deg": [
+        [
+          47.50033740547084,
+          -53.56963527606305
+        ],
+        [
+          47.501301625989626,
+          -53.54332247377666
+        ],
+        [
+          47.33965925223538,
+          -53.5304245567694
+        ],
+        [
+          47.33869798747798,
+          -53.55665693492807
+        ]
+      ],
+      "layers": []
+    },
+    {
+      "cell_id": "approach",
+      "corners_deg": [
+        [
+          47.501301625989626,
+          -53.54332247377666
+        ],
+        [
+          47.50556612452501,
+          -53.42490302370195
+        ],
+        [
+          47.34391086919569,
+          -53.41236715375878
+        ],
+        [
+          47.33965925223538,
+          -53.5304245567694
+        ]
+      ],
+      "layers": []
+    },
+    {
+      "cell_id": "bank",
+      "corners_deg": [
+        [
+          47.50556612452501,
+          -53.42490302370195
+        ],
+        [
+          47.506032432034495,
+          -53.41174412574916
+        ],
+        [
+          47.34437578779002,
+          -53.39924849703483
+        ],
+        [
+          47.34391086919569,
+          -53.41236715375878
+        ]
+      ],
+      "layers": [
+        [
+          "low",
+          1000,
+          2000
+        ]
+      ]
+    },
+    {
+      "cell_id": "far",
+      "corners_deg": [
+        [
+          47.506032432034495,
+          -53.41174412574916
+        ],
+        [
+          47.527036524257944,
+          -52.7666864090907
+        ],
+        [
+          47.36532221799139,
+          -52.75616572045722
+        ],
+        [
+          47.34437578779002,
+          -53.39924849703483
+        ]
+      ],
+      "layers": []
+    }
+  ],
+  "horizon_bounds_deg": [
+    0,
+    1
+  ],
+  "optics": {
+    "band": "synthetic-band-a",
+    "background_radiance": 5,
+    "target_excess_radiance": 3,
+    "target_electrons_per_second": 10,
+    "min_contrast": 0.2,
+    "max_blur_arcsec": 2,
+    "support_seconds": 2,
+    "exposure_seconds": 4,
+    "detector_response": 2,
+    "min_signal_electrons": 20,
+    "max_charge_electrons": 90
+  }
+}

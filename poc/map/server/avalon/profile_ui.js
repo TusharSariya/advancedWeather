@@ -10,7 +10,7 @@ function profileScale(k){
  const values=instants.map((_,i)=>profileValue(k,i)).filter(Number.isFinite);
  let lo=k==='temperature'?-10:0,hi=k==='temperature'?10:k==='wind'?20:k==='precipitation'?2:100;
  if(values.length){lo=Math.min(lo,...values);hi=Math.max(hi,...values)}
- return [lo,hi]
+ return [Math.floor(lo),Math.ceil(hi)]
 }
 function profileStatus(k){
  const key=model(k)+'/'+field(k);

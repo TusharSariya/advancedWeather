@@ -312,7 +312,8 @@ function renderArticle(on){
   const {origin,destinationId}=tripPoints.current();
   const destinationIndex=picker.presets.findIndex(preset=>preset.presetId===destinationId);
   const timeOptions=Object.fromEntries(availableHours.map(i=>[i,safe(hours[i])]));
-  content=`<h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
+  content=`<div id="trip-v4-slot"></div>
+  <h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
   ${tripOriginControls(origin,towns)}
   <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);document.dispatchEvent(new Event('avalon:directioninvalidate'));renderArticle(enabled())">
   ${choose({'':'Follow weather point · '+name,...towns},destinationId??'')}</select></p></div>
@@ -557,9 +558,9 @@ body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:h
 body[data-avalon-view="map"] .zoom{top:64px}
 .trip-origin-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .trip-origin-controls select{max-width:100%}
-:is(.trip-preference-view,.trip-recheck-view){margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
-:is(.trip-preference-view,.trip-recheck-view) :is(h3,h4){margin-block:12px 4px}
-:is(.trip-preference-view,.trip-recheck-view) p{overflow-wrap:anywhere}
+:is(.trip-preference-view,.trip-recheck-view,.v4-trip){margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
+:is(.trip-preference-view,.trip-recheck-view,.v4-trip) :is(h3,h4){margin-block:12px 4px}
+:is(.trip-preference-view,.trip-recheck-view,.v4-trip) p{overflow-wrap:anywhere}
 .trip-preference-controls,.trip-preference-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:8px}
 .trip-preference-controls{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);min-inline-size:0;padding:8px}
 .trip-preference-controls label{display:grid;align-content:start;gap:4px}
@@ -568,9 +569,18 @@ body[data-avalon-view="map"] .zoom{top:64px}
 .trip-preference-card{min-width:0;padding:8px;border:1px solid var(--line);border-radius:4px}
 .trip-preference-card p{margin-block:4px}
 .trip-preference-card small{overflow-wrap:anywhere}
+.v4-trip{border-top:3px solid var(--mint);margin-top:0}
+.v4-trip h3{font-size:1.25rem;margin-top:0}
+.v4-trip section+section{margin-top:16px;padding-top:8px;border-top:1px solid var(--line)}
+.v4-trip .v4-finding{font-weight:700}
+.v4-trip label{display:block}
+.v4-trip details{margin-block:10px}
+.v4-trip summary{cursor:pointer}
+.v4-trip [hidden]{display:none}
+@media(max-width:700px){.v4-trip label{min-height:44px}.v4-trip select{min-height:44px}}
 .recheck-cases{display:flex;flex-wrap:wrap;gap:0 12px;border:1px solid var(--line);min-inline-size:0}
 .recheck-cases label{display:flex;align-items:center;gap:6px;min-height:44px}
-@media(max-width:700px){.trip-preference-controls :is(button,input),:is(.trip-preference-view,.trip-recheck-view) summary{min-height:44px}}
+@media(max-width:700px){.trip-preference-controls :is(button,input),:is(.trip-preference-view,.trip-recheck-view,.v4-trip) summary{min-height:44px}}
 .reachability-track{position:relative;height:12px;margin:5px 0 8px;background:#30414c;border-radius:4px;overflow:hidden}
 .reachability-track span{position:absolute;inset-block:0;border-inline-end:1px solid #172a33}
 .reachability-track [data-phase="driving"]{background:#8ebcda}
@@ -676,6 +686,31 @@ if(!memberReplay){
  }
  document.addEventListener('avalon:articlechange',renderReachability);
  renderReachability();
+}
+</script>
+
+<script type="module">
+if(!memberReplay){
+ let pending,mounted;
+ async function renderV4Trip(){
+  const slot=$('#trip-v4-slot');
+  if(!slot)return;
+  pending??=import('/v4_trip.mjs').then(({mountV4Trip})=>{
+   const panel=document.createElement('div');
+   return {...mountV4Trip(panel),panel};
+  }).catch(()=>null);
+  mounted??=await pending;
+  if(!slot.isConnected)return;
+  if(!mounted)slot.textContent='Trip decision unavailable.';
+  else {
+   mounted.refresh();
+   if(mounted.panel.parentNode!==slot)slot.replaceChildren(mounted.panel);
+  }
+ }
+ document.addEventListener('avalon:articlechange',renderV4Trip);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)mounted?.refresh()});
+ window.addEventListener('pageshow',()=>mounted?.refresh());
+ renderV4Trip();
 }
 </script>
 

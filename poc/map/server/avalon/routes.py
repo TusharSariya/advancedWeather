@@ -24,6 +24,299 @@ TRIP_CONTEXT_CUTOFF = '2026-12-22T23:30:00+00:00'
 TRIP_CONTEXT_VALID = '2026-12-23T00:00:00+00:00'
 
 
+def _trip_v4_settings(data):
+    """Accept only the versioned observer settings, with no location or pin input."""
+    from .v4_decision import _amount, _settings
+
+    def record(value, fields):
+        if type(value) is not dict or value.keys() != set(fields.split()):
+            raise ValueError('Unexpected v4 Trip settings fields')
+
+    record(data, 'version timing preferences assumptions')
+    record(data['timing'], 'mode minimumContinuousSeconds maxOutboundDriveSeconds')
+    prefs = data['preferences']
+    record(prefs, 'preferredDriveHours prices switchHurdle legacySensitivity')
+    if prefs['prices'] is not None:
+        record(prefs['prices'], 'drive excess wait regret')
+    record(prefs['legacySensitivity'], 'strictness goalMinutes delayWeight')
+    for key, value in prefs['legacySensitivity'].items():
+        _amount(value, positive=key == 'goalMinutes')
+    record(data['assumptions'], 'pathModels')
+    models = data['assumptions']['pathModels']
+    if type(models) is not list or any(type(model) is not str for model in models):
+        raise ValueError('Expected physical hypothesis IDs')
+    _settings(data)
+    return data
+
+
+def _trip_v4_plans(event):
+    from .v4_decision import Plan
+    from .v4_exposures import Session, Window
+
+    def at(minutes):
+        return event.start + timedelta(minutes=minutes)
+
+    return (
+        Plan('home', 'st-johns', Session(Window(at(4), at(26)), 60, 60),
+             at(4), at(60), 0, 0, access=True, exposure=at(9)),
+        Plan('drive', 'whitbourne', Session(Window(at(34), at(56)), 60, 60),
+             at(4), at(90), 1800, 1800, access=True, exposure=at(43)),
+        Plan('delayed', 'whitbourne', Session(Window(at(44), at(59)), 60, 60),
+             at(14), at(90), 1800, 1800, wait_seconds=600, access=True, exposure=at(47)),
+    )
+
+
+def _trip_v4_gap_worlds(event, cutoff, plans, settings):
+    from fractions import Fraction
+    from .event_geometry import EventSpec, Provenance, PUBLIC_SITES
+    from .object_geometry import EQUATORIAL, Field, Identity
+    from .observing_methods import Background, Bounds, ExposureSegment, RADIANCE_UNIT, Sample
+    from .path_extinction import PathIdentity, integrate_path
+    from .ray_geometry import Segment as RaySegment
+    from .v4_decision import EventEvidence, ReplayWorld
+    from .v4_detection import Episode, Object, Visual
+    from .v4_exposures import Margin, Segment, Window
+
+    def at(minutes):
+        return event.start + timedelta(minutes=minutes)
+
+    target, band = 'trip-opening-field', 'synthetic-visible'
+    provenance = Provenance(
+        'Avalon opening timing fixture', 'simulation', 'UTC', EQUATORIAL, None,
+        ('v1',), 'fixed-field', event.start.isoformat(), event.end.isoformat(),
+        None, None, None, None, None, cutoff.isoformat(), None, '',
+    )
+    field = Field(Identity(target, 'Example field', ()), provenance, event.start.isoformat(),
+                  20, 50, 1.2, .6, 35, 'V', 8)
+    duration = settings['timing']['minimumContinuousSeconds']
+    for draw, first, last in (('early', 9, 21), ('late', 39, 51)):
+        blackout, clear = Margin(-1, -1), Margin(1, 1)
+        segments = (Segment(Window(at(0), at(first)), blackout, blackout),
+                    Segment(Window(at(first), at(last)), clear, clear),
+                    Segment(Window(at(last), at(60)), blackout, blackout))
+        evidence = {}
+        for plan in plans:
+            spec = EventSpec(target, PUBLIC_SITES[plan.site], cutoff.isoformat(),
+                             event.start.isoformat(), event.end.isoformat())
+            first_usable = max(at(first), plan.session.window.start + timedelta(seconds=float(plan.session.setup_seconds)))
+            starts = {first_usable, plan.exposure}
+            episodes = []
+            if 0 < duration <= (last - first) * 60:
+                for start in sorted(starts):
+                    end = start + timedelta(seconds=duration)
+                    if end <= start or start < at(first) or end > at(last):
+                        continue
+                    path = integrate_path(PathIdentity(plan.site, start, draw),
+                                          (RaySegment('fixture-clear-ray', 0, 1000, (), ()),), {})
+                    optics = Sample(path, True, band,
+                                    (Background('fixture-sky', 'sky', band, RADIANCE_UNIT, Bounds(5, 5)),),
+                                    target_excess_radiance=Bounds(3, 3))
+                    episodes.append(Episode(Window(start, end), draw, plan.site, target, 'field',
+                                            (ExposureSegment(start, end, optics),)))
+            evidence[plan.id] = EventEvidence(spec, Object(field, 'field'), Visual(.2), segments, tuple(episodes))
+        yield ReplayWorld('fixture-member', draw, Fraction(1, 2), evidence)
+
+
+def _trip_v4_sampling(compare, run_at_weight):
+    """A deterministic fixed-suite allowance control using exact vertex means."""
+    from fractions import Fraction
+    from .v4_error import FIXED_SUITE, PayoffRange, SamplingPlan
+
+    early, late = (compare(run_at_weight(w)) for w in (0, 1))
+    if not early or not late or any(
+        row['utility'] is None or row['utility'][0] != row['utility'][1]
+        for rows in (early, late) for row in rows.values()
+    ):
+        return None
+    payoffs, ranges = {}, []
+    for pair, row in early.items():
+        # Rebuild a symmetric enclosure in both directions, allowing for JSON output rounding.
+        values = [Fraction(str(bound['utility'][0])) for bound in (row, late[pair])]
+        for vertex, weight in (('lower', Fraction(3, 5)), ('upper', Fraction(4, 5))):
+            key = ('stationary', vertex, *pair)
+            # Round outward above the exact fixture vertex to stay inside the
+            # reference check even for decimal prices with floating-point display rounding.
+            rounded = values[0] * (1 - weight) + values[1] * weight
+            pad = max(abs(v) for v in values) / 10**14
+            payoffs[key] = rounded + pad
+            ranges.append(PayoffRange(key, min(values) - pad, max(values) + pad))
+    return SamplingPlan(tuple(ranges), 500, Fraction(1, 20), FIXED_SUITE), [payoffs] * 500
+
+
+def _trip_v4_adaptive(worlds, plans, settings, request):
+    """Evaluate the stop rule and feed every complete qualified branch into v4."""
+    from fractions import Fraction as F
+    from .recheck_history import replay_decision as history_at
+    from .v4_adaptive import AdaptiveCase, Continuation, Recheck, Stop, replay_adaptive
+    from .v4_decision import ReplayCase, ReplayWorld, replay_decision
+    from .v4_margins import Burden, Prices
+    from .v4_worlds import PolicyOutcome, Unknown, World, WorldKey, join_worlds
+
+    home, drive, _ = plans
+    cap = settings['timing']['maxOutboundDriveSeconds']
+    originals = tuple(p for p in plans if p.outbound_seconds <= cap)
+    original_ids = tuple(p.id for p in originals)
+    if cap < 720:
+        decision = replay_decision(**dict(request, plans=plans, scenarios={'stationary': ReplayCase(worlds, {'fixture-member': 1})}))
+        return {'decision': decision, 'choices': [], 'stopGap': 'outbound-cap'}
+
+    fixture_file = ROOT.parents[3] / 'docs/experiments/avalon-recheck/histories/simulated.json'
+    fixture = json.loads(fixture_file.read_text())
+    initial, update = fixture['records'][:2]
+    stop = Stop('synthetic legal turnout', '2027-01-11T00:00:00+00:00',
+                '2027-01-11T01:09:00+00:00', '2027-01-11T01:15:00+00:00',
+                drive.return_deadline.isoformat(), 'branch-cloud', initial['snapshotId'],
+                {update['snapshotId']: 'opening-update'}, 'return')
+    fixed = ('return', 'continue') if drive in originals else ('return',)
+    domain, original_burdens, rechecks, outcomes, keys = {}, {}, {}, [], {}
+    weights = []
+    histories_to_test = ('received', 'late', 'absent', 'uninformative')
+    for draw in worlds:
+        # Per-world detection supplies the qualities passed to the recheck evaluator.
+        single = ReplayCase((replace(draw, mass=1),), {draw.member: 1})
+        decision = replay_decision(**dict(request, plans=originals, scenarios={'stationary': single}))
+        for qualifier in histories_to_test:
+            key = WorldKey('synthetic-trip', 'joint', draw.member, f'{draw.draw}/{qualifier}', 'history')
+            keys[key] = (draw, qualifier)
+            weights.append(World(key, draw.mass / len(histories_to_test)))
+            quality = {}
+            for plan in originals:
+                interval = decision['expected'][plan.id]['quality']
+                if interval[0] == interval[1]:
+                    quality[plan.id] = F(str(interval[0]))
+                else:
+                    name = f'{draw.draw}/{plan.id}'
+                    domain[name] = (0, 1)
+                    quality[plan.id] = Unknown(name)
+                original_burdens[key, plan.id] = Burden(F(plan.outbound_seconds + plan.return_seconds, 3600),
+                                                         F(plan.wait_seconds, 3600))
+                outcomes.append(PolicyOutcome(key, plan.id, quality[plan.id]))
+            histories = [initial, update]
+            if qualifier == 'late':
+                histories = [initial, dict(update, parentReceipts=[fixture['arrival']])]
+            elif qualifier == 'uninformative':
+                histories = [initial, dict(update, intervals={})]
+            history = None if qualifier == 'absent' else history_at(
+                histories, cutoff=stop.at, feeds=[stop.feed],
+                **{key: fixture[key] for key in ('arrival', 'setup', 'end')},
+            ).history
+            continuations = {'return': Continuation(0, F(1, 5), '2027-01-11T01:27:00+00:00')}
+            outcomes.append(PolicyOutcome(key, 'return', 0))
+            if 'continue' in fixed:
+                continuations['continue'] = Continuation(F(3, 10), F(1, 2),
+                    (drive.session.window.end + timedelta(seconds=drive.return_seconds)).isoformat())
+                outcomes.append(PolicyOutcome(key, 'continue', quality[drive.id]))
+            rechecks[key] = Recheck(history, F(1, 5), continuations)
+
+    joined = join_worlds('synthetic-trip', (*original_ids, *fixed), weights, outcomes,
+                         {'fixture-member': 1}, domain)
+    prefs = settings['preferences']
+    prices = Prices(prefs['preferredDriveHours'], **(prefs['prices'] or {}))
+    proceed = 'continue' if 'continue' in fixed else 'return'
+    rule = {'opening-update': proceed, 'stale': 'return', 'absent': 'return', 'uninformative': 'return'}
+    expanded = replay_adaptive({'stationary': AdaptiveCase(joined, original_burdens, rechecks)},
+                               stop=stop, fixed=fixed, originals=original_ids,
+                               rules={'recheck': rule}, home='home', prices=prices)
+    table = expanded.cases['stationary']
+    scenario, choices = [], []
+    for row in table.worlds.worlds:
+        draw, qualifier = keys[row.key]
+        adaptive = {name: (quality, table.burdens[row.key, name])
+                    for name, quality in zip(table.worlds.policies, row.qualities)}
+        scenario.append(ReplayWorld(draw.member, row.key.latent_draw, row.weight, adaptive_outcomes=adaptive))
+        choice = expanded.choices['stationary'][row.key, 'recheck']
+        burden = adaptive['recheck'][1]
+        choices.append({'opening': draw.draw, 'history': qualifier, 'signal': choice.signal,
+                        'action': choice.action, 'driveHours': float(burden.drive),
+                        'waitHours': float(burden.wait)})
+
+    skeletons = dict(zip(('return', 'continue', 'recheck'), (home, drive, drive)))
+    candidates = (*plans, *(replace(skeletons[name], id=name) for name in (*fixed, 'recheck')))
+    candidates = tuple(replace(p, adaptive=True) if p.id in table.worlds.policies else p for p in candidates)
+    decision = replay_decision(**dict(request, plans=candidates,
+                               scenarios={'stationary': ReplayCase(tuple(scenario), {'fixture-member': 1}, domains=domain)}))
+    return {'decision': decision, 'choices': choices, 'stopGap': None}
+
+
+def _trip_v4_retained(settings):
+    from fractions import Fraction as F
+    from m4.wn3.expanded import ALIASES, ExpandedIndex
+    from m4.wn3.trajectories import MEMBERS
+    from .timeline_index import stamp
+    from .v4_decision import NativeCloud, replay_decision
+    from .v4_exposures import Window
+    from .v4_paths import PathModel
+
+    context = {'source': 'WeatherNext 3', 'anchors': list(ALIASES), 'status': 'unavailable'}
+    try:
+        with ExpandedIndex() as index:
+            pin, = [row for row in index.snapshots() if row['available_leads'] == list(range(1, 361))]
+            if tuple(cell['alias'] for cell in pin['cells']) != ALIASES:
+                return context
+            run, receipt, expires = map(stamp, (pin['run'], pin['receipt'], pin['expires']))
+            event = Window(run + timedelta(hours=17), run + timedelta(hours=18))
+            if receipt >= event.start or expires <= max(event.end, datetime.now(timezone.utc)):
+                return context
+            models = {
+                'stationary': PathModel('stationary'), 'advected': PathModel('advected', 1, (F(1, 100), 0)),
+                'advected-wide': PathModel('advected', 12, (F(1, 100), 0)),
+                'strips': PathModel('strips', 1, (F(1, 100), 0)),
+            }
+            native = NativeCloud(index, tuple(cell['id'] for cell in pin['cells']), event,
+                                 dict.fromkeys(MEMBERS, F(1, len(MEMBERS))), models, assume_cell_union=True)
+            plans = _trip_v4_plans(event)
+            real_trip = replace(plans[1], id='real-trip', access=None, adaptive=True)
+            result = replay_decision(version=1, settings=settings, run=run, revision=pin['revision'],
+                                     cutoff=receipt, event=event, plans=(*plans, real_trip), home='home', native=native)
+            if result['support'].get('availability') or datetime.now(timezone.utc) >= expires:
+                return context
+            return dict(context, status='available', cutoff=receipt.isoformat(), run=run.isoformat(),
+                        start=event.start.isoformat(), end=event.end.isoformat(),
+                        expires=expires.isoformat(), members=len(MEMBERS), decision=result)
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, sqlite3.Error):
+        return context
+
+
+def _trip_v4_replay(settings):
+    from fractions import Fraction as F
+    from .timeline_index import stamp
+    from .v4_decision import ReplayCase, replay_decision
+    from .v4_exposures import Window
+    from .v4_margins import MassRange
+    from .v4_worlds import WorldKey
+
+    start = stamp('2027-01-11T01:00:00Z')
+    cutoff = stamp('2027-01-11T00:00:00Z')
+    run, revision = cutoff - timedelta(hours=1), 'synthetic-opening-v1'
+    event = Window(start, start + timedelta(hours=1))
+    plans = _trip_v4_plans(event)
+    # This prescribed timing fixture is independent of the selected cloud-path hypotheses.
+    demo_settings = dict(settings, assumptions={'pathModels': ['stationary']})
+    worlds = tuple(_trip_v4_gap_worlds(event, cutoff, plans, demo_settings))
+    late = WorldKey(f'{run.isoformat()}/{revision}', 'joint', 'fixture-member', 'late', 'absent')
+    request = dict(version=1, settings=demo_settings, run=run, revision=revision,
+                   cutoff=cutoff, event=event, home='home')
+
+    def replay(lo, hi, sampling=None):
+        case = ReplayCase(worlds, {'fixture-member': 1}, (MassRange((late,), lo, hi),), reversal_draw='late')
+        return replay_decision(**request, plans=plans[:2], scenarios={'stationary': case}, sampling=sampling)
+
+    def paired(result):
+        return {(row['candidate'], row['rival']): row for row in result['comparisons']}
+
+    lo, hi = F(3, 5), F(4, 5)
+    sampling = _trip_v4_sampling(paired, lambda w: replay(w, w))
+    return {
+        'version': 1, 'opening': {'start': event.start.isoformat(), 'cutoff': cutoff.isoformat(),
+                                  'lateBounds': [float(lo), float(hi)],
+                                  'unknown': replay(0, 1), 'bounded': replay(lo, hi),
+                                  'samplingControl': replay(lo, hi, sampling) if sampling is not None else None,
+                                  'paths': {name: replay(w, w)['expected'] for name, w in (('early', 0), ('late', 1))}},
+        'adaptive': _trip_v4_adaptive(worlds, plans, demo_settings, request),
+        'retained': _trip_v4_retained(settings),
+    }
+
+
 def _trip_cloud_context():
     """Read one public-town provider sample without extending its time support."""
     from m4.cache import CAMPAIGN_CACHE, CacheError, Key
@@ -616,6 +909,8 @@ def register(app):
     @app.get('/recheck_view.mjs')
     @app.get('/recheck_routes.mjs')
     @app.get('/recheck_policy.mjs')
+    @app.get('/v4_trip.mjs')
+    @app.get('/v4_settings.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')
@@ -836,6 +1131,38 @@ def register(app):
             raise HTTPException(403)
         if request.query_params and not allow_query:
             raise HTTPException(400, 'Unexpected member replay parameters')
+
+    @app.post('/avalon/trip-v4')
+    async def trip_v4(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid v4 Trip request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate v4 Trip input')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 2048:
+                raise HTTPException(413, 'v4 Trip request too large')
+            body.extend(chunk)
+        try:
+            settings = _trip_v4_settings(json.loads(body, object_pairs_hook=unique_record))
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            raise HTTPException(400, 'Invalid v4 Trip settings')
+        try:
+            result = await run_in_threadpool(_trip_v4_replay, settings)
+            return JSONResponse(result, headers=HEADERS)
+        except (OverflowError, ValueError):
+            return JSONResponse({'status': 'unavailable', 'why': 'v4 Trip comparison unavailable'},
+                                status_code=422, headers=HEADERS)
+        except (OSError, RuntimeError, sqlite3.Error):
+            return JSONResponse({'status': 'unavailable', 'why': 'v4 Trip replay unavailable'},
+                                status_code=503, headers=HEADERS)
 
     @app.get('/avalon/members/coverage')
     def member_coverage(request: Request):

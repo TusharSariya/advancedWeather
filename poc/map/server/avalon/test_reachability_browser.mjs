@@ -3,6 +3,7 @@ import {execFileSync} from "node:child_process";
 import {resolve} from "node:path";
 import test from "node:test";
 import {pathToFileURL} from "node:url";
+import {defaultV4Settings} from "./v4_settings.mjs";
 
 const origin = process.env.BASE_URL;
 const source = "wx654-frames";
@@ -155,8 +156,16 @@ for (const viewport of [{width: 1366, height: 826}, {width: 320, height: 680}]) 
             assert.ok(requests.every(request => new URL(request.url).origin === origin));
             assert.deepEqual(requests.filter(request => new URL(request.url).pathname === "/avalon/reachability"),
                 [{url: origin + "/avalon/reachability", method: "GET", body: null}]);
-            assert.ok(requests.filter(request => request.method === "POST").every(request =>
-                Object.keys(JSON.parse(request.body)).sort().join(",") === "cellId,field,gridVersion,model"));
+            const v4Settings = defaultV4Settings();
+            v4Settings.preferences.prices = {drive: .08, excess: 0, wait: 0, regret: 0};
+            v4Settings.preferences.switchHurdle = .15;
+            const tripPosts = requests.filter(request => new URL(request.url).pathname === "/avalon/trip-v4");
+            assert.equal(tripPosts.length, 1);
+            assert.equal(tripPosts[0].url, origin + "/avalon/trip-v4");
+            assert.equal(tripPosts[0].method, "POST");
+            assert.deepEqual(JSON.parse(tripPosts[0].body), v4Settings);
+            assert.ok(requests.filter(request => request.method === "POST" && !tripPosts.includes(request))
+                .every(request => Object.keys(JSON.parse(request.body)).sort().join(",") === "cellId,field,gridVersion,model"));
             const persisted = await page.evaluate(async () => ({
                 url: location.href, history: history.state,
                 local: {...localStorage}, session: {...sessionStorage}, cookies: document.cookie,

@@ -56,8 +56,16 @@ article{padding:12px 9px}td small{font-size:11px}
 .clock{grid-template-columns:minmax(185px,auto) minmax(0,1fr);gap:16px}.clock small{font-size:11px}.clock strong{font-size:17px}.ticks{gap:5px}.ticks button{min-height:32px}.clock input{touch-action:pan-y}@media(max-width:700px){.clock strong,.clock small{display:block}.clock br{display:none}.clock .ticks small{max-width:48%}.clock .ticks small:last-child{text-align:right}article table{table-layout:fixed}article th:first-child{width:65px}article th button{min-width:0;font-size:11px}article td{white-space:normal;overflow-wrap:anywhere}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.captures{grid-column:1/-1;font-size:12px;border-top:1px solid #294450;padding-top:8px}.capture-row{margin:5px 0;display:inline-block;vertical-align:top;margin-right:18px}.captures{max-height:210px;overflow:auto}.captures details{margin-top:6px}.captures p{overflow-wrap:anywhere}.capture-track{height:8px;position:relative}.capture-track i{position:absolute;height:6px;border-left:2px solid #ffce81}.capture-title{color:#abc1cf}
 @media(min-width:701px){#legend{max-height:64px;overflow:auto}}.captures .capture-row b{display:block}.captures .capture-row br{display:none}@media(max-width:700px){#legend{position:static;max-width:none;margin:0;padding:8px 12px;order:1}}
-#weather-scenarios{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:12px;width:min(820px,calc(100% - 20px));max-height:90dvh;padding:16px;overflow:auto}
-#weather-scenarios::backdrop{background:#02080cbb}
+#point-evidence,#weather-scenarios{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:12px;width:min(820px,calc(100% - 20px));max-height:90dvh;padding:16px;overflow:auto}
+#point-evidence::backdrop,#weather-scenarios::backdrop{background:#02080cbb}
+#point-evidence form{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+#point-evidence label{display:grid;gap:4px}
+#point-evidence input{width:min(213px,100%);padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:6px}
+#point-evidence input[type="number"]{width:85px}
+#point-evidence dl{overflow-wrap:anywhere}
+#point-evidence dt{color:var(--mint);border-top:1px solid var(--line);padding:10px 0 0;font-weight:600}
+#point-evidence dd{margin:0}
+#point-evidence dd p{margin:4px 0}
 #weather-scenarios select{display:block;max-width:100%;margin:6px 0 10px}
 #weather-scenarios h3{margin-top:16px}
 #weather-scenarios h4{margin:10px 0 0}
@@ -65,7 +73,7 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
 </style><link rel="stylesheet" href="/profile_ui.css">
-<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
+<header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
 <button type="button" id="keyboard-point" aria-pressed="false" aria-describedby="point-instructions">Pick point</button>
@@ -80,6 +88,26 @@ article{padding:12px 9px}td small{font-size:11px}
 <span id="point-instructions" class="sr-only">Click or tap the map, or use Pick point. Move the crosshair with arrow keys, hold Shift for finer steps, and press Enter to select or Escape to cancel.</span>
 </div><svg id="device-location-accuracy" aria-hidden="true" hidden><circle/></svg><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><b></b><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
 <div id="study"></div>
+<dialog id="point-evidence" aria-labelledby="point-evidence-title">
+  <div class="row"><h2 id="point-evidence-title">Point evidence</h2><button type="button" data-evidence-close autofocus>Close</button></div>
+  <form>
+    <label>GOES scan time (UTC) <input name="requested" type="text" value="2026-12-21T16:04:00Z" maxlength="24" spellcheck="false" required></label>
+    <label>Decision cutoff (UTC) <input name="cutoff" type="text" value="2026-12-22T19:00:00Z" maxlength="24" spellcheck="false" required></label>
+    <label>Bearing (° true) <input name="bearing" type="number" value="45" min="0" max="359.999" step="any" inputmode="decimal" required></label>
+    <button type="submit">Apply</button>
+  </form>
+  <p>Terrain is static. Lighting uses its own dated products. Times display in Newfoundland local time.</p>
+  <p role="status" data-evidence-status></p>
+  <dl></dl>
+</dialog>
+<script type="module">
+import {mountPointInspector} from '/point_inspector.mjs';
+mountPointInspector(document.querySelector('#point-evidence'), {
+  openButton: document.querySelector('#point-evidence-open'),
+  getSelection: () => window.AvalonSelection.current(),
+});
+</script>
+
 <script src="/map_picker.js"></script>
 <script>
 const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]

@@ -19,7 +19,7 @@ function edgeDistance([x, y], [a, b], [c, d]) {
 }
 
 function edges(corners, point) {
-    return corners.map((corner, i) => edgeDistance(point, corner, corners[(i + 1) % 4]));
+    return corners.map((corner, i) => edgeDistance(point, corner, corners[(i + 1) % corners.length]));
 }
 
 function footprint(raw) {
@@ -112,4 +112,52 @@ export function resolvePoint(geometry, coordinates, expectedGridVersion, frameCe
     const [cell] = matches;
     if (!Number.isFinite(cell.value)) return {status: "masked_cell", ...result};
     return {status: "value", ...result, cell};
+}
+
+/** Prepare a simple, strictly convex WGS84 lookup polygon for the Avalon crop. */
+export function prepareEvidenceFootprint(raw) {
+    if (!Array.isArray(raw) || raw.length < 3 || raw.length > 32 ||
+        !raw.every(point => coordinate(point) && Math.abs(point[1]) < 90)) return null;
+    const corners = Object.freeze(raw.map(position));
+    const x = corners.map(([lon]) => lon);
+    const y = corners.map(([, lat]) => lat);
+    const bounds = Object.freeze([Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]);
+    if (bounds[2] - bounds[0] >= 180) return null;
+
+    const orientation = Math.sign(edgeDistance(corners[2], corners[0], corners[1]));
+    // Every other vertex must lie strictly on the interior side of each edge.
+    // This also rejects self-intersecting rings and duplicate vertices.
+    if (!corners.every((start, i) => {
+        const next = (i + 1) % corners.length;
+        return corners.every((point, j) => j === i || j === next ||
+            orientation * edgeDistance(point, start, corners[next]) > EDGE_EPSILON);
+    })) return null;
+    return Object.freeze({corners, bounds, orientation});
+}
+
+/**
+ * Conservatively classify an accuracy circle against a prepared footprint.
+ * Use its enclosing spherical longitude/latitude rectangle and straight edges
+ * in lookup space. An edge contact may withhold a sample even for some circles
+ * that would fit. Polar or antimeridian cases are unsupported.
+ */
+export function classifyEvidenceFootprint(footprint, point, accuracyM) {
+    if (!coordinate(point) || !Number.isFinite(accuracyM) || accuracyM < 0) return "invalid";
+    const [lon, lat] = point;
+    const rad = Math.PI / 180;
+    const radius = accuracyM / EARTH_RADIUS_M;
+    const dy = radius / rad;
+    if (Math.abs(lat) + dy >= 90) return "uncertain";
+    const dx = Math.asin(Math.min(1, Math.sin(radius) / Math.cos(lat * rad))) / rad;
+    if (Math.abs(lon) + dx >= 180) return "uncertain";
+
+    const [west, south, east, north] = footprint.bounds;
+    if (lon + dx < west - EDGE_EPSILON || lon - dx > east + EDGE_EPSILON ||
+        lat + dy < south - EDGE_EPSILON || lat - dy > north + EDGE_EPSILON) return "outside";
+    const box = [[lon - dx, lat - dy], [lon - dx, lat + dy],
+        [lon + dx, lat - dy], [lon + dx, lat + dy]];
+    const sides = box.map(corner => edges(footprint.corners, corner).map(side => side * footprint.orientation));
+    if (footprint.corners.some((_, i) => sides.every(s => s[i] < -EDGE_EPSILON))) return "outside";
+    if (sides.every(row => row.every(side => side > EDGE_EPSILON))) return "contained";
+    return "uncertain";
 }

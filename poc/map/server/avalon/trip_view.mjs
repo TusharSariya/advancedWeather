@@ -137,16 +137,25 @@ function usableEventMinutes(row, limits) {
         .reduce((total, [from, to]) => total + (to - from) / MINUTE, 0);
 }
 
-function renderResults(container, replay, result) {
+function renderResults(container, finding, replay, result) {
     const {options, scenarios, plans, limits} = replay;
     const name = id => plans.find(plan => plan.id === id)?.label ?? id;
     const {winnerId, nearest, ranking} = result;
     const heading = winnerId ? name(winnerId) + " leads in this simulation." :
         replay.simulated && ranking.status === "tie" ? "The simulation scores are tied." : "Comparison unresolved.";
-    const explain = nearest ? "Nearest alternative: " + name(nearest.rival) +
+    let explain = nearest ? "Nearest alternative: " + name(nearest.rival) +
         ". Net score margin: " + decimal(nearest.margin) + "." : "";
-    container.replaceChildren(node("h3", "Trip alternatives"), node("p", [heading, explain].filter(Boolean).join(" "),
-        {role: "status", id: "trip-preference-result"}));
+    if (nearest && scenarios.length === 1) {
+        const {byPlan} = scenarios[0];
+        const first = usableEventMinutes(byPlan[winnerId], limits);
+        const alternative = usableEventMinutes(byPlan[nearest.rival], limits);
+        if (first != null && alternative != null && first !== alternative) {
+            explain += " " + name(winnerId) + " provides " + minutes(Math.abs(first - alternative)) +
+                (first > alternative ? " more" : " fewer") + " usable minutes.";
+        }
+    }
+    finding.textContent = [heading, explain].filter(Boolean).join(" ");
+    container.replaceChildren(node("h3", "Trip alternatives"));
     const cards = node("div", null, {class: "trip-preference-cards"});
     for (const candidate of ranking.candidates) {
         const card = node("section", null, {class: "trip-preference-card"});
@@ -169,9 +178,9 @@ function renderResults(container, replay, result) {
                 " to " + minutes(details.continuity.upperSeconds / 60) + " continuous min; " +
                 minutes(limits.minimumContinuousSeconds / 60) + " required).";
             card.append(node("p", scenario.id + " · " + events),
-                node("p", "Depart " + (row.logistics.kind === "stay" ? "from home" : time(row.logistics.departAt)) +
+                node("p", (row.logistics.kind === "stay" ? "Stay home" : "Depart " + time(row.logistics.departAt)) +
                     " · Ready " + time(row.readyUtc) + " · Observe until " + time(clippedEnd) +
-                    " · Home by " + time(row.returnUtc) + "."),
+                    (row.logistics.kind === "stay" ? "" : " · Home by " + time(row.returnUtc)) + "."),
                 node("p", "Outbound: " + minutes(row.outboundDriveSeconds == null ? null : row.outboundDriveSeconds / 60) +
                     " min · Return: " + minutes(row.returnDriveSeconds == null ? null : row.returnDriveSeconds / 60) +
                     " min driving."),
@@ -213,9 +222,40 @@ const CONTROLS = [
     ["maxOutboundDriveSeconds", "Outbound cap (min)", 0, 1, 60],
 ];
 
+function retainedCloudEvidence(cloud) {
+    const evidence = node("details", null, {class: "trip-retained-context"});
+    const content = node("div");
+    evidence.append(node("summary", "Retained weather context"), content);
+    let status;
+    let timer;
+    const refresh = () => {
+        clearTimeout(timer);
+        const remaining = cloud?.expires * 1000 - Date.now();
+        const next = Number.isFinite(remaining) && remaining > 0 ? cloud.status : "unavailable";
+        if (next !== status) {
+            status = next;
+            content.replaceChildren();
+            if (status !== "available" && status !== "masked") {
+                content.append(node("p", "The fixed Whitbourne cloud frame is unavailable."));
+            } else {
+                const value = status === "masked" ? "Masked" : cloud.value.toFixed(1) + cloud.units;
+                content.append(node("p", cloud.site + " · " + cloud.model + " · " + cloud.statistic),
+                    node("p", value + " · Total cloud cover · Valid " + time(cloud.valid), {id: "trip-retained-cloud-value"}),
+                    node("p", "Run " + time(cloud.initialization) + " · Received " + time(cloud.receipt) +
+                        " · Complete " + time(cloud.completeReceipt) + " · Cutoff " + time(cloud.cutoff)),
+                    node("p", "Revision " + cloud.revision + " · Cell " + cloud.cellId + " · Digest " + cloud.digest),
+                    node("p", "This historical provider sample is separate from the simulated event and preference scores."));
+            }
+        }
+        if (status === "available" || status === "masked") {
+            timer = setTimeout(refresh, Math.min(Math.ceil(remaining), 2_147_483_647));
+        }
+    };
+    return {evidence, refresh};
+}
+
 export function createTripView(payload) {
     const replay = prepareTripReplay(payload);
-    let preferences = {...TRIP_PRESETS.Quick};
     return container => {
         const section = node("section", null, {class: "trip-preference-view"});
         section.append(node("h2", "Trip preference replay"),
@@ -229,39 +269,44 @@ export function createTripView(payload) {
         const controls = node("fieldset", null, {class: "trip-preference-controls"});
         controls.append(node("legend", "Preferences"));
         const results = node("div");
-        const redraw = () => renderResults(results, replay, compareTripReplay(replay, preferences));
-        const namedPreset = node("select");
-        const preset = node("label", "Preset ");
-        preset.append(namedPreset);
-        namedPreset.append(...["Quick", "Long", "Custom"].map(value => node("option", value, {value})));
-        namedPreset.options[2].disabled = true;
-        controls.append(preset);
+        const finding = node("p", null, {role: "status", id: "trip-preference-result"});
+        const presets = Object.entries(TRIP_PRESETS).map(([name, values]) => {
+            const button = node("button", name, {type: "button", "aria-pressed": "false"});
+            button.addEventListener("click", () => applyPreset(values));
+            controls.append(button);
+            return {button, values};
+        });
         const fields = CONTROLS.map(([key, label, min, step, unit]) => {
             const field = node("input", null, {type: "number", min, step, required: ""});
             const wrap = node("label", label + " ");
             wrap.append(field);
             controls.append(wrap);
-            field.addEventListener("input", () => {
-                if (!field.validity.valid || !Number.isFinite(field.valueAsNumber)) return;
-                preferences[key] = field.valueAsNumber * unit;
-                namedPreset.value = "Custom";
-                redraw();
-            });
+            field.addEventListener("input", redraw);
             return {key, unit, field};
         });
-        const sync = () => {
-            namedPreset.value = Object.keys(TRIP_PRESETS).find(name =>
-                fields.every(({key}) => TRIP_PRESETS[name][key] === preferences[key])) ?? "Custom";
-            fields.forEach(({key, unit, field}) => { field.value = preferences[key] / unit; });
-        };
-        namedPreset.addEventListener("change", () => {
-            preferences = {...TRIP_PRESETS[namedPreset.value]};
-            sync();
+        function redraw() {
+            const invalid = fields.filter(({field}) => !field.validity.valid || !Number.isFinite(field.valueAsNumber));
+            const preferences = Object.fromEntries(fields.map(({key, unit, field}) => [key, field.valueAsNumber * unit]));
+            for (const {button, values} of presets) {
+                button.setAttribute("aria-pressed", String(!invalid.length &&
+                    fields.every(({key}) => values[key] === preferences[key])));
+            }
+            if (invalid.length) {
+                results.replaceChildren();
+                finding.textContent = "Enter a valid value for each preference to compare alternatives.";
+                return;
+            }
+            renderResults(results, finding, replay, compareTripReplay(replay, preferences));
+        }
+        function applyPreset(values) {
+            fields.forEach(({key, unit, field}) => { field.value = values[key] / unit; });
             redraw();
-        });
-        sync();
-        redraw();
-        section.append(controls, results);
+        }
+        applyPreset(TRIP_PRESETS.Quick);
+        const retained = retainedCloudEvidence(payload.retainedCloud);
+        section.append(finding, controls, results, retained.evidence);
         container.replaceChildren(section);
+        retained.refresh();
+        return retained.refresh;
     };
 }

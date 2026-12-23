@@ -324,15 +324,17 @@ function renderArticle(on){
    <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${destinationId?sample(k,destinationIndex,i):articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
   </div><p>… Loading · — Sample unavailable</p>
   <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
+  <div id="trip-preference-slot"></div>
   <div id="reachability-slot"></div>
   <div id="direction-trip-slot"></div>
   <button onclick="go('B')">Compare places</button>`;
  }
  if(articleContent===content)return;
- const focused=article.contains(document.activeElement)?document.activeElement.id:'';
+ const focused=article.contains(document.activeElement)?document.activeElement:null;
  article.innerHTML=articleContent=content;
  document.dispatchEvent(new Event('avalon:articlechange'));
- if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+ const nextFocus=focused?.isConnected?focused:focused?.id?document.getElementById(focused.id):null;
+ nextFocus?.focus({preventScroll:true});
 }
 const cv=$('#geo canvas'),picker=createAvalonPicker(cv,paint);
 const selectionLabel=()=>AvalonSelection.current().label;
@@ -554,6 +556,17 @@ body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:h
 body[data-avalon-view="map"] .zoom{top:64px}
 .trip-origin-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .trip-origin-controls select{max-width:100%}
+.trip-preference-view{margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:8px}
+.trip-preference-view h3,.trip-preference-view h4{margin-block:12px 4px}
+.trip-preference-view p{overflow-wrap:anywhere}
+.trip-preference-controls,.trip-preference-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:8px}
+.trip-preference-controls{grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);min-inline-size:0;padding:8px}
+.trip-preference-controls label{display:grid;align-content:start;gap:4px}
+.trip-preference-controls button[aria-pressed="true"]{border-color:var(--mint);color:var(--mint)}
+.trip-preference-controls input{width:100%;min-width:0;box-sizing:border-box}
+.trip-preference-card{min-width:0;padding:8px;border:1px solid var(--line);border-radius:4px}
+.trip-preference-card p{margin-block:4px}
+@media(max-width:700px){.trip-preference-controls :is(button,input),.trip-preference-view summary{min-height:44px}}
 .reachability-track{position:relative;height:12px;margin:5px 0 8px;background:#30414c;border-radius:4px;overflow:hidden}
 .reachability-track span{position:absolute;inset-block:0;border-inline-end:1px solid #172a33}
 .reachability-track [data-phase="driving"]{background:#8ebcda}
@@ -659,6 +672,40 @@ if(!memberReplay){
  }
  document.addEventListener('avalon:articlechange',renderReachability);
  renderReachability();
+}
+</script>
+
+<script type="module">
+if(!memberReplay){
+ let pending,mounted;
+ async function renderTripPreferences(){
+  const slot=$('#trip-preference-slot');
+  if(!slot)return;
+  if(!pending){
+   pending=Promise.all([
+    import('/trip_view.mjs'),
+    fetch('/avalon/trip-preferences').then(reply=>{
+     if(!reply.ok)throw Error('Trip preference replay unavailable');
+     return reply.json();
+    }),
+   ]).then(([{createTripView},data])=>{
+    const panel=document.createElement('div');
+    const refresh=createTripView(data)(panel);
+    return {panel,refresh};
+   }).catch(()=>null);
+  }
+  if(mounted===undefined)mounted=await pending;
+  if(!slot.isConnected)return;
+  if(!mounted) slot.textContent='Trip preference replay unavailable.';
+  else {
+   mounted.refresh();
+   if(mounted.panel.parentNode!==slot)slot.replaceChildren(mounted.panel);
+  }
+ }
+ document.addEventListener('avalon:articlechange',renderTripPreferences);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)mounted?.refresh()});
+ window.addEventListener('pageshow',()=>mounted?.refresh());
+ renderTripPreferences();
 }
 </script>
 

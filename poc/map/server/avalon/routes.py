@@ -19,6 +19,65 @@ DIRECTION_SCENARIOS = ('bank', 'masked-bank', 'late-receipt', 'retained')
 DIRECTION_METHODS = ('visual', 'camera', 'telescope')
 
 
+TRIP_FIXTURE = ROOT.parents[3] / 'docs/experiments/trip-preferences/fixture.json'
+TRIP_CONTEXT_CUTOFF = '2026-12-22T23:30:00+00:00'
+TRIP_CONTEXT_VALID = '2026-12-23T00:00:00+00:00'
+
+
+def _trip_cloud_context():
+    """Read one public-town provider sample without extending its time support."""
+    from m4.cache import CAMPAIGN_CACHE, CacheError, Key
+    from .cell_profile import _ImmutableDirectionReader
+    from .range_cache import SOURCE, fingerprint
+
+    missing = dict(status='unavailable', site='Whitbourne', valid=TRIP_CONTEXT_VALID,
+                   cutoff=TRIP_CONTEXT_CUTOFF)
+    try:
+        version = fingerprint()
+        if version[0] is None or version[1] is not None:
+            return missing
+        reader = _ImmutableDirectionReader(CAMPAIGN_CACHE)
+        now = time.time()
+        with reader.transaction() as db:
+            keys = db.execute("""
+                SELECT key FROM objects WHERE source=? AND valid=? AND receipt<=?
+                AND json_extract(key, '$.member')='wn' AND json_extract(key, '$.field')='cloud'
+                ORDER BY json_extract(key, '$.initialization') DESC, receipt DESC, key
+            """, (SOURCE, TRIP_CONTEXT_VALID, TRIP_CONTEXT_CUTOFF)).fetchall()
+            for (raw_key,) in keys:
+                record = reader._get(db, Key(**json.loads(raw_key)), now, TRIP_CONTEXT_CUTOFF)
+                if record is None:
+                    continue
+                frame = json.loads(record['payload'])
+                parents = [reader._get(db, Key(**key), now, TRIP_CONTEXT_CUTOFF)
+                           for key in frame['parentKeys']]
+                if not parents or any(parent is None for parent in parents):
+                    continue
+                if (frame['valid'] != TRIP_CONTEXT_VALID or frame['units'] != '%'
+                        or frame['source'] != 'WeatherNext 3' or frame['statistic'] != 'provider mean'
+                        or frame['initialization'] != record['key']['initialization']
+                        or datetime.fromisoformat(frame['receipt']) > datetime.fromisoformat(TRIP_CONTEXT_CUTOFF)
+                        or frame['expires'] <= now):
+                    continue
+                cell_id = frame['sites']['whitbourne']
+                cell = next(cell for cell in frame['cells'] if cell['index'] == cell_id)
+                value = cell['value']
+                if value is not None and (type(value) not in (int, float) or not 0 <= value <= 100):
+                    return missing
+                if fingerprint() != version:
+                    return missing
+                return dict(missing, status='masked' if value is None else 'available',
+                            model=frame['source'], statistic=frame['statistic'], meaning='total cloud cover',
+                            value=value, units=frame['units'], cellId=cell_id, lat=cell['lat'], lon=cell['lon'],
+                            initialization=frame['initialization'], revision=record['key']['revision'],
+                            release=record['key']['release'], receipt=frame['receipt'],
+                            completeReceipt=record['receipt'], digest=record['digest'],
+                            expires=min(frame['expires'], record['expires'], *(p['expires'] for p in parents)))
+    except (OSError, ValueError, TypeError, KeyError, StopIteration, sqlite3.Error, CacheError):
+        return missing
+    return missing
+
+
 def _evidence_id(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
@@ -462,6 +521,29 @@ def register(app):
     def reachability_asset(request: Request):
         guard(request)
         return FileResponse(ROOT / request.url.path[1:], media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/trip_view.mjs')
+    @app.get('/trip_options.mjs')
+    @app.get('/trip_limits.mjs')
+    @app.get('/trip_quality.mjs')
+    @app.get('/trip_ranking.mjs')
+    def trip_asset(request: Request):
+        guard(request)
+        return FileResponse(ROOT / request.url.path[1:], media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/trip-preferences')
+    def trip_preferences(request: Request):
+        guard(request)
+        if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
+            raise HTTPException(403)
+        if request.query_params or request.headers.get('origin', str(request.base_url).rstrip('/')) != str(request.base_url).rstrip('/'):
+            raise HTTPException(400, 'Unexpected trip replay inputs')
+        try:
+            fixture = json.loads(TRIP_FIXTURE.read_text())
+            fixture['snapshotId'] = _evidence_id(fixture)
+        except (OSError, ValueError, TypeError):
+            return JSONResponse({'why': 'Trip preference replay unavailable'}, status_code=503, headers=HEADERS)
+        return JSONResponse(dict(fixture, retainedCloud=_trip_cloud_context()), headers=HEADERS)
 
     @app.get('/avalon/reachability')
     def reachability(request: Request):

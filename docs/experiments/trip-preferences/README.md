@@ -14,9 +14,39 @@ The separate binary event requires ten uninterrupted minutes. Waiting 15 minutes
 Run from the repository root.
 
 ```sh
-node --test poc/map/server/avalon/test_trip_{windows,options,limits,quality,ranking,view}.mjs
+DIRECTION_REPLAY=1 node --test poc/map/server/avalon/test_trip_{windows,options,limits,quality,ranking,view}.mjs
 ```
 
 The component joins the [trip options](options/README.md), [hard limits](limits/README.md), [synthetic quality](quality/README.md) and [paired ranking](ranking/README.md). The test compares exact binary continuity and preset outcomes, checks both driving legs and replay identity across edits, and verifies access exclusions, cap exclusions, and stale, late and missing evidence.
 
-V3 cloud-power scores are synthetic preferences. V4 decision claims require qualified paired logistics and instrument-specific observing evidence. Comparing this fixture establishes neither optical transmission nor observed forecast skill. Real access, multi-site continuity and matched home and away event evidence remain open. The immutable cache replay, API/browser integration, local edit timings and redacted screenshots are pending integration.
+The 48 focused tests passed, including #722's separate directional method records. The browser served one fixed replay request per page with a content-addressed synthetic snapshot ID. Both presets and manual edits reused that snapshot. Blank or invalid input withheld the comparison until corrected. Preset buttons worked by keyboard at 1366 × 826 and 320 × 680, with external requests blocked. The test also checked the forecast time, Trip origin, map selection and Compare town through view changes.
+
+Start the app from the repository root using the local offline UV dependencies.
+
+```sh
+PYTHONPATH=poc/map/server:. uv run --offline \
+  --with fastapi --with httpx --with numpy --with uvicorn \
+  --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  python -B -m poc.map.server.app --port 49732
+```
+
+Run the browser checks in another terminal with existing Playwright and Chrome installations. Set `TRIP_SCREENSHOTS` to a writable folder to capture the preference panel.
+
+```sh
+BASE_URL=http://127.0.0.1:49732 \
+  AVALON_RETAINED_CACHE="$HOME/.local/state/advancedWeather/m4-cache.sqlite" \
+  PLAYWRIGHT_MODULE=../advancedWeather-M4/poc/map/web/node_modules/playwright-core/index.mjs \
+  CHROMIUM_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' \
+  node --test --test-concurrency=1 poc/map/server/avalon/test_trip_view_browser.mjs \
+  poc/map/server/avalon/test_reachability_browser.mjs
+```
+
+Thirty warm synchronous preset edits per viewport were timed from button dispatch to updated result text. The median was 0.2 ms on both viewports. The 95th percentile was 0.3 ms at both widths, with maxima of 0.4 and 0.5 ms. These timings exclude browser paint, startup and cold evidence ingestion. Captures show the simulation panel only, with no map or device data. [Quick desktop](captures/quick-1366.png), [Long desktop](captures/long-1366.png), [Quick phone](captures/quick-320.png), [Long phone](captures/long-320.png).
+
+## Retained cloud context
+
+A separate immutable SQLite read, the fixed Trip API response and the displayed text agreed on the WeatherNext 3 provider mean total cloud cover at Whitbourne. The 2026-12-23 00:00 UTC source value was 98.38607907295227% at cell 295 and appeared as 98.4%. The test also compared cell position, mask, unit, revision, record timestamps and payload digest. The `stats-v1` projection arrived completely at 22:10:32.728599 UTC before the 23:30 UTC historical cutoff. The release timestamp was unavailable. Expiry cleared the rendered value both during a visible panel's timer and when returning to Trip. This uses one retained public-town point and one instantaneous provider mean. The connection is immutable and read-only. There were no downloads or charges.
+
+The [redacted combined trace](trace.json) records the scenario, versioned snapshot and preference IDs, both legs, paired comparison and binary event outcomes, with separate retained provider metadata.
+
+V3 cloud-power scores are synthetic preferences. V4 decision claims require qualified paired logistics and instrument-specific observing evidence. Comparing this fixture establishes neither optical transmission nor observed forecast skill. Real access, multi-site continuity and matched home and away event evidence remain open. Phone hardware and assistive-technology usability remain unmeasured.

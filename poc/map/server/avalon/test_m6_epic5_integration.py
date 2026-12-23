@@ -822,12 +822,16 @@ class TestM6Epic5Integration(unittest.TestCase):
                 self.assertIsNone(s4["winner_site_id"])
                 self.assertEqual(s4["pivotal_uncertainty"]["kind"], "missing_mass")
                 self.assertEqual(s4["pivotal_uncertainty"]["missing_mass"], 1.0)
-                self.assertIn("completion_budget_exceeded", s4["reasons"])
+                self.assertNotIn("completion_budget_exceeded", s4["reasons"])
+                self.assertIn("missing_mass_prevents_winner:1.0000", s4["reasons"])
+                s4_pair = next(r for r in s4["paired_margins"] if r["candidate"] == "home" and r["rival"] == "drive")
+                self.assertEqual(s4_pair["utility_exact"], ["0/1", "1/1"])
                 _assert_adr0002_and_privacy(s4, context="step4-live-decision")
 
                 # Partial-coverage visual mode (20 partial-cloud + 8 dropped = 28 unknowns at st-johns -> 2^28 > MAX_COMPLETIONS)
-                # must also abstain cleanly without hanging or renormalizing unknown/dropped mass.
-                # Whitbourne fails outright (45-deg terrain ridge blocks target at azimuth 180 deg, altitude 35 deg).
+                # now solves in exact O(N) linear time without hanging or renormalizing unknown/dropped mass.
+                # Whitbourne fails outright (45-deg terrain ridge blocks target at azimuth 180 deg, altitude 35 deg),
+                # so even when all 28 unknown/dropped worlds fail at st-johns, home retains a strict +9/16 floor.
                 s4_visual = _post_json(
                     client,
                     EP_LIVE_DECISION,
@@ -846,9 +850,10 @@ class TestM6Epic5Integration(unittest.TestCase):
                         ],
                     },
                 )
-                self.assertEqual(s4_visual["action"], "abstain")
-                self.assertIsNone(s4_visual["winner_site_id"])
-                self.assertIn("completion_budget_exceeded", s4_visual["reasons"])
+                self.assertEqual(s4_visual["status"], "decided")
+                self.assertEqual(s4_visual["action"], "stay")
+                self.assertEqual(s4_visual["winner_site_id"], "st-johns")
+                self.assertNotIn("completion_budget_exceeded", s4_visual["reasons"])
                 self.assertEqual(s3["sites"]["whitbourne"]["modes"]["visual"]["mass"]["fail"]["exact"], "1/1")
                 self.assertEqual(s3["sites"]["st-johns"]["modes"]["visual"]["mass"]["unknown"]["exact"], "7/16")
                 self.assertAlmostEqual(
@@ -856,6 +861,8 @@ class TestM6Epic5Integration(unittest.TestCase):
                     s3["sites"]["st-johns"]["modes"]["visual"]["mass"]["unknown"]["value"],
                     places=12,
                 )
+                s4v_pair = next(r for r in s4_visual["paired_margins"] if r["candidate"] == "home" and r["rival"] == "drive")
+                self.assertEqual(s4v_pair["utility_exact"], ["9/16", "1/1"])
                 _assert_adr0002_and_privacy(s4_visual, context="step4-live-decision-visual")
 
                 # --- Step 5: POST /avalon/v4/recompute (#846) ---

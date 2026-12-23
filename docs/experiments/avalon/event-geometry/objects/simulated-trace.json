@@ -1,0 +1,310 @@
+{
+  "simulation": true,
+  "views": {
+    "st-johns": {
+      "fixture-field": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-field",
+          "name": "Example field",
+          "aliases": [
+            "shared name",
+            "field alias"
+          ]
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "fixed field within declared support",
+        "context": {
+          "major_diameter_deg": 1.2,
+          "minor_diameter_deg": 0.6,
+          "position_angle_east_of_north_deg": 35,
+          "integrated_magnitude": 8,
+          "magnitude_band": "V",
+          "ra_deg": 20,
+          "dec_deg": 50
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "mean equatorial J2000 degrees",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "fixed-field",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "0e54391ad137ccc34e80f5acd34e1a142393ea0b0923fdf8249715467612632a"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 289.7802794540165,
+            "altitude_deg": 65.38691114450202,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      },
+      "fixture-shower": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-shower",
+          "name": "Example radiant",
+          "aliases": []
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "linear RA and declination drift per UTC day",
+        "context": {
+          "peak_utc_interval": [
+            "2027-01-10T18:00:00Z",
+            "2027-01-11T06:00:00Z"
+          ],
+          "ideal_zenithal_hourly_rate": 25,
+          "ra_deg": 21.0,
+          "dec_deg": 50.0
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "mean equatorial J2000 degrees",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "activity-window",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "935168eccbf6d5ecfb115fdc5a68f2fc8e696433b6c95f6b574b7b1941b6afe9"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 289.5452928518139,
+            "altitude_deg": 66.02238236562023,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      },
+      "fixture-comet": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-comet",
+          "name": "Example comet",
+          "aliases": []
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "two-body ellipse; circular Earth",
+        "context": {
+          "absolute_magnitude_parameter": 9
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "heliocentric mean ecliptic J2000 AU",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "orbit-window",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "97cb0942de84c779a3a03f3d1bac0334da8f17d1e3ebd733c9281f36e708910e"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 66.38826865453002,
+            "altitude_deg": 17.99469354649751,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      }
+    },
+    "whitbourne": {
+      "fixture-field": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-field",
+          "name": "Example field",
+          "aliases": [
+            "shared name",
+            "field alias"
+          ]
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "fixed field within declared support",
+        "context": {
+          "major_diameter_deg": 1.2,
+          "minor_diameter_deg": 0.6,
+          "position_angle_east_of_north_deg": 35,
+          "integrated_magnitude": 8,
+          "magnitude_band": "V",
+          "ra_deg": 20,
+          "dec_deg": 50
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "mean equatorial J2000 degrees",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "fixed-field",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "0e54391ad137ccc34e80f5acd34e1a142393ea0b0923fdf8249715467612632a"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 289.87683470521586,
+            "altitude_deg": 65.8733832494611,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      },
+      "fixture-shower": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-shower",
+          "name": "Example radiant",
+          "aliases": []
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "linear RA and declination drift per UTC day",
+        "context": {
+          "peak_utc_interval": [
+            "2027-01-10T18:00:00Z",
+            "2027-01-11T06:00:00Z"
+          ],
+          "ideal_zenithal_hourly_rate": 25,
+          "ra_deg": 21.0,
+          "dec_deg": 50.0
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "mean equatorial J2000 degrees",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "activity-window",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "935168eccbf6d5ecfb115fdc5a68f2fc8e696433b6c95f6b574b7b1941b6afe9"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 289.6591465515368,
+            "altitude_deg": 66.5101319697227,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      },
+      "fixture-comet": {
+        "status": "ready",
+        "identity": {
+          "id": "fixture-comet",
+          "name": "Example comet",
+          "aliases": []
+        },
+        "selected_utc": "2027-01-11T00:00:00Z",
+        "epoch_utc": "2027-01-10T00:00:00Z",
+        "model": "two-body ellipse; circular Earth",
+        "context": {
+          "absolute_magnitude_parameter": 9
+        },
+        "provenance": {
+          "source": "Invented #711 input",
+          "evidence": "simulation",
+          "native_time_scale": "UTC",
+          "frame": "heliocentric mean ecliptic J2000 AU",
+          "earth_orientation": null,
+          "revisions": [
+            "fixture-v1"
+          ],
+          "support": "orbit-window",
+          "valid_start_utc": "2027-01-10T00:00:00Z",
+          "valid_end_utc": "2027-01-12T00:00:00Z",
+          "cadence_seconds": null,
+          "uncertainty": "Synthetic pointing uncertainty \u00b10.5\u00b0; no calibration",
+          "phases": null,
+          "masks": null,
+          "release_utc": null,
+          "complete_receipt_utc": "2027-01-09T21:00:00Z",
+          "expires_utc": null,
+          "content_sha256": "97cb0942de84c779a3a03f3d1bac0334da8f17d1e3ebd733c9281f36e708910e"
+        },
+        "points": [
+          {
+            "valid_utc": "2027-01-11T00:00:00Z",
+            "azimuth_deg": 65.80162560291151,
+            "altitude_deg": 17.41904427083435,
+            "frame": "approximate geometric airless altitude; true azimuth clockwise from north"
+          }
+        ]
+      }
+    }
+  },
+  "checks": {
+    "radiant_ra_deg": [
+      20.0,
+      21.0,
+      22.0
+    ],
+    "ambiguous": [
+      "fixture-field",
+      "fixture-other"
+    ],
+    "undated": "Coordinate or orbit epoch is missing.",
+    "out_of_activity": "Selected instant is outside supported coverage."
+  }
+}

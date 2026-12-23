@@ -252,11 +252,13 @@ async function request(url, signal) {
 export function mountPointInspector(root, {getSelection, openButton}) {
     let controller;
     let manifestRequest;
+    let revision = 0;
+    let dirty = false;
     const form = root.querySelector("form");
     const status = root.querySelector("[data-evidence-status]");
 
     function update() {
-        if (!root.open || !controller) return;
+        if (!root.open || !controller || dirty) return;
         const selection = getSelection();
         const data = new FormData(form);
         const requestedUtc = String(data.get("requested")).trim();
@@ -273,35 +275,62 @@ export function mountPointInspector(root, {getSelection, openButton}) {
             bearingDeg, requestedUtc, decisionCutoffUtc});
     }
 
-    openButton.addEventListener("click", async () => {
-        root.showModal();
-        status.textContent = "Loading local evidence…";
+    async function refresh() {
+        const expected = ++revision;
         if (!controller) {
-            manifestRequest ??= request(base + "/manifest").then(reply => reply.json());
-            try {
-                const manifest = await manifestRequest;
+            manifestRequest ??= request(base + "/manifest").then(reply => reply.json()).then(manifest => {
                 controller = createPointInspector({manifest,
                     readTile: async (id, signal) =>
                         new Uint8Array(await (await request(base + "/tile/" + id, signal)).arrayBuffer()),
                     render: state => renderPanel(root, state),
                 });
-            } catch {
+            }).catch(error => {
                 manifestRequest = null;
-                if (root.open) status.textContent = "Local point evidence unavailable.";
+                throw error;
+            });
+            try {
+                await manifestRequest;
+            } catch {
+                if (root.open && expected === revision) status.textContent = "Local point evidence unavailable.";
                 return;
             }
         }
-        update();
+        if (root.open && expected === revision) update();
+    }
+
+    openButton.addEventListener("click", event => {
+        event.preventDefault();
+        const menu = openButton.closest("details");
+        if (menu) menu.open = false;
+        root.showModal();
+        if (dirty) {
+            status.textContent = "Apply the clocks and bearing to refresh evidence.";
+        } else {
+            status.textContent = "Loading local evidence…";
+            refresh();
+        }
     });
     root.querySelector("[data-evidence-close]").addEventListener("click", () => root.close());
     form.addEventListener("submit", event => {
         event.preventDefault();
-        update();
+        dirty = false;
+        status.textContent = "Loading local evidence…";
+        refresh();
     });
     form.addEventListener("input", () => {
+        dirty = true;
+        ++revision;
         controller?.update(null);
         status.textContent = "Apply the clocks and bearing to refresh evidence.";
     });
-    root.addEventListener("close", () => controller?.update(null));
-    root.ownerDocument.addEventListener("avalon:selectionchange", update);
+    root.addEventListener("close", () => {
+        if (root.open) return;
+        ++revision;
+        controller?.update(null);
+        const focusTarget = openButton.closest("details")?.querySelector("summary") ?? openButton;
+        focusTarget.focus({preventScroll: true});
+    });
+    root.ownerDocument.addEventListener("avalon:selectionchange", () => {
+        if (root.open && !dirty) refresh();
+    });
 }

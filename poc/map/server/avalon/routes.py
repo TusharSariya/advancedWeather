@@ -1,5 +1,5 @@
 """Main-app routes for retained forecasts and optional local basemaps."""
-import hashlib,json,math,os,sqlite3,time,threading
+import hashlib,json,math,os,re,sqlite3,time,threading
 from contextlib import closing, contextmanager
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
@@ -382,6 +382,40 @@ def _weather_scenario(case):
                 sourceRequests=0)
 
 
+
+POINT_EVIDENCE_ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,63}')
+POINT_EVIDENCE_LIMIT = 1024 * 1024
+
+
+def _bounded_evidence_read(path):
+    with path.open('rb') as file:
+        body = file.read(POINT_EVIDENCE_LIMIT + 1)
+    if not body or len(body) > POINT_EVIDENCE_LIMIT:
+        raise ValueError('Invalid point evidence file size')
+    return body
+
+
+def _point_evidence_pack():
+    directory = os.environ.get('AVALON_POINT_EVIDENCE_DIR')
+    if not directory:
+        raise ValueError('Point evidence pack unavailable')
+    folder = Path(directory).resolve()
+    data = json.loads(_bounded_evidence_read(folder / 'manifest.json'))
+    if data['version'] != 1 or not isinstance(data['tiles'], list) or len(data['tiles']) > 4096:
+        raise ValueError('Invalid point evidence manifest')
+    now = time.time()
+    entries = {}
+    for row in data['tiles']:
+        tile_id = row['id']
+        digest = row['sha256']
+        expires = row['expires']
+        if (not POINT_EVIDENCE_ID.fullmatch(tile_id) or tile_id in entries
+                or not re.fullmatch(r'[0-9a-f]{64}', digest)
+                or type(expires) not in (float, int) or not math.isfinite(expires)):
+            raise ValueError('Invalid point evidence index')
+        entries[tile_id] = row
+    return folder, {key: row for key, row in entries.items() if row['expires'] > now}
+
 def register(app):
     def guard(request):
         if request.url.hostname not in ('127.0.0.1','localhost','::1','testserver') or request.headers.get('sec-fetch-site')=='cross-site':raise HTTPException(403)
@@ -450,6 +484,38 @@ def register(app):
                                 status_code=503, headers=HEADERS)
         return JSONResponse(dict(version='avalon-reachability/v1', windows=windows, access=access, road=road),
                             headers=HEADERS)
+
+    @app.get('/point_inspector.mjs')
+    @app.get('/point_evidence.mjs')
+    @app.get('/terrain_samples.mjs')
+    @app.get('/satellite_samples.mjs')
+    @app.get('/lighting_samples.mjs')
+    def point_evidence_asset(request: Request):
+        guard(request)
+        return FileResponse(ROOT / request.url.path[1:], media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/point-evidence/manifest')
+    @app.get('/avalon/point-evidence/tile/{tile_id}')
+    def point_evidence_file(request: Request, tile_id: str | None = None):
+        guard(request)
+        if request.url.query or (tile_id is not None and not POINT_EVIDENCE_ID.fullmatch(tile_id)):
+            raise HTTPException(404)
+        try:
+            folder, entries = _point_evidence_pack()
+            if tile_id is None:
+                fields = ('id', 'product', 'edition', 'snapshot', 'footprint', 'sha256')
+                tiles = [{field: row[field] for field in fields} for row in entries.values()]
+                return JSONResponse(dict(version=1, tiles=tiles), headers=HEADERS)
+            key = entries[tile_id]
+            path = folder / (tile_id + '.json')
+            if path.is_symlink():
+                raise ValueError('Unexpected tile path')
+            body = _bounded_evidence_read(path)
+            if hashlib.sha256(body).hexdigest() != key['sha256'] or key['expires'] <= time.time():
+                raise ValueError('Point evidence tile unavailable')
+            return Response(body, media_type='application/json', headers=HEADERS)
+        except (OSError, ValueError, KeyError, TypeError):
+            raise HTTPException(404, 'Local point evidence unavailable')
 
     @app.get('/sky_view.mjs')
     def sky_view(request: Request):

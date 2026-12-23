@@ -147,6 +147,30 @@ test('click, gestures, keyboard, overlays, resize and preset reset',async({page,
 
 test.describe('touch',()=>{
   test.use({hasTouch:true,isMobile:true,viewport:{width:390,height:844},deviceScaleFactor:3});
+  test('compact town shortcuts leave a custom point readable at 320 CSS pixels',async({page,baseURL})=>{
+    await page.setViewportSize({width:320,height:680});
+    await open(page,baseURL!);
+    await page.evaluate(point=>(window as any).AvalonSelection.selectMap(point),towns[1]);
+    const pin = page.locator('#custom-pin');
+    await expect(pin).toContainText('Point readings unavailable');
+    const stjohns = page.getByRole('button',{name:'St. John’s',exact:true});
+    const whitbourne = page.getByRole('button',{name:'Whitbourne',exact:true});
+    const card = (await pin.boundingBox())!;
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x+card.width).toBeLessThanOrEqual(320);
+    for (const town of [stjohns,whitbourne]) {
+      await expect(town).toHaveClass(/compact/);
+      const dot = (await town.boundingBox())!;
+      const overlap = dot.x < card.x+card.width && dot.x+dot.width > card.x
+        && dot.y < card.y+card.height && dot.y+dot.height > card.y;
+      expect(overlap).toBe(false);
+    }
+    await whitbourne.tap();
+    expect(await selection(page)).toMatchObject({origin:'preset',presetId:'whitbourne'});
+    await expect(stjohns).not.toHaveClass(/compact/);
+    await page.getByLabel('Public town',{exact:true}).selectOption('stjohns');
+    expect(await selection(page)).toMatchObject({origin:'preset',presetId:'stjohns'});
+  });
   test('tap selects a blank edge, controls preserve the point, and reload restores the preset',async({page,baseURL})=>{
     await open(page,baseURL!);
     await page.getByRole('button',{name:'Zoom out',exact:true}).tap();

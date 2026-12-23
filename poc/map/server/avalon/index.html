@@ -64,7 +64,7 @@ article{padding:12px 9px}td small{font-size:11px}
 <button type="button" id="center-point" aria-label="Center selected point">Center</button>
 <button type="button" id="reset-point" aria-label="Reset to St. John’s">Reset</button>
 <span id="point-instructions" class="sr-only">Click or tap the map, or use Pick point. Move the crosshair with arrow keys, hold Shift for finer steps, and press Enter to select or Escape to cancel.</span>
-</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><div id="custom-pin" class="pin chosen" hidden><span></span><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
+</div><span id="point-crosshair" hidden aria-hidden="true">+</span><span id="point-status" class="sr-only" role="status"></span><div id="pins"></div><span id="custom-anchor" aria-hidden="true" hidden></span><div id="custom-pin" class="pin chosen" hidden><span></span><small>Point readings unavailable</small></div><div id="legend" aria-live="polite"></div></div><div class="clock">Loading retained forecast timeline…</div></main>
 <div id="study"></div>
 <script src="/map_picker.js"></script>
 <script>
@@ -175,8 +175,9 @@ const cv=$('#geo canvas'),picker=createAvalonPicker(cv,paint);
 const selectionLabel=()=>AvalonSelection.current().label;
 const presetPins=picker.presets.map(({label,presetId})=>{
  const pin=document.createElement('button');
- pin.type='button';pin.className='pin';pin.textContent=label;
- pin.append(document.createElement('b'),document.createElement('small'));
+ pin.type='button';pin.className='pin';pin.dataset.town=label;
+ const name=document.createElement('span');name.textContent=label;
+ pin.append(name,document.createElement('b'),document.createElement('small'));
  pin.onclick=()=>AvalonSelection.selectPreset(presetId);
  $('#pins').append(pin);return pin;
 });
@@ -234,11 +235,27 @@ presetPins.forEach((pin,i)=>{
  pin.querySelector('b').textContent=primary?sample(primary,i):'';
  pin.querySelector('small').textContent=primary?label(primary):'';
 });
-const custom=$('#custom-pin');
-custom.hidden=selection.origin==='preset';
-if(!custom.hidden){picker.setPosition(custom,project(selection.coordinates));custom.firstElementChild.textContent=selection.label;}
+const custom=$('#custom-pin'),anchor=$('#custom-anchor');
+custom.hidden=anchor.hidden=selection.origin==='preset';
+presetPins.forEach(pin=>{
+ pin.classList.toggle('compact',!custom.hidden);
+ if(custom.hidden)pin.removeAttribute('aria-label');else pin.setAttribute('aria-label',pin.dataset.town);
+});
+if(!custom.hidden){
+ custom.firstElementChild.textContent=selection.label;
+ const [x,y]=project(selection.coordinates),pinWidth=custom.offsetWidth,pinHeight=custom.offsetHeight;
+ const townTargets=picker.presets.map(preset=>project(preset.coordinates));
+ const gap=20,candidates=[[x-pinWidth/2,y-gap-pinHeight],[x-pinWidth/2,y+gap],
+ [x+gap,y-pinHeight/2],[x-gap-pinWidth,y-pinHeight/2]];
+ const fits=([left,top])=>left>=0&&top>=0&&left+pinWidth<=w&&top+pinHeight<=h;
+ const missesTowns=([left,top])=>townTargets.every(([tx,ty])=>
+   tx+16<=left||tx-16>=left+pinWidth||ty+16<=top||ty-16>=top+pinHeight);
+ picker.setPosition(anchor,[x,y]);
+ picker.setPosition(custom,candidates.find(candidate=>fits(candidate)&&missesTowns(candidate))
+   ||candidates.find(missesTowns)||candidates[0]);
+}
  const box=cv.getBoundingClientRect()
- const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#legend,#background,#point-tools'),n=>n.getBoundingClientRect())
+ const avoid=Array.from(document.querySelectorAll('.loc,.zoom,.pin,#custom-anchor,#legend,#background,#point-tools'),n=>n.getBoundingClientRect())
  const used=[]
 for(const k of ['wind','humidity','temperature','precipitation','cloud']){
  if(!active[k]||(k==='wind'?!arrows&&!windNumbers:!numbers[k]))continue
@@ -281,10 +298,16 @@ body[data-avalon-view="map"] .loc{display:none}
 body[data-avalon-view="map"] #point-tools{top:112px}
 body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:hidden}
 #point-crosshair{position:absolute;z-index:11;color:#fff;font:bold 34px/1 system-ui;text-shadow:0 0 4px #001;transform:translate(-50%,-50%);pointer-events:none}
-#custom-pin{pointer-events:none;border-color:var(--gold);z-index:2}
+#custom-pin{pointer-events:none;border-color:var(--gold);transform:none;z-index:2}
 #custom-pin small{display:block}
-#custom-pin:after{background:var(--gold)}
+#custom-pin:after{display:none}
+#custom-anchor{position:absolute;width:18px;height:18px;border:3px solid var(--gold);border-radius:50%;box-shadow:0 0 0 2px #0d1c29;transform:translate(-50%,-50%);pointer-events:none;z-index:3}
 .pin:after{box-sizing:border-box;bottom:-5px;left:calc(50% - 4px)}
+.pin.compact{z-index:2;background:none;border:none;box-shadow:none;transform:translate(-50%,-50%);width:32px;height:32px;padding:0}
+.pin.compact:after{width:9px;height:9px;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--mint)}
+.pin.compact>span,.pin.compact>b,.pin.compact>small{display:none}
+.pin.compact:focus-visible{z-index:4}
+.pin.compact:focus-visible>span{display:block;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding:3px 6px;background:#0b1c29;border:1px solid var(--mint);border-radius:4px}
 @media(max-width:700px){#point-tools button,#point-tools select{min-height:44px}}
 body[data-avalon-view="map"] .zoom{top:64px}
 body[data-avalon-view="map"] #legend{font-size:10px;padding:4px;max-width:calc(100vw - 16px)}

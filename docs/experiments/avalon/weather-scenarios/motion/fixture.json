@@ -1,0 +1,33 @@
+{
+  "evidence": "synthetic",
+  "navigation": {"projection": "synthetic-flat-north-up", "size": 8, "cell_km": 5},
+  "upper_height_km": 8.0,
+  "cutoff": "2026-12-22T22:12:00Z",
+  "valid_at": "2026-12-22T22:20:00Z",
+  "update_expires_at": "2026-12-22T22:25:00Z",
+  "cells": [[2, 3], [3, 3], [4, 3]],
+  "unchanged": [
+    {"upper_cloud": true, "lower_forecast": null},
+    {"upper_cloud": false, "lower_forecast": null},
+    {"upper_cloud": false, "lower_forecast": "fog_possible"}
+  ],
+  "assumed_weights": {"motion": 0.25, "persistence": 0.25, "unchanged": 0.5},
+  "scans": [
+    {
+      "id": "synthetic-a",
+      "acquired_at": "2026-12-22T22:00:00Z",
+      "released_at": "2026-12-22T22:00:10Z",
+      "received_at": "2026-12-22T22:00:30Z",
+      "upper_cloud_cells": [[2, 3], [2, 4], [3, 4]],
+      "unusable_acm_cells": []
+    },
+    {
+      "id": "synthetic-b",
+      "acquired_at": "2026-12-22T22:10:00Z",
+      "released_at": "2026-12-22T22:10:10Z",
+      "received_at": "2026-12-22T22:10:30Z",
+      "upper_cloud_cells": [[3, 3], [3, 4], [4, 4]],
+      "unusable_acm_cells": []
+    }
+  ]
+}

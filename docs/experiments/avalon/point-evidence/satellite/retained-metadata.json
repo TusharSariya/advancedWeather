@@ -1,0 +1,29 @@
+{
+  "572955368580e818c9da7ba8fc3239bd5f473c10bfbb4a82021321d873d642c5": {
+    "sha256": "572955368580e818c9da7ba8fc3239bd5f473c10bfbb4a82021321d873d642c5",
+    "productVersion": "v01r00",
+    "axisOriginRadians": [
+      -0.15184399485588074,
+      0.15184399485588074
+    ],
+    "expiryUtc": "2027-01-21T15:21:28.544161+00:00"
+  },
+  "3bf3f95a28dc2ada1db222039e665571c82c50bd86fc0eddd520d643af9bd93a": {
+    "sha256": "3bf3f95a28dc2ada1db222039e665571c82c50bd86fc0eddd520d643af9bd93a",
+    "productVersion": "v02r01",
+    "axisOriginRadians": [
+      -0.15184399485588074,
+      0.15184399485588074
+    ],
+    "expiryUtc": "2027-01-21T15:21:30.314672+00:00"
+  },
+  "67a3e38ae2d5ad7124e6e4a1b97eb0e2927fb0acc66f4c9ae714043402af8f8a": {
+    "sha256": "67a3e38ae2d5ad7124e6e4a1b97eb0e2927fb0acc66f4c9ae714043402af8f8a",
+    "productVersion": "v02r00",
+    "axisOriginRadians": [
+      -0.15189999341964722,
+      0.15189999341964722
+    ],
+    "expiryUtc": "2027-01-21T15:21:32.082965+00:00"
+  }
+}

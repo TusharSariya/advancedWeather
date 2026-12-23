@@ -1,0 +1,19 @@
+{
+  "sessionCloud": 0.2,
+  "cloudyMinutes": 20,
+  "clearMinutes": 12,
+  "sensitivityPreferences": {
+    "strictness": 1,
+    "goalMinutes": 20,
+    "delayWeight": 0,
+    "hourlyEffort": 0.04,
+    "regretWeight": 0.5,
+    "maxOutboundDriveSeconds": 3600
+  },
+  "pairedScores": [
+    {"id": "away-better", "weight": 0.4, "home": [0.2, 0.2], "drive": [0.8, 0.8]},
+    {"id": "home-better", "weight": 0.3, "home": [0.9, 0.9], "drive": [0.5, 0.5]},
+    {"id": "away-unknown", "weight": 0.2, "home": [0.6, 0.6], "drive": null},
+    {"id": "shared-unknown", "weight": 0.1, "home": null, "drive": null, "sharedQualityId": "u"}
+  ]
+}

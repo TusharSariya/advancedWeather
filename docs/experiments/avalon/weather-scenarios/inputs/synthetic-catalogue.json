@@ -1,0 +1,573 @@
+{
+  "request": {
+    "evidence": "synthetic",
+    "points": [
+      "stjohns",
+      "whitbourne"
+    ],
+    "valid_times": [
+      "2027-01-10T01:00:00Z",
+      "2027-01-10T02:00:00Z",
+      "2027-01-10T03:00:00Z"
+    ],
+    "field": {
+      "meaning": "cloud_cover",
+      "layer": "total",
+      "units": "1",
+      "cadenceSeconds": 3600,
+      "timeSupport": "instant"
+    },
+    "cutoff": "2027-01-10T00:00:00Z",
+    "now": "2027-01-10T05:00:00Z",
+    "sources": [
+      "wn3",
+      "hrdps"
+    ]
+  },
+  "catalogue": [
+    {
+      "source": "wn3",
+      "model": "WeatherNext 3",
+      "initialization": "2027-01-09T12:00:00Z",
+      "published": null,
+      "revision": "wn-low-only",
+      "ready": true,
+      "receiptVerified": true,
+      "receipt": "2027-01-09T18:15:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-wn-low-only",
+          "receipt": "2027-01-09T18:15:00Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "low",
+          "units": "1",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-regular",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-regular",
+              "cellId": 100,
+              "center": [
+                -52.7,
+                47.6
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-regular",
+              "cellId": 101,
+              "center": [
+                -53.6,
+                47.4
+              ]
+            }
+          },
+          "statistic": "member",
+          "trackIds": [
+            "0",
+            "1"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T02:00:00Z",
+                "2027-01-10T02:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "0": {
+                    "value": 0.25,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.375,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "0": {
+                    "value": 0.375,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.5,
+                    "mask": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "wn3",
+      "model": "WeatherNext 3",
+      "initialization": "2027-01-09T18:00:00Z",
+      "published": null,
+      "revision": "wn-total",
+      "ready": true,
+      "receiptVerified": true,
+      "receipt": "2027-01-09T23:00:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-wn-total",
+          "receipt": "2027-01-09T23:00:00Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "total",
+          "units": "1",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-regular",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-regular",
+              "cellId": 100,
+              "center": [
+                -52.7,
+                47.6
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-regular",
+              "cellId": 101,
+              "center": [
+                -53.6,
+                47.4
+              ]
+            }
+          },
+          "statistic": "member",
+          "trackIds": [
+            "0",
+            "1"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T01:00:00Z",
+                "2027-01-10T01:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "0": {
+                    "value": 0.125,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.25,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "0": {
+                    "value": 0.25,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.375,
+                    "mask": null
+                  }
+                }
+              }
+            },
+            {
+              "interval": [
+                "2027-01-10T02:00:00Z",
+                "2027-01-10T02:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "0": {
+                    "value": 0.25,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.375,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "0": {
+                    "value": 0.375,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.5,
+                    "mask": null
+                  }
+                }
+              }
+            },
+            {
+              "interval": [
+                "2027-01-10T03:00:00Z",
+                "2027-01-10T03:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "0": {
+                    "value": 0.375,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": 0.5,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "0": {
+                    "value": 0.5,
+                    "mask": null
+                  },
+                  "1": {
+                    "value": null,
+                    "mask": "synthetic_bitmap_zero"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "hrdps",
+      "model": "HRDPS",
+      "initialization": "2027-01-09T23:00:00Z",
+      "published": null,
+      "revision": "hr-late",
+      "ready": true,
+      "receiptVerified": true,
+      "receipt": "2027-01-10T00:00:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-hr-late",
+          "receipt": "2027-01-10T00:00:01Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "total",
+          "units": "%",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-rotated",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 200,
+              "center": [
+                -52.705,
+                47.562
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 201,
+              "center": [
+                -53.555,
+                47.416
+              ]
+            }
+          },
+          "statistic": "deterministic",
+          "trackIds": [
+            "deterministic"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T02:00:00Z",
+                "2027-01-10T02:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "deterministic": {
+                    "value": 50,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "deterministic": {
+                    "value": 75,
+                    "mask": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "hrdps",
+      "model": "HRDPS",
+      "initialization": "2027-01-09T22:00:00Z",
+      "published": null,
+      "revision": "hr-unverified",
+      "ready": true,
+      "receiptVerified": false,
+      "receipt": "2027-01-09T23:58:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-hr-unverified",
+          "receipt": "2027-01-09T23:58:00Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "total",
+          "units": "%",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-rotated",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 200,
+              "center": [
+                -52.705,
+                47.562
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 201,
+              "center": [
+                -53.555,
+                47.416
+              ]
+            }
+          },
+          "statistic": "deterministic",
+          "trackIds": [
+            "deterministic"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T02:00:00Z",
+                "2027-01-10T02:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "deterministic": {
+                    "value": 50,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "deterministic": {
+                    "value": 75,
+                    "mask": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "hrdps",
+      "model": "HRDPS",
+      "initialization": "2027-01-09T18:00:00Z",
+      "published": null,
+      "revision": "hr-pinned",
+      "ready": true,
+      "receiptVerified": true,
+      "receipt": "2027-01-09T23:50:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-hr-pinned",
+          "receipt": "2027-01-10T00:00:00Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "total",
+          "units": "%",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-rotated",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 200,
+              "center": [
+                -52.705,
+                47.562
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 201,
+              "center": [
+                -53.555,
+                47.416
+              ]
+            }
+          },
+          "statistic": "deterministic",
+          "trackIds": [
+            "deterministic"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T01:00:00Z",
+                "2027-01-10T01:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "deterministic": {
+                    "value": 25,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "deterministic": {
+                    "value": 50,
+                    "mask": null
+                  }
+                }
+              }
+            },
+            {
+              "interval": [
+                "2027-01-10T03:00:00Z",
+                "2027-01-10T03:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "deterministic": {
+                    "value": 75,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "deterministic": {
+                    "value": 100,
+                    "mask": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "source": "hrdps",
+      "model": "HRDPS",
+      "initialization": "2027-01-09T12:00:00Z",
+      "published": null,
+      "revision": "hr-older",
+      "ready": true,
+      "receiptVerified": true,
+      "receipt": "2027-01-09T20:00:00Z",
+      "expires": "2027-01-11T00:00:00Z",
+      "parents": [
+        {
+          "id": "synthetic-parent-hr-older",
+          "receipt": "2027-01-09T20:00:00Z",
+          "receiptVerified": true,
+          "expires": "2027-01-11T00:00:00Z"
+        }
+      ],
+      "fields": [
+        {
+          "meaning": "cloud_cover",
+          "layer": "total",
+          "units": "%",
+          "cadenceSeconds": 3600,
+          "timeSupport": "instant",
+          "gridVersion": "synthetic-rotated",
+          "locations": {
+            "stjohns": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 200,
+              "center": [
+                -52.705,
+                47.562
+              ]
+            },
+            "whitbourne": {
+              "status": "located",
+              "gridVersion": "synthetic-rotated",
+              "cellId": 201,
+              "center": [
+                -53.555,
+                47.416
+              ]
+            }
+          },
+          "statistic": "deterministic",
+          "trackIds": [
+            "deterministic"
+          ],
+          "steps": [
+            {
+              "interval": [
+                "2027-01-10T02:00:00Z",
+                "2027-01-10T02:00:00Z"
+              ],
+              "samples": {
+                "stjohns": {
+                  "deterministic": {
+                    "value": 50,
+                    "mask": null
+                  }
+                },
+                "whitbourne": {
+                  "deterministic": {
+                    "value": 75,
+                    "mask": null
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

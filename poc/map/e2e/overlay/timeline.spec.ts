@@ -1,0 +1,31 @@
+import {test,expect} from '../../web/node_modules/@playwright/test/index.mjs';
+import {readFileSync} from 'node:fs';
+for(const width of [390,1366]) test('timeline controls '+width,async({page})=>{
+ await page.setViewportSize({width,height:768});
+ await page.route('**/*',r=>r.abort());
+ await page.setContent('<body data-avalon-view="map"><div class="clock"><div><strong>Dec 24, 09:30 NST</strong><small>UTC</small></div><div id="profile-track"><div class="profile-dates">Dec 24</div><div class="profile-ticks"><input aria-label="Forecast time" type="range" min="0" max="48" value="24"></div></div><div id="profile-panel"><button id="profile-layout">Separate graphs</button><div id="profile-chart">'+Array(5).fill('<svg><path d="M0 0L50 50"/></svg>').join('')+'</div><p>Unavailable at hour 48</p></div></div></body>');
+ await page.addStyleTag({content:readFileSync('poc/map/server/avalon/overlay/timeline.css','utf8')});
+ await page.addScriptTag({content:readFileSync('poc/map/server/avalon/overlay/timeline.js','utf8')});
+ await page.evaluate(()=>{
+  let data={timeline:'compact',height:260,focus:false};const listeners=new Set<()=>void>();
+  const state={get:()=>data,patch:(p:any)=>{data={...data,...p};listeners.forEach(f=>f())},subscribe:(f:()=>void)=>{listeners.add(f);return()=>listeners.delete(f)}};
+  (window as any).original=document.querySelector('input');
+  (window as any).stop=(window as any).AvalonUI.timeline({root:document.body,state});
+ });
+ const input=page.getByLabel('Forecast time',{exact:true});
+ await expect(input).toBeVisible();await expect(page.locator('#profile-panel')).toBeHidden();
+ await input.focus();await input.press('End');await expect(input).toHaveValue('48');
+ await page.getByLabel('Expand forecast graphs').click();
+ await expect(page.locator('#profile-panel')).toBeVisible();await expect(page.locator('svg')).toHaveCount(5);
+ const handle=page.getByRole('separator');await handle.focus();await handle.press('End');
+ expect(await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height)).toBeLessThanOrEqual(461);
+ await page.setViewportSize({width,height:400});await expect(handle).toHaveAttribute('aria-valuemax','240');
+ await page.getByLabel('Hide forecast timeline').click();await expect(input).toBeHidden();
+ await page.getByLabel('Show forecast timeline').click();await expect(input).toHaveValue('48');
+ await page.getByLabel('Previous forecast hour').click();await expect(input).toHaveValue('47');
+ const height=await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height);
+ const box=(await input.boundingBox())!;await page.mouse.click(box.x+5,box.y+box.height/2);
+ expect(await page.locator('.clock').evaluate(e=>e.getBoundingClientRect().height)).toBe(height);
+ expect(await page.evaluate(()=>document.querySelector('input')===(window as any).original)).toBe(true);
+ await expect(page.locator('.profile-bands')).toHaveCount(0);
+});

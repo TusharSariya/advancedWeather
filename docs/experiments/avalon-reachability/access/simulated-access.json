@@ -1,0 +1,164 @@
+{
+  "document": {
+    "schemaVersion": 1,
+    "evidenceMode": "simulation",
+    "candidateId": "synthetic-candidate",
+    "components": {
+      "roadEndpoint": "synthetic-1",
+      "parking": "synthetic-2",
+      "walk": "synthetic-3",
+      "observingPosition": "synthetic-4",
+      "exit": "synthetic-5",
+      "gate": "synthetic-6"
+    },
+    "records": [
+      {
+        "id": "roadEndpoint-1",
+        "candidateId": "synthetic-candidate",
+        "component": "roadEndpoint",
+        "segmentId": "synthetic-1",
+        "direction": "outbound",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required"
+      },
+      {
+        "id": "parking-1",
+        "candidateId": "synthetic-candidate",
+        "component": "parking",
+        "segmentId": "synthetic-2",
+        "direction": "both",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required"
+      },
+      {
+        "id": "walk-1",
+        "candidateId": "synthetic-candidate",
+        "component": "walk",
+        "segmentId": "synthetic-3",
+        "direction": "both",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required"
+      },
+      {
+        "id": "observingPosition-1",
+        "candidateId": "synthetic-candidate",
+        "component": "observingPosition",
+        "segmentId": "synthetic-4",
+        "direction": "both",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required"
+      },
+      {
+        "id": "exit-1",
+        "candidateId": "synthetic-candidate",
+        "component": "exit",
+        "segmentId": "synthetic-5",
+        "direction": "return",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required"
+      },
+      {
+        "id": "gate-1",
+        "candidateId": "synthetic-candidate",
+        "component": "gate",
+        "segmentId": "synthetic-6",
+        "direction": "both",
+        "vehicle": "passenger_car",
+        "basis": "simulated",
+        "sourceId": "fictional-land-manager",
+        "revision": 1,
+        "releasedAt": "2026-12-22T23:10:00Z",
+        "receivedAt": "2026-12-22T23:15:00Z",
+        "validFrom": "2026-12-22T23:40:00Z",
+        "validThrough": "2026-12-23T00:55:00Z",
+        "expiresAt": "2026-12-23T00:55:00Z",
+        "permission": "allowed",
+        "season": "allowed",
+        "reservation": "not_required",
+        "permittedFrom": "2026-12-22T23:40:00Z",
+        "permittedThrough": "2026-12-23T00:50:00Z"
+      }
+    ]
+  },
+  "visit": {
+    "candidateId": "synthetic-candidate",
+    "vehicle": "passenger_car",
+    "decisionAt": "2026-12-22T23:30:00Z",
+    "occupancy": {
+      "roadIn": [
+        "2026-12-22T23:40:00Z",
+        "2026-12-22T23:55:00Z"
+      ],
+      "parked": [
+        "2026-12-22T23:55:00Z",
+        "2026-12-23T00:45:00Z"
+      ],
+      "walkIn": [
+        "2026-12-22T23:55:00Z",
+        "2026-12-23T00:05:00Z"
+      ],
+      "observing": [
+        "2026-12-23T00:05:00Z",
+        "2026-12-23T00:35:00Z"
+      ],
+      "walkOut": [
+        "2026-12-23T00:35:00Z",
+        "2026-12-23T00:45:00Z"
+      ],
+      "exit": [
+        "2026-12-23T00:45:00Z",
+        "2026-12-23T00:50:00Z"
+      ]
+    }
+  }
+}

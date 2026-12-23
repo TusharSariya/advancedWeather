@@ -1,0 +1,247 @@
+{
+  "version": "avalon-trip-evidence/v1",
+  "simulation": {
+    "snapshotId": "9293bd636b11214b8b65f3f677a75c9514edd8c670455ec98db7d51704d44764",
+    "decisionUtc": "2027-01-09T23:45:00.000Z",
+    "scenario": "synthetic-2015",
+    "sourceSnapshotIds": {
+      "home": "synthetic-2015-v1",
+      "nearby": "synthetic-2015-v1",
+      "farther": "synthetic-2015-v1"
+    },
+    "scenarioWeight": 1,
+    "event": {
+      "eventStartUtc": "2027-01-09T23:45:00Z",
+      "eventEndUtc": "2027-01-10T01:45:00Z",
+      "minimumContinuousSeconds": 600,
+      "returnDeadlineUtc": "2027-01-10T02:45:00.000Z"
+    },
+    "examples": {
+      "Quick": {
+        "preferences": {
+          "regretWeight": 0,
+          "maxOutboundDriveSeconds": 3600,
+          "goalMinutes": 15,
+          "strictness": 1.5,
+          "delayWeight": 0.1,
+          "hourlyEffort": 0.35
+        },
+        "preferenceId": "avalon-trip-preferences/v1/0/3600/15/1.5/0.1/0.35",
+        "winner": "[\"now\",\"nearby\"]",
+        "limitingAlternative": {
+          "rival": "[\"now\",\"farther\"]",
+          "margin": 0.030870381451145457
+        },
+        "plans": [
+          {
+            "plan": "Home",
+            "event": "pass",
+            "net": 0.29486394038321895,
+            "usableMinutes": 10,
+            "continuitySeconds": 600,
+            "outboundDriveSeconds": 0,
+            "returnDriveSeconds": 0,
+            "readyUtc": "2027-01-09T23:45:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-09T23:45:00.000Z",
+                "2027-01-09T23:55:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Nearby",
+            "event": "pass",
+            "net": 0.5691351240853436,
+            "usableMinutes": 20,
+            "continuitySeconds": 1200,
+            "outboundDriveSeconds": 1200,
+            "returnDriveSeconds": 1200,
+            "readyUtc": "2027-01-10T00:05:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:05:00.000Z",
+                "2027-01-10T00:25:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Nearby after 15 min wait",
+            "event": "fail",
+            "net": 0.13384654340526447,
+            "usableMinutes": 5,
+            "continuitySeconds": 300,
+            "outboundDriveSeconds": 1200,
+            "returnDriveSeconds": 1200,
+            "readyUtc": "2027-01-10T00:20:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:20:00.000Z",
+                "2027-01-10T00:25:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Farther",
+            "event": "pass",
+            "net": 0.5382647426341982,
+            "usableMinutes": 60,
+            "continuitySeconds": 3600,
+            "outboundDriveSeconds": 3600,
+            "returnDriveSeconds": 3600,
+            "readyUtc": "2027-01-10T00:45:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:45:00.000Z",
+                "2027-01-10T01:45:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Farther after 15 min wait",
+            "event": "pass",
+            "net": 0.48855996896118803,
+            "usableMinutes": 45,
+            "continuitySeconds": 2700,
+            "outboundDriveSeconds": 3600,
+            "returnDriveSeconds": 3600,
+            "readyUtc": "2027-01-10T01:00:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T01:00:00.000Z",
+                "2027-01-10T01:45:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          }
+        ]
+      },
+      "Long": {
+        "preferences": {
+          "regretWeight": 0,
+          "maxOutboundDriveSeconds": 3600,
+          "goalMinutes": 60,
+          "strictness": 5,
+          "delayWeight": 0,
+          "hourlyEffort": 0.15
+        },
+        "preferenceId": "avalon-trip-preferences/v1/0/3600/60/5/0/0.15",
+        "winner": "[\"now\",\"farther\"]",
+        "limitingAlternative": {
+          "rival": "[\"fixed_delay\",\"farther\"]",
+          "margin": 0.10448711156957236
+        },
+        "plans": [
+          {
+            "plan": "Home",
+            "event": "pass",
+            "net": 0.01915239403279756,
+            "usableMinutes": 10,
+            "continuitySeconds": 600,
+            "outboundDriveSeconds": 0,
+            "returnDriveSeconds": 0,
+            "readyUtc": "2027-01-09T23:45:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-09T23:45:00.000Z",
+                "2027-01-09T23:55:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Nearby",
+            "event": "pass",
+            "net": 0.1773483502855888,
+            "usableMinutes": 20,
+            "continuitySeconds": 1200,
+            "outboundDriveSeconds": 1200,
+            "returnDriveSeconds": 1200,
+            "readyUtc": "2027-01-10T00:05:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:05:00.000Z",
+                "2027-01-10T00:25:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Nearby after 15 min wait",
+            "event": "fail",
+            "net": 0.01244677066464523,
+            "usableMinutes": 5,
+            "continuitySeconds": 300,
+            "outboundDriveSeconds": 1200,
+            "returnDriveSeconds": 1200,
+            "readyUtc": "2027-01-10T00:20:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:20:00.000Z",
+                "2027-01-10T00:25:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Farther",
+            "event": "pass",
+            "net": 0.48212055882855764,
+            "usableMinutes": 60,
+            "continuitySeconds": 3600,
+            "outboundDriveSeconds": 3600,
+            "returnDriveSeconds": 3600,
+            "readyUtc": "2027-01-10T00:45:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T00:45:00.000Z",
+                "2027-01-10T01:45:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          },
+          {
+            "plan": "Farther after 15 min wait",
+            "event": "pass",
+            "net": 0.3776334472589853,
+            "usableMinutes": 45,
+            "continuitySeconds": 2700,
+            "outboundDriveSeconds": 3600,
+            "returnDriveSeconds": 3600,
+            "readyUtc": "2027-01-10T01:00:00.000Z",
+            "usableIntervalsUtc": [
+              [
+                "2027-01-10T01:00:00.000Z",
+                "2027-01-10T01:45:00.000Z"
+              ]
+            ],
+            "homeArrivalUtc": "2027-01-10T02:45:00.000Z"
+          }
+        ]
+      }
+    }
+  },
+  "retainedCloud": {
+    "status": "available",
+    "site": "Whitbourne",
+    "valid": "2026-12-23T00:00:00+00:00",
+    "cutoff": "2026-12-22T23:30:00+00:00",
+    "model": "WeatherNext 3",
+    "statistic": "provider mean",
+    "meaning": "total cloud cover",
+    "value": 98.38607907295227,
+    "units": "%",
+    "cellId": 295,
+    "initialization": "2026-12-22T00:00:00+00:00",
+    "revision": "stats-v1",
+    "release": null,
+    "receipt": "2026-12-22T22:09:48.492615+00:00",
+    "completeReceipt": "2026-12-22T22:10:32.728599+00:00",
+    "digest": "2200eb55d95f1aae108ab920262f262a63d099683fd8a4532a5583a4970e47eb",
+    "expires": 1798582186.687973
+  }
+}

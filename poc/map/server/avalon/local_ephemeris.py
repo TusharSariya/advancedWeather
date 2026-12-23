@@ -621,6 +621,7 @@ def _build_local_horizons_data(
         site_dts_map = dark_by_night[night]
         site_meta = {}
         tracks = {}
+        moon_bearings_by_site: dict[str, list[dict[str, Any]]] = {}
         used_tables = []
         all_dts = []
         any_full_moon = False
@@ -638,23 +639,37 @@ def _build_local_horizons_data(
             cadence_s = max(s_tbl.cadence_seconds, m_tbl.cadence_seconds if m_tbl else s_tbl.cadence_seconds)
             dark_windows = [_window_summary(run[0], run[-1], sample_count=len(run)) for run in _contiguous_runs(dark_dts, cadence_s)]
 
+            # Sky target for dark-sky observing is overhead zenith (90 deg alt, 0 deg az)
+            # at each astronomical-darkness sample so terrain horizon evaluation reflects
+            # overhead sky visibility rather than flagging a below-horizon Moon as obstructed.
+            tracks[site_id] = tuple(SkyPoint(_format_utc(dt), 0.0, 90.0) for dt in dark_dts)
+
             moonless_dts: list[datetime] = []
             moonlit_dts: list[datetime] = []
             illu_rows: list[_HorizonsRow] = []
-            moon_track_pts: list[SkyPoint] = []
+            moon_bearings: list[dict[str, Any]] = []
             if m_tbl is not None:
                 for dt in dark_dts:
                     m_row = m_tbl.rows.get(dt)
                     if m_row is None:
                         continue
-                    moon_track_pts.append(SkyPoint(m_row.valid_utc, m_row.azimuth_deg, m_row.altitude_deg))
+                    moon_bearings.append({
+                        "valid_utc": m_row.valid_utc,
+                        "local": to_st_johns_display(m_row.valid_utc),
+                        "azimuth_deg": round(m_row.azimuth_deg, 3),
+                        "compass": _compass_label(m_row.azimuth_deg),
+                        "altitude_deg": round(m_row.altitude_deg, 3),
+                        "illumination_pct": (
+                            round(m_row.illumination_pct, 3) if m_row.illumination_pct is not None else None
+                        ),
+                    })
                     if m_row.illumination_pct is not None:
                         illu_rows.append(m_row)
                     if m_row.altitude_deg < 0.0:
                         moonless_dts.append(dt)
                     else:
                         moonlit_dts.append(dt)
-                tracks[site_id] = tuple(moon_track_pts)
+                moon_bearings_by_site[site_id] = moon_bearings
 
             moonless_windows = [
                 _window_summary(run[0], run[-1], sample_count=len(run), window_kind="moonless_astronomical_darkness")
@@ -754,6 +769,8 @@ def _build_local_horizons_data(
                         round(max_illu_overall, 3) if max_illu_overall is not None else None
                     ),
                     "sites": site_meta,
+                    "moon_bearings_by_site": moon_bearings_by_site,
+                    "sky_target_kind": "overhead_zenith",
                     "interpolation_across_gaps": False,
                     "probability_claim_status": "none",
                 },

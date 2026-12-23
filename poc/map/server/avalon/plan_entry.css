@@ -1,0 +1,389 @@
+/* "Plan an observation" entry point styles (M6.1.2 / #825).
+ * Designed to fit cleanly alongside existing Avalon Map, Compare, and Trip
+ * layouts at both 1366px desktop and 320px mobile viewports without modifying
+ * header links or Trip's #trip-v4-slot article ordering.
+ */
+
+.plan-entry-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 12px;
+    background: #10212def;
+    border-bottom: 1px solid var(--line, #284151);
+    font-size: 12px;
+}
+
+.plan-entry-open {
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--mint, #69e2c4);
+    border-radius: 8px;
+    background: #14323f;
+    color: #f2f8fc;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.plan-entry-open:hover {
+    background: #1d4657;
+}
+
+.plan-entry-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #284151);
+    color: var(--mute, #abc1cf);
+    max-width: min(100%, 420px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.plan-entry-chip[data-status="validated"] {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+.plan-entry-chip[data-status="stale"],
+.plan-entry-chip[data-status="loading"] {
+    border-color: var(--gold, #ffce81);
+    color: var(--gold, #ffce81);
+}
+
+.plan-entry-chip[data-status="unavailable"],
+.plan-entry-chip[data-status="expired"],
+.plan-entry-chip[data-status="error"] {
+    border-color: #f08a7e;
+    color: #ffb1a7;
+}
+
+.plan-entry-views-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line, #284151);
+    color: var(--mute, #abc1cf);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.plan-entry-views-chip[hidden] {
+    display: none;
+}
+
+body[data-avalon-view="map"] .plan-entry-views-chip {
+    background: #10212deb;
+}
+
+/* On Map view, float neatly beside Layers (desktop) or below Layers (320px). */
+body[data-avalon-view="map"] .plan-entry-bar {
+    position: fixed;
+    top: max(64px, calc(env(safe-area-inset-top) + 56px));
+    left: max(118px, calc(env(safe-area-inset-left) + 118px));
+    z-index: 34;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    max-width: calc(100vw - 260px);
+}
+
+body[data-avalon-view="map"] .plan-entry-open {
+    min-height: 44px;
+    background: #10212deb;
+}
+
+body[data-avalon-view="map"] .plan-entry-chip {
+    background: #10212deb;
+    max-width: min(260px, calc(100vw - 320px));
+}
+
+body[data-avalon-view="map"][data-avalon-focus="true"] .plan-entry-bar {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+@media (max-width: 700px) {
+    .plan-entry-open {
+        min-height: 44px;
+        padding: 6px 10px;
+    }
+
+    body[data-avalon-view="map"] .plan-entry-bar {
+        top: max(114px, calc(env(safe-area-inset-top) + 106px));
+        left: max(8px, env(safe-area-inset-left));
+        max-width: calc(100vw - 16px);
+    }
+
+    body[data-avalon-view="map"] .plan-entry-chip,
+    body[data-avalon-view="map"] .plan-entry-views-chip {
+        display: none;
+    }
+}
+
+/* Native modal dialog (display scoped to [open] per dialog guidance). */
+.plan-entry-dialog {
+    background: var(--panel, #11232f);
+    color: #f2f8fc;
+    border: 1px solid #476174;
+    border-radius: 12px;
+    width: min(760px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+    overflow: auto;
+    box-sizing: border-box;
+}
+
+.plan-entry-dialog[open] {
+    display: grid;
+    gap: 10px;
+}
+
+.plan-entry-dialog:modal {
+    overscroll-behavior: contain;
+}
+
+.plan-entry-dialog::backdrop {
+    background: #02080cbb;
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+.plan-entry-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.plan-entry-head h1 {
+    font-size: 19px;
+    margin: 0;
+}
+
+.plan-entry-notice,
+.plan-entry-meta {
+    margin: 0;
+    color: var(--mute, #abc1cf);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.plan-entry-form {
+    display: grid;
+    gap: 10px;
+}
+
+.plan-entry-grid {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+}
+
+.plan-entry-form label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--mute, #abc1cf);
+}
+
+.plan-entry-form input,
+.plan-entry-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 6px 8px;
+    background: var(--bg, #0c171f);
+    border: 1px solid var(--line, #284151);
+    border-radius: 6px;
+    color: #f2f8fc;
+    box-sizing: border-box;
+}
+
+.plan-entry-box {
+    border: 1px solid var(--line, #284151);
+    border-radius: 8px;
+    padding: 10px;
+    display: grid;
+    gap: 6px;
+}
+
+.plan-entry-warn {
+    border-color: var(--gold, #ffce81);
+    background: #272215;
+}
+
+.plan-entry-warn p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--gold, #ffce81);
+}
+
+.plan-entry-check {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+    color: #f2f8fc !important;
+}
+
+.plan-entry-check input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    min-height: 18px;
+    flex: 0 0 auto;
+}
+
+.plan-target-list {
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--line, #284151);
+    border-radius: 8px;
+    display: grid;
+    gap: 6px;
+    max-height: 220px;
+    overflow: auto;
+    min-inline-size: 0;
+}
+
+.plan-target-list legend {
+    font-size: 12px;
+    color: var(--mute, #abc1cf);
+    padding: 0 4px;
+}
+
+.plan-target-option {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--line, #284151);
+    border-radius: 6px;
+    cursor: pointer;
+    color: #f2f8fc !important;
+}
+
+.plan-target-option:has(input:checked) {
+    border-color: var(--mint, #69e2c4);
+    background: #14323f;
+}
+
+.plan-target-option input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    min-height: 16px;
+    margin-top: 2px;
+    flex: 0 0 auto;
+}
+
+.plan-target-body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.plan-target-body small {
+    overflow-wrap: anywhere;
+}
+
+.plan-badge {
+    display: inline-block;
+    width: fit-content;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid var(--line, #284151);
+    color: var(--mute, #abc1cf);
+}
+
+.plan-badge-retained,
+.plan-badge-provider {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+.plan-badge-simulation {
+    border-color: var(--gold, #ffce81);
+    color: var(--gold, #ffce81);
+}
+
+.plan-badge-unknown {
+    border-color: #f08a7e;
+    color: #ffb1a7;
+}
+
+.plan-entry-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.plan-entry-primary {
+    border-color: var(--mint, #69e2c4);
+    background: #16443d;
+    color: #f2f8fc;
+    font-weight: 600;
+}
+
+.plan-entry-status,
+.plan-entry-error {
+    margin: 0;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.plan-entry-error {
+    color: #ffb1a7;
+    padding: 6px 8px;
+    border: 1px solid #f08a7e;
+    border-radius: 6px;
+    background: #2b1817;
+}
+
+.plan-views-status {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.plan-view-pill {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--line, #284151);
+    color: var(--mute, #abc1cf);
+    overflow-wrap: anywhere;
+}
+
+.plan-view-fresh {
+    border-color: var(--mint, #69e2c4);
+    color: var(--mint, #69e2c4);
+}
+
+.plan-view-invalidated {
+    border-color: var(--gold, #ffce81);
+    color: var(--gold, #ffce81);
+}
+
+.plan-view-unavailable {
+    border-color: #f08a7e;
+    color: #ffb1a7;
+}
+
+@media (max-width: 700px) {
+    .plan-entry-form input,
+    .plan-entry-form select,
+    .plan-entry-actions button,
+    .plan-entry-head button {
+        min-height: 44px;
+    }
+
+    .plan-entry-dialog {
+        padding: 12px;
+    }
+}

@@ -43,7 +43,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
 import hashlib
-from itertools import permutations
+from itertools import permutations, product
 import math
 from typing import Any
 
@@ -76,7 +76,23 @@ from .v4_live_adapter import (
     _RAW_COORD_PAIR_RE,
 )
 from .v4_live_scenarios import M5_REPLAY_BASELINE_751
-from .v4_margins import Burden, Case, MassRange, Prices, compare_margins
+from .v4_margins import (
+    Bounds,
+    Burden,
+    Case,
+    Comparison,
+    Endpoint,
+    METRICS,
+    MassRange,
+    Prices,
+    Result,
+    Witness,
+    _WeightBudget,
+    _dominates,
+    _evaluate as _evaluate_exhaustive,
+    _weights,
+    compare_margins,
+)
 from .v4_worlds import JointWorlds, PolicyOutcome, Unknown, World, WorldKey, join_worlds
 from .weather_check_schedule import ScheduleValidationError, schedule_from_payload
 
@@ -1129,8 +1145,8 @@ def build_751_opening_request(
 # Core live V4 decision evaluator
 # ---------------------------------------------------------------------------
 
-def _completion_count(worlds: JointWorlds, *, limit: int = MAX_COMPLETIONS) -> int:
-    """Count joint unknown completions, short-circuiting once past ``limit``."""
+def _total_completion_count(worlds: JointWorlds, *, limit: int = MAX_COMPLETIONS) -> int:
+    """Count total joint unknown completions, short-circuiting once past ``limit``."""
     if worlds._compatible is not None:
         return len(worlds._compatible)
     count = 1
@@ -1139,6 +1155,630 @@ def _completion_count(worlds: JointWorlds, *, limit: int = MAX_COMPLETIONS) -> i
         if count > limit:
             return count
     return count
+
+
+def _decompose_world_components(
+    worlds: JointWorlds,
+) -> tuple[list[int], list[tuple[list[int], tuple[str, ...]]]]:
+    """Partition worlds into deterministic worlds and connected unknown components.
+
+    Two worlds belong to the same connected component iff they share an unknown
+    token (transitively). When ``worlds._compatible is None``, unknown domains
+    across distinct components are mathematically independent, so exact global
+    min/max expected metrics, component deltas, quality gain/loss, and paired
+    utility margins (including within-world regret) equal the sum of the exact
+    per-component minima and maxima.
+    """
+    n_worlds = len(worlds.worlds)
+    parent = list(range(n_worlds))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(a: int, b: int) -> None:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    domain_order = {name: idx for idx, (name, _) in enumerate(worlds._domains)}
+    owner: dict[str, int] = {}
+    world_unknowns: list[tuple[str, ...]] = []
+    det_worlds: list[int] = []
+    for idx, world in enumerate(worlds.worlds):
+        u_names = tuple(dict.fromkeys(q.name for q in world.qualities if isinstance(q, Unknown)))
+        world_unknowns.append(u_names)
+        if not u_names:
+            det_worlds.append(idx)
+            continue
+        for name in u_names:
+            if name in owner:
+                union(idx, owner[name])
+            else:
+                owner[name] = idx
+
+    grouped_worlds: dict[int, list[int]] = {}
+    grouped_names: dict[int, set[str]] = {}
+    for idx, u_names in enumerate(world_unknowns):
+        if not u_names:
+            continue
+        root = find(idx)
+        grouped_worlds.setdefault(root, []).append(idx)
+        grouped_names.setdefault(root, set()).update(u_names)
+
+    comp_worlds: list[tuple[list[int], tuple[str, ...]]] = []
+    for root in sorted(grouped_worlds):
+        ordered_names = tuple(sorted(grouped_names[root], key=lambda n: domain_order[n]))
+        comp_worlds.append((grouped_worlds[root], ordered_names))
+    return det_worlds, comp_worlds
+
+
+def _completion_count(worlds: JointWorlds, *, limit: int = MAX_COMPLETIONS) -> int:
+    """Count the largest coupled unknown completion space, short-circuiting past ``limit``.
+
+    For ``worlds._compatible is not None``, returns the explicit coupled table size.
+    For independent unknown domains (``_compatible is None``), returns the largest
+    connected component's Cartesian product size so separable 64-member ensembles
+    solve in exact O(N) linear time instead of hitting a global 2^u cap.
+    """
+    if worlds._compatible is not None:
+        return len(worlds._compatible)
+    domain_map = dict(worlds._domains)
+    _, comp_worlds = _decompose_world_components(worlds)
+    worst = 1
+    for _, u_names in comp_worlds:
+        count = 1
+        for name in u_names:
+            count *= len(domain_map[name])
+            if count > limit:
+                return count
+        if count > worst:
+            worst = count
+    return worst
+
+
+def _record_bound(bounds_map: dict[str, Bounds], name: str, value: Fraction, witness: Witness) -> None:
+    if name in bounds_map:
+        bounds_map[name].record(value, witness)
+    else:
+        endpoint = Endpoint(value, witness)
+        bounds_map[name] = Bounds(endpoint, endpoint)
+
+
+def _extend_bound(bounds: Bounds | None, value: Fraction, witness: Witness) -> Bounds:
+    if bounds is None:
+        endpoint = Endpoint(value, witness)
+        return Bounds(endpoint, endpoint)
+    bounds.record(value, witness)
+    return bounds
+
+
+def _evaluate_case_vertex_components(
+    result: Result,
+    label: str,
+    case: Case,
+    burdens: Mapping[tuple[WorldKey, str], tuple[Fraction, Fraction]],
+    vertex: tuple[Fraction, ...],
+    preferred: Fraction,
+    costs: tuple[Fraction, Fraction, Fraction, Fraction] | None,
+    home: str,
+    det_worlds: list[int],
+    comp_worlds: list[tuple[list[int], tuple[str, ...]]],
+    domain_map: Mapping[str, tuple[Fraction, ...]],
+) -> None:
+    """Compute exact per-vertex min/max bounds via connected-component separability."""
+    zero = Fraction(0)
+    jw_list = case.worlds.worlds
+    policies = case.worlds.policies
+    n_policies = len(policies)
+    sorted_policies = sorted(policies)
+    home_index = policies.index(home)
+    keys = tuple(w.key for w in jw_list)
+    weights_tuple = tuple(zip(keys, vertex))
+    pairs = tuple(permutations(sorted_policies, 2))
+    n_pairs = len(pairs)
+    pair_indices = tuple((policies.index(left), policies.index(right)) for left, right in pairs)
+    all_u_names = tuple(name for name, _ in case.worlds._domains)
+    default_assign = {name: domain_map[name][0] for name in all_u_names}
+    default_witness = Witness(label, tuple((name, default_assign[name]) for name in all_u_names), weights_tuple)
+
+    # Precompute constant per-world, per-policy burdens (drive, excess, wait).
+    drive_vals = [
+        [burdens[(jw.key, p)][0] for p in policies]
+        for jw in jw_list
+    ]
+    excess_vals = [
+        [max(zero, drive_vals[i][p_idx] - preferred) for p_idx in range(n_policies)]
+        for i in range(len(jw_list))
+    ]
+    wait_vals = [
+        [burdens[(jw.key, p)][1] for p in policies]
+        for jw in jw_list
+    ]
+
+    # Exact constant expected burdens (drive, excess, wait) & maximum drive hours.
+    const_exp = [[zero, zero, zero] for _ in range(n_policies)]
+    for p_idx, policy in enumerate(policies):
+        longest: Fraction | None = None
+        for i, w_val in enumerate(vertex):
+            if w_val:
+                d_v = drive_vals[i][p_idx]
+                const_exp[p_idx][0] += w_val * d_v
+                const_exp[p_idx][1] += w_val * excess_vals[i][p_idx]
+                const_exp[p_idx][2] += w_val * wait_vals[i][p_idx]
+                if longest is None or d_v > longest:
+                    longest = d_v
+        if longest is not None and (policy not in result.maximum_drive or longest > result.maximum_drive[policy].value):
+            result.maximum_drive[policy] = Endpoint(longest, default_witness)
+        for m_offset, metric in enumerate(METRICS[1:4]):
+            _record_bound(result.expected[policy], metric, const_exp[p_idx][m_offset], default_witness)
+
+    const_pair_burden = [zero] * n_pairs
+    for pr_idx, ((left, right), (l_idx, r_idx)) in enumerate(zip(pairs, pair_indices)):
+        comp = result.comparisons[(left, right)]
+        dd = const_exp[l_idx][0] - const_exp[r_idx][0]
+        de = const_exp[l_idx][1] - const_exp[r_idx][1]
+        dw = const_exp[l_idx][2] - const_exp[r_idx][2]
+        _record_bound(comp.components, "drive", dd, default_witness)
+        _record_bound(comp.components, "excess", de, default_witness)
+        _record_bound(comp.components, "wait", dw, default_witness)
+        if costs is not None:
+            const_pair_burden[pr_idx] = costs[0] * dd + costs[1] * de + costs[2] * dw
+
+    # Base sums from deterministic worlds (no unknown tokens).
+    exp_q_lo = [zero] * n_policies
+    exp_q_hi = [zero] * n_policies
+    exp_r_lo = [zero] * n_policies
+    exp_r_hi = [zero] * n_policies
+    cmp_dq_lo = [zero] * n_pairs
+    cmp_dq_hi = [zero] * n_pairs
+    cmp_dr_lo = [zero] * n_pairs
+    cmp_dr_hi = [zero] * n_pairs
+    cmp_gain_lo = [zero] * n_pairs
+    cmp_gain_hi = [zero] * n_pairs
+    cmp_loss_lo = [zero] * n_pairs
+    cmp_loss_hi = [zero] * n_pairs
+    cmp_uvar_lo = [zero] * n_pairs
+    cmp_uvar_hi = [zero] * n_pairs
+    c_regret = costs[3] if costs is not None else zero
+
+    for i in det_worlds:
+        w_val = vertex[i]
+        if not w_val:
+            continue
+        quals = jw_list[i].qualities
+        h_q = quals[home_index]
+        regs = [max(zero, h_q - q) for q in quals]
+        for p_idx in range(n_policies):
+            wq = w_val * quals[p_idx]
+            wr = w_val * regs[p_idx]
+            exp_q_lo[p_idx] += wq
+            exp_q_hi[p_idx] += wq
+            exp_r_lo[p_idx] += wr
+            exp_r_hi[p_idx] += wr
+        for pr_idx, (l_idx, r_idx) in enumerate(pair_indices):
+            diff_q = quals[l_idx] - quals[r_idx]
+            diff_r = regs[l_idx] - regs[r_idx]
+            wdq = w_val * diff_q
+            wdr = w_val * diff_r
+            cmp_dq_lo[pr_idx] += wdq
+            cmp_dq_hi[pr_idx] += wdq
+            cmp_dr_lo[pr_idx] += wdr
+            cmp_dr_hi[pr_idx] += wdr
+            if diff_q > 0:
+                wg = w_val * diff_q
+                cmp_gain_lo[pr_idx] += wg
+                cmp_gain_hi[pr_idx] += wg
+            elif diff_q < 0:
+                wl = -w_val * diff_q
+                cmp_loss_lo[pr_idx] += wl
+                cmp_loss_hi[pr_idx] += wl
+            if costs is not None:
+                wu = wdq - c_regret * wdr
+                cmp_uvar_lo[pr_idx] += wu
+                cmp_uvar_hi[pr_idx] += wu
+
+    # Track attaining global assignments for every separable bound.
+    a_exp_q_lo = [dict(default_assign) for _ in range(n_policies)]
+    a_exp_q_hi = [dict(default_assign) for _ in range(n_policies)]
+    a_exp_r_lo = [dict(default_assign) for _ in range(n_policies)]
+    a_exp_r_hi = [dict(default_assign) for _ in range(n_policies)]
+    a_cmp_dq_lo = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_dq_hi = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_dr_lo = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_dr_hi = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_gain_lo = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_gain_hi = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_loss_lo = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_loss_hi = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_uvar_lo = [dict(default_assign) for _ in range(n_pairs)]
+    a_cmp_uvar_hi = [dict(default_assign) for _ in range(n_pairs)]
+
+    # Solve each connected unknown component exactly and additively.
+    for w_indices, u_names in comp_worlds:
+        active_indices = [i for i in w_indices if vertex[i]]
+        if not active_indices:
+            continue
+        domains = tuple(domain_map[name] for name in u_names)
+        c_exp_q_lo: list[Fraction] | None = None
+        c_exp_q_hi: list[Fraction] = []
+        c_exp_r_lo: list[Fraction] = []
+        c_exp_r_hi: list[Fraction] = []
+        c_dq_lo: list[Fraction] = []
+        c_dq_hi: list[Fraction] = []
+        c_dr_lo: list[Fraction] = []
+        c_dr_hi: list[Fraction] = []
+        c_g_lo: list[Fraction] = []
+        c_g_hi: list[Fraction] = []
+        c_l_lo: list[Fraction] = []
+        c_l_hi: list[Fraction] = []
+        c_u_lo: list[Fraction] = []
+        c_u_hi: list[Fraction] = []
+
+        c_a_eq_lo: list[tuple[Fraction, ...]] = []
+        c_a_eq_hi: list[tuple[Fraction, ...]] = []
+        c_a_er_lo: list[tuple[Fraction, ...]] = []
+        c_a_er_hi: list[tuple[Fraction, ...]] = []
+        c_a_dq_lo: list[tuple[Fraction, ...]] = []
+        c_a_dq_hi: list[tuple[Fraction, ...]] = []
+        c_a_dr_lo: list[tuple[Fraction, ...]] = []
+        c_a_dr_hi: list[tuple[Fraction, ...]] = []
+        c_a_g_lo: list[tuple[Fraction, ...]] = []
+        c_a_g_hi: list[tuple[Fraction, ...]] = []
+        c_a_l_lo: list[tuple[Fraction, ...]] = []
+        c_a_l_hi: list[tuple[Fraction, ...]] = []
+        c_a_u_lo: list[tuple[Fraction, ...]] = []
+        c_a_u_hi: list[tuple[Fraction, ...]] = []
+
+        for combo in product(*domains):
+            resolved = dict(zip(u_names, combo))
+            loc_q = [zero] * n_policies
+            loc_r = [zero] * n_policies
+            loc_dq = [zero] * n_pairs
+            loc_dr = [zero] * n_pairs
+            loc_g = [zero] * n_pairs
+            loc_l = [zero] * n_pairs
+            loc_u = [zero] * n_pairs
+            for i in active_indices:
+                w_val = vertex[i]
+                quals = [
+                    resolved[q.name] if isinstance(q, Unknown) else q
+                    for q in jw_list[i].qualities
+                ]
+                h_q = quals[home_index]
+                regs = [max(zero, h_q - q) for q in quals]
+                for p_idx in range(n_policies):
+                    loc_q[p_idx] += w_val * quals[p_idx]
+                    loc_r[p_idx] += w_val * regs[p_idx]
+                for pr_idx, (l_idx, r_idx) in enumerate(pair_indices):
+                    diff_q = quals[l_idx] - quals[r_idx]
+                    diff_r = regs[l_idx] - regs[r_idx]
+                    wdq = w_val * diff_q
+                    wdr = w_val * diff_r
+                    loc_dq[pr_idx] += wdq
+                    loc_dr[pr_idx] += wdr
+                    if diff_q > 0:
+                        loc_g[pr_idx] += w_val * diff_q
+                    elif diff_q < 0:
+                        loc_l[pr_idx] += -w_val * diff_q
+                    if costs is not None:
+                        loc_u[pr_idx] += wdq - c_regret * wdr
+
+            if c_exp_q_lo is None:
+                c_exp_q_lo = list(loc_q)
+                c_exp_q_hi = list(loc_q)
+                c_exp_r_lo = list(loc_r)
+                c_exp_r_hi = list(loc_r)
+                c_dq_lo = list(loc_dq)
+                c_dq_hi = list(loc_dq)
+                c_dr_lo = list(loc_dr)
+                c_dr_hi = list(loc_dr)
+                c_g_lo = list(loc_g)
+                c_g_hi = list(loc_g)
+                c_l_lo = list(loc_l)
+                c_l_hi = list(loc_l)
+                c_u_lo = list(loc_u)
+                c_u_hi = list(loc_u)
+                c_a_eq_lo = [combo] * n_policies
+                c_a_eq_hi = [combo] * n_policies
+                c_a_er_lo = [combo] * n_policies
+                c_a_er_hi = [combo] * n_policies
+                c_a_dq_lo = [combo] * n_pairs
+                c_a_dq_hi = [combo] * n_pairs
+                c_a_dr_lo = [combo] * n_pairs
+                c_a_dr_hi = [combo] * n_pairs
+                c_a_g_lo = [combo] * n_pairs
+                c_a_g_hi = [combo] * n_pairs
+                c_a_l_lo = [combo] * n_pairs
+                c_a_l_hi = [combo] * n_pairs
+                c_a_u_lo = [combo] * n_pairs
+                c_a_u_hi = [combo] * n_pairs
+            else:
+                for p_idx in range(n_policies):
+                    vq = loc_q[p_idx]
+                    vr = loc_r[p_idx]
+                    if vq < c_exp_q_lo[p_idx]:
+                        c_exp_q_lo[p_idx] = vq
+                        c_a_eq_lo[p_idx] = combo
+                    if vq > c_exp_q_hi[p_idx]:
+                        c_exp_q_hi[p_idx] = vq
+                        c_a_eq_hi[p_idx] = combo
+                    if vr < c_exp_r_lo[p_idx]:
+                        c_exp_r_lo[p_idx] = vr
+                        c_a_er_lo[p_idx] = combo
+                    if vr > c_exp_r_hi[p_idx]:
+                        c_exp_r_hi[p_idx] = vr
+                        c_a_er_hi[p_idx] = combo
+                for pr_idx in range(n_pairs):
+                    vdq = loc_dq[pr_idx]
+                    vdr = loc_dr[pr_idx]
+                    vg = loc_g[pr_idx]
+                    vl = loc_l[pr_idx]
+                    if vdq < c_dq_lo[pr_idx]:
+                        c_dq_lo[pr_idx] = vdq
+                        c_a_dq_lo[pr_idx] = combo
+                    if vdq > c_dq_hi[pr_idx]:
+                        c_dq_hi[pr_idx] = vdq
+                        c_a_dq_hi[pr_idx] = combo
+                    if vdr < c_dr_lo[pr_idx]:
+                        c_dr_lo[pr_idx] = vdr
+                        c_a_dr_lo[pr_idx] = combo
+                    if vdr > c_dr_hi[pr_idx]:
+                        c_dr_hi[pr_idx] = vdr
+                        c_a_dr_hi[pr_idx] = combo
+                    if vg < c_g_lo[pr_idx]:
+                        c_g_lo[pr_idx] = vg
+                        c_a_g_lo[pr_idx] = combo
+                    if vg > c_g_hi[pr_idx]:
+                        c_g_hi[pr_idx] = vg
+                        c_a_g_hi[pr_idx] = combo
+                    if vl < c_l_lo[pr_idx]:
+                        c_l_lo[pr_idx] = vl
+                        c_a_l_lo[pr_idx] = combo
+                    if vl > c_l_hi[pr_idx]:
+                        c_l_hi[pr_idx] = vl
+                        c_a_l_hi[pr_idx] = combo
+                    if costs is not None:
+                        vu = loc_u[pr_idx]
+                        if vu < c_u_lo[pr_idx]:
+                            c_u_lo[pr_idx] = vu
+                            c_a_u_lo[pr_idx] = combo
+                        if vu > c_u_hi[pr_idx]:
+                            c_u_hi[pr_idx] = vu
+                            c_a_u_hi[pr_idx] = combo
+
+        assert c_exp_q_lo is not None
+        for p_idx in range(n_policies):
+            exp_q_lo[p_idx] += c_exp_q_lo[p_idx]
+            exp_q_hi[p_idx] += c_exp_q_hi[p_idx]
+            exp_r_lo[p_idx] += c_exp_r_lo[p_idx]
+            exp_r_hi[p_idx] += c_exp_r_hi[p_idx]
+            for name, val in zip(u_names, c_a_eq_lo[p_idx]):
+                a_exp_q_lo[p_idx][name] = val
+            for name, val in zip(u_names, c_a_eq_hi[p_idx]):
+                a_exp_q_hi[p_idx][name] = val
+            for name, val in zip(u_names, c_a_er_lo[p_idx]):
+                a_exp_r_lo[p_idx][name] = val
+            for name, val in zip(u_names, c_a_er_hi[p_idx]):
+                a_exp_r_hi[p_idx][name] = val
+        for pr_idx in range(n_pairs):
+            cmp_dq_lo[pr_idx] += c_dq_lo[pr_idx]
+            cmp_dq_hi[pr_idx] += c_dq_hi[pr_idx]
+            cmp_dr_lo[pr_idx] += c_dr_lo[pr_idx]
+            cmp_dr_hi[pr_idx] += c_dr_hi[pr_idx]
+            cmp_gain_lo[pr_idx] += c_g_lo[pr_idx]
+            cmp_gain_hi[pr_idx] += c_g_hi[pr_idx]
+            cmp_loss_lo[pr_idx] += c_l_lo[pr_idx]
+            cmp_loss_hi[pr_idx] += c_l_hi[pr_idx]
+            for name, val in zip(u_names, c_a_dq_lo[pr_idx]):
+                a_cmp_dq_lo[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_dq_hi[pr_idx]):
+                a_cmp_dq_hi[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_dr_lo[pr_idx]):
+                a_cmp_dr_lo[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_dr_hi[pr_idx]):
+                a_cmp_dr_hi[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_g_lo[pr_idx]):
+                a_cmp_gain_lo[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_g_hi[pr_idx]):
+                a_cmp_gain_hi[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_l_lo[pr_idx]):
+                a_cmp_loss_lo[pr_idx][name] = val
+            for name, val in zip(u_names, c_a_l_hi[pr_idx]):
+                a_cmp_loss_hi[pr_idx][name] = val
+            if costs is not None:
+                cmp_uvar_lo[pr_idx] += c_u_lo[pr_idx]
+                cmp_uvar_hi[pr_idx] += c_u_hi[pr_idx]
+                for name, val in zip(u_names, c_a_u_lo[pr_idx]):
+                    a_cmp_uvar_lo[pr_idx][name] = val
+                for name, val in zip(u_names, c_a_u_hi[pr_idx]):
+                    a_cmp_uvar_hi[pr_idx][name] = val
+
+    def _make_witness(assign_map: Mapping[str, Fraction]) -> Witness:
+        return Witness(label, tuple((name, assign_map[name]) for name in all_u_names), weights_tuple)
+
+    for p_idx, policy in enumerate(policies):
+        _record_bound(result.expected[policy], "quality", exp_q_lo[p_idx], _make_witness(a_exp_q_lo[p_idx]))
+        _record_bound(result.expected[policy], "quality", exp_q_hi[p_idx], _make_witness(a_exp_q_hi[p_idx]))
+        _record_bound(result.expected[policy], "regret", exp_r_lo[p_idx], _make_witness(a_exp_r_lo[p_idx]))
+        _record_bound(result.expected[policy], "regret", exp_r_hi[p_idx], _make_witness(a_exp_r_hi[p_idx]))
+
+    for pr_idx, (left, right) in enumerate(pairs):
+        comp = result.comparisons[(left, right)]
+        _record_bound(comp.components, "quality", cmp_dq_lo[pr_idx], _make_witness(a_cmp_dq_lo[pr_idx]))
+        _record_bound(comp.components, "quality", cmp_dq_hi[pr_idx], _make_witness(a_cmp_dq_hi[pr_idx]))
+        _record_bound(comp.components, "regret", cmp_dr_lo[pr_idx], _make_witness(a_cmp_dr_lo[pr_idx]))
+        _record_bound(comp.components, "regret", cmp_dr_hi[pr_idx], _make_witness(a_cmp_dr_hi[pr_idx]))
+        comp.quality_gain = _extend_bound(comp.quality_gain, cmp_gain_lo[pr_idx], _make_witness(a_cmp_gain_lo[pr_idx]))
+        comp.quality_gain = _extend_bound(comp.quality_gain, cmp_gain_hi[pr_idx], _make_witness(a_cmp_gain_hi[pr_idx]))
+        comp.quality_loss = _extend_bound(comp.quality_loss, cmp_loss_lo[pr_idx], _make_witness(a_cmp_loss_lo[pr_idx]))
+        comp.quality_loss = _extend_bound(comp.quality_loss, cmp_loss_hi[pr_idx], _make_witness(a_cmp_loss_hi[pr_idx]))
+        if costs is not None:
+            u_lo = cmp_uvar_lo[pr_idx] - const_pair_burden[pr_idx]
+            u_hi = cmp_uvar_hi[pr_idx] - const_pair_burden[pr_idx]
+            w_lo = _make_witness(a_cmp_uvar_lo[pr_idx])
+            w_hi = _make_witness(a_cmp_uvar_hi[pr_idx])
+            comp.utility = _extend_bound(comp.utility, u_lo, w_lo)
+            comp.utility = _extend_bound(comp.utility, u_hi, w_hi)
+            if comp.tie_at_vertex is None:
+                if u_lo == 0:
+                    comp.tie_at_vertex = w_lo
+                elif u_hi == 0:
+                    comp.tie_at_vertex = w_hi
+
+
+def _compare_margins_component_linear(
+    cases: Mapping[str, Case],
+    *,
+    home: str,
+    prices: Prices | None = None,
+    preferred_drive: Fraction = Fraction(0),
+    switch_hurdle: Fraction = Fraction(0),
+    error_allowance: Fraction = Fraction(0),
+    unresolved: tuple[str, ...] = (),
+    _allow_small_coupled: bool = False,
+) -> Result:
+    """Exact component-decomposed O(N) linear interval-margin solver for V4 live decisions.
+
+    Produces mathematically identical exact ``Fraction`` bounds, Pareto frontier,
+    winner, limiting rival, adjusted margin, hurdle check, and abstention status
+    as ``v4_margins.compare_margins`` for any cases with ``worlds._compatible is None``.
+    """
+    if not cases:
+        return Result("abstain", reason="no declared cases")
+
+    hurdle = _nonneg_fraction(switch_hurdle, "switch hurdle")
+    allowance = _nonneg_fraction(error_allowance, "error allowance")
+    preferred = _nonneg_fraction(preferred_drive, "preferred drive")
+    costs: tuple[Fraction, Fraction, Fraction, Fraction] | None = None
+    if prices is not None:
+        preferred = _nonneg_fraction(prices.preferred_drive, "priced preferred drive")
+        costs = tuple(_nonneg_fraction(getattr(prices, metric), f"{metric} price") for metric in METRICS[1:])
+
+    prepared: dict[str, tuple[Case, dict[tuple[WorldKey, str], tuple[Fraction, Fraction]]]] = {}
+    policies: tuple[str, ...] = ()
+    signature: tuple[frozenset[str], str] | None = None
+    for label, case in cases.items():
+        if case.worlds._compatible is not None and not _allow_small_coupled:
+            raise ValueError(f"case '{label}' has coupled _compatible constraints")
+        if case.worlds._compatible is not None and len(case.worlds._compatible) > MAX_COMPLETIONS:
+            raise ValueError(f"case '{label}' coupled _compatible table exceeds MAX_COMPLETIONS={MAX_COMPLETIONS}")
+        policies = case.worlds.policies
+        worlds = case.worlds.worlds
+        if not worlds or home not in policies:
+            raise ValueError("cases need joined worlds and the home policy")
+        current = (frozenset(policies), worlds[0].key.snapshot)
+        if signature is not None and signature != current:
+            raise ValueError("all cases must cover the same snapshot and policies")
+        signature = current
+        burdens = {
+            key: (_nonneg_fraction(b.drive, "drive hours"), _nonneg_fraction(b.wait, "wait hours"))
+            for key, b in case.burdens.items()
+        }
+        prepared[label] = (case, burdens)
+
+    if set(unresolved) & set(policies):
+        raise ValueError("unresolved alternatives overlap complete policies")
+
+    result = Result(
+        "trade-offs" if costs is None else "abstain",
+        comparisons={pair: Comparison() for pair in permutations(sorted(policies), 2)},
+        expected={policy: {} for policy in sorted(policies)},
+    )
+    for label, (case, burdens) in prepared.items():
+        try:
+            vertices = _weights(case.worlds.worlds, case.mass_ranges)
+        except _WeightBudget:
+            return Result("abstain", reason=f"weight enumeration budget exceeded in {label}")
+        if not vertices:
+            return Result("abstain", reason=f"inconsistent weight constraints in {label}")
+        if case.worlds._compatible is not None:
+            _evaluate_exhaustive(result, label, case, burdens, vertices, preferred, costs, home)
+        else:
+            det_worlds, comp_worlds = _decompose_world_components(case.worlds)
+            domain_map = dict(case.worlds._domains)
+            for vertex in vertices:
+                _evaluate_case_vertex_components(
+                    result,
+                    label,
+                    case,
+                    burdens,
+                    vertex,
+                    preferred,
+                    costs,
+                    home,
+                    det_worlds,
+                    comp_worlds,
+                    domain_map,
+                )
+
+    result.frontier = tuple(
+        policy for policy in result.expected
+        if not any(
+            right == policy and _dominates(comparison)
+            for (_, right), comparison in result.comparisons.items()
+        )
+    )
+    if unresolved:
+        result.status = "abstain"
+        result.reason = "unresolved alternatives: " + ", ".join(unresolved)
+    elif costs is not None:
+        for policy in result.expected:
+            rivals = [
+                (right, comparison.utility.low.value - allowance)
+                for (left, right), comparison in result.comparisons.items()
+                if left == policy
+            ]
+            if rivals:
+                rival, margin = min(rivals, key=lambda entry: entry[1])
+                if margin > 0:
+                    result.status = "conditional-winner"
+                    result.winner, result.limiting_rival, result.adjusted_margin = policy, rival, margin
+                    if policy != home:
+                        lower = result.comparisons[policy, home].utility.low.value - allowance
+                        result.clears_switch_hurdle = lower >= hurdle
+                    return result
+        result.reason = "no strict positive adjusted margin against every rival"
+    return result
+
+
+def _compare_margins_exact(
+    cases: Mapping[str, Case],
+    *,
+    home: str,
+    prices: Prices | None = None,
+    switch_hurdle: Fraction = Fraction(0),
+    error_allowance: Fraction = Fraction(0),
+    unresolved: tuple[str, ...] = (),
+) -> Result:
+    """Use exact exhaustive enumeration when small or coupled, else O(N) component bounds."""
+    use_exhaustive = all(
+        case.worlds._compatible is not None
+        or _total_completion_count(case.worlds) <= MAX_COMPLETIONS
+        for case in cases.values()
+    )
+    if use_exhaustive:
+        if not unresolved and error_allowance == 0:
+            return compare_margins(cases, home=home, prices=prices, switch_hurdle=switch_hurdle)
+        return evaluate_exact(
+            cases,
+            home=home,
+            prices=prices,
+            switch_hurdle=switch_hurdle,
+            numerical_error=error_allowance,
+            unresolved=unresolved,
+        ).margins
+    return _compare_margins_component_linear(
+        cases,
+        home=home,
+        prices=prices,
+        switch_hurdle=switch_hurdle,
+        error_allowance=error_allowance,
+        unresolved=unresolved,
+        _allow_small_coupled=True,
+    )
 
 
 def _empty_envelope(
@@ -1673,9 +2313,10 @@ def evaluate_live_decision(
             numerical_allowance=num_err, sampling_allowance=sim_allowance, sampling_summary=sampling_summary,
         )
 
-    # Enforce the same MAX_COMPLETIONS guard as pinned M5 v4_decision.py so
-    # native 64-member ensembles with many independent Unknown tokens abstain
-    # safely instead of enumerating 2^N completions indefinitely.
+    # Enforce MAX_COMPLETIONS only on genuinely coupled constraints
+    # (``worlds._compatible`` or a single connected unknown component exceeding the
+    # budget). Independent per-world/component unknowns on 64-member ensembles
+    # are solved exactly in O(N) linear time without forcing abstention.
     over_budget_models: list[str] = []
     for model_id in list(cases.keys()):
         if _completion_count(cases[model_id].worlds) > MAX_COMPLETIONS:
@@ -1694,7 +2335,7 @@ def evaluate_live_decision(
             ],
             pivotal_kind="missing_mass",
             pivotal_detail=(
-                f"Joint unknown completion count exceeded MAX_COMPLETIONS={MAX_COMPLETIONS} "
+                f"Coupled unknown completion count exceeded MAX_COMPLETIONS={MAX_COMPLETIONS} "
                 f"for {', '.join(over_budget_models)}; abstaining without dropping unknowns or renormalizing."
             ),
             excluded_alts=excluded_serialized, unresolved_alts=unresolved_serialized,
@@ -1718,18 +2359,17 @@ def evaluate_live_decision(
         unresolved_reason_tokens.append("hard_worlds_dropped")
 
     # Run exact V4 paired margin comparison across ALL hypotheses, unknowns, and mass ranges.
-    exact_eval = evaluate_exact(
+    margins = _compare_margins_exact(
         cases,
         home=home_policy_id,
         prices=prices_obj,
         switch_hurdle=hurdle,
-        numerical_error=total_allowance,
+        error_allowance=total_allowance,
         unresolved=tuple(unresolved_reason_tokens),
     )
-    margins = exact_eval.margins
 
     # Also run without unresolved blockers to report diagnostic conditional leader & margins.
-    diag_margins = compare_margins(
+    diag_margins = _compare_margins_exact(
         cases,
         home=home_policy_id,
         prices=prices_obj,
@@ -1737,7 +2377,7 @@ def evaluate_live_decision(
         error_allowance=total_allowance,
         unresolved=(),
     )
-    raw_margins_no_err = compare_margins(
+    raw_margins_no_err = _compare_margins_exact(
         cases,
         home=home_policy_id,
         prices=prices_obj,
@@ -1751,7 +2391,7 @@ def evaluate_live_decision(
     # Per-hypothesis sensitivity breakdown.
     sensitivity: dict[str, dict[str, Any]] = {}
     for model_id, case in cases.items():
-        m_res = compare_margins(
+        m_res = _compare_margins_exact(
             {model_id: case},
             home=home_policy_id,
             prices=prices_obj,

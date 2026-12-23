@@ -292,8 +292,8 @@ function renderArticle(on){
    <p>${label(k)} · ${src(k)}</p>${times.map(i=>`<div class="row"><button title="${instants[i]}" onclick="setTime(${i})">${hours[i]}</button><b>${destinationId?sample(k,destinationIndex,i):articleReading(k,i)}</b></div>`).join('')}</section>`).join(''):windowMessage}
   </div><p>… Loading · — Sample unavailable</p>
   <p>Station observations, site imagery, terrain and lighting evidence are unavailable in this replay.</p>
+  <div id="reachability-slot"></div>
   <div id="direction-trip-slot"></div>
-  <p>Route, access, target visibility and travel time for this trip window are unresolved. This sketch makes no trip recommendation.</p>
   <button onclick="go('B')">Compare places</button>`;
  }
  if(articleContent===content)return;
@@ -511,7 +511,16 @@ body[data-avalon-view="map"][data-avalon-focus="true"] #point-tools{visibility:h
 body[data-avalon-view="map"] .zoom{top:64px}
 .trip-origin-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .trip-origin-controls select{max-width:100%}
+.reachability-track{position:relative;height:12px;margin:5px 0 8px;background:#30414c;border-radius:4px;overflow:hidden}
+.reachability-track span{position:absolute;inset-block:0;border-inline-end:1px solid #172a33}
+.reachability-track [data-phase="driving"]{background:#8ebcda}
+.reachability-track [data-phase="preparation"]{background:#e4b779}
+.reachability-track [data-phase="observing"]{background:var(--mint)}
+.reachability-cases{display:grid;border:1px solid var(--line);border-radius:4px}
+.reachability-cases label{display:flex;align-items:center;gap:7px}
+#reachability-slot details summary{cursor:pointer}
 @media(max-width:700px){.trip-origin-controls :is(button,select),#trip-destination{min-height:44px}}
+@media(max-width:700px){.reachability-cases label,#reachability-slot summary{min-height:44px}}
 body[data-avalon-view="map"] #legend{font-size:10px;padding:4px;max-width:calc(100vw - 16px)}
 body[data-avalon-view="map"] #forecast-loading,body[data-avalon-view="map"] header+p[role="status"]{position:fixed;top:115px;left:8px;z-index:34;background:#10212df2;padding:8px;max-width:calc(100vw - 16px)}
 body[data-avalon-view="map"][data-avalon-timeline="compact"] .clock>div:nth-child(2){display:none}
@@ -567,6 +576,47 @@ import {createTripPoints} from '/point_selection.mjs';
 tripPoints=createTripPoints(picker.presets,AvalonSelection.current);
 window.AvalonTrip=Object.freeze({current:tripPoints.current});
 if(instants.length)renderArticle(enabled());
+</script>
+
+<script type="module">
+if(!memberReplay){
+ let records, pending, mounted, endpoints, selectedCase='baseline';
+ async function renderReachability(){
+  const slot=$('#reachability-slot');
+  if(!slot){
+   mounted=undefined;
+   endpoints=undefined;
+   return;
+  }
+  if(!pending){
+   pending=Promise.all([
+    import('/reachability.mjs'),
+    fetch('/avalon/reachability').then(reply=>{
+     if(!reply.ok)throw Error('Public replay unavailable');
+     return reply.json();
+    }),
+   ]).catch(()=>null);
+  }
+  if(records===undefined)records=await pending;
+  if(!slot.isConnected)return;
+  if(!records){
+   slot.textContent='Public reachability replay unavailable.';
+   return;
+  }
+  const trip=window.AvalonTrip?.current();
+  const key=JSON.stringify([trip?.origin?.id,trip?.destinationId]);
+  if(!mounted||endpoints!==key){
+   mounted=document.createElement('section');
+   mounted.className='step';
+   endpoints=key;
+   const [{mountReachability},data]=records;
+   mountReachability(mounted,data,trip,selectedCase,id=>{selectedCase=id});
+  }
+  if(mounted.parentNode!==slot)slot.replaceChildren(mounted);
+ }
+ document.addEventListener('avalon:articlechange',renderReachability);
+ renderReachability();
+}
 </script>
 
 <script>

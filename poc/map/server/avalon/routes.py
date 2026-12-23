@@ -10,6 +10,8 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse,JSONResponse,Response
 ROOT=Path(__file__).parent
 LOCK=threading.Lock()
+REACHABILITY_FIXTURES = ROOT.parents[3] / 'docs/experiments/avalon-reachability'
+ROAD_REFERENCE = ROOT.parents[3] / 'docs/experiments/m5/693-acquisition/738-routing/reference.json'
 HEADERS={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}
 DIRECTION_FIXTURE = (ROOT.parents[3]
                      / 'docs/experiments/directional-visibility/synthetic-replay.json')
@@ -418,6 +420,37 @@ def register(app):
     def point_selection(request:Request):
         guard(request)
         return FileResponse(ROOT/'point_selection.mjs',media_type='text/javascript',headers=HEADERS)
+
+    @app.get('/reachability.mjs')
+    @app.get('/trip_windows.mjs')
+    @app.get('/timed_paths.mjs')
+    @app.get('/site_access.mjs')
+    def reachability_asset(request: Request):
+        guard(request)
+        return FileResponse(ROOT / request.url.path[1:], media_type='text/javascript', headers=HEADERS)
+
+    @app.get('/avalon/reachability')
+    def reachability(request: Request):
+        guard(request)
+        if request.client is None or request.client.host not in ('127.0.0.1', '::1', 'testclient'):
+            raise HTTPException(403)
+        if request.query_params or request.headers.get('origin', str(request.base_url).rstrip('/')) != str(request.base_url).rstrip('/'):
+            raise HTTPException(400, 'Unexpected reachability inputs')
+        # Only fixed public evidence enters the route. Matching endpoints happens in Avalon.
+        towns = {"St. John's": 'stjohns', 'Whitbourne': 'whitbourne'}
+        try:
+            windows = json.loads((REACHABILITY_FIXTURES / 'windows/fixture.json').read_text())
+            access = json.loads((REACHABILITY_FIXTURES / 'access/simulated-access.json').read_text())['document']
+            road = json.loads(ROAD_REFERENCE.read_text())
+            for leg in road['legs']:
+                origin, destination = towns[leg['origin']], towns[leg['destination']]
+                leg.update({'id': f'738:{origin}:{destination}', 'from': origin, 'to': destination})
+        except (OSError, ValueError, KeyError, TypeError):
+            return JSONResponse({'why': 'Public reachability replay is unavailable'},
+                                status_code=503, headers=HEADERS)
+        return JSONResponse(dict(version='avalon-reachability/v1', windows=windows, access=access, road=road),
+                            headers=HEADERS)
+
     @app.get('/sky_view.mjs')
     def sky_view(request: Request):
         guard(request)

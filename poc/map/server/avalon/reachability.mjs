@@ -22,7 +22,7 @@ const REASONS = {
     BELOW_CONTINUOUS_MINIMUM: "Below the continuous observing minimum.",
     CONFLICTING_EVIDENCE: "Permission records conflict.",
     DEPARTURE_AFTER_DEADLINE: "Departure is after the return deadline.",
-    GATE_RETURN_BLOCKED: "Gate permission ends before complete exit.",
+    GATE_RETURN_BLOCKED: "The gate closure blocks complete exit.",
     INVALID_ACCESS_INPUT: "The access record is incomplete.",
     AFTER_SEARCH_WINDOW: "A route step falls outside the return deadline.",
     NO_OBSERVING_TIME: "No time remains to observe.",
@@ -153,7 +153,7 @@ function renderPlan(parent, result, plan, selectedCase) {
         }
     }
     for (const code of plan.reasons) {
-        if (code === "MEETS_CONTINUOUS_MINIMUM") continue;
+        if (code === "MEETS_CONTINUOUS_MINIMUM" || (code === "AFTER_SEARCH_WINDOW" && plan.latest)) continue;
         const reason = code === "UNKNOWN_ACCESS" && selectedCase === "missing_parking"
             ? "Parking permission is missing. Confirm parking for the full visit."
             : REASONS[code] ?? code;
@@ -183,24 +183,34 @@ export function mountReachability(root, records, trip, initialCase = "baseline",
     root.replaceChildren();
     element(root, "h2", "Attainable observing time");
     element(root, "p", "Simulation · Route and access timing only. Weather conditions appear on the forecast timeline.");
-    const label = element(root, "label", "Simulated access evidence ");
-    const chooser = element(label, "select");
-    chooser.id = "reachability-case";
-    for (const [id, text] of Object.entries(CASES)) element(chooser, "option", text).value = id;
-    chooser.value = initialCase;
+    const cases = element(root, "fieldset");
+    cases.className = "reachability-cases";
+    element(cases, "legend", "Simulated access evidence");
+    let selectedCase = initialCase;
+    for (const [id, text] of Object.entries(CASES)) {
+        const label = element(cases, "label");
+        const choice = element(label, "input");
+        choice.type = "radio";
+        choice.name = "reachability-case";
+        choice.id = "reachability-" + id;
+        choice.value = id;
+        choice.checked = id === selectedCase;
+        element(label, "span", text);
+    }
     const plans = element(root, "div");
     plans.setAttribute("aria-live", "polite");
     const render = () => {
-        const result = replayReachability(records, chooser.value);
+        const result = replayReachability(records, selectedCase);
         plans.replaceChildren();
         element(plans, "p", `${DATE.format(new Date(result.decisionAt))} · Newfoundland time · ${clock(result.decisionAt)} decision · ${clock(result.returnBy)} home deadline · ${minutes(result.minimumMs)} min minimum`);
-        if (chooser.value === "late_closure") {
+        if (selectedCase === "late_closure") {
             element(plans, "p", "The simulated closure first arrived at 20:01. The 20:00 decision uses the earlier permission record.");
         }
-        for (const plan of result.plans) renderPlan(plans, result, plan, chooser.value);
+        for (const plan of result.plans) renderPlan(plans, result, plan, selectedCase);
     };
-    chooser.addEventListener("change", () => {
-        onCaseChange(chooser.value);
+    cases.addEventListener("change", event => {
+        selectedCase = event.target.value;
+        onCaseChange(selectedCase);
         render();
     });
     render();

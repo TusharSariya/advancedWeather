@@ -128,6 +128,19 @@ _DEFAULT_MAX_ORBITAL_AGE_SECONDS: dict[str, float] = {
     "occultation": 14.0 * 86_400.0,
     "comet": 30.0 * 86_400.0,
 }
+DEFAULT_CLEAR_MIN_FRACTION = Fraction(3, 4)
+DEFAULT_OVERCAST_MAX_FRACTION = Fraction(1, 20)
+_WEATHER_THRESHOLD_KEYS = frozenset({
+    "clear_min_fraction",
+    "overcast_max_fraction",
+})
+_WEATHER_THRESHOLDS_MEANING = (
+    "Explicit clear/overcast classification thresholds on hourly clear-sky fraction "
+    "bounds [f_lo, f_hi]: f_lo >= clear_min_fraction counts as clear (certain + possible), "
+    "f_hi <= overcast_max_fraction counts as overcast fail (neither certain nor possible), "
+    "and intermediate or unresolved bounds remain unknown (possible only). "
+    "These are policy classification thresholds, NOT calibrated trip-success probabilities."
+)
 _HOUR = timedelta(hours=1)
 _ENVELOPE_ALLOWED_KEYS = frozenset({
     "scenarios",
@@ -136,6 +149,7 @@ _ENVELOPE_ALLOWED_KEYS = frozenset({
     "modes",
     "optics",
     "openings",
+    "weather_thresholds",
     "decision_cutoff_utc",
     "as_of_utc",
     "now_utc",
@@ -231,6 +245,84 @@ def _bound_record(lower: Fraction, upper: Fraction) -> dict[str, Any]:
         "upper": float(upper),
         "width_exact": f"{(upper - lower).numerator}/{(upper - lower).denominator}",
         "width": float(upper - lower),
+    }
+
+
+def _parse_fraction_unit(value: Any, label: str) -> Fraction:
+    """Parse a finite unit-interval fraction in [0, 1] without binary float drift."""
+    if isinstance(value, Fraction):
+        frac = value
+    elif isinstance(value, bool):
+        raise EventSuccessError("invalid_weather_thresholds", f"{label} must be a number or fraction string in [0, 1].")
+    elif isinstance(value, int):
+        frac = Fraction(value)
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise EventSuccessError("invalid_weather_thresholds", f"{label} must be finite.")
+        frac = Fraction(str(value))
+    elif isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            raise EventSuccessError("invalid_weather_thresholds", f"{label} must not be empty.")
+        try:
+            frac = Fraction(raw)
+        except (ValueError, ZeroDivisionError) as exc:
+            raise EventSuccessError("invalid_weather_thresholds", f"{label} is not a valid fraction: {value!r}.") from exc
+    else:
+        raise EventSuccessError("invalid_weather_thresholds", f"{label} must be a number or fraction string in [0, 1].")
+    if frac < 0 or frac > 1:
+        raise EventSuccessError("invalid_weather_thresholds", f"{label} must lie in [0, 1] (got {frac}).")
+    return frac
+
+
+def _parse_weather_thresholds(
+    weather_thresholds: Mapping[str, Any] | None,
+) -> tuple[Fraction, Fraction]:
+    """Validate optional clear/overcast clear-sky fraction thresholds."""
+    if weather_thresholds is None:
+        return DEFAULT_CLEAR_MIN_FRACTION, DEFAULT_OVERCAST_MAX_FRACTION
+    if not isinstance(weather_thresholds, Mapping):
+        raise EventSuccessError("invalid_type", "weather_thresholds must be a mapping or None.")
+    _check_safe_payload(weather_thresholds, "weather_thresholds.")
+    extra = sorted(set(weather_thresholds.keys()) - _WEATHER_THRESHOLD_KEYS)
+    if extra:
+        raise EventSuccessError(
+            "unexpected_field",
+            f"Unexpected weather_thresholds field(s): {', '.join(extra)}.",
+        )
+    clear_min = (
+        _parse_fraction_unit(weather_thresholds["clear_min_fraction"], "weather_thresholds.clear_min_fraction")
+        if "clear_min_fraction" in weather_thresholds
+        else DEFAULT_CLEAR_MIN_FRACTION
+    )
+    overcast_max = (
+        _parse_fraction_unit(weather_thresholds["overcast_max_fraction"], "weather_thresholds.overcast_max_fraction")
+        if "overcast_max_fraction" in weather_thresholds
+        else DEFAULT_OVERCAST_MAX_FRACTION
+    )
+    if not (Fraction(0) <= overcast_max < clear_min <= Fraction(1)):
+        raise EventSuccessError(
+            "invalid_weather_thresholds",
+            "weather_thresholds must satisfy 0 <= overcast_max_fraction < clear_min_fraction <= 1 "
+            f"(got overcast_max_fraction={overcast_max}, clear_min_fraction={clear_min}).",
+        )
+    return clear_min, overcast_max
+
+
+def _serialize_weather_thresholds(
+    clear_min: Fraction,
+    overcast_max: Fraction,
+) -> dict[str, Any]:
+    return {
+        "clear_min_fraction": _fraction_record(clear_min),
+        "overcast_max_fraction": _fraction_record(overcast_max),
+        "clear_max_cloud_fraction": _fraction_record(Fraction(1) - clear_min),
+        "overcast_min_cloud_fraction": _fraction_record(Fraction(1) - overcast_max),
+        "is_default": (
+            clear_min == DEFAULT_CLEAR_MIN_FRACTION
+            and overcast_max == DEFAULT_OVERCAST_MAX_FRACTION
+        ),
+        "meaning": _WEATHER_THRESHOLDS_MEANING,
     }
 
 
@@ -1117,6 +1209,9 @@ def _extract_worlds_from_scenarios(
     scenarios: Mapping[str, Any],
     candidate_sites: tuple[str, ...],
     member_ids: Sequence[int] | None,
+    *,
+    clear_min_fraction: Fraction = DEFAULT_CLEAR_MIN_FRACTION,
+    overcast_max_fraction: Fraction = DEFAULT_OVERCAST_MAX_FRACTION,
 ) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, Any]]:
     """Build per-member weather/directional interval worlds from `v4_live_scenarios` output."""
     if scenarios.get("schema_version") != SCENARIOS_SCHEMA_VERSION:
@@ -1182,17 +1277,21 @@ def _extract_worlds_from_scenarios(
                         if c_status == "obstructed":
                             dir_status = "obstructed"
                             continue
-                        if f_lo == 1 and f_hi == 1:
+                        if f_lo >= clear_min_fraction:
                             certain.append((t_dt, span_end))
                             possible.append((t_dt, span_end))
-                        elif f_hi > 0:
+                        elif f_hi <= overcast_max_fraction:
+                            pass  # Definitely overcast/blocked.
+                        else:
                             possible.append((t_dt, span_end))
                     else:
                         # Fallback to member-level conservative bounds when frames were truncated.
-                        if lo == 1 and hi == 1:
+                        if lo >= clear_min_fraction:
                             certain.append((t_dt, span_end))
                             possible.append((t_dt, span_end))
-                        elif hi > 0:
+                        elif hi <= overcast_max_fraction:
+                            pass  # Definitely overcast/blocked.
+                        else:
                             possible.append((t_dt, span_end))
             site_windows[site_id] = {
                 "certain": _merge_intervals(certain),
@@ -1422,6 +1521,7 @@ def evaluate_event_success(
     session: Mapping[str, Any],
     modes: Sequence[str] = OBSERVING_MODES,
     optics: Mapping[str, Any] | None = None,
+    weather_thresholds: Mapping[str, Any] | None = None,
     decision_cutoff_utc: str | None = None,
     as_of_utc: str | None = None,
     plan_mode: str = "live_plan",
@@ -1439,6 +1539,8 @@ def evaluate_event_success(
         raise EventSuccessError("invalid_type", "optics must be a mapping or None.")
     if optics is not None:
         _check_safe_payload(optics, "optics.")
+    clear_min_fraction, overcast_max_fraction = _parse_weather_thresholds(weather_thresholds)
+    thresholds_provenance = _serialize_weather_thresholds(clear_min_fraction, overcast_max_fraction)
 
     # Infer candidate sites and fallback session window.
     if scenarios is not None:
@@ -1451,7 +1553,13 @@ def evaluate_event_success(
             if vt
             else None
         )
-        worlds, access_by_site, weather_meta = _extract_worlds_from_scenarios(scenarios, candidate_sites, member_ids)
+        worlds, access_by_site, weather_meta = _extract_worlds_from_scenarios(
+            scenarios,
+            candidate_sites,
+            member_ids,
+            clear_min_fraction=clear_min_fraction,
+            overcast_max_fraction=overcast_max_fraction,
+        )
         cutoff_str = decision_cutoff_utc or str(scenarios["decision_cutoff_utc"])
         as_of_str = as_of_utc or str(scenarios.get("as_of_utc") or cutoff_str)
         weather_kind = str(scenarios.get("evidence_kind", "unknown"))
@@ -1654,6 +1762,8 @@ def evaluate_event_success(
         "world_count": len(worlds),
         "window_start_utc": _format_utc(event_window.start),
         "window_end_utc": _format_utc(event_window.end),
+        "clear_min_fraction": thresholds_provenance["clear_min_fraction"]["exact"],
+        "overcast_max_fraction": thresholds_provenance["overcast_max_fraction"]["exact"],
     }))
 
     return {
@@ -1680,6 +1790,7 @@ def evaluate_event_success(
             "scheduled_start_utc": _format_utc(session_info["scheduled_start_utc"]) if session_info["scheduled_start_utc"] else None,
         },
         "weather_source": weather_meta,
+        "weather_thresholds": thresholds_provenance,
         "candidate_sites": list(candidate_sites),
         "modes": list(mode_tuple),
         "sites": sites_summary,
@@ -1825,6 +1936,7 @@ def resolve_event_success_payload(payload: Mapping[str, Any]) -> dict[str, Any]:
         session=payload["session"],
         modes=tuple(payload.get("modes", OBSERVING_MODES)),
         optics=payload.get("optics"),
+        weather_thresholds=payload.get("weather_thresholds"),
         decision_cutoff_utc=payload.get("decision_cutoff_utc"),
         as_of_utc=payload.get("as_of_utc") or payload.get("now_utc"),
         plan_mode=str(payload.get("plan_mode", "live_plan")),

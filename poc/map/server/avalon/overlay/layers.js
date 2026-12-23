@@ -46,7 +46,8 @@
       clearTimeout(openTimer);
       closeTimer=setTimeout(()=>{if(state.get().drawer==='preview'&&!state.get().pinned&&!host.contains(document.activeElement)) state.patch({drawer:'closed'});},300);
     };
-    host.onfocusout = () => {setTimeout(()=>{if(!disposed&&state.get().drawer==='preview'&&!host.contains(document.activeElement)) state.patch({drawer:'closed'});},0);};
+    const focusOut = () => {setTimeout(()=>{if(!disposed&&state.get().drawer==='preview'&&!host.contains(document.activeElement)) state.patch({drawer:'closed'});},0);};
+    host.addEventListener('focusout',focusOut);
     const outside = e => {if(!host.contains(e.target)&&!state.get().pinned&&state.get().drawer!=='closed') state.patch({drawer:'closed'});};
     document.addEventListener('pointerdown',outside);
     // Keep gestures within the drawer from reaching map gesture handlers.
@@ -63,7 +64,7 @@
       disposed=true;cancel();unsubscribe();observer.disconnect();viewObserver.disconnect();
       document.removeEventListener('pointerdown',outside);aside.removeEventListener('change',count);
       [aside,background].forEach((node,i)=>{anchors[i].replaceWith(node);});
-      host.remove();
+      host.removeEventListener('focusout',focusOut);host.remove();
     };
   };
 })();

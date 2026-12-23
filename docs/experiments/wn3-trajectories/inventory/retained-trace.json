@@ -1,0 +1,483 @@
+{
+  "complete_paired_paths": 64,
+  "complete_receipt": "2026-12-22T18:21:24.078023+00:00",
+  "coverage": [
+    {
+      "expected_per_town": 64,
+      "field": "total_cloud_cover",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "total_cloud_cover",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "total_cloud_cover",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "low_cloud_cover",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "low_cloud_cover",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "low_cloud_cover",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "medium_cloud_cover",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "medium_cloud_cover",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "medium_cloud_cover",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "high_cloud_cover",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "high_cloud_cover",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "high_cloud_cover",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "temperature_2m",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "temperature_2m",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "temperature_2m",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "dewpoint_temperature_2m",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "dewpoint_temperature_2m",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "dewpoint_temperature_2m",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "K",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "u_component_of_wind_10m",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "u_component_of_wind_10m",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "u_component_of_wind_10m",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "v_component_of_wind_10m",
+      "lead": 25,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T01:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "v_component_of_wind_10m",
+      "lead": 26,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T02:00:00+00:00"
+    },
+    {
+      "expected_per_town": 64,
+      "field": "v_component_of_wind_10m",
+      "lead": 27,
+      "paired_ids": 64,
+      "present_finite": {
+        "st-johns": 64,
+        "whitbourne": 64
+      },
+      "projected_masked_cells": 6720,
+      "units": "m s**-1",
+      "valid": "2026-12-23T03:00:00+00:00"
+    }
+  ],
+  "cutoff_before_complete": "2026-12-22T18:21:24.078022+00:00",
+  "expires": "2026-12-29T18:19:40.289552+00:00",
+  "grid": "res_0p1",
+  "initialization": "2026-12-22T00:00:00+00:00",
+  "is_processed": true,
+  "leads": [
+    25,
+    26,
+    27
+  ],
+  "max_lead_hours": 360,
+  "member_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63
+  ],
+  "native_catalogue_count": 32,
+  "native_comparisons": 3072,
+  "native_parent_count": 25,
+  "paired_paths_at_complete": 64,
+  "paired_paths_before_complete": 0,
+  "parent_sha256_prefixes": {
+    "dewpoint_temperature_2m": {
+      "index": "e600523a560e",
+      "payload": "1f9925c259ed"
+    },
+    "high_cloud_cover": {
+      "index": "954156196fab",
+      "payload": "54a285a449dc"
+    },
+    "init_time": "fed00b0ac8cf",
+    "is_processed": "e86643985e0e",
+    "lat": "0ac72b3a68b6",
+    "lead_time": "46641c3bb159",
+    "lon": "742fff3d2e3b",
+    "low_cloud_cover": {
+      "index": "506829fa51a4",
+      "payload": "7fd8112dab44"
+    },
+    "max_lead_hours": "e00107225597",
+    "medium_cloud_cover": {
+      "index": "348cc62b5723",
+      "payload": "6f52268b253a"
+    },
+    "metadata": "65c57ca00d95",
+    "sample": "7a6a6532dde3",
+    "sentinel": "f5717aa36cc4",
+    "temperature_2m": {
+      "index": "d4d92e19a2d8",
+      "payload": "2fb65ae26dd4"
+    },
+    "total_cloud_cover": {
+      "index": "3431f9dfce29",
+      "payload": "9e6c3caa23b5"
+    },
+    "u_component_of_wind_10m": {
+      "index": "35ea224acf8e",
+      "payload": "1281db84270b"
+    },
+    "v_component_of_wind_10m": {
+      "index": "d7f514750f18",
+      "payload": "1b81a36739ce"
+    }
+  },
+  "parents_excluded_before_complete": 1,
+  "projection_revision_prefix": "2ad75ae05290",
+  "projection_stored_receipt": "2026-12-22T18:34:38.020216+00:00",
+  "provider_release": null,
+  "sentinel_created": "2026-12-22T07:14:54.270Z",
+  "sites": {
+    "st-johns": {
+      "cell_index": 252,
+      "chunk_column": 13,
+      "chunk_row": 26,
+      "lat": 47.6,
+      "lon": -52.7
+    },
+    "whitbourne": {
+      "cell_index": 295,
+      "chunk_column": 4,
+      "chunk_row": 24,
+      "lat": 47.4,
+      "lon": -53.6
+    }
+  },
+  "status": "retained evidence replayed",
+  "summary_only_hour": "2026-12-23T00:00:00+00:00",
+  "summary_only_paired_paths": 0,
+  "timeline_candidate_run_initializations": [
+    "2026-12-20T18:00:00Z",
+    "2026-12-21T18:00:00Z",
+    "2026-12-22T00:00:00Z"
+  ],
+  "timeline_mean_coverage": {
+    "cloud": 363,
+    "high": 363,
+    "humidity": 363,
+    "low": 363,
+    "mid": 363,
+    "precipitation": 363,
+    "temperature": 363,
+    "wind": 363
+  },
+  "unavailable_native_catalogue_records": 0
+}

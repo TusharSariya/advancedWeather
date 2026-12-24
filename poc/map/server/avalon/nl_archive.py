@@ -40,8 +40,10 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import tempfile
+import threading
 from typing import Any, Callable, Iterator, Sequence
 import zlib
 
@@ -72,6 +74,11 @@ ARCHIVE_SCHEMA_VERSION = "avalon-nl-archive/v1"
 ARCHIVE_USER_VERSION = 90101
 DEFAULT_ARCHIVE_DIR_ENV = "ADVANCED_WEATHER_NL_ARCHIVE_DIR"
 DEFAULT_ARCHIVE_DIR = Path.home() / ".local" / "state" / "advancedWeather" / "nl-archive"
+
+CATALOGS_DIRNAME = "catalogs"
+LEGACY_CATALOG_NAME = "catalog.sqlite"
+DEFAULT_LEGACY_BACKUP_NAME = "catalog.sqlite.legacy-bak"
+VALID_LAYOUTS = ("per_source", "legacy")
 
 GRID_META_DEDUP_THRESHOLD_BYTES = 1024
 GRID_META_REF_KEY = "$grid_meta_ref"
@@ -144,6 +151,54 @@ def resolve_archive_dir(archive_dir: str | Path | None = None) -> Path:
         env_val = os.environ.get(DEFAULT_ARCHIVE_DIR_ENV)
         raw = Path(env_val) if env_val else DEFAULT_ARCHIVE_DIR
     return raw.expanduser().resolve()
+
+
+def _discover_per_source_dbs(catalogs_dir: Path) -> list[tuple[str, Path]]:
+    """Return sorted ``(source, db_path)`` pairs for ``catalogs/<source>.sqlite``."""
+    if not catalogs_dir.is_dir():
+        return []
+    found: list[tuple[str, Path]] = []
+    for entry in sorted(catalogs_dir.iterdir(), key=lambda p: p.name):
+        if entry.name.startswith(".") or not entry.is_file() or entry.suffix != ".sqlite":
+            continue
+        source = entry.stem
+        if not _SOURCE_ID_RE.fullmatch(source) or ".." in source:
+            raise ArchiveValidationError(
+                "invalid_catalog_name",
+                "Discovered per-source catalog has an invalid source identifier.",
+            )
+        found.append((source, entry))
+    return found
+
+
+def archive_exists(archive_dir: str | Path | None = None) -> bool:
+    """Return ``True`` if ``archive_dir`` holds a per-source or legacy NLArchive catalog.
+
+    Never creates directories, files, or sidecars.
+    """
+    resolved = resolve_archive_dir(archive_dir)
+    if (resolved / LEGACY_CATALOG_NAME).is_file():
+        return True
+    catalogs_dir = resolved / CATALOGS_DIRNAME
+    if not catalogs_dir.is_dir():
+        return False
+    for entry in catalogs_dir.iterdir():
+        if entry.name.startswith(".") or not entry.is_file() or entry.suffix != ".sqlite":
+            continue
+        return True
+    return False
+
+
+def _sanitize_cli_message(message: str, archive_dir: Path | None = None) -> str:
+    """Strip local paths and catalog filenames from CLI output."""
+    text = str(message)
+    if archive_dir is not None:
+        text = text.replace(str(archive_dir), "<archive>")
+    home = str(Path.home())
+    if home:
+        text = text.replace(home, "~")
+    text = re.sub(r"[A-Za-z0-9._-]+\.sqlite(?:-(?:wal|shm|journal)|\.legacy-bak)?", "<catalog>", text)
+    return text
 
 
 def _parse_utc(value: Any, label: str) -> datetime:
@@ -927,10 +982,307 @@ class SyncCheckpoint:
         }
 
 
+_GRID_SELECT_COLS = """
+    slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
+    expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
+    is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
+    stored_dtype, logical_dtype, scale, offset, nodata_value, units,
+    provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
+    blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+"""
+
+_JSON_SELECT_COLS = """
+    record_id, source, record_type, entity_id, run_utc, release_utc,
+    received_utc, valid_utc, expires_utc, revision, snapshot_role,
+    evidence_kind, tier, superseded, is_latest_for_valid,
+    provider_attribution, licence, units, codec, blob_relpath,
+    blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+"""
+
+
+def _checkpoint_sqlite(db_path: Path) -> None:
+    """Truncate and checkpoint the SQLite WAL file for ``db_path``."""
+    db = sqlite3.connect(str(db_path), timeout=30.0, isolation_level=None)
+    try:
+        db.execute("PRAGMA busy_timeout=30000")
+        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        db.close()
+
+
+def _create_catalog_schema(
+    db: sqlite3.Connection,
+    *,
+    now_str: str,
+    meta_row: tuple[str, str, str] | None = None,
+) -> None:
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS archive_meta (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            schema_version TEXT NOT NULL,
+            created_utc TEXT NOT NULL,
+            bbox_json TEXT NOT NULL
+        )
+        """
+    )
+    if meta_row is not None:
+        db.execute(
+            """
+            INSERT OR IGNORE INTO archive_meta (id, schema_version, created_utc, bbox_json)
+            VALUES (1, ?, ?, ?)
+            """,
+            meta_row,
+        )
+    else:
+        db.execute(
+            """
+            INSERT OR IGNORE INTO archive_meta (id, schema_version, created_utc, bbox_json)
+            VALUES (1, ?, ?, ?)
+            """,
+            (ARCHIVE_SCHEMA_VERSION, now_str, canonical_json(NL_ISLAND_BBOX)),
+        )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS grid_slices (
+            slice_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source TEXT NOT NULL,
+            field TEXT NOT NULL,
+            run_utc TEXT NOT NULL,
+            release_utc TEXT NOT NULL,
+            received_utc TEXT NOT NULL,
+            valid_utc TEXT NOT NULL,
+            expires_utc TEXT,
+            revision TEXT NOT NULL,
+            snapshot_role TEXT NOT NULL,
+            evidence_kind TEXT NOT NULL,
+            tier TEXT NOT NULL,
+            superseded INTEGER NOT NULL DEFAULT 0,
+            is_latest_for_valid INTEGER NOT NULL DEFAULT 0,
+            grid_id TEXT NOT NULL,
+            shape_json TEXT NOT NULL,
+            member_count INTEGER,
+            member_ids_json TEXT,
+            stored_dtype TEXT NOT NULL,
+            logical_dtype TEXT NOT NULL,
+            scale REAL,
+            offset REAL,
+            nodata_value REAL,
+            units TEXT NOT NULL,
+            provider_attribution TEXT NOT NULL,
+            licence TEXT NOT NULL,
+            grid_meta_json TEXT NOT NULL,
+            extra_meta_json TEXT NOT NULL,
+            codec TEXT NOT NULL,
+            blob_relpath TEXT NOT NULL,
+            blob_sha256 TEXT NOT NULL,
+            blob_bytes INTEGER NOT NULL,
+            raw_bytes INTEGER NOT NULL,
+            raw_sha256 TEXT NOT NULL,
+            record_sha256 TEXT NOT NULL,
+            UNIQUE (source, field, run_utc, revision, valid_utc, snapshot_role)
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_grid_latest
+        ON grid_slices(source, field, valid_utc, is_latest_for_valid)
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_grid_lookup
+        ON grid_slices(source, field, snapshot_role, run_utc)
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_grid_exists
+        ON grid_slices(source, field, run_utc, valid_utc)
+        """
+    )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS grid_geometries (
+            grid_meta_sha256 TEXT PRIMARY KEY,
+            grid_id TEXT NOT NULL,
+            grid_meta_json TEXT NOT NULL,
+            created_utc TEXT NOT NULL
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS json_records (
+            record_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source TEXT NOT NULL,
+            record_type TEXT NOT NULL,
+            entity_id TEXT NOT NULL,
+            run_utc TEXT NOT NULL,
+            release_utc TEXT NOT NULL,
+            received_utc TEXT NOT NULL,
+            valid_utc TEXT NOT NULL,
+            expires_utc TEXT,
+            revision TEXT NOT NULL,
+            snapshot_role TEXT NOT NULL,
+            evidence_kind TEXT NOT NULL,
+            tier TEXT NOT NULL,
+            superseded INTEGER NOT NULL DEFAULT 0,
+            is_latest_for_valid INTEGER NOT NULL DEFAULT 0,
+            provider_attribution TEXT NOT NULL,
+            licence TEXT NOT NULL,
+            units TEXT,
+            codec TEXT NOT NULL,
+            blob_relpath TEXT NOT NULL,
+            blob_sha256 TEXT NOT NULL,
+            blob_bytes INTEGER NOT NULL,
+            raw_bytes INTEGER NOT NULL,
+            raw_sha256 TEXT NOT NULL,
+            record_sha256 TEXT NOT NULL,
+            UNIQUE (source, record_type, entity_id, run_utc, revision, valid_utc, snapshot_role)
+        )
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_json_latest
+        ON json_records(source, record_type, entity_id, valid_utc, is_latest_for_valid)
+        """
+    )
+    db.execute(
+        """
+        CREATE INDEX IF NOT EXISTS idx_json_lookup
+        ON json_records(source, record_type, entity_id, snapshot_role, run_utc)
+        """
+    )
+    db.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sync_checkpoints (
+            source TEXT PRIMARY KEY,
+            last_run_utc TEXT,
+            last_valid_utc TEXT,
+            last_success_utc TEXT,
+            cursor_json TEXT NOT NULL,
+            status TEXT NOT NULL,
+            error_code TEXT,
+            error_message TEXT,
+            records_ingested INTEGER NOT NULL DEFAULT 0,
+            bytes_ingested INTEGER NOT NULL DEFAULT 0,
+            updated_utc TEXT NOT NULL
+        )
+        """
+    )
+    db.execute(f"PRAGMA user_version={ARCHIVE_USER_VERSION}")
+
+
+def _init_sqlite_catalog(
+    db_path: Path,
+    *,
+    now_str: str,
+    meta_row: tuple[str, str, str] | None = None,
+) -> None:
+    wal_db = sqlite3.connect(str(db_path), timeout=30.0, isolation_level=None)
+    try:
+        wal_db.execute("PRAGMA busy_timeout=30000")
+        wal_db.execute("PRAGMA journal_mode=WAL")
+        wal_db.execute("PRAGMA synchronous=FULL")
+        wal_db.execute("BEGIN IMMEDIATE")
+        try:
+            _create_catalog_schema(wal_db, now_str=now_str, meta_row=meta_row)
+            wal_db.execute("COMMIT")
+        except BaseException:
+            if wal_db.in_transaction:
+                wal_db.execute("ROLLBACK")
+            raise
+    finally:
+        wal_db.close()
+    _chmod_private(db_path, 0o600)
+
+
+class _EmptyCursor:
+    """Zero-sidecar empty cursor stub for absent per-source catalogs."""
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return []
+
+    def fetchone(self) -> None:
+        return None
+
+    def __iter__(self) -> Iterator[tuple[Any, ...]]:
+        return iter(())
+
+
+class _ListCursor:
+    """Aggregated cursor stub used by ``_MultiSourceReadProxy``."""
+
+    def __init__(self, rows: list[tuple[Any, ...]]) -> None:
+        self._rows = rows
+
+    def fetchall(self) -> list[tuple[Any, ...]]:
+        return list(self._rows)
+
+    def fetchone(self) -> tuple[Any, ...] | None:
+        return self._rows[0] if self._rows else None
+
+    def __iter__(self) -> Iterator[tuple[Any, ...]]:
+        return iter(self._rows)
+
+
+class _EmptyReadProxy:
+    """Zero-sidecar read proxy returning empty results (no ``:memory:`` connect)."""
+
+    def execute(self, sql: str, parameters: Sequence[Any] = ()) -> _EmptyCursor:
+        return _EmptyCursor()
+
+
+def _extract_single_source_param(sql: str, parameters: Sequence[Any]) -> str | None:
+    """Return bound ``source`` value when ``sql`` strictly filters ``source = ?``."""
+    stripped = re.sub(r"'[^']*'", "''", sql)
+    if re.search(r"\bOR\b", stripped, flags=re.IGNORECASE):
+        return None
+    match = re.search(r"\bsource\s*=\s*\?", stripped, flags=re.IGNORECASE)
+    if match is None:
+        return None
+    q_idx = stripped[: match.end() - 1].count("?")
+    if q_idx >= len(parameters):
+        return None
+    candidate = parameters[q_idx]
+    if isinstance(candidate, str) and _SOURCE_ID_RE.fullmatch(candidate) and ".." not in candidate:
+        return candidate
+    return None
+
+
+class _MultiSourceReadProxy:
+    """Backward-compatible proxy when legacy callers invoke ``_read_conn()`` without ``source``."""
+
+    def __init__(self, archive: NLArchive) -> None:
+        self._archive = archive
+
+    def execute(self, sql: str, parameters: Sequence[Any] = ()) -> Any:
+        target_source = _extract_single_source_param(sql, parameters)
+        if target_source is not None:
+            if not self._archive._source_db_path(target_source).is_file():
+                return _EmptyCursor()
+            with self._archive._read_conn(target_source) as db:
+                return _ListCursor(db.execute(sql, parameters).fetchall())
+        rows: list[tuple[Any, ...]] = []
+        for src, _ in _discover_per_source_dbs(self._archive.catalogs_dir):
+            with self._archive._read_conn(src) as db:
+                rows.extend(db.execute(sql, parameters).fetchall())
+        return _ListCursor(rows)
+
+
 class NLArchive:
     """Append-only local archive for the Island of Newfoundland.
 
-    Layout::
+    Per-source layout (default for new and migrated archives)::
+
+        <archive_dir>/
+            catalogs/<source>.sqlite
+            blobs/<source>/<sha256[:2]>/<sha256>.bin
+
+    Legacy single-file layout (backward compatible)::
 
         <archive_dir>/
             catalog.sqlite
@@ -941,6 +1293,8 @@ class NLArchive:
     are ever performed.
     """
 
+    archive_exists = staticmethod(archive_exists)
+
     def __init__(
         self,
         archive_dir: str | Path | None = None,
@@ -948,22 +1302,55 @@ class NLArchive:
         read_only: bool = False,
         prefer_blosc2: bool = True,
         now_fn: Callable[[], str] | None = None,
+        layout: str | None = None,
     ) -> None:
+        if layout is not None and layout not in VALID_LAYOUTS:
+            raise ArchiveValidationError(
+                "invalid_layout",
+                f"'layout' must be None or one of: {', '.join(VALID_LAYOUTS)}.",
+            )
         self.archive_dir = resolve_archive_dir(archive_dir)
-        self.db_path = self.archive_dir / "catalog.sqlite"
+        self.catalogs_dir = self.archive_dir / CATALOGS_DIRNAME
+        self.db_path = self.archive_dir / LEGACY_CATALOG_NAME
         self.blobs_dir = self.archive_dir / "blobs"
         self.read_only = bool(read_only)
         self.prefer_blosc2 = bool(prefer_blosc2)
         self._now_fn = now_fn or (lambda: _format_utc(datetime.now(timezone.utc)))
+        self._init_lock = threading.Lock()
+        self._source_locks: dict[str, threading.Lock] = {}
+        self._initialized_sources: set[str] = set()
+        self._cache_lock = threading.Lock()
         self._ro_conn: sqlite3.Connection | None = None
-        # Content-addressed cache: grid_meta_sha256 -> (canonical_json, parsed_dict).
-        self._grid_meta_cache: dict[str, tuple[str, dict[str, Any]]] = {}
+        self._ro_conns: dict[tuple[int, str], sqlite3.Connection] = {}
+        self._closed = False
+        # Content-addressed cache: (db_key, grid_meta_sha256) -> (canonical_json, parsed_dict).
+        self._grid_meta_cache: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
+
+        if layout is not None:
+            self.layout = layout
+        else:
+            has_per_source = bool(_discover_per_source_dbs(self.catalogs_dir))
+            if has_per_source:
+                self.layout = "per_source"
+            elif self.catalogs_dir.is_dir() and not self.db_path.is_file():
+                self.layout = "per_source"
+            elif self.db_path.is_file():
+                self.layout = "legacy"
+            else:
+                self.layout = "per_source"
 
         if self.read_only:
-            if not self.db_path.exists():
-                raise FileNotFoundError(f"NL archive catalog does not exist: {self.db_path}")
-            uri = self.db_path.resolve().as_uri() + "?mode=ro&immutable=1"
-            self._ro_conn = sqlite3.connect(uri, uri=True, timeout=30.0)
+            if self.layout == "legacy":
+                if not self.db_path.is_file():
+                    raise FileNotFoundError(f"NL archive catalog does not exist: {self.db_path}")
+                uri = self.db_path.resolve().as_uri() + "?mode=ro&immutable=1"
+                self._ro_conn = sqlite3.connect(uri, uri=True, timeout=30.0)
+            else:
+                if not self.catalogs_dir.is_dir():
+                    raise FileNotFoundError(
+                        f"NL archive catalog does not exist: {self.archive_dir}"
+                    )
+                _discover_per_source_dbs(self.catalogs_dir)
         else:
             self._init_storage()
 
@@ -974,25 +1361,63 @@ class NLArchive:
         self.close()
 
     def close(self) -> None:
-        if self._ro_conn is not None:
-            self._ro_conn.close()
-            self._ro_conn = None
-        elif not self.read_only and self.db_path.exists():
+        self._closed = True
+        with self._init_lock:
+            if self._ro_conn is not None:
+                self._ro_conn.close()
+                self._ro_conn = None
+            for conn in self._ro_conns.values():
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass
+            self._ro_conns.clear()
+        if not self.read_only:
             # Checkpoint WAL cleanly on close so immutable replay readers see zero sidecars.
             try:
                 self.checkpoint()
             except sqlite3.Error:
                 pass
 
-    def checkpoint(self) -> None:
-        """Truncate and checkpoint the SQLite WAL file (write mode only)."""
-        self._require_writable()
-        db = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+    def _source_lock_for(self, source_clean: str) -> threading.Lock:
+        with self._init_lock:
+            lock = self._source_locks.get(source_clean)
+            if lock is None:
+                lock = threading.Lock()
+                self._source_locks[source_clean] = lock
+            return lock
+
+    def _source_db_path(self, source: str) -> Path:
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        if self.layout == "legacy":
+            return self.db_path
+        catalogs_resolved = self.catalogs_dir.resolve()
+        path = (catalogs_resolved / f"{source_clean}.sqlite").resolve()
         try:
-            db.execute("PRAGMA busy_timeout=30000")
-            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        finally:
-            db.close()
+            path.relative_to(catalogs_resolved)
+        except ValueError as exc:
+            raise ArchiveIntegrityError("path_escape", "Catalog path escapes catalogs directory.") from exc
+        return path
+
+    def _iter_db_targets(self) -> list[tuple[str | None, Path]]:
+        if self.layout == "legacy":
+            return [(None, self.db_path)] if self.db_path.is_file() else []
+        return [(src, path) for src, path in _discover_per_source_dbs(self.catalogs_dir)]
+
+    def checkpoint(self, source: str | None = None) -> None:
+        """Truncate and checkpoint SQLite WAL file(s) (write mode only)."""
+        self._require_writable()
+        if self.layout == "legacy":
+            if self.db_path.is_file():
+                _checkpoint_sqlite(self.db_path)
+            return
+        if source is not None:
+            path = self._source_db_path(source)
+            if path.is_file():
+                _checkpoint_sqlite(path)
+            return
+        for _, path in _discover_per_source_dbs(self.catalogs_dir):
+            _checkpoint_sqlite(path)
 
     def _require_writable(self) -> None:
         if self.read_only:
@@ -1009,170 +1434,41 @@ class NLArchive:
         _chmod_private(self.archive_dir, 0o700)
         _chmod_private(self.blobs_dir, 0o700)
 
-        now_str = _format_utc(self._current_utc_dt(None))
-        wal_db = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
-        try:
-            wal_db.execute("PRAGMA busy_timeout=30000")
-            wal_db.execute("PRAGMA journal_mode=WAL")
-        finally:
-            wal_db.close()
+        if self.layout == "legacy":
+            now_str = _format_utc(self._current_utc_dt(None))
+            _init_sqlite_catalog(self.db_path, now_str=now_str)
+        else:
+            self.catalogs_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            _chmod_private(self.catalogs_dir, 0o700)
 
-        with self._transaction() as db:
-            db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS archive_meta (
-                    id INTEGER PRIMARY KEY CHECK (id = 1),
-                    schema_version TEXT NOT NULL,
-                    created_utc TEXT NOT NULL,
-                    bbox_json TEXT NOT NULL
-                )
-                """
-            )
-            db.execute(
-                """
-                INSERT OR IGNORE INTO archive_meta (id, schema_version, created_utc, bbox_json)
-                VALUES (1, ?, ?, ?)
-                """,
-                (ARCHIVE_SCHEMA_VERSION, now_str, canonical_json(NL_ISLAND_BBOX)),
-            )
-            db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS grid_slices (
-                    slice_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    source TEXT NOT NULL,
-                    field TEXT NOT NULL,
-                    run_utc TEXT NOT NULL,
-                    release_utc TEXT NOT NULL,
-                    received_utc TEXT NOT NULL,
-                    valid_utc TEXT NOT NULL,
-                    expires_utc TEXT,
-                    revision TEXT NOT NULL,
-                    snapshot_role TEXT NOT NULL,
-                    evidence_kind TEXT NOT NULL,
-                    tier TEXT NOT NULL,
-                    superseded INTEGER NOT NULL DEFAULT 0,
-                    is_latest_for_valid INTEGER NOT NULL DEFAULT 0,
-                    grid_id TEXT NOT NULL,
-                    shape_json TEXT NOT NULL,
-                    member_count INTEGER,
-                    member_ids_json TEXT,
-                    stored_dtype TEXT NOT NULL,
-                    logical_dtype TEXT NOT NULL,
-                    scale REAL,
-                    offset REAL,
-                    nodata_value REAL,
-                    units TEXT NOT NULL,
-                    provider_attribution TEXT NOT NULL,
-                    licence TEXT NOT NULL,
-                    grid_meta_json TEXT NOT NULL,
-                    extra_meta_json TEXT NOT NULL,
-                    codec TEXT NOT NULL,
-                    blob_relpath TEXT NOT NULL,
-                    blob_sha256 TEXT NOT NULL,
-                    blob_bytes INTEGER NOT NULL,
-                    raw_bytes INTEGER NOT NULL,
-                    raw_sha256 TEXT NOT NULL,
-                    record_sha256 TEXT NOT NULL,
-                    UNIQUE (source, field, run_utc, revision, valid_utc, snapshot_role)
-                )
-                """
-            )
-            db.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_grid_latest
-                ON grid_slices(source, field, valid_utc, is_latest_for_valid)
-                """
-            )
-            db.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_grid_lookup
-                ON grid_slices(source, field, snapshot_role, run_utc)
-                """
-            )
-            db.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_grid_exists
-                ON grid_slices(source, field, run_utc, valid_utc)
-                """
-            )
-            db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS grid_geometries (
-                    grid_meta_sha256 TEXT PRIMARY KEY,
-                    grid_id TEXT NOT NULL,
-                    grid_meta_json TEXT NOT NULL,
-                    created_utc TEXT NOT NULL
-                )
-                """
-            )
-            db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS json_records (
-                    record_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    source TEXT NOT NULL,
-                    record_type TEXT NOT NULL,
-                    entity_id TEXT NOT NULL,
-                    run_utc TEXT NOT NULL,
-                    release_utc TEXT NOT NULL,
-                    received_utc TEXT NOT NULL,
-                    valid_utc TEXT NOT NULL,
-                    expires_utc TEXT,
-                    revision TEXT NOT NULL,
-                    snapshot_role TEXT NOT NULL,
-                    evidence_kind TEXT NOT NULL,
-                    tier TEXT NOT NULL,
-                    superseded INTEGER NOT NULL DEFAULT 0,
-                    is_latest_for_valid INTEGER NOT NULL DEFAULT 0,
-                    provider_attribution TEXT NOT NULL,
-                    licence TEXT NOT NULL,
-                    units TEXT,
-                    codec TEXT NOT NULL,
-                    blob_relpath TEXT NOT NULL,
-                    blob_sha256 TEXT NOT NULL,
-                    blob_bytes INTEGER NOT NULL,
-                    raw_bytes INTEGER NOT NULL,
-                    raw_sha256 TEXT NOT NULL,
-                    record_sha256 TEXT NOT NULL,
-                    UNIQUE (source, record_type, entity_id, run_utc, revision, valid_utc, snapshot_role)
-                )
-                """
-            )
-            db.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_json_latest
-                ON json_records(source, record_type, entity_id, valid_utc, is_latest_for_valid)
-                """
-            )
-            db.execute(
-                """
-                CREATE INDEX IF NOT EXISTS idx_json_lookup
-                ON json_records(source, record_type, entity_id, snapshot_role, run_utc)
-                """
-            )
-            db.execute(
-                """
-                CREATE TABLE IF NOT EXISTS sync_checkpoints (
-                    source TEXT PRIMARY KEY,
-                    last_run_utc TEXT,
-                    last_valid_utc TEXT,
-                    last_success_utc TEXT,
-                    cursor_json TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    error_code TEXT,
-                    error_message TEXT,
-                    records_ingested INTEGER NOT NULL DEFAULT 0,
-                    bytes_ingested INTEGER NOT NULL DEFAULT 0,
-                    updated_utc TEXT NOT NULL
-                )
-                """
-            )
-            db.execute(f"PRAGMA user_version={ARCHIVE_USER_VERSION}")
-        _chmod_private(self.db_path, 0o600)
+    def _ensure_source_db(self, source_clean: str) -> Path:
+        if self.layout == "legacy":
+            return self.db_path
+        db_path = self._source_db_path(source_clean)
+        lock = self._source_lock_for(source_clean)
+        with lock:
+            if source_clean not in self._initialized_sources or not db_path.is_file():
+                self.catalogs_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+                _chmod_private(self.catalogs_dir, 0o700)
+                now_str = _format_utc(self._current_utc_dt(None))
+                _init_sqlite_catalog(db_path, now_str=now_str)
+                self._initialized_sources.add(source_clean)
+        return db_path
 
     @contextmanager
-    def _transaction(self) -> Iterator[sqlite3.Connection]:
+    def _transaction(self, source: str | None = None) -> Iterator[sqlite3.Connection]:
         self._require_writable()
-        db = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+        if self.layout == "legacy":
+            db_path = self.db_path
+        else:
+            if source is None:
+                raise ArchiveValidationError(
+                    "invalid_input",
+                    "Per-source archive write transaction requires an explicit 'source'.",
+                )
+            source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+            db_path = self._ensure_source_db(source_clean)
+        db = sqlite3.connect(str(db_path), timeout=30.0, isolation_level=None)
         try:
             db.execute("PRAGMA busy_timeout=30000")
             db.execute("PRAGMA synchronous=FULL")
@@ -1187,13 +1483,69 @@ class NLArchive:
             db.close()
 
     @contextmanager
-    def _read_conn(self) -> Iterator[sqlite3.Connection]:
+    def _read_conn(self, source: str | None = None) -> Iterator[Any]:
         if self.read_only:
-            if self._ro_conn is None:
+            if self._closed:
                 raise NLArchiveError("closed", "Read-only NLArchive connection is closed.")
-            yield self._ro_conn
+            if self.layout == "legacy":
+                if self._ro_conn is None:
+                    raise NLArchiveError("closed", "Read-only NLArchive connection is closed.")
+                yield self._ro_conn
+                return
+            if source is None:
+                discovered = _discover_per_source_dbs(self.catalogs_dir)
+                if not discovered:
+                    yield _EmptyReadProxy()
+                    return
+                if len(discovered) == 1:
+                    with self._read_conn(discovered[0][0]) as db:
+                        yield db
+                    return
+                yield _MultiSourceReadProxy(self)
+                return
+            source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+            db_path = self._source_db_path(source_clean)
+            if not db_path.is_file():
+                yield _EmptyReadProxy()
+                return
+            key = (threading.get_ident(), source_clean)
+            with self._init_lock:
+                conn = self._ro_conns.get(key)
+                if conn is None:
+                    uri = db_path.resolve().as_uri() + "?mode=ro&immutable=1"
+                    conn = sqlite3.connect(uri, uri=True, timeout=30.0)
+                    self._ro_conns[key] = conn
+            yield conn
             return
-        db = sqlite3.connect(str(self.db_path), timeout=30.0)
+
+        if self.layout == "legacy":
+            db = sqlite3.connect(str(self.db_path), timeout=30.0)
+            try:
+                db.execute("PRAGMA busy_timeout=30000")
+                db.execute("PRAGMA query_only=ON")
+                yield db
+            finally:
+                db.close()
+            return
+
+        if source is None:
+            discovered = _discover_per_source_dbs(self.catalogs_dir)
+            if not discovered:
+                yield _EmptyReadProxy()
+                return
+            if len(discovered) == 1:
+                with self._read_conn(discovered[0][0]) as db:
+                    yield db
+                return
+            yield _MultiSourceReadProxy(self)
+            return
+
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        db_path = self._source_db_path(source_clean)
+        if not db_path.is_file():
+            yield _EmptyReadProxy()
+            return
+        db = sqlite3.connect(str(db_path), timeout=30.0)
         try:
             db.execute("PRAGMA busy_timeout=30000")
             db.execute("PRAGMA query_only=ON")
@@ -1316,6 +1668,7 @@ class NLArchive:
         self,
         raw_grid_meta_json: str,
         *,
+        source: str | None = None,
         db: sqlite3.Connection | None = None,
         use_cache: bool = True,
         local_cache: dict[str, tuple[str, dict[str, Any]]] | None = None,
@@ -1336,12 +1689,16 @@ class NLArchive:
                 raise ArchiveIntegrityError("corrupt_catalog", "Inline grid_meta JSON is not an object.")
             return raw_grid_meta_json, parsed
 
+        cache_key = ("__legacy__" if self.layout == "legacy" else (source or ""), ref)
         if local_cache is not None and ref in local_cache:
             return local_cache[ref]
-        if use_cache and ref in self._grid_meta_cache:
-            return self._grid_meta_cache[ref]
+        if use_cache:
+            with self._cache_lock:
+                cached = self._grid_meta_cache.get(cache_key)
+            if cached is not None:
+                return cached
 
-        def _fetch(conn: sqlite3.Connection) -> tuple[str, str] | None:
+        def _fetch(conn: Any) -> tuple[str, str] | None:
             try:
                 return conn.execute(
                     "SELECT grid_id, grid_meta_json FROM grid_geometries WHERE grid_meta_sha256 = ?",
@@ -1358,7 +1715,7 @@ class NLArchive:
         if db is not None:
             geo_row = _fetch(db)
         else:
-            with self._read_conn() as conn:
+            with self._read_conn(source) as conn:
                 geo_row = _fetch(conn)
 
         if geo_row is None:
@@ -1389,7 +1746,8 @@ class NLArchive:
         if local_cache is not None:
             local_cache[ref] = entry
         if use_cache:
-            self._grid_meta_cache[ref] = entry
+            with self._cache_lock:
+                self._grid_meta_cache[cache_key] = entry
         return entry
 
     def _row_to_grid_record(
@@ -1412,6 +1770,7 @@ class NLArchive:
         ) = row
         grid_meta_json, grid_meta = self._resolve_grid_meta(
             raw_grid_meta_json,
+            source=source,
             db=db,
             use_cache=use_grid_meta_cache,
             local_cache=local_grid_meta_cache,
@@ -1698,7 +2057,7 @@ class NLArchive:
         # Write content-addressed blob atomically before committing catalog row.
         _write_blob_atomic(blob_path, compressed, blob_sha)
 
-        with self._transaction() as db:
+        with self._transaction(source_clean) as db:
             existing = db.execute(
                 """
                 SELECT slice_id, record_sha256, is_latest_for_valid
@@ -1788,6 +2147,8 @@ class NLArchive:
         source: str,
         *,
         field: str | None = None,
+        fields: Sequence[str] | None = None,
+        run_utc: str | None = None,
         start_valid_utc: str | None = None,
         end_valid_utc: str | None = None,
     ) -> set[tuple[str, str, str]]:
@@ -1796,23 +2157,40 @@ class NLArchive:
         Never reads blobs or ``grid_meta_json``.
         """
         source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        if field is not None and fields is not None:
+            raise ArchiveValidationError(
+                "invalid_input",
+                "Specify either 'field' or 'fields', not both.",
+            )
         start_dt = _parse_utc(start_valid_utc, "start_valid_utc") if start_valid_utc is not None else None
         end_dt = _parse_utc(end_valid_utc, "end_valid_utc") if end_valid_utc is not None else None
         if start_dt is not None and end_dt is not None and end_dt < start_dt:
             raise ArchiveValidationError("invalid_window", "'end_valid_utc' must be >= 'start_valid_utc'.")
+        run_norm = _parse_utc_str(run_utc, "run_utc") if run_utc is not None else None
 
-        with self._read_conn() as db:
-            if field is not None:
-                field_clean = _require_safe_id(field, "field")
-                rows = db.execute(
-                    "SELECT field, run_utc, valid_utc FROM grid_slices WHERE source = ? AND field = ?",
-                    (source_clean, field_clean),
-                ).fetchall()
-            else:
-                rows = db.execute(
-                    "SELECT field, run_utc, valid_utc FROM grid_slices WHERE source = ?",
-                    (source_clean,),
-                ).fetchall()
+        clauses = ["source = ?"]
+        params: list[Any] = [source_clean]
+        if field is not None:
+            field_clean = _require_safe_id(field, "field")
+            clauses.append("field = ?")
+            params.append(field_clean)
+        elif fields is not None:
+            clean_fields = list(dict.fromkeys(_require_safe_id(f, "field") for f in fields))
+            if not clean_fields:
+                return set()
+            placeholders = ",".join("?" for _ in clean_fields)
+            clauses.append(f"field IN ({placeholders})")
+            params.extend(clean_fields)
+        if run_norm is not None:
+            clauses.append("run_utc = ?")
+            params.append(run_norm)
+
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return set()
+
+        sql = f"SELECT field, run_utc, valid_utc FROM grid_slices WHERE {' AND '.join(clauses)}"
+        with self._read_conn(source_clean) as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
 
         if start_dt is None and end_dt is None:
             return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
@@ -1827,19 +2205,13 @@ class NLArchive:
             out.add((str(r_field), str(r_run), str(r_valid)))
         return out
 
-    def compact_grid_geometries(self, *, vacuum: bool = True) -> dict[str, Any]:
-        """Deduplicate inline ``grid_slices.grid_meta_json`` rows into ``grid_geometries``.
+    def _compact_single_db(self, db_source: str | None, db_path: Path, *, vacuum: bool, now_s: str) -> dict[str, int]:
+        if not db_path.is_file():
+            return {"rows_compacted": 0, "unique_geometries": 0, "bytes_before": 0, "bytes_after": 0}
+        _checkpoint_sqlite(db_path)
+        bytes_before = int(db_path.stat().st_size)
 
-        Preserves each slice's exact ``record_sha256`` by storing the exact inline
-        JSON text keyed by its SHA-256 digest and replacing the row column with a
-        compact ``$grid_meta_ref`` stub. Optionally runs ``VACUUM``.
-        """
-        self._require_writable()
-        self.checkpoint()
-        bytes_before = int(self.db_path.stat().st_size) if self.db_path.exists() else 0
-        now_s = _format_utc(self._current_utc_dt(None))
-
-        with self._read_conn() as db:
+        with self._read_conn(db_source) as db:
             candidate_ids = [
                 int(r[0])
                 for r in db.execute(
@@ -1856,7 +2228,7 @@ class NLArchive:
             ]
 
         rows_compacted = 0
-        with self._transaction() as db:
+        with self._transaction(db_source) as db:
             for slice_id in candidate_ids:
                 row = db.execute(
                     "SELECT grid_id, grid_meta_json FROM grid_slices WHERE slice_id = ?",
@@ -1888,22 +2260,43 @@ class NLArchive:
             )
 
         if vacuum:
-            vdb = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+            vdb = sqlite3.connect(str(db_path), timeout=30.0, isolation_level=None)
             try:
                 vdb.execute("PRAGMA busy_timeout=30000")
                 vdb.execute("VACUUM")
             finally:
                 vdb.close()
-            self.checkpoint()
-            _chmod_private(self.db_path, 0o600)
+            _checkpoint_sqlite(db_path)
+            _chmod_private(db_path, 0o600)
 
-        bytes_after = int(self.db_path.stat().st_size) if self.db_path.exists() else 0
+        bytes_after = int(db_path.stat().st_size)
         return {
             "rows_compacted": rows_compacted,
             "unique_geometries": unique_geometries,
             "bytes_before": bytes_before,
             "bytes_after": bytes_after,
         }
+
+    def compact_grid_geometries(self, *, vacuum: bool = True) -> dict[str, Any]:
+        """Deduplicate inline ``grid_slices.grid_meta_json`` rows into ``grid_geometries``.
+
+        Preserves each slice's exact ``record_sha256`` by storing the exact inline
+        JSON text keyed by its SHA-256 digest and replacing the row column with a
+        compact ``$grid_meta_ref`` stub. Optionally runs ``VACUUM``.
+        """
+        self._require_writable()
+        now_s = _format_utc(self._current_utc_dt(None))
+        totals = {
+            "rows_compacted": 0,
+            "unique_geometries": 0,
+            "bytes_before": 0,
+            "bytes_after": 0,
+        }
+        for db_source, db_path in self._iter_db_targets():
+            part = self._compact_single_db(db_source, db_path, vacuum=vacuum, now_s=now_s)
+            for key in totals:
+                totals[key] += part[key]
+        return totals
 
     def _query_grid_rows(
         self,
@@ -1922,21 +2315,18 @@ class NLArchive:
         _require_enum(mode, QUERY_MODES, "mode")
         if snapshot_role is not None:
             _require_enum(snapshot_role, SNAPSHOT_ROLES, "snapshot_role")
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return []
 
-        with self._read_conn() as db:
+        with self._read_conn(source_clean) as db:
             rows = db.execute(
-                """
-                SELECT
-                    slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
-                    expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
-                    is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
-                    stored_dtype, logical_dtype, scale, offset, nodata_value, units,
-                    provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
-                    blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+                f"""
+                SELECT {_GRID_SELECT_COLS}
                 FROM grid_slices
                 WHERE source = ? AND field = ?
                 """,
-                (source, field),
+                (source_clean, field),
             ).fetchall()
 
         eligible: list[tuple[Any, ...]] = []
@@ -2276,7 +2666,7 @@ class NLArchive:
 
         _write_blob_atomic(blob_path, compressed, blob_sha)
 
-        with self._transaction() as db:
+        with self._transaction(source_clean) as db:
             existing = db.execute(
                 """
                 SELECT record_id, record_sha256, is_latest_for_valid
@@ -2367,20 +2757,18 @@ class NLArchive:
         _require_enum(mode, QUERY_MODES, "mode")
         if snapshot_role is not None:
             _require_enum(snapshot_role, SNAPSHOT_ROLES, "snapshot_role")
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return []
 
-        with self._read_conn() as db:
+        with self._read_conn(source_clean) as db:
             rows = db.execute(
-                """
-                SELECT
-                    record_id, source, record_type, entity_id, run_utc, release_utc,
-                    received_utc, valid_utc, expires_utc, revision, snapshot_role,
-                    evidence_kind, tier, superseded, is_latest_for_valid,
-                    provider_attribution, licence, units, codec, blob_relpath,
-                    blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+                f"""
+                SELECT {_JSON_SELECT_COLS}
                 FROM json_records
                 WHERE source = ? AND record_type = ? AND entity_id = ?
                 """,
-                (source, record_type, entity_id),
+                (source_clean, record_type, entity_id),
             ).fetchall()
 
         eligible: list[tuple[Any, ...]] = []
@@ -2519,6 +2907,61 @@ class NLArchive:
             latest_per_valid=latest_per_valid,
         )
 
+    def existing_json_keys(
+        self,
+        source: str,
+        *,
+        record_type: str | None = None,
+        entity_id: str | None = None,
+    ) -> set[tuple[str, str, str, str]]:
+        """Return ``{(record_type, entity_id, run_utc, valid_utc), ...}`` metadata-only keys."""
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        clauses = ["source = ?"]
+        params: list[Any] = [source_clean]
+        if record_type is not None:
+            clauses.append("record_type = ?")
+            params.append(_require_safe_id(record_type, "record_type"))
+        if entity_id is not None:
+            clauses.append("entity_id = ?")
+            params.append(_require_safe_id(entity_id, "entity_id"))
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return set()
+        sql = f"SELECT record_type, entity_id, run_utc, valid_utc FROM json_records WHERE {' AND '.join(clauses)}"
+        with self._read_conn(source_clean) as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
+        return {(str(r[0]), str(r[1]), str(r[2]), str(r[3])) for r in rows}
+
+    def list_json_records(
+        self,
+        source: str,
+        *,
+        record_type: str | None = None,
+        entity_id: str | None = None,
+        include_data: bool = False,
+        now_utc: str | None = None,
+    ) -> list[JsonArchiveRecord]:
+        """Return integrity-verified JSON records for ``source`` without private DB access."""
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        clauses = ["source = ?"]
+        params: list[Any] = [source_clean]
+        if record_type is not None:
+            clauses.append("record_type = ?")
+            params.append(_require_safe_id(record_type, "record_type"))
+        if entity_id is not None:
+            clauses.append("entity_id = ?")
+            params.append(_require_safe_id(entity_id, "entity_id"))
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return []
+        now_dt = self._current_utc_dt(now_utc)
+        sql = (
+            f"SELECT {_JSON_SELECT_COLS} FROM json_records "
+            f"WHERE {' AND '.join(clauses)} "
+            f"ORDER BY valid_utc, run_utc, revision, record_id"
+        )
+        with self._read_conn(source_clean) as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
+        return [self._row_to_json_record(row, now_dt=now_dt, include_data=include_data) for row in rows]
+
     # ------------------------------------------------------------------
     # Sync checkpoints
     # ------------------------------------------------------------------
@@ -2526,7 +2969,9 @@ class NLArchive:
     def get_sync_checkpoint(self, source: str) -> SyncCheckpoint | None:
         """Return the last persisted sync checkpoint for ``source``, if any."""
         source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
-        with self._read_conn() as db:
+        if self.layout == "per_source" and not self._source_db_path(source_clean).is_file():
+            return None
+        with self._read_conn(source_clean) as db:
             row = db.execute(
                 """
                 SELECT source, last_run_utc, last_valid_utc, last_success_utc,
@@ -2552,6 +2997,39 @@ class NLArchive:
             bytes_ingested=int(row[9]),
             updated_utc=row[10],
         )
+
+    def list_sync_checkpoints(self) -> list[SyncCheckpoint]:
+        """Return all persisted sync checkpoints sorted by ``source``."""
+        found: list[SyncCheckpoint] = []
+        for db_source, _ in self._iter_db_targets():
+            with self._read_conn(db_source) as db:
+                rows = db.execute(
+                    """
+                    SELECT source, last_run_utc, last_valid_utc, last_success_utc,
+                           cursor_json, status, error_code, error_message,
+                           records_ingested, bytes_ingested, updated_utc
+                    FROM sync_checkpoints
+                    ORDER BY source
+                    """
+                ).fetchall()
+            for row in rows:
+                found.append(
+                    SyncCheckpoint(
+                        source=row[0],
+                        last_run_utc=row[1],
+                        last_valid_utc=row[2],
+                        last_success_utc=row[3],
+                        cursor=json.loads(row[4]),
+                        status=row[5],
+                        error_code=row[6],
+                        error_message=row[7],
+                        records_ingested=int(row[8]),
+                        bytes_ingested=int(row[9]),
+                        updated_utc=row[10],
+                    )
+                )
+        found.sort(key=lambda cp: cp.source)
+        return found
 
     def update_sync_checkpoint(
         self,
@@ -2585,7 +3063,7 @@ class NLArchive:
         valid_s = _parse_optional_utc_str(last_valid_utc, "last_valid_utc")
         success_s = _parse_optional_utc_str(last_success_utc, "last_success_utc")
 
-        with self._transaction() as db:
+        with self._transaction(source_clean) as db:
             prev = db.execute(
                 """
                 SELECT last_run_utc, last_valid_utc, last_success_utc, cursor_json,
@@ -2654,27 +3132,38 @@ class NLArchive:
         """Return a privacy-safe summary of archive coverage (no paths or private coordinates)."""
         now_dt = self._current_utc_dt(now_utc)
         now_s = _format_utc(now_dt)
-        with self._read_conn() as db:
-            grid_rows = db.execute(
-                """
-                SELECT source, run_utc, valid_utc, expires_utc, tier, superseded, blob_sha256, blob_bytes
-                FROM grid_slices
-                """
-            ).fetchall()
-            json_rows = db.execute(
-                """
-                SELECT source, run_utc, valid_utc, expires_utc, tier, superseded, blob_sha256, blob_bytes
-                FROM json_records
-                """
-            ).fetchall()
-            checkpoints = db.execute(
-                """
-                SELECT source, status, last_run_utc, last_valid_utc, last_success_utc,
-                       records_ingested, bytes_ingested, updated_utc
-                FROM sync_checkpoints
-                ORDER BY source
-                """
-            ).fetchall()
+        grid_rows: list[tuple[Any, ...]] = []
+        json_rows: list[tuple[Any, ...]] = []
+        checkpoints: list[tuple[Any, ...]] = []
+        for db_source, _ in self._iter_db_targets():
+            with self._read_conn(db_source) as db:
+                grid_rows.extend(
+                    db.execute(
+                        """
+                        SELECT source, run_utc, valid_utc, expires_utc, tier, superseded, blob_sha256, blob_bytes
+                        FROM grid_slices
+                        """
+                    ).fetchall()
+                )
+                json_rows.extend(
+                    db.execute(
+                        """
+                        SELECT source, run_utc, valid_utc, expires_utc, tier, superseded, blob_sha256, blob_bytes
+                        FROM json_records
+                        """
+                    ).fetchall()
+                )
+                checkpoints.extend(
+                    db.execute(
+                        """
+                        SELECT source, status, last_run_utc, last_valid_utc, last_success_utc,
+                               records_ingested, bytes_ingested, updated_utc
+                        FROM sync_checkpoints
+                        ORDER BY source
+                        """
+                    ).fetchall()
+                )
+        checkpoints.sort(key=lambda r: r[0])
 
         per_source: dict[str, dict[str, Any]] = {}
         unique_blobs: dict[str, int] = {}
@@ -2764,6 +3253,7 @@ class NLArchive:
 
         summary = {
             "schema_version": ARCHIVE_SCHEMA_VERSION,
+            "catalog_layout": self.layout,
             "generated_utc": now_s,
             "generated_local": to_st_johns_display(now_s),
             "display_timezone": DISPLAY_TIMEZONE,
@@ -2787,50 +3277,499 @@ class NLArchive:
         now_dt = self._current_utc_dt(None)
         grid_checked = 0
         json_checked = 0
-        verified_geoms: dict[str, tuple[str, dict[str, Any]]] = {}
-        with self._read_conn() as db:
-            g_rows = db.execute(
-                """
-                SELECT
-                    slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
-                    expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
-                    is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
-                    stored_dtype, logical_dtype, scale, offset, nodata_value, units,
-                    provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
-                    blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
-                FROM grid_slices
-                """
-            ).fetchall()
-            j_rows = db.execute(
-                """
-                SELECT
-                    record_id, source, record_type, entity_id, run_utc, release_utc,
-                    received_utc, valid_utc, expires_utc, revision, snapshot_role,
-                    evidence_kind, tier, superseded, is_latest_for_valid,
-                    provider_attribution, licence, units, codec, blob_relpath,
-                    blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
-                FROM json_records
-                """
-            ).fetchall()
-            for row in g_rows:
-                self._row_to_grid_record(
-                    row,
-                    now_dt=now_dt,
-                    include_array=check_blobs,
-                    db=db,
-                    use_grid_meta_cache=False,
-                    local_grid_meta_cache=verified_geoms,
-                )
-                grid_checked += 1
+        targets = self._iter_db_targets()
+        for db_source, _ in targets:
+            # Fresh per-DB cache ensures tampered/deleted grid_geometries always fail.
+            verified_geoms: dict[str, tuple[str, dict[str, Any]]] = {}
+            with self._read_conn(db_source) as db:
+                g_rows = db.execute(
+                    f"SELECT {_GRID_SELECT_COLS} FROM grid_slices"
+                ).fetchall()
+                j_rows = db.execute(
+                    f"SELECT {_JSON_SELECT_COLS} FROM json_records"
+                ).fetchall()
+                if db_source is not None:
+                    cp_sources = [
+                        r[0]
+                        for r in db.execute("SELECT source FROM sync_checkpoints").fetchall()
+                    ]
+                    for cp_src in cp_sources:
+                        if cp_src != db_source:
+                            raise ArchiveIntegrityError(
+                                "source_mismatch",
+                                f"Per-source catalog '{db_source}' contains checkpoint for unexpected source '{cp_src}'.",
+                            )
+                for row in g_rows:
+                    if db_source is not None and row[1] != db_source:
+                        raise ArchiveIntegrityError(
+                            "source_mismatch",
+                            f"Per-source catalog '{db_source}' contains grid slice for unexpected source '{row[1]}'.",
+                        )
+                    self._row_to_grid_record(
+                        row,
+                        now_dt=now_dt,
+                        include_array=check_blobs,
+                        db=db,
+                        use_grid_meta_cache=False,
+                        local_grid_meta_cache=verified_geoms,
+                    )
+                    grid_checked += 1
 
-        for row in j_rows:
-            self._row_to_json_record(row, now_dt=now_dt, include_data=check_blobs)
-            json_checked += 1
+            for row in j_rows:
+                if db_source is not None and row[1] != db_source:
+                    raise ArchiveIntegrityError(
+                        "source_mismatch",
+                        f"Per-source catalog '{db_source}' contains JSON record for unexpected source '{row[1]}'.",
+                    )
+                self._row_to_json_record(row, now_dt=now_dt, include_data=check_blobs)
+                json_checked += 1
 
         return {
             "ok": True,
+            "catalog_layout": self.layout,
+            "sources_verified": len(targets),
             "grid_slices_verified": grid_checked,
             "json_records_verified": json_checked,
             "blobs_checked": bool(check_blobs),
             "probability_claim_status": PROBABILITY_CLAIM_STATUS,
         }
+
+
+# ---------------------------------------------------------------------------
+# Non-destructive legacy -> per-source migration & CLI
+# ---------------------------------------------------------------------------
+
+_GRID_INSERT_SQL = """
+    INSERT INTO grid_slices (
+        slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
+        expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
+        is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
+        stored_dtype, logical_dtype, scale, offset, nodata_value, units,
+        provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
+        blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+    ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    )
+"""
+
+_JSON_INSERT_SQL = """
+    INSERT INTO json_records (
+        record_id, source, record_type, entity_id, run_utc, release_utc,
+        received_utc, valid_utc, expires_utc, revision, snapshot_role,
+        evidence_kind, tier, superseded, is_latest_for_valid,
+        provider_attribution, licence, units, codec, blob_relpath,
+        blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
+    ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+    )
+"""
+
+_CHECKPOINT_INSERT_SQL = """
+    INSERT INTO sync_checkpoints (
+        source, last_run_utc, last_valid_utc, last_success_utc,
+        cursor_json, status, error_code, error_message,
+        records_ingested, bytes_ingested, updated_utc
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+def _validate_backup_name(backup_name: str) -> str:
+    if (
+        type(backup_name) is not str
+        or not backup_name
+        or len(backup_name) > 128
+        or backup_name.startswith(".")
+        or "/" in backup_name
+        or "\\" in backup_name
+        or ".." in backup_name
+        or backup_name == LEGACY_CATALOG_NAME
+    ):
+        raise ArchiveValidationError(
+            "invalid_input",
+            "'backup_name' must be a safe standalone filename distinct from the legacy catalog.",
+        )
+    return backup_name
+
+
+def _has_table(conn: sqlite3.Connection, table_name: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        (table_name,),
+    ).fetchone()
+    return row is not None
+
+
+def _open_legacy_read_conn(legacy_path: Path, *, allow_wal_read: bool) -> sqlite3.Connection:
+    wal_path = legacy_path.with_name(legacy_path.name + "-wal")
+    has_wal_data = wal_path.exists() and wal_path.stat().st_size > 0
+    if allow_wal_read and has_wal_data:
+        uri = legacy_path.resolve().as_uri() + "?mode=ro"
+        return sqlite3.connect(uri, uri=True, timeout=30.0)
+    uri = legacy_path.resolve().as_uri() + "?mode=ro&immutable=1"
+    return sqlite3.connect(uri, uri=True, timeout=30.0)
+
+
+def split_legacy_catalog(
+    archive_dir: str | Path | None = None,
+    *,
+    dry_run: bool = False,
+    verify: bool = True,
+    backup_name: str = DEFAULT_LEGACY_BACKUP_NAME,
+) -> dict[str, Any]:
+    """Non-destructively split legacy ``catalog.sqlite`` into ``catalogs/<source>.sqlite``.
+
+    Preserves all rows, provenance digests (``record_sha256``), ``superseded`` /
+    ``is_latest_for_valid`` flags, and blob files verbatim without rewriting or
+    moving any content-addressed blobs. Renames ``catalog.sqlite`` to
+    ``backup_name`` only after verification succeeds.
+    """
+    resolved = resolve_archive_dir(archive_dir)
+    backup_clean = _validate_backup_name(backup_name)
+    legacy_path = resolved / LEGACY_CATALOG_NAME
+    catalogs_dir = resolved / CATALOGS_DIRNAME
+    backup_path = resolved / backup_clean
+
+    existing_dbs = _discover_per_source_dbs(catalogs_dir)
+    if existing_dbs:
+        raise ArchiveValidationError(
+            "already_migrated",
+            "Per-source catalog database(s) already exist; aborting migration without modifying legacy catalog.",
+        )
+    if not legacy_path.is_file():
+        raise FileNotFoundError("Legacy catalog does not exist in archive directory.")
+    if not dry_run and backup_path.exists():
+        raise ArchiveValidationError(
+            "backup_exists",
+            "Legacy backup target already exists; refusing to overwrite.",
+        )
+
+    if dry_run:
+        src_conn = _open_legacy_read_conn(legacy_path, allow_wal_read=True)
+        try:
+            g_counts = dict(
+                src_conn.execute("SELECT source, COUNT(*) FROM grid_slices GROUP BY source").fetchall()
+            ) if _has_table(src_conn, "grid_slices") else {}
+            j_counts = dict(
+                src_conn.execute("SELECT source, COUNT(*) FROM json_records GROUP BY source").fetchall()
+            ) if _has_table(src_conn, "json_records") else {}
+            c_counts = dict(
+                src_conn.execute("SELECT source, COUNT(*) FROM sync_checkpoints GROUP BY source").fetchall()
+            ) if _has_table(src_conn, "sync_checkpoints") else {}
+        finally:
+            src_conn.close()
+
+        sources = sorted(set(g_counts) | set(j_counts) | set(c_counts))
+        for src in sources:
+            _require_safe_id(src, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        per_source = {
+            src: {
+                "grid_slices": int(g_counts.get(src, 0)),
+                "json_records": int(j_counts.get(src, 0)),
+                "sync_checkpoints": int(c_counts.get(src, 0)),
+            }
+            for src in sources
+        }
+        return {
+            "status": "dry_run",
+            "dry_run": True,
+            "source_count": len(sources),
+            "sources": per_source,
+            "total_grid_slices": sum(v["grid_slices"] for v in per_source.values()),
+            "total_json_records": sum(v["json_records"] for v in per_source.values()),
+            "total_checkpoints": sum(v["sync_checkpoints"] for v in per_source.values()),
+            "probability_claim_status": PROBABILITY_CLAIM_STATUS,
+        }
+
+    # Live migration: checkpoint legacy WAL before reading/splitting.
+    _checkpoint_sqlite(legacy_path)
+    now_s = _format_utc(datetime.now(timezone.utc))
+
+    src_conn = _open_legacy_read_conn(legacy_path, allow_wal_read=False)
+    try:
+        meta_row: tuple[str, str, str] | None = None
+        if _has_table(src_conn, "archive_meta"):
+            row = src_conn.execute(
+                "SELECT schema_version, created_utc, bbox_json FROM archive_meta WHERE id = 1"
+            ).fetchone()
+            if row is not None:
+                meta_row = (str(row[0]), str(row[1]), str(row[2]))
+
+        g_rows = (
+            src_conn.execute(f"SELECT {_GRID_SELECT_COLS} FROM grid_slices ORDER BY slice_id").fetchall()
+            if _has_table(src_conn, "grid_slices")
+            else []
+        )
+        j_rows = (
+            src_conn.execute(f"SELECT {_JSON_SELECT_COLS} FROM json_records ORDER BY record_id").fetchall()
+            if _has_table(src_conn, "json_records")
+            else []
+        )
+        c_rows = (
+            src_conn.execute(
+                """
+                SELECT source, last_run_utc, last_valid_utc, last_success_utc,
+                       cursor_json, status, error_code, error_message,
+                       records_ingested, bytes_ingested, updated_utc
+                FROM sync_checkpoints
+                ORDER BY source
+                """
+            ).fetchall()
+            if _has_table(src_conn, "sync_checkpoints")
+            else []
+        )
+        geoms_by_sha: dict[str, tuple[str, str, str, str]] = {}
+        if _has_table(src_conn, "grid_geometries"):
+            for gr in src_conn.execute(
+                "SELECT grid_meta_sha256, grid_id, grid_meta_json, created_utc FROM grid_geometries"
+            ).fetchall():
+                geoms_by_sha[str(gr[0])] = (str(gr[0]), str(gr[1]), str(gr[2]), str(gr[3]))
+    finally:
+        src_conn.close()
+
+    grid_by_source: dict[str, list[tuple[Any, ...]]] = {}
+    json_by_source: dict[str, list[tuple[Any, ...]]] = {}
+    cp_by_source: dict[str, list[tuple[Any, ...]]] = {}
+    for row in g_rows:
+        src = _require_safe_id(row[1], "source", pattern=_SOURCE_ID_RE, max_len=64)
+        grid_by_source.setdefault(src, []).append(row)
+    for row in j_rows:
+        src = _require_safe_id(row[1], "source", pattern=_SOURCE_ID_RE, max_len=64)
+        json_by_source.setdefault(src, []).append(row)
+    for row in c_rows:
+        src = _require_safe_id(row[0], "source", pattern=_SOURCE_ID_RE, max_len=64)
+        cp_by_source.setdefault(src, []).append(row)
+
+    sources = sorted(set(grid_by_source) | set(json_by_source) | set(cp_by_source))
+    per_source_summary = {
+        src: {
+            "grid_slices": len(grid_by_source.get(src, [])),
+            "json_records": len(json_by_source.get(src, [])),
+            "sync_checkpoints": len(cp_by_source.get(src, [])),
+        }
+        for src in sources
+    }
+    total_grid = len(g_rows)
+    total_json = len(j_rows)
+    total_cp = len(c_rows)
+    total_geoms_copied = 0
+
+    catalogs_existed = catalogs_dir.is_dir()
+    catalogs_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _chmod_private(catalogs_dir, 0o700)
+    staging_dir = Path(tempfile.mkdtemp(dir=str(catalogs_dir), prefix=".migrate-staging-"))
+    _chmod_private(staging_dir, 0o700)
+    moved_paths: list[Path] = []
+
+    try:
+        staged_targets: list[tuple[str, Path]] = []
+        for src in sources:
+            staged_db = staging_dir / f"{src}.sqlite"
+            _init_sqlite_catalog(staged_db, now_str=now_s, meta_row=meta_row)
+
+            src_grid_rows = grid_by_source.get(src, [])
+            src_json_rows = json_by_source.get(src, [])
+            src_cp_rows = cp_by_source.get(src, [])
+
+            referenced_geom_shas: set[str] = set()
+            for gr in src_grid_rows:
+                ref, _ = _parse_grid_meta_ref(gr[26])
+                if ref is not None:
+                    referenced_geom_shas.add(ref)
+
+            dst = sqlite3.connect(str(staged_db), timeout=30.0, isolation_level=None)
+            try:
+                dst.execute("PRAGMA busy_timeout=30000")
+                dst.execute("PRAGMA synchronous=FULL")
+                dst.execute("BEGIN IMMEDIATE")
+                for g_sha in sorted(referenced_geom_shas):
+                    geom_row = geoms_by_sha.get(g_sha)
+                    if geom_row is not None:
+                        dst.execute(
+                            """
+                            INSERT OR IGNORE INTO grid_geometries (
+                                grid_meta_sha256, grid_id, grid_meta_json, created_utc
+                            ) VALUES (?, ?, ?, ?)
+                            """,
+                            geom_row,
+                        )
+                        total_geoms_copied += 1
+                if src_grid_rows:
+                    dst.executemany(_GRID_INSERT_SQL, src_grid_rows)
+                if src_json_rows:
+                    dst.executemany(_JSON_INSERT_SQL, src_json_rows)
+                if src_cp_rows:
+                    dst.executemany(_CHECKPOINT_INSERT_SQL, src_cp_rows)
+                dst.execute("COMMIT")
+            except BaseException:
+                if dst.in_transaction:
+                    dst.execute("ROLLBACK")
+                raise
+            finally:
+                dst.close()
+
+            _checkpoint_sqlite(staged_db)
+            _chmod_private(staged_db, 0o600)
+            for suffix in ("-wal", "-shm"):
+                sc = staged_db.with_name(staged_db.name + suffix)
+                if sc.exists() and sc.stat().st_size == 0:
+                    sc.unlink(missing_ok=True)
+            staged_targets.append((src, staged_db))
+
+        for src, staged_db in staged_targets:
+            dest_db = catalogs_dir / f"{src}.sqlite"
+            os.replace(staged_db, dest_db)
+            _chmod_private(dest_db, 0o600)
+            moved_paths.append(dest_db)
+
+        shutil.rmtree(staging_dir, ignore_errors=True)
+
+        # Verify exact row counts before touching legacy catalog.sqlite.
+        if sources:
+            new_total_grid = 0
+            new_total_json = 0
+            new_total_cp = 0
+            for src in sources:
+                dest_db = catalogs_dir / f"{src}.sqlite"
+                ro_db = sqlite3.connect(dest_db.resolve().as_uri() + "?mode=ro&immutable=1", uri=True, timeout=30.0)
+                try:
+                    g_cnt = int(ro_db.execute("SELECT COUNT(*) FROM grid_slices").fetchone()[0])
+                    j_cnt = int(ro_db.execute("SELECT COUNT(*) FROM json_records").fetchone()[0])
+                    c_cnt = int(ro_db.execute("SELECT COUNT(*) FROM sync_checkpoints").fetchone()[0])
+                finally:
+                    ro_db.close()
+                expected = per_source_summary[src]
+                if (g_cnt, j_cnt, c_cnt) != (expected["grid_slices"], expected["json_records"], expected["sync_checkpoints"]):
+                    raise ArchiveIntegrityError(
+                        "migration_count_mismatch",
+                        f"Row count mismatch while verifying migrated catalog for source '{src}'.",
+                    )
+                new_total_grid += g_cnt
+                new_total_json += j_cnt
+                new_total_cp += c_cnt
+            if (new_total_grid, new_total_json, new_total_cp) != (total_grid, total_json, total_cp):
+                raise ArchiveIntegrityError(
+                    "migration_count_mismatch",
+                    "Aggregate row count mismatch after splitting legacy catalog.",
+                )
+
+            if verify:
+                with NLArchive(resolved, read_only=True, layout="per_source") as check_arc:
+                    check_arc.verify_integrity(check_blobs=False)
+
+    except BaseException:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        for moved in moved_paths:
+            for suffix in ("", "-wal", "-shm", "-journal"):
+                candidate = moved.with_name(moved.name + suffix)
+                try:
+                    candidate.unlink(missing_ok=True)
+                except OSError:
+                    pass
+        if not catalogs_existed:
+            try:
+                catalogs_dir.rmdir()
+            except OSError:
+                pass
+        raise
+
+    # All checks passed: preserve legacy catalog non-destructively under backup_name.
+    os.replace(legacy_path, backup_path)
+    _chmod_private(backup_path, 0o600)
+    for suffix in ("-wal", "-shm"):
+        legacy_sc = legacy_path.with_name(legacy_path.name + suffix)
+        try:
+            legacy_sc.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+    return {
+        "status": "migrated",
+        "dry_run": False,
+        "verified": bool(verify),
+        "source_count": len(sources),
+        "sources": per_source_summary,
+        "total_grid_slices": total_grid,
+        "total_json_records": total_json,
+        "total_checkpoints": total_cp,
+        "total_geometries_copied": total_geoms_copied,
+        "legacy_backup_created": True,
+        "probability_claim_status": PROBABILITY_CLAIM_STATUS,
+    }
+
+
+NLArchive.split_legacy_catalog = staticmethod(split_legacy_catalog)
+
+
+def _cli_main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(
+        prog="python -m avalon.nl_archive",
+        description="Local NLArchive maintenance and migration CLI.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_mig = sub.add_parser(
+        "migrate-per-source",
+        help="Non-destructively split legacy catalog into per-source catalogs.",
+    )
+    p_mig.add_argument("--archive-dir", type=Path, default=None, help="Private local NLArchive directory.")
+    p_mig.add_argument("--dry-run", action="store_true", help="Inspect without creating or modifying files.")
+    p_mig.add_argument("--no-verify", action="store_true", help="Skip integrity verification before rename.")
+    p_mig.add_argument("--backup-name", default=DEFAULT_LEGACY_BACKUP_NAME, help="Backup filename for legacy catalog.")
+    p_mig.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    p_cmp = sub.add_parser(
+        "compact",
+        help="Deduplicate inline grid_meta_json rows into grid_geometries.",
+    )
+    p_cmp.add_argument("--archive-dir", type=Path, default=None, help="Private local NLArchive directory.")
+    p_cmp.add_argument("--no-vacuum", action="store_true", help="Skip SQLite VACUUM after compaction.")
+    p_cmp.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    p_ver = sub.add_parser(
+        "verify",
+        help="Verify archive provenance digests (and optionally blobs).",
+    )
+    p_ver.add_argument("--archive-dir", type=Path, default=None, help="Private local NLArchive directory.")
+    p_ver.add_argument("--check-blobs", action="store_true", help="Also verify every content-addressed blob.")
+    p_ver.add_argument("--json", action="store_true", help="Emit JSON output.")
+
+    args = parser.parse_args(list(argv) if argv is not None else None)
+    resolved_dir = resolve_archive_dir(args.archive_dir)
+    try:
+        if args.command == "migrate-per-source":
+            result = split_legacy_catalog(
+                resolved_dir,
+                dry_run=args.dry_run,
+                verify=not args.no_verify,
+                backup_name=args.backup_name,
+            )
+        elif args.command == "compact":
+            with NLArchive(resolved_dir) as arc:
+                result = arc.compact_grid_geometries(vacuum=not args.no_vacuum)
+        elif args.command == "verify":
+            with NLArchive(resolved_dir, read_only=True) as arc:
+                result = arc.verify_integrity(check_blobs=args.check_blobs)
+        else:  # pragma: no cover - argparse enforces choices
+            return 2
+    except Exception as exc:
+        msg = _sanitize_cli_message(str(exc), resolved_dir)
+        code = getattr(exc, "code", type(exc).__name__)
+        if getattr(args, "json", False):
+            print(json.dumps({"ok": False, "error_code": code, "error": msg}, sort_keys=True))
+        else:
+            print(f"error ({code}): {msg}", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(json.dumps(result, sort_keys=True))
+    else:
+        print(json.dumps(result, indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_cli_main())

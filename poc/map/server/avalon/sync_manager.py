@@ -44,6 +44,7 @@ from .nl_archive import (
     ArchiveValidationError,
     NLArchive,
     NL_ISLAND_BBOX,
+    archive_exists,
     resolve_archive_dir,
 )
 from .nl_context_ingest import (
@@ -488,7 +489,7 @@ class SyncManager:
         return dt.astimezone(timezone.utc)
 
     def _db_exists(self) -> bool:
-        return (self.archive_dir / "catalog.sqlite").is_file()
+        return archive_exists(self.archive_dir)
 
     def _read_archive_snapshot(self, now_s: str) -> tuple[bool, dict[str, Any] | None]:
         if not self._db_exists():

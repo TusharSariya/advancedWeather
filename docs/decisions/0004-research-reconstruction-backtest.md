@@ -1,6 +1,6 @@
 # ADR 0004 · Score backfilled forecasts as a labelled research reconstruction
 
-**Status** · Proposed December 24, 2026 under [#947](https://github.com/TusharSariya/advancedWeather/issues/947) (parent [#940](https://github.com/TusharSariya/advancedWeather/issues/940)). The owner has not accepted it. It works inside [ADR 0001](0001-forecast-availability.md), which allows a marked research reconstruction, and follows [ADR 0002](0002-provider-fidelity.md) and [ADR 0003](0003-archive-retention.md). It authorizes no download or spending.
+**Status** · Accepted by the owner December 24, 2026. Proposed the same day under [#947](https://github.com/TusharSariya/advancedWeather/issues/947) (parent [#940](https://github.com/TusharSariya/advancedWeather/issues/940)). It works inside [ADR 0001](0001-forecast-availability.md), which allows a marked research reconstruction, and follows [ADR 0002](0002-provider-fidelity.md) and [ADR 0003](0003-archive-retention.md). It authorizes no download or spending.
 
 ## Context
 

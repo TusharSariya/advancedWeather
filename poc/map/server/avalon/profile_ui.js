@@ -30,19 +30,33 @@ async function locatePoint(version, coordinates) {
 }
 
 const pointNativeUnit=k=>k==='temperature'?'K':unit(k).trim();
+// The archive grid is the one drawn at the chosen time, or at the source's last step.
+async function locateArchivePoint(requestedModel,requestedField,coordinates) {
+ let frame=await AvalonArchive.frame(requestedModel,requestedField,instants[hour]);
+ if(!frame.gridVersion)frame=await AvalonArchive.frame(requestedModel,requestedField,AvalonArchive.source(requestedModel).lastValid);
+ if(!frame.gridVersion)return {status:'missing_frame'};
+ const resolver=await import('/point_selection.mjs');
+ const grid=await AvalonArchive.grid(frame.gridVersion);
+ return resolver.resolvePoint(resolver.prepareGeometry(grid,20000),coordinates,frame.gridVersion);
+}
+
 async function requestPointLayer(selection,k,requestedModel,requestedField,signal) {
- if(requestedModel==='hr'&&k==='cloud'&&requestedField!=='cloud')return {status:'unsupported_field'};
- const gridVersion=requestedModel==='wn'?'avalon-wn3-res-0p1-v1':
+ const archive=inArchive(requestedModel,requestedField);
+ if(!archive&&(dataMode==='archive'||requestedModel!=='hr'&&requestedModel!=='wn'))return {status:'missing_frame'};
+ if(!archive&&requestedModel==='hr'&&k==='cloud'&&requestedField!=='cloud')return {status:'unsupported_field'};
+ let gridVersion=requestedModel==='wn'?'avalon-wn3-res-0p1-v1':
   k==='precipitation'?'avalon-hrdps-precip-v1':'avalon-hrdps-surface-v1';
  let cell;
- try{cell=await locatePoint(gridVersion,selection.coordinates)}
+ try{cell=await (archive?locateArchivePoint(requestedModel,requestedField,selection.coordinates):locatePoint(gridVersion,selection.coordinates))}
  catch{return {status:'missing_footprint',gridVersion}}
  if(cell.status!=='located')return cell;
+ if(archive)gridVersion=cell.gridVersion;
  try{
   signal.throwIfAborted();
-  const response=await fetch('/profile',{
+  const body={model:requestedModel,field:requestedField,gridVersion,cellId:cell.cellId};
+  const response=await fetch(archive?'/avalon/map/profile':'/profile',{
    method:'POST',headers:{'Content-Type':'application/json'},signal,
-   body:JSON.stringify({model:requestedModel,field:requestedField,gridVersion,cellId:cell.cellId}),
+   body:JSON.stringify(archive?{...body,start:instants[0],end:instants.at(-1)}:body),
   });
   if(!response.ok)throw Error('Point profile unavailable');
   const profile=await response.json();
@@ -91,6 +105,11 @@ function loadPointProfiles(){
    },Math.max(0,Math.min(expires-Date.now(),2147483647)));
    update();
   });
+}
+
+function clearPointProfiles(){
+ clearPointBatch();
+ profileRows.clear();profilePending.clear();profileErrors.clear();
 }
 
 function pointReading(k,i=hour){
@@ -145,16 +164,21 @@ function loadProfiles(){
   const requestedModel=model(k),requestedField=field(k),key=requestedModel+'/'+requestedField;
   if(profileData(k)||profilePending.has(key))continue;
   profileRows.delete(key);profileErrors.delete(key);
-  const request=fetch('/profile?model='+requestedModel+'&field='+requestedField)
+  const archive=inArchive(requestedModel,requestedField);
+  if(!archive&&(dataMode==='archive'||requestedModel!=='hr'&&requestedModel!=='wn'))continue;
+  const generation=dataGeneration;
+  const request=fetch(archive?'/avalon/map/profile?'+new URLSearchParams({model:requestedModel,field:requestedField,start:instants[0],end:instants.at(-1)})
+    :'/profile?model='+requestedModel+'&field='+requestedField)
    .then(r=>{if(!r.ok)throw Error('Profile request failed');return r.json()})
    .then(d=>{
+    if(generation!==dataGeneration)return;
     const valid=d.model===requestedModel&&d.field===requestedField&&d.expires*1000>Date.now()
      &&Array.isArray(d.frames)&&d.frames.length===instants.length
      &&d.frames.every((f,i)=>Date.parse(f.valid)===Date.parse(instants[i]));
     if(!valid)throw Error('Invalid or expired profile');
     profileRows.set(key,d);
-   }).catch(()=>{profileErrors.set(key,true)})
-   .finally(()=>{profilePending.delete(key);drawProfiles(false)});
+   }).catch(()=>{if(generation===dataGeneration)profileErrors.set(key,true)})
+   .finally(()=>{if(generation===dataGeneration)profilePending.delete(key);drawProfiles(false)});
   profilePending.set(key,request);
  }
 }
@@ -181,7 +205,7 @@ function drawProfiles(refresh=true){
  if(!stable){stable=document.createElement('div');stable.id='profile-track';stable.innerHTML='<div class="profile-dates"></div><div class="profile-ticks" aria-label="Forecast time scrubber"></div>';box.before(stable);stable.querySelector('.profile-ticks').append(oldRange)}
  const captureSaved=$('#captures');if(captureSaved)captureSaved.remove();
  box.innerHTML=
-  '<div class="profile-toolbar"><b>'+selectionLabel()+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Reference</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
+  '<div class="profile-toolbar"><b>'+selectionLabel()+'</b><button id="profile-back" aria-label="Previous hour" onclick="setTime(hour-1)">−1h</button><button id="profile-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">'+(dataMode==='archive'?'Now':'Reference')+'</button><button id="profile-next" aria-label="Next hour" onclick="setTime(hour+1)">+1h</button><button id="profile-layout" aria-pressed="'+(profileLayout==='rows')+'" onclick="profileLayout=profileLayout===\'overlay\'?\'rows\':\'overlay\';drawProfiles()">'+(profileLayout==='overlay'?'Separate graphs':'Overlay graphs')+'</button></div>'+
   '<div id="profile-chart" class="'+profileLayout+'"><div class="profile-keys">'+legend+'</div><div class="profile-lines">'+(profileLayout==='overlay'?graphic(rows):rows.map(r=>'<div>'+graphic([r])+'</div>').join(''))+'</div></div>'+
   '';
  positionProfileTrack();

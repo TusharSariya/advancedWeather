@@ -36,7 +36,23 @@ Related records:
 
 ## 2. Commands: launch, backfill, inspect & backtest
 
-All real provider data lives strictly outside Git under `~/.local/state/advancedWeather/nl-archive/` (`0o700` directories, `0o600` `catalog.sqlite`).
+All real provider data lives strictly outside Git under `~/.local/state/advancedWeather/nl-archive/` (`0o700` directories, `0o600` per-source catalogs under `catalogs/<source>.sqlite`, shared content-addressed blobs under `blobs/<source>/...`; legacy single-file `catalog.sqlite` archives still open for both reads and writes, with one write lock shared by all sources, until migrated).
+
+### Non-destructive migration to per-source catalogs (`catalogs/<source>.sqlite`)
+
+> **Stop every process that writes to this archive before running the real migration**, including backfills, individual ingestors and an Avalon server with auto-sync. The CLI takes no lock to exclude them. It reads the legacy rows once, writes and verifies the new catalogs, then renames `catalog.sqlite` to `catalog.sqlite.legacy-bak` and removes the old `-wal` and `-shm` files. Rows committed by another process after that read are missing from the new catalogs and can be lost. Restart those processes after migration so they detect the new layout.
+
+```bash
+# Preview the split plan without migrating:
+PYTHONPATH=poc/map/server:. uv run --offline --with fastapi --with httpx --with numpy \
+  --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  python -B -m avalon.nl_archive migrate-per-source --dry-run
+
+# Execute verified split (retains catalog.sqlite.legacy-bak):
+PYTHONPATH=poc/map/server:. uv run --offline --with fastapi --with httpx --with numpy \
+  --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  python -B -m avalon.nl_archive migrate-per-source
+```
 
 ### Dry-run plan & WN3 cost quote (`$0.00`, zero network, zero writes)
 ```bash
@@ -51,7 +67,15 @@ PYTHONPATH=poc/map/server:. uv run --with fastapi --with httpx --with numpy \
   --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c --with h5py \
   python -B -m avalon.backfill_nl_year --days 365
 ```
-*Re-run the same command to resume cleanly after any interruption or network error; completed sources and source-level cursors are preserved in `catalog.sqlite` with zero destructive purge.*
+*Re-run the same command to resume cleanly after any interruption or network error; completed sources and source-level cursors are preserved in `catalogs/<source>.sqlite` (or legacy `catalog.sqlite`) with zero destructive purge.*
+
+Optional backfill concurrency and filtering flags:
+- `--workers N`: fetch threads within each grid ingestor (`1..32`, default `8`).
+- `--goes-night-only`: archive only GOES-19 hours with solar altitude at or below `-6.0°` at the NL center. This leaves daytime hours out of the archive, so the standard command above omits it.
+
+Cross-source flags, available once [#932](https://github.com/TusharSariya/advancedWeather/issues/932) is merged:
+- `--source-workers N`: maximum number of sources backfilled at once (`1..5`).
+- `--sequential-sources`: backfill one source at a time, for example on a constrained host.
 
 ### Optional billable WeatherNext 3 (`-2w → +15d`) dry-run & gated flag
 ```bash

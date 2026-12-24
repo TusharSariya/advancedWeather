@@ -163,6 +163,9 @@ _LOCAL_PATH_PATTERNS: tuple[str, ...] = (
     "catalog.sqlite",
     "m5-wn3.sqlite",
 )
+_SQLITE_PATH_RE = re.compile(
+    r"(?i)(?:catalogs[/\\])?[A-Za-z0-9._-]+\.sqlite(?:-(?:wal|shm|journal)|\.legacy-bak)?"
+)
 _HOUR = timedelta(hours=1)
 _DAY = timedelta(days=1)
 _GOES_CLEAR_CATEGORIES = frozenset({"clear", "probably_clear"})
@@ -276,6 +279,11 @@ def _assert_privacy_safe(obj: Any, *, forbidden_paths: Sequence[str] = (), path:
                     "local_path_leaked",
                     f"Local filesystem path token '{token}' detected at '{path}'.",
                 )
+        if _SQLITE_PATH_RE.search(obj):
+            raise BacktestError(
+                "local_path_leaked",
+                f"Archive database filename detected at '{path}'.",
+            )
         for fp in forbidden_paths:
             if fp and fp in obj:
                 raise BacktestError(
@@ -290,6 +298,8 @@ def _assert_text_privacy_safe(text: str, *, forbidden_paths: Sequence[str] = ())
     for token in _LOCAL_PATH_PATTERNS:
         if token in text:
             raise BacktestError("local_path_leaked", f"Local filesystem path token '{token}' detected in report text.")
+    if _SQLITE_PATH_RE.search(text):
+        raise BacktestError("local_path_leaked", "Archive database filename detected in report text.")
     for fp in forbidden_paths:
         if fp and fp in text:
             raise BacktestError("local_path_leaked", "Resolved archive path leaked in report text.")

@@ -94,6 +94,18 @@ test("privacy redaction strips raw coordinates and local filesystem paths", () =
     assert.equal(clean.includes("catalog.sqlite"), false);
     assert.equal(clean.includes("47.58127"), false);
     assert.equal(clean.includes("-52.73419"), false);
+
+    for (const leaked of [
+        "Error in catalogs/eccc-hrdps.sqlite",
+        "WAL lock on catalogs/noaa-gefs-v12.sqlite-wal",
+        "SHM error on goes19-abi.sqlite-shm",
+        "Legacy backup catalog.sqlite.legacy-bak",
+        "Unexpected m5-wn3.sqlite file",
+    ]) {
+        const redacted = redactSensitiveText(leaked);
+        assert.equal(/\.sqlite/i.test(redacted), false, `Expected sqlite filename redacted: ${redacted}`);
+        assert.equal(redacted.includes("catalogs/"), false, `Expected catalogs/ prefix redacted: ${redacted}`);
+    }
 });
 
 test("buildSyncSourcesViewModel renders all 6 sources and ADR 0003 budget notice", () => {
@@ -101,7 +113,7 @@ test("buildSyncSourcesViewModel renders all 6 sources and ADR 0003 budget notice
         offline_mode: false,
         sources: [
             {source_id: "noaa-ovation", state: "up_to_date", last_checked_utc: "2026-12-24T18:00:00Z"},
-            {source_id: "nl-hrdps", state: "error", error: "Timeout at /tmp/foo/catalog.sqlite"},
+            {source_id: "nl-hrdps", state: "error", error: "Timeout at catalogs/eccc-hrdps.sqlite-wal"},
             {source_id: "nl-wn3", state: "skipped_billable", billable: true},
         ],
         budget: {wn3_cap_usd: "10.00", wn3_spent_usd: "2.500000", wn3_remaining_usd: "7.500000", wn3_headroom: true},
@@ -111,7 +123,8 @@ test("buildSyncSourcesViewModel renders all 6 sources and ADR 0003 budget notice
         vm.sources.map(s => s.label),
         ["OVATION", "NL Context", "GOES / Stations", "HRDPS", "GEFS 31m", "WeatherNext 3"],
     );
-    assert.equal(vm.sources.find(s => s.sourceId === "nl-hrdps").error.includes("/tmp/foo"), false);
+    assert.equal(vm.sources.find(s => s.sourceId === "nl-hrdps").error.includes("eccc-hrdps.sqlite"), false);
+    assert.equal(vm.sources.find(s => s.sourceId === "nl-hrdps").error.includes("catalogs/"), false);
     assert.equal(vm.sources.find(s => s.sourceId === "nl-wn3").billable, true);
     assert.match(vm.budget.notice, /ADR 0003/);
     assert.match(vm.budget.notice, /\$10\.00/);

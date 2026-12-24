@@ -22,6 +22,7 @@ from datetime import date, datetime, timedelta
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -34,8 +35,12 @@ from avalon.backtest_year import (
     MODEL_GEFS,
     MODEL_HRDPS,
     MODEL_WN3,
+    BacktestError,
+    _assert_privacy_safe,
+    _assert_text_privacy_safe,
     format_backtest_markdown,
     main as backtest_cli_main,
+    run_backtest,
     run_backtest_with_archive,
     run_threshold_sensitivity,
     season_for_date,
@@ -330,6 +335,11 @@ def _mixed_31(
     return [clear_tuple if i < clear_count else cloudy_tuple for i in range(GEFS_MEMBER_COUNT)]
 
 
+_SQLITE_LEAK_RE = re.compile(
+    r"(?i)(?:catalogs[/\\])?[A-Za-z0-9._-]+\.sqlite(?:-(?:wal|shm|journal)|\.legacy-bak)?"
+)
+
+
 def _assert_no_leaks(obj: object, forbidden_paths: tuple[str, ...], path: str = "") -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -342,7 +352,7 @@ def _assert_no_leaks(obj: object, forbidden_paths: tuple[str, ...], path: str = 
         for fp in forbidden_paths:
             if fp:
                 assert fp not in obj, f"Local path leaked at {path}"
-        assert "catalog.sqlite" not in obj, f"catalog.sqlite leaked at {path}"
+        assert not _SQLITE_LEAK_RE.search(obj), f"SQLite filename leaked at {path}: {obj}"
 
 
 class TestBacktestYear(unittest.TestCase):
@@ -367,8 +377,9 @@ class TestBacktestYear(unittest.TestCase):
         self.assertEqual(self._blocked_net, [])
         self.tmp.cleanup()
 
-    def _build_four_season_archive(self) -> None:
-        with NLArchive(self.archive_dir) as arc:
+    def _build_four_season_archive(self, archive_dir: Path | None = None, *, layout: str | None = None) -> None:
+        target = archive_dir or self.archive_dir
+        with NLArchive(target, layout=layout) as arc:
             # 1. Winter 2026-01-15: true_drive_win (GEFS) + Day-3 causal run + LATE 00Z LEAK TRAP!
             _put_gefs_night(
                 arc,
@@ -713,6 +724,66 @@ class TestBacktestYear(unittest.TestCase):
         # 5 unique anchors (st-johns shared by 2 pairs) * 2 nights = 10 unique site-nights.
         self.assertEqual(res["truth_coverage"]["truth_unavailable_site_nights"], 10)
         _assert_no_leaks(res, self.forbidden_paths)
+
+    def test_per_source_and_legacy_parity_strictly_read_only_local_guard(self) -> None:
+        per_source_dir = Path(self.tmp.name) / "nl-archive-per-source"
+        legacy_dir = Path(self.tmp.name) / "nl-archive-legacy"
+        self._build_four_season_archive(per_source_dir, layout="per_source")
+        self._build_four_season_archive(legacy_dir, layout="legacy")
+
+        self.assertTrue((per_source_dir / "catalogs" / f"{GEFS_SOURCE_ID}.sqlite").is_file())
+        self.assertTrue((legacy_dir / "catalog.sqlite").is_file())
+
+        def _snapshot_tree(root: Path) -> set[str]:
+            return {str(p.relative_to(root)) for p in root.rglob("*")}
+
+        before_ps = _snapshot_tree(per_source_dir)
+        before_leg = _snapshot_tree(legacy_dir)
+        self.assertFalse(any(name.endswith(("-wal", "-shm", "-journal")) for name in before_ps))
+        self.assertFalse(any(name.endswith(("-wal", "-shm", "-journal")) for name in before_leg))
+
+        with local_guard():
+            res_ps = run_backtest(
+                archive_dir=per_source_dir,
+                start_date="2026-01-15",
+                end_date="2026-10-16",
+                pairs=["st-johns-vs-whitbourne"],
+                lead_days=(1, 3, 7, 14),
+                include_nights=True,
+            )
+            res_leg = run_backtest(
+                archive_dir=legacy_dir,
+                start_date="2026-01-15",
+                end_date="2026-10-16",
+                pairs=["st-johns-vs-whitbourne"],
+                lead_days=(1, 3, 7, 14),
+                include_nights=True,
+            )
+
+        after_ps = _snapshot_tree(per_source_dir)
+        after_leg = _snapshot_tree(legacy_dir)
+        self.assertEqual(before_ps, after_ps, "Read-only per-source backtest must create zero sidecars")
+        self.assertEqual(before_leg, after_leg, "Read-only legacy backtest must create zero sidecars")
+
+        self.assertEqual(res_ps["models"], res_leg["models"])
+        self.assertEqual(res_ps["truth_coverage"], res_leg["truth_coverage"])
+        self.assertEqual(res_ps["nights"], res_leg["nights"])
+        _assert_no_leaks(res_ps, (str(per_source_dir), str(self.tmp.name), "/Users/", "/tmp/"))
+        _assert_no_leaks(res_leg, (str(legacy_dir), str(self.tmp.name), "/Users/", "/tmp/"))
+
+    def test_privacy_rejects_per_source_sqlite_filenames(self) -> None:
+        for leaked in (
+            "catalogs/eccc-hrdps.sqlite",
+            "catalogs/noaa-gefs-v12.sqlite-wal",
+            "noaa-swpc-ovation.sqlite-shm",
+            "catalog.sqlite.legacy-bak",
+        ):
+            with self.assertRaises(BacktestError) as ctx_obj:
+                _assert_privacy_safe({"note": f"error in {leaked}"})
+            self.assertEqual(ctx_obj.exception.code, "local_path_leaked")
+            with self.assertRaises(BacktestError) as ctx_txt:
+                _assert_text_privacy_safe(f"error in {leaked}")
+            self.assertEqual(ctx_txt.exception.code, "local_path_leaked")
 
 
 if __name__ == "__main__":

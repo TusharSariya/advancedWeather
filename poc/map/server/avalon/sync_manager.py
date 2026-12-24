@@ -19,13 +19,17 @@ Strict guarantees (ADR 0001 / ADR 0002 / ADR 0003):
 - Per-provider exception isolation: one failing source marks only itself
   ``"error"`` while all other sources proceed and prior archive data stays
   intact (append-only, never purges past runs).
-- Single worker thread coalesces concurrent refresh triggers.
+- Independent free source refresh adapters execute concurrently via a bounded
+  ``ThreadPoolExecutor`` on per-source ``catalogs/<source>.sqlite`` archives
+  (sequentially on single-file legacy ``catalog.sqlite`` archives) while
+  coalescing concurrent refresh triggers and serializing billable WN3 runs.
 - Privacy: ``status()``, ``trigger_refresh()``, and ``inspect_island_point()``
   never emit forbidden coordinate keys or local filesystem paths.
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, time as dt_time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -40,6 +44,8 @@ from zoneinfo import ZoneInfo
 
 from .nl_archive import (
     ARCHIVE_SCHEMA_VERSION,
+    CATALOGS_DIRNAME,
+    LEGACY_CATALOG_NAME,
     ArchiveIntegrityError,
     ArchiveValidationError,
     NLArchive,
@@ -100,8 +106,13 @@ DEFAULT_INSPECT_PAST_DAYS = 366
 DEFAULT_INSPECT_FUTURE_DAYS = 16
 DEFAULT_WN3_BUDGET_CAP_USD = Decimal(str(DEFAULT_MAX_COST_USD))
 
+MAX_CONCURRENT_FREE_SOURCES = 4
+
 _DATE_LOCAL_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/tmp/|/var/|/private/|/opt/|[A-Za-z]:\\)[^\s'\"]+")
+_SQLITE_PATH_RE = re.compile(
+    r"(?i)(?:catalogs[/\\])?[A-Za-z0-9._-]+\.sqlite(?:-(?:wal|shm|journal)|\.legacy-bak)?"
+)
 _RAW_COORD_RE = re.compile(r"[+-]?\d{1,3}\.\d{3,}\s*,\s*[+-]?\d{1,3}\.\d{3,}")
 _TOKEN_RE = re.compile(r"(?i)(?:bearer\s+|token[=:]\s*|api[_-]?key[=:]\s*|ya29\.)[A-Za-z0-9._\-+/=]{6,}")
 
@@ -247,7 +258,7 @@ def _sanitize_error_text(raw: Any, archive_dir: Path | None = None) -> str:
     home = str(Path.home())
     if home:
         text = text.replace(home, "<home>")
-    text = text.replace("catalog.sqlite", "<catalog>")
+    text = _SQLITE_PATH_RE.sub("<catalog>", text)
     text = _ABS_PATH_RE.sub("<path>", text)
     text = _RAW_COORD_RE.sub("<redacted>", text)
     text = _TOKEN_RE.sub("<redacted>", text)
@@ -273,7 +284,7 @@ def _assert_privacy_safe(obj: Any, forbidden_paths: Sequence[str], path: str = "
                     "privacy_violation",
                     f"Local filesystem path leaked at '{path}'.",
                 )
-        if "catalog.sqlite" in obj:
+        if _SQLITE_PATH_RE.search(obj):
             raise SyncValidationError(
                 "privacy_violation",
                 f"Archive database filename leaked at '{path}'.",
@@ -414,6 +425,21 @@ def _summarize_ensemble_values(values: list[float | None]) -> dict[str, Any]:
     }
 
 
+class _SyncWriteArchive(NLArchive):
+    """Write handle whose close only checkpoints the source DBs it wrote.
+
+    ``NLArchive.close()`` checkpoints every per-source DB, so it would wait on
+    the write lock of an unrelated source that a backfill is writing.
+    """
+
+    def checkpoint(self, source: str | None = None) -> None:
+        if source is not None or self.layout == "legacy":
+            super().checkpoint(source)
+            return
+        for written in sorted(self._initialized_sources):
+            super().checkpoint(written)
+
+
 class SyncManager:
     """Thread-safe, non-blocking refresh coordinator backed by ``NLArchive``."""
 
@@ -549,7 +575,8 @@ class SyncManager:
                 archive,
                 start_utc=start_s,
                 end_utc=now_s,
-                sources=(GOES19_SOURCE_ID, ECCC_SOURCE_ID),
+                # Station obs first: slow GOES-19 granules must not delay them.
+                sources=(ECCC_SOURCE_ID, GOES19_SOURCE_ID),
                 now_utc=now_s,
             )
         if source_id == "nl-hrdps":
@@ -653,7 +680,7 @@ class SyncManager:
             rt.error = None
 
         try:
-            with NLArchive(self.archive_dir, now_fn=lambda: now_s) as archive:
+            with _SyncWriteArchive(self.archive_dir, now_fn=lambda: now_s) as archive:
                 # Hydrate persisted WN3 budget spend before executing billable adapter.
                 if spec.billable:
                     cp_wn3 = archive.get_sync_checkpoint(WN3_SOURCE_ID)
@@ -732,7 +759,7 @@ class SyncManager:
                 rt.error = sanitized
             try:
                 if self._db_exists():
-                    with NLArchive(self.archive_dir, now_fn=lambda: now_s) as archive:
+                    with _SyncWriteArchive(self.archive_dir, now_fn=lambda: now_s) as archive:
                         archive.update_sync_checkpoint(
                             spec.archive_sources[0],
                             status="error",
@@ -743,23 +770,70 @@ class SyncManager:
             except Exception:  # noqa: BLE001 - never mask original failure isolation
                 pass
 
+    def _is_legacy_layout(self) -> bool:
+        if not (self.archive_dir / LEGACY_CATALOG_NAME).is_file():
+            return False
+        catalogs_dir = self.archive_dir / CATALOGS_DIRNAME
+        if not catalogs_dir.is_dir():
+            return True
+        for entry in catalogs_dir.iterdir():
+            if not entry.name.startswith(".") and entry.is_file() and entry.suffix == ".sqlite":
+                return False
+        return True
+
+    def _run_source_isolated(self, source_id: str, req: _PendingRequest) -> None:
+        """Run one dequeued source; skip it after ``stop()`` and never raise."""
+        if self._stop_event.is_set():
+            return
+        try:
+            self._run_source_once(source_id, req)
+        except Exception as exc:  # noqa: BLE001 - surface unexpected faults per source
+            with self._lock:
+                rt = self._states[source_id]
+                rt.state = "error"
+                rt.error = _sanitize_error_text(f"{type(exc).__name__}: {exc}", self.archive_dir)
+
     def _drain_pending(self) -> None:
+        released = False
         try:
             while not self._stop_event.is_set():
+                free_batch: list[tuple[str, _PendingRequest]] = []
+                billable_item: tuple[str, _PendingRequest] | None = None
                 with self._lock:
-                    next_id: str | None = None
                     for sid in _SOURCE_ORDER:
-                        if sid in self._pending:
-                            next_id = sid
-                            break
-                    if next_id is None:
+                        if sid not in self._pending:
+                            continue
+                        if not _SPEC_BY_ID[sid].billable:
+                            free_batch.append((sid, self._pending.pop(sid)))
+                    if not free_batch:
+                        for sid in _SOURCE_ORDER:
+                            if sid in self._pending:
+                                billable_item = (sid, self._pending.pop(sid))
+                                break
+                    if not free_batch and billable_item is None:
                         self._worker_running = False
+                        released = True
                         return
-                    req = self._pending.pop(next_id)
-                self._run_source_once(next_id, req)
+
+                if free_batch:
+                    if len(free_batch) == 1 or self._is_legacy_layout():
+                        for sid, req in free_batch:
+                            self._run_source_isolated(sid, req)
+                    else:
+                        with ThreadPoolExecutor(
+                            max_workers=min(MAX_CONCURRENT_FREE_SOURCES, len(free_batch)),
+                            thread_name_prefix="avalon-sync-src",
+                        ) as pool:
+                            for sid, req in free_batch:
+                                pool.submit(self._run_source_isolated, sid, req)
+                elif billable_item is not None:
+                    self._run_source_isolated(billable_item[0], billable_item[1])
         finally:
-            with self._lock:
-                self._worker_running = False
+            # After a normal release a new worker may already own the flag, so
+            # clearing it again would allow two workers (and two WN3 runs).
+            if not released:
+                with self._lock:
+                    self._worker_running = False
 
     def trigger_refresh(
         self,
@@ -964,11 +1038,13 @@ class SyncManager:
         else:
             overall_state = "idle"
 
+        catalog_layout = (coverage_summary or {}).get("catalog_layout")
         payload: dict[str, Any] = {
             "schema_version": SYNC_STATUS_SCHEMA_VERSION,
             "auto_sync_enabled": self.auto_sync_enabled,
             "offline_mode": self.offline_mode,
             "archive_available": archive_available,
+            "catalog_layout": catalog_layout,
             "overall_state": overall_state,
             "last_checked_utc": last_checked,
             "last_checked_local": to_st_johns_display(last_checked) if last_checked else None,

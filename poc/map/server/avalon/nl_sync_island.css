@@ -427,6 +427,33 @@ body[data-avalon-view="map"] .nl-sync-pill {
     color: #ffdba1;
 }
 
+.nl-card-warning {
+    color: var(--gold, #ffce81);
+    font-weight: 700;
+}
+
+.nl-provider-card {
+    align-content: start;
+}
+
+.nl-provider-card h4 {
+    margin: 0;
+    font-size: 13px;
+    min-width: 0;
+}
+
+.nl-sources-details summary {
+    padding: 6px 0;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.nl-sources-details summary:focus-visible {
+    outline: 3px solid var(--gold, #ffce81);
+    outline-offset: 2px;
+}
+
 @media (max-width: 700px) {
     .nl-btn,
     .nl-chip-btn,
@@ -437,5 +464,9 @@ body[data-avalon-view="map"] .nl-sync-pill {
 
     .nl-archive-dialog {
         padding: 12px;
+    }
+
+    .nl-sources-details summary {
+        padding: 13px 0;
     }
 }

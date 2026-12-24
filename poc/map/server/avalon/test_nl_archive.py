@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,9 @@ import sqlite3
 import stat
 import sys
 import tempfile
+import threading
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 import numpy as np
@@ -21,14 +24,20 @@ from avalon.nl_archive import (
     ArchiveIntegrityError,
     ArchiveReadOnlyError,
     ArchiveValidationError,
+    CATALOGS_DIRNAME,
     CODEC_BLOSC2_ZSTD,
     CODEC_ZLIB,
     DEFAULT_ARCHIVE_DIR_ENV,
+    DEFAULT_LEGACY_BACKUP_NAME,
     GRID_META_DEDUP_THRESHOLD_BYTES,
     GRID_META_REF_KEY,
+    LEGACY_CATALOG_NAME,
     NLArchive,
     NL_ISLAND_BBOX,
+    _cli_main,
+    archive_exists,
     resolve_archive_dir,
+    split_legacy_catalog,
 )
 from avalon.provider_cache_policy import FORBIDDEN_COORDINATE_KEYS, PROBABILITY_CLAIM_STATUS
 from avalon.v4_replay import local_guard
@@ -51,6 +60,7 @@ def _assert_no_forbidden_keys_or_paths(obj: object, forbidden_paths: list[str], 
             if fp:
                 assert fp not in obj, f"Local filesystem path leaked at {path}: {fp}"
         assert "catalog.sqlite" not in obj, f"Database filename leaked at {path}"
+        assert ".sqlite" not in obj, f"SQLite filename leaked at {path}: {obj}"
 
 
 class TestNLArchive(unittest.TestCase):
@@ -110,7 +120,12 @@ class TestNLArchive(unittest.TestCase):
 
         self.assertEqual(stat.S_IMODE(self.archive_dir.stat().st_mode), 0o700)
         self.assertEqual(stat.S_IMODE((self.archive_dir / "blobs").stat().st_mode), 0o700)
-        self.assertEqual(stat.S_IMODE((self.archive_dir / "catalog.sqlite").stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE((self.archive_dir / CATALOGS_DIRNAME).stat().st_mode), 0o700)
+        self.assertFalse((self.archive_dir / LEGACY_CATALOG_NAME).exists())
+        hrdps_db = self.archive_dir / CATALOGS_DIRNAME / "hrdps.sqlite"
+        self.assertTrue(hrdps_db.is_file())
+        self.assertEqual(stat.S_IMODE(hrdps_db.stat().st_mode), 0o600)
+        self.assertEqual(list((self.archive_dir / CATALOGS_DIRNAME).glob("*.sqlite")), [hrdps_db])
         blob_files = list((self.archive_dir / "blobs").rglob("*.bin"))
         self.assertEqual(len(blob_files), 1)
         self.assertEqual(stat.S_IMODE(blob_files[0].stat().st_mode), 0o600)
@@ -605,7 +620,7 @@ class TestNLArchive(unittest.TestCase):
                 revision="r001",
                 units="m s**-1",
             )
-        conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+        conn = sqlite3.connect(str(self.archive_dir / CATALOGS_DIRNAME / "hrdps.sqlite"))
         conn.execute("UPDATE grid_slices SET units = 'knots'")
         conn.commit()
         conn.close()
@@ -628,7 +643,7 @@ class TestNLArchive(unittest.TestCase):
                 units="1",
             )
 
-        db_path = self.archive_dir / "catalog.sqlite"
+        db_path = self.archive_dir / CATALOGS_DIRNAME / "hrdps.sqlite"
         for suffix in ("-wal", "-shm", "-journal"):
             self.assertFalse(db_path.with_name(db_path.name + suffix).exists(), f"Unexpected sidecar {suffix}")
 
@@ -637,9 +652,17 @@ class TestNLArchive(unittest.TestCase):
 
         with local_guard() as (opened, blocked):
             with NLArchive(self.archive_dir, read_only=True) as ro:
+                self.assertEqual(ro.layout, "per_source")
                 rec = ro.get_latest_valid("hrdps", "total_cloud_cover", "2026-12-25T00:00:00Z")
                 self.assertIsNotNone(rec)
+                # Missing source query must return cleanly with zero file creation.
+                self.assertIsNone(ro.get_latest_valid("gefs", "total_cloud_cover", "2026-12-25T00:00:00Z"))
+                self.assertEqual(ro.existing_grid_slices("gefs"), set())
+                self.assertEqual(ro.existing_json_keys("eccc-swob"), set())
+                self.assertEqual(ro.list_json_records("eccc-swob"), [])
+                self.assertIsNone(ro.get_sync_checkpoint("gefs"))
                 summary = ro.coverage_summary(now_utc="2026-12-24T15:00:00Z")
+                self.assertEqual(summary["catalog_layout"], "per_source")
                 self.assertEqual(summary["total_grid_slices"], 1)
                 with self.assertRaises(ArchiveReadOnlyError):
                     ro.put_json_record(
@@ -656,6 +679,7 @@ class TestNLArchive(unittest.TestCase):
             self.assertIn(db_path.resolve(), opened)
             self.assertEqual(len(blocked), 0)
 
+        self.assertFalse((self.archive_dir / CATALOGS_DIRNAME / "gefs.sqlite").exists())
         self.assertEqual(_sha256_file(db_path), sha_before)
         self.assertEqual(db_path.stat().st_mtime_ns, mtime_before)
         for suffix in ("-wal", "-shm", "-journal"):
@@ -898,7 +922,8 @@ class TestNLArchive(unittest.TestCase):
             )
 
             # Verify only 1 geometry row exists and every grid_slices row holds a compact stub.
-            conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+            goes_db = self.archive_dir / CATALOGS_DIRNAME / "goes19-abi.sqlite"
+            conn = sqlite3.connect(str(goes_db))
             try:
                 geom_count = conn.execute("SELECT COUNT(*) FROM grid_geometries").fetchone()[0]
                 self.assertEqual(geom_count, 1)
@@ -963,7 +988,8 @@ class TestNLArchive(unittest.TestCase):
             self.assertEqual(vi["grid_slices_verified"], 51)
 
         # Catalog size must be tiny compared to 50 inline copies.
-        db_size = (self.archive_dir / "catalog.sqlite").stat().st_size
+        goes_db = self.archive_dir / CATALOGS_DIRNAME / "goes19-abi.sqlite"
+        db_size = goes_db.stat().st_size
         self.assertLess(db_size, inline_size * 5)
 
         # Read-only immutable replay check passes with zero sidecars.
@@ -974,13 +1000,13 @@ class TestNLArchive(unittest.TestCase):
                 self.assertIsNotNone(rec_alt)
                 assert rec_alt is not None
                 self.assertEqual(rec_alt.grid_id, "goes19-nl-alt-id")
-            self.assertIn((self.archive_dir / "catalog.sqlite").resolve(), opened)
+            self.assertIn(goes_db.resolve(), opened)
             self.assertEqual(len(blocked), 0)
 
         # Tampering with grid_geometries must fail verify_integrity even on a warm cache.
         with NLArchive(self.archive_dir) as arc:
             self.assertIsNotNone(arc.get_latest_valid("goes19-abi", "cmi_ch13", "2026-12-01T00:00:00Z"))
-            conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+            conn = sqlite3.connect(str(goes_db))
             try:
                 orig_geo = conn.execute("SELECT grid_meta_json FROM grid_geometries").fetchone()[0]
                 conn.execute("UPDATE grid_geometries SET grid_meta_json = ?", (orig_geo + " ",))
@@ -991,7 +1017,7 @@ class TestNLArchive(unittest.TestCase):
                 arc.verify_integrity()
 
         # Deleting the referenced grid_geometries row must raise ArchiveIntegrityError.
-        conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+        conn = sqlite3.connect(str(goes_db))
         try:
             conn.execute("DELETE FROM grid_geometries")
             conn.commit()
@@ -1009,9 +1035,11 @@ class TestNLArchive(unittest.TestCase):
         target_lon = float(lon_grid[target_row, target_col])
         base_valid = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
 
-        # First write 30 slices normally (deduplicated), then convert catalog back to legacy inline
-        # schema (no grid_geometries table, full inline grid_meta_json, identical record_sha256).
-        with NLArchive(self.archive_dir) as arc:
+        # First write 30 slices normally in legacy layout (deduplicated), then convert catalog
+        # back to legacy inline schema (no grid_geometries table, full inline grid_meta_json,
+        # identical record_sha256) to verify full legacy backward compatibility.
+        with NLArchive(self.archive_dir, layout="legacy") as arc:
+            self.assertEqual(arc.layout, "legacy")
             for i in range(30):
                 valid_utc = (base_valid + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
                 arr = np.full((ny, nx), float(i) + 0.5, dtype=np.float32)
@@ -1189,6 +1217,484 @@ class TestNLArchive(unittest.TestCase):
             with NLArchive(self.archive_dir, read_only=True) as ro:
                 self.assertEqual(len(ro.existing_grid_slices("hrdps")), 3)
             self.assertEqual(len(blocked), 0)
+
+    def test_archive_exists_and_lazy_per_source_layout(self) -> None:
+        self.assertFalse(archive_exists(self.archive_dir))
+        self.assertFalse(NLArchive.archive_exists(self.archive_dir))
+
+        # Empty catalogs/ directory alone does NOT count as an existing archive.
+        with NLArchive(self.archive_dir) as arc:
+            self.assertEqual(arc.layout, "per_source")
+            self.assertFalse(archive_exists(self.archive_dir))
+            self.assertEqual(list((self.archive_dir / CATALOGS_DIRNAME).glob("*.sqlite")), [])
+            self.assertEqual(arc.coverage_summary()["total_grid_slices"], 0)
+            self.assertEqual(arc.coverage_summary()["catalog_layout"], "per_source")
+
+        # Read-only open on an initialized archive with empty catalogs/ opens cleanly with zero writes/sidecars.
+        with local_guard() as (_, blocked):
+            with NLArchive(self.archive_dir, read_only=True) as ro_empty:
+                self.assertEqual(ro_empty.layout, "per_source")
+                self.assertEqual(ro_empty.coverage_summary()["total_grid_slices"], 0)
+                self.assertEqual(ro_empty.existing_grid_slices("hrdps"), set())
+                self.assertEqual(ro_empty.existing_json_keys("eccc-swob"), set())
+                self.assertEqual(ro_empty.list_json_records("eccc-swob"), [])
+                self.assertEqual(ro_empty.list_sync_checkpoints(), [])
+                self.assertTrue(ro_empty.verify_integrity()["ok"])
+            self.assertEqual(len(blocked), 0)
+
+        # Read-only open on a directory with neither catalogs/ nor catalog.sqlite raises FileNotFoundError.
+        empty_uninit = Path(self.tmp.name) / "empty-uninit"
+        empty_uninit.mkdir()
+        with self.assertRaises(FileNotFoundError):
+            NLArchive(empty_uninit, read_only=True)
+
+        # Writing one source creates ONLY that source's SQLite file.
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=np.full((4, 4), 0.25, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+            )
+            self.assertTrue(archive_exists(self.archive_dir))
+            self.assertEqual(
+                [p.name for p in (self.archive_dir / CATALOGS_DIRNAME).glob("*.sqlite")],
+                ["hrdps.sqlite"],
+            )
+            # Querying absent sources never creates empty DBs.
+            self.assertIsNone(arc.get_latest_valid("gefs", "total_cloud_cover", "2026-12-25T00:00:00Z"))
+            self.assertIsNone(arc.get_departure_18z("gefs", "total_cloud_cover", "2026-12-25T00:00:00Z"))
+            self.assertEqual(
+                arc.query_grid_as_of(
+                    "gefs",
+                    "total_cloud_cover",
+                    "2026-12-25T00:00:00Z",
+                    "2026-12-25T00:00:00Z",
+                    decision_cutoff_utc="2026-12-24T18:00:00Z",
+                ),
+                [],
+            )
+            ps_empty = arc.extract_point_series(
+                "gefs",
+                "total_cloud_cover",
+                47.5,
+                -53.0,
+                "2026-12-25T00:00:00Z",
+                "2026-12-25T00:00:00Z",
+                decision_cutoff_utc="2026-12-24T18:00:00Z",
+            )
+            self.assertEqual(ps_empty["count"], 0)
+            self.assertEqual(ps_empty["series"], [])
+            self.assertIsNone(arc.get_latest_json("eccc-swob", "station_obs", "CYYT", "2026-12-24T12:00:00Z"))
+            self.assertEqual(arc.existing_json_keys("eccc-swob"), set())
+            self.assertEqual(arc.list_json_records("eccc-swob"), [])
+            self.assertIsNone(arc.get_sync_checkpoint("eccc-swob"))
+            self.assertEqual(
+                [p.name for p in (self.archive_dir / CATALOGS_DIRNAME).glob("*.sqlite")],
+                ["hrdps.sqlite"],
+            )
+
+        # Invalid layout raises ArchiveValidationError.
+        with self.assertRaises(ArchiveValidationError) as ctx:
+            NLArchive(self.archive_dir, layout="bogus")
+        self.assertEqual(ctx.exception.code, "invalid_layout")
+
+        # Legacy catalog.sqlite alone also makes archive_exists return True.
+        legacy_dir = Path(self.tmp.name) / "legacy-only"
+        with NLArchive(legacy_dir, layout="legacy") as larc:
+            self.assertEqual(larc.layout, "legacy")
+        self.assertTrue(archive_exists(legacy_dir))
+        self.assertTrue((legacy_dir / LEGACY_CATALOG_NAME).is_file())
+        self.assertFalse((legacy_dir / CATALOGS_DIRNAME).exists())
+
+    def test_concurrent_four_thread_multi_source_writes(self) -> None:
+        sources = ("hrdps", "gefs", "weathernext-3", "goes19-abi")
+        slices_per_source = 15
+        errors: list[BaseException] = []
+        base_valid = datetime(2026, 12, 20, 0, 0, tzinfo=timezone.utc)
+        barrier = threading.Barrier(len(sources))
+
+        def _worker(shared_arc: NLArchive, src: str, idx: int) -> None:
+            try:
+                barrier.wait(timeout=10.0)
+                for i in range(slices_per_source):
+                    valid_utc = (base_valid + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    arr = np.full((6, 8), float(idx * 100 + i), dtype=np.float32)
+                    shared_arc.put_grid_slice(
+                        source=src,
+                        field="total_cloud_cover",
+                        array=arr,
+                        run_utc="2026-12-20T00:00:00Z",
+                        release_utc="2026-12-20T01:00:00Z",
+                        received_utc="2026-12-20T01:05:00Z",
+                        valid_utc=valid_utc,
+                        expires_utc="2026-12-27T00:00:00Z",
+                        revision="r001",
+                        units="1",
+                    )
+                shared_arc.update_sync_checkpoint(
+                    src,
+                    last_run_utc="2026-12-20T00:00:00Z",
+                    status="ok",
+                    records_ingested_delta=slices_per_source,
+                )
+            except BaseException as exc:  # pragma: no cover - asserted empty below
+                errors.append(exc)
+
+        with NLArchive(self.archive_dir) as arc:
+            threads = [
+                threading.Thread(target=_worker, args=(arc, src, i))
+                for i, src in enumerate(sources)
+            ]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=30.0)
+                self.assertFalse(t.is_alive())
+
+            self.assertEqual(errors, [])
+            vi = arc.verify_integrity(check_blobs=True)
+            self.assertTrue(vi["ok"])
+            self.assertEqual(vi["sources_verified"], 4)
+            self.assertEqual(vi["grid_slices_verified"], len(sources) * slices_per_source)
+            self.assertEqual([cp.source for cp in arc.list_sync_checkpoints()], sorted(sources))
+            summary = arc.coverage_summary(now_utc="2026-12-20T02:00:00Z")
+            self.assertEqual(summary["total_grid_slices"], len(sources) * slices_per_source)
+            self.assertEqual(sorted(summary["sources"].keys()), sorted(sources))
+            _assert_no_forbidden_keys_or_paths(
+                summary,
+                [str(self.archive_dir), str(Path.home())],
+            )
+
+        for src in sources:
+            db_file = self.archive_dir / CATALOGS_DIRNAME / f"{src}.sqlite"
+            self.assertTrue(db_file.is_file())
+            self.assertEqual(stat.S_IMODE(db_file.stat().st_mode), 0o600)
+
+    def test_existing_grid_slices_extended_filters_and_json_helpers(self) -> None:
+        arr = np.full((3, 3), 0.1, dtype=np.float32)
+        with NLArchive(self.archive_dir) as arc:
+            for field, run_utc, valid_utc in (
+                ("total_cloud_cover", "2026-12-24T00:00:00Z", "2026-12-24T06:00:00Z"),
+                ("total_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00Z"),
+                ("low_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00Z"),
+                ("temperature_2m", "2026-12-24T12:00:00Z", "2026-12-25T00:00:00Z"),
+            ):
+                arc.put_grid_slice(
+                    source="hrdps",
+                    field=field,
+                    array=arr,
+                    run_utc=run_utc,
+                    release_utc=run_utc,
+                    received_utc=run_utc,
+                    valid_utc=valid_utc,
+                    revision="r001",
+                    units="1",
+                )
+
+            # Filter by fields sequence + run_utc with timezone offset normalization.
+            matched = arc.existing_grid_slices(
+                "hrdps",
+                fields=("total_cloud_cover", "low_cloud_cover"),
+                run_utc="2026-12-24T12:00:00+00:00",
+            )
+            self.assertEqual(
+                matched,
+                {
+                    ("total_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00Z"),
+                    ("low_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00Z"),
+                },
+            )
+            self.assertEqual(arc.existing_grid_slices("hrdps", fields=()), set())
+            with self.assertRaises(ArchiveValidationError) as ctx_both:
+                arc.existing_grid_slices("hrdps", field="low_cloud_cover", fields=("low_cloud_cover",))
+            self.assertEqual(ctx_both.exception.code, "invalid_input")
+
+            # JSON helpers: existing_json_keys + list_json_records.
+            arc.put_json_record(
+                source="eccc-swob",
+                record_type="station_obs",
+                entity_id="CYYT",
+                payload={"temp_c": -2.0},
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T12:05:00Z",
+                received_utc="2026-12-24T12:06:00Z",
+                valid_utc="2026-12-24T12:00:00Z",
+                revision="r001",
+                units="degC",
+            )
+            arc.put_json_record(
+                source="eccc-swob",
+                record_type="metar",
+                entity_id="CYQX",
+                payload={"vis_km": 16.0},
+                run_utc="2026-12-24T13:00:00Z",
+                release_utc="2026-12-24T13:05:00Z",
+                received_utc="2026-12-24T13:06:00Z",
+                valid_utc="2026-12-24T13:00:00Z",
+                revision="r001",
+                units="km",
+            )
+            self.assertEqual(
+                arc.existing_json_keys("eccc-swob", record_type="station_obs"),
+                {("station_obs", "CYYT", "2026-12-24T12:00:00Z", "2026-12-24T12:00:00Z")},
+            )
+            self.assertEqual(
+                arc.existing_json_keys("eccc-swob", entity_id="CYQX"),
+                {("metar", "CYQX", "2026-12-24T13:00:00Z", "2026-12-24T13:00:00Z")},
+            )
+            meta_only = arc.list_json_records("eccc-swob", include_data=False)
+            self.assertEqual(len(meta_only), 2)
+            self.assertTrue(all(r.data is None for r in meta_only))
+            with_data = arc.list_json_records("eccc-swob", record_type="station_obs", entity_id="CYYT", include_data=True)
+            self.assertEqual(len(with_data), 1)
+            self.assertEqual(with_data[0].data, {"temp_c": -2.0})
+
+            # Backward-compatible _read_conn() proxy across 2+ sources.
+            with arc._read_conn() as db:
+                ro_rows = db.execute("SELECT field, run_utc, valid_utc FROM grid_slices WHERE source = ?", ("hrdps",)).fetchall()
+                self.assertEqual(len(ro_rows), 4)
+                all_cp = db.execute("SELECT source FROM sync_checkpoints").fetchall()
+                self.assertEqual(all_cp, [])
+
+    def test_split_legacy_catalog_dry_run_live_and_rollback(self) -> None:
+        ny, nx = 40, 50
+        grid_meta_a, _, _ = self._make_large_2d_grid_meta(ny=ny, nx=nx)
+        grid_meta_b = {
+            "crs": "EPSG:4326",
+            "bbox": dict(NL_ISLAND_BBOX),
+            "lat_grid": (np.asarray(grid_meta_a["lat_grid"]) + 0.01).tolist(),
+            "lon_grid": (np.asarray(grid_meta_a["lon_grid"]) + 0.01).tolist(),
+        }
+
+        with NLArchive(self.archive_dir, layout="legacy") as larc:
+            # Two runs for hrdps (one superseded, one latest).
+            larc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=np.full((ny, nx), 0.7, dtype=np.float32),
+                run_utc="2026-12-24T00:00:00Z",
+                release_utc="2026-12-24T01:00:00Z",
+                received_utc="2026-12-24T01:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+                grid_meta=grid_meta_a,
+            )
+            larc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=np.full((ny, nx), 0.2, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+                grid_meta=grid_meta_a,
+            )
+            larc.put_grid_slice(
+                source="goes19-abi",
+                field="cmi_ch13",
+                array=np.full((ny, nx), 260.0, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T12:05:00Z",
+                received_utc="2026-12-24T12:06:00Z",
+                valid_utc="2026-12-24T12:00:00Z",
+                revision="r001",
+                units="K",
+                grid_meta=grid_meta_b,
+            )
+            larc.put_json_record(
+                source="eccc-swob",
+                record_type="station_obs",
+                entity_id="CYYT",
+                payload={"temp_c": -3.5},
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T12:05:00Z",
+                received_utc="2026-12-24T12:06:00Z",
+                valid_utc="2026-12-24T12:00:00Z",
+                revision="r001",
+                units="degC",
+            )
+            larc.update_sync_checkpoint("hrdps", last_run_utc="2026-12-24T12:00:00Z", status="ok", records_ingested_delta=2)
+            larc.update_sync_checkpoint("eccc-swob", status="ok", records_ingested_delta=1)
+            # Checkpoint-only source with zero data rows.
+            larc.update_sync_checkpoint("aurora", status="idle", cursor={"page": 1})
+
+        legacy_db = self.archive_dir / LEGACY_CATALOG_NAME
+        conn = sqlite3.connect(str(legacy_db))
+        try:
+            orig_grid = {
+                (r[0], r[1], r[2], r[3], r[4]): (r[5], r[6], r[7])
+                for r in conn.execute(
+                    "SELECT source, field, run_utc, valid_utc, revision, record_sha256, superseded, is_latest_for_valid FROM grid_slices"
+                ).fetchall()
+            }
+            orig_json = {
+                (r[0], r[1], r[2], r[3]): r[4]
+                for r in conn.execute(
+                    "SELECT source, record_type, entity_id, valid_utc, record_sha256 FROM json_records"
+                ).fetchall()
+            }
+        finally:
+            conn.close()
+
+        blob_digests_before = {
+            p.relative_to(self.archive_dir): (p.stat().st_ino, _sha256_file(p))
+            for p in (self.archive_dir / "blobs").rglob("*.bin")
+        }
+
+        # 1) Dry-run CLI performs zero writes and leaks no paths or filenames.
+        out_buf = io.StringIO()
+        with local_guard() as (_, blocked):
+            with redirect_stdout(out_buf):
+                rc = _cli_main(["migrate-per-source", "--archive-dir", str(self.archive_dir), "--dry-run", "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(blocked), 0)
+        dry_res = json.loads(out_buf.getvalue())
+        self.assertEqual(dry_res["status"], "dry_run")
+        self.assertEqual(dry_res["total_grid_slices"], 3)
+        self.assertEqual(dry_res["total_json_records"], 1)
+        self.assertEqual(dry_res["total_checkpoints"], 3)
+        self.assertEqual(dry_res["sources"]["hrdps"]["grid_slices"], 2)
+        self.assertEqual(dry_res["sources"]["aurora"]["sync_checkpoints"], 1)
+        _assert_no_forbidden_keys_or_paths(dry_res, [str(self.archive_dir), str(Path.home())])
+        self.assertTrue(legacy_db.is_file())
+        self.assertFalse((self.archive_dir / CATALOGS_DIRNAME).exists())
+
+        # 2) Live migration via CLI splits cleanly, preserves digests & blobs, backs up legacy DB.
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            rc = _cli_main(["migrate-per-source", "--archive-dir", str(self.archive_dir), "--json"])
+        self.assertEqual(rc, 0)
+        mig_res = json.loads(out_buf.getvalue())
+        self.assertEqual(mig_res["status"], "migrated")
+        self.assertTrue(mig_res["verified"])
+        self.assertTrue(mig_res["legacy_backup_created"])
+        self.assertEqual(mig_res["total_geometries_copied"], 2)
+        _assert_no_forbidden_keys_or_paths(mig_res, [str(self.archive_dir), str(Path.home())])
+
+        self.assertFalse(legacy_db.exists())
+        backup_db = self.archive_dir / DEFAULT_LEGACY_BACKUP_NAME
+        self.assertTrue(backup_db.is_file())
+        self.assertEqual(stat.S_IMODE(backup_db.stat().st_mode), 0o600)
+
+        # Blobs must be untouched (same inode & sha256).
+        blob_digests_after = {
+            p.relative_to(self.archive_dir): (p.stat().st_ino, _sha256_file(p))
+            for p in (self.archive_dir / "blobs").rglob("*.bin")
+        }
+        self.assertEqual(blob_digests_after, blob_digests_before)
+
+        # Each source DB contains ONLY its own referenced geometry and exact original record_sha256.
+        for src in ("hrdps", "goes19-abi"):
+            sdb = self.archive_dir / CATALOGS_DIRNAME / f"{src}.sqlite"
+            self.assertTrue(sdb.is_file())
+            self.assertEqual(stat.S_IMODE(sdb.stat().st_mode), 0o600)
+            c = sqlite3.connect(str(sdb))
+            try:
+                self.assertEqual(c.execute("SELECT COUNT(*) FROM grid_geometries").fetchone()[0], 1)
+                for r in c.execute(
+                    "SELECT source, field, run_utc, valid_utc, revision, record_sha256, superseded, is_latest_for_valid FROM grid_slices"
+                ).fetchall():
+                    self.assertEqual((r[5], r[6], r[7]), orig_grid[(r[0], r[1], r[2], r[3], r[4])])
+            finally:
+                c.close()
+
+        c_swob = sqlite3.connect(str(self.archive_dir / CATALOGS_DIRNAME / "eccc-swob.sqlite"))
+        try:
+            for r in c_swob.execute(
+                "SELECT source, record_type, entity_id, valid_utc, record_sha256 FROM json_records"
+            ).fetchall():
+                self.assertEqual(r[4], orig_json[(r[0], r[1], r[2], r[3])])
+        finally:
+            c_swob.close()
+
+        # Verify CLI passes with --check-blobs under immutable read-only mode.
+        ver_buf = io.StringIO()
+        with local_guard() as (_, blocked):
+            with redirect_stdout(ver_buf):
+                rc = _cli_main(["verify", "--archive-dir", str(self.archive_dir), "--check-blobs", "--json"])
+            self.assertEqual(rc, 0)
+            self.assertEqual(len(blocked), 0)
+        ver_res = json.loads(ver_buf.getvalue())
+        self.assertTrue(ver_res["ok"])
+        self.assertEqual(ver_res["catalog_layout"], "per_source")
+        self.assertEqual(ver_res["grid_slices_verified"], 3)
+        self.assertEqual(ver_res["json_records_verified"], 1)
+        _assert_no_forbidden_keys_or_paths(ver_res, [str(self.archive_dir), str(Path.home())])
+
+        # Re-running migration fails cleanly with already_migrated.
+        with self.assertRaises(ArchiveValidationError) as ctx_dup:
+            split_legacy_catalog(self.archive_dir)
+        self.assertEqual(ctx_dup.exception.code, "already_migrated")
+
+        # 3) Tampered legacy catalog rolls back completely, leaving catalog.sqlite untouched.
+        tamper_dir = Path(self.tmp.name) / "tamper-legacy"
+        with NLArchive(tamper_dir, layout="legacy") as tarc:
+            tarc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=np.full((4, 4), 0.3, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+            )
+        t_conn = sqlite3.connect(str(tamper_dir / LEGACY_CATALOG_NAME))
+        t_conn.execute("UPDATE grid_slices SET units = 'corrupt'")
+        t_conn.commit()
+        t_conn.close()
+        with self.assertRaises(ArchiveIntegrityError):
+            split_legacy_catalog(tamper_dir, verify=True)
+        self.assertTrue((tamper_dir / LEGACY_CATALOG_NAME).is_file())
+        self.assertFalse((tamper_dir / DEFAULT_LEGACY_BACKUP_NAME).exists())
+        self.assertFalse((tamper_dir / CATALOGS_DIRNAME).exists())
+
+    def test_verify_integrity_detects_cross_source_row_and_single_db_tamper(self) -> None:
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=np.full((4, 4), 0.1, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+            )
+            arc.put_grid_slice(
+                source="gefs",
+                field="total_cloud_cover",
+                array=np.full((4, 4), 0.2, dtype=np.float32),
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="1",
+            )
+            self.assertTrue(arc.verify_integrity()["ok"])
+
+        # Plant a wrong source inside hrdps.sqlite.
+        hrdps_db = self.archive_dir / CATALOGS_DIRNAME / "hrdps.sqlite"
+        conn = sqlite3.connect(str(hrdps_db))
+        conn.execute("UPDATE grid_slices SET source = 'gefs'")
+        conn.commit()
+        conn.close()
+        with NLArchive(self.archive_dir, read_only=True) as ro:
+            with self.assertRaises(ArchiveIntegrityError) as ctx:
+                ro.verify_integrity()
+            self.assertEqual(ctx.exception.code, "source_mismatch")
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@ import httpx
 import numpy as np
 
 from avalon import nl_gefs_ingest, nl_hrdps_ingest
-from avalon.nl_archive import NLArchive
+from avalon.nl_archive import ArchiveValidationError, NLArchive
 from avalon.sync_manager import SyncManager
 
 NOW = datetime(2026, 12, 24, 18, 26, 28, tzinfo=timezone.utc)
@@ -118,6 +118,17 @@ def fake_gefs_decode(payload: bytes):
     return nl_gefs_ingest.DecodedGribField(values, LAT, LON, "%", "tcc")
 
 
+# The real Datamart decoder returns the 2.5 km grid as an external geometry, which
+# is archived once as a JSON record. A fixture with inline axes would skip that.
+GRID = {"shift": 0.0}
+
+
+def geometry() -> dict:
+    lats = [[46.5 + GRID["shift"]] * 3, [49.0 + GRID["shift"]] * 3, [51.5 + GRID["shift"]] * 3]
+    return {"grid_kind": "rotated_ll", "crop_shape": [3, 3], "lat_grid": lats,
+            "lon_grid": [[-59.0, -56.0, -53.0]] * 3}
+
+
 def fake_hrdps_decode(payload, *, field, run_utc, expected_lead_hour, received_utc, now_utc, grid_id, backend,
                       revision, bbox):
     run = datetime.strptime(run_utc, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
@@ -127,8 +138,9 @@ def fake_hrdps_decode(payload, *, field, run_utc, expected_lead_hour, received_u
     return nl_hrdps_ingest.DecodedHRDPSSlice(
         field=field, data=np.full((3, 3), value, dtype=np.float32), run_utc=run_utc, release_utc=received_utc,
         received_utc=received_utc, valid_utc=valid, lead_hour=expected_lead_hour, units=spec.units,
-        grid_id=grid_id, grid_meta={"lat_axis": [46.5, 49.0, 51.5], "lon_axis": [-59.0, -56.0, -53.0]},
+        grid_id=grid_id, grid_meta={"crs": "rotated", "bbox": dict(bbox)},
         backend=backend, provider_attribution="synthetic", licence="synthetic", revision=revision,
+        extra_meta={"_external_grid_geometry": geometry()},
     )
 
 
@@ -305,6 +317,118 @@ class GEFSRefresh(RefreshCase):
         self.assertLessEqual(before, self.records())
 
 
+class HRDPSGeometry(RefreshCase):
+    """One run stored in more than one pass, as on the live archive."""
+
+    source = HRDPS
+    sync_id = "nl-hrdps"
+
+    def tearDown(self) -> None:
+        GRID["shift"] = 0.0
+
+    def geometry_records(self) -> list:
+        with NLArchive(self.dir, read_only=True) as archive:
+            return archive.list_json_records(HRDPS, record_type="hrdps_grid_geometry", include_data=True)
+
+    def two_passes(self, shift: float = 0.0) -> dict:
+        self.provider.publish(HRDPS, "2026-12-24T18", max_lead=4)
+        self.open_app()
+        before = self.records()
+        self.provider.publish(HRDPS, "2026-12-24T18")
+        GRID["shift"] = shift
+        self.clock[0] = NOW + timedelta(minutes=20)
+        row = self.open_app()
+        self.assertLessEqual(before, self.records())
+        return row
+
+    def latitude_of(self, lead: int) -> float:
+        """The latitude a reader attaches to the north-most row of one stored slice."""
+        valid = iso(utc("2026-12-24T18") + timedelta(hours=lead))
+        with NLArchive(self.dir, read_only=True) as archive:
+            rows = archive._query_grid_rows(
+                source=HRDPS, field=CLOUD, valid_start_dt=utc(valid[:13]), valid_end_dt=utc(valid[:13]),
+                decision_cutoff_dt=None, snapshot_role=None, mode="any", now_dt=NOW, include_array=False,
+                latest_per_valid=True,
+            )
+        geom_id = rows[0][0].extra_meta["grid_geometry_entity_id"]
+        (record,) = [r for r in self.geometry_records() if r.entity_id == geom_id]
+        return record.data["lat_grid"][2][0]
+
+    def test_a_later_pass_completes_a_run_and_reuses_the_geometry(self) -> None:
+        row = self.two_passes()
+        self.assertEqual(row["state"], "up_to_date", row["error"])
+        self.assertEqual(self.leads("2026-12-24T18"), list(range(25)))
+        self.assertEqual(len(self.geometry_records()), 1)
+
+    def test_a_different_geometry_gets_its_own_record(self) -> None:
+        row = self.two_passes(shift=0.01)
+        self.assertEqual(row["state"], "up_to_date", row["error"])
+        self.assertEqual(len(self.geometry_records()), 2)
+        self.assertEqual(self.latitude_of(2), 51.5)
+        self.assertEqual(self.latitude_of(20), 51.51)
+
+    def test_a_record_under_the_old_entity_id_stays_and_the_run_completes(self) -> None:
+        self.provider.publish(HRDPS, "2026-12-24T12")
+        with NLArchive(self.dir) as archive:
+            archive.put_json_record(
+                source=HRDPS, record_type="hrdps_grid_geometry", entity_id="nl-island-hrdps-2p5km:3x3",
+                payload=geometry(), run_utc="2026-12-24T12:00:00Z", release_utc="2026-12-24T15:00:00Z",
+                received_utc="2026-12-24T15:00:00Z", valid_utc="2026-12-24T12:00:00Z", revision="r001",
+                tier="historical_archive", provider_attribution="synthetic", licence="synthetic",
+                units="degrees",
+            )
+        old = self.geometry_records()
+        row = self.open_app()
+        self.assertEqual(row["state"], "not_published", row["error"])
+        self.assertEqual(self.leads("2026-12-24T12"), list(range(25)))
+        self.assertIn(old[0], self.geometry_records())
+
+    def test_point_reads_find_the_geometry_whatever_pass_stored_it(self) -> None:
+        self.two_passes()
+        with NLArchive(self.dir, read_only=True) as archive:
+            series = nl_hrdps_ingest.load_hrdps_point_series(
+                archive, 49.0, -56.0, "2026-12-24T18:00:00Z", "2026-12-25T18:00:00Z", fields=(CLOUD,),
+                decision_cutoff_utc=iso(NOW + timedelta(hours=1)), mode="any",
+                now_utc=iso(NOW + timedelta(hours=1)),
+            )
+        self.assertEqual(len(series["fields"][CLOUD]["series"]), 25)
+
+    def test_a_reused_geometry_received_after_the_cutoff_is_still_read(self) -> None:
+        self.provider.publish(HRDPS, "2026-12-24T12")
+        self.open_app()
+        earlier = iso(NOW - timedelta(hours=1))
+        with NLArchive(self.dir) as archive:
+            nl_hrdps_ingest.sync_once(
+                archive, run_utcs=["2026-12-24T06:00:00Z"], lead_hours=(6,), now_utc=earlier, fields=(CLOUD,),
+                backends=[nl_hrdps_ingest.MSCDatamartBackend(fetch_fn=lambda url: b"GRIB")],
+            )
+        self.provider.publish(HRDPS, "2026-12-24T06")
+        with NLArchive(self.dir, read_only=True) as archive:
+            series = nl_hrdps_ingest.load_hrdps_point_series(
+                archive, 49.0, -56.0, "2026-12-24T12:00:00Z", "2026-12-24T12:00:00Z", fields=(CLOUD,),
+                decision_cutoff_utc=earlier, mode="any", now_utc=earlier,
+            )
+        self.assertEqual(len(series["fields"][CLOUD]["series"]), 1)
+
+    def test_one_rejected_write_does_not_lose_the_other_slices_or_runs(self) -> None:
+        self.provider.publish_every_cycle(HRDPS, "2026-12-23T12", "2026-12-24T12")
+        real = nl_hrdps_ingest.write_hrdps_slice
+
+        def write(archive, slc, **kwargs):
+            if slc.run_utc == "2026-12-24T12:00:00Z" and slc.lead_hour == 3 and slc.field == CLOUD:
+                raise ArchiveValidationError("immutable_conflict", "synthetic")
+            return real(archive, slc, **kwargs)
+
+        with patch.object(nl_hrdps_ingest, "write_hrdps_slice", write):
+            row = self.open_app()
+        self.assertEqual((row["state"], row["error"]), ("error", "hrdps:immutable_conflict"))
+        self.assertEqual(self.leads("2026-12-24T12"), [h for h in range(25) if h != 3])
+        self.assertEqual(self.leads("2026-12-24T06"), [0, 1, 2, 3, 4, 5, 12, 18])
+        with NLArchive(self.dir, read_only=True) as archive:
+            completed = archive.get_sync_checkpoint(HRDPS).cursor["completed_runs"]
+        self.assertNotIn("2026-12-24T12:00:00Z", completed)
+
+
 class HRDPSRefresh(RefreshCase):
     source = HRDPS
     sync_id = "nl-hrdps"
@@ -416,6 +540,12 @@ class HRDPSRefresh(RefreshCase):
             )
             self.assertIn(
                 "2026-12-23T18:00:00Z", archive.get_sync_checkpoint(HRDPS).cursor["completed_runs"]
+            )
+            # As on the live archive, the newest run is already whole, so the top-up of the
+            # older run is the pass's first write.
+            nl_hrdps_ingest.sync_once(
+                archive, run_utcs=["2026-12-24T12:00:00Z"], backends=[backend], fields=self.core,
+                now_utc="2026-12-24T16:00:00Z",
             )
         before = self.records()
         self.provider.publish_every_cycle(HRDPS, "2026-12-23T00", "2026-12-24T12")

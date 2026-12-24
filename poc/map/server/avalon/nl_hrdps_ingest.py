@@ -44,6 +44,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import logging
 import math
@@ -55,6 +56,8 @@ from typing import Any, Callable, Iterable, Iterator, Mapping, Protocol, Sequenc
 import numpy as np
 
 from .nl_archive import (
+    ArchiveValidationError,
+    ArchiveIntegrityError,
     ARCHIVE_SCHEMA_VERSION,
     NLArchive,
     NL_ISLAND_BBOX,
@@ -68,6 +71,7 @@ from .observing_plan import (
     _format_utc,
     parse_rfc3339_instant,
     to_st_johns_display,
+    canonical_json,
 )
 from .provider_cache_policy import (
     PROBABILITY_CLAIM_STATUS,
@@ -2018,32 +2022,38 @@ class LocalCaSPArBackend:
 # ---------------------------------------------------------------------------
 
 
-def write_hrdps_slice(
+def _ensure_grid_geometry(
     archive: NLArchive,
     slc: DecodedHRDPSSlice,
-    *,
-    geometry_cache: set[str] | None = None,
-) -> dict[str, Any]:
-    """Quantize and append one :class:`DecodedHRDPSSlice` into ``archive``."""
-    spec = _resolve_field_spec(slc.field)
-    units = _canonical_unit(slc.units, slc.field)
-    arr = np.asarray(slc.data, dtype=np.float32)
-    if arr.ndim != 2:
-        raise HRDPSIngestError("invalid_shape", f"Expected 2D slice for '{slc.field}', got {arr.shape}.")
-    valid_count, nan_count = _validate_physical_range(arr, spec)
+    base_id: str,
+    payload: Mapping[str, Any],
+    cache: dict[str, Any],
+) -> str:
+    """Return the entity id whose archived record holds exactly ``payload``, adding it once.
 
-    role = snapshot_role_for_run(slc.run_utc)
-    extra_meta = dict(slc.extra_meta)
-    external_geom = extra_meta.pop("_external_grid_geometry", None)
-    if external_geom:
-        geom_id = _geometry_entity_id(slc.grid_id, (int(arr.shape[0]), int(arr.shape[1])))
-        extra_meta["grid_geometry_entity_id"] = geom_id
-        if geometry_cache is None or geom_id not in geometry_cache:
+    The id carries the payload's SHA-256, so a later pass or another run reuses the
+    record whatever its receipt time, and different coordinates (another backend,
+    a changed provider grid) get a record of their own.
+    """
+    for geom_id, known in cache.items():
+        if geom_id.startswith(f"{base_id}:") and known == payload:
+            return geom_id
+    sha = hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
+    geom_id = f"{base_id}:{sha[:16]}"
+
+    def stored() -> bool:
+        records = archive.list_json_records(
+            HRDPS_SOURCE_ID, record_type=HRDPS_GEOMETRY_RECORD_TYPE, entity_id=geom_id
+        )
+        return any(record.raw_sha256 == sha for record in records)
+
+    if not stored():
+        try:
             archive.put_json_record(
                 source=HRDPS_SOURCE_ID,
                 record_type=HRDPS_GEOMETRY_RECORD_TYPE,
                 entity_id=geom_id,
-                payload=external_geom,
+                payload=payload,
                 run_utc=slc.run_utc,
                 release_utc=slc.release_utc,
                 received_utc=slc.received_utc,
@@ -2057,8 +2067,36 @@ def write_hrdps_slice(
                 licence=slc.licence,
                 units="degrees",
             )
-            if geometry_cache is not None:
-                geometry_cache.add(geom_id)
+        except ArchiveValidationError as exc:
+            # Another writer may have stored the same coordinates since the check.
+            if exc.code != "immutable_conflict" or not stored():
+                raise
+    cache[geom_id] = payload
+    return geom_id
+
+
+def write_hrdps_slice(
+    archive: NLArchive,
+    slc: DecodedHRDPSSlice,
+    *,
+    geometry_cache: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Quantize and append one :class:`DecodedHRDPSSlice` into ``archive``."""
+    spec = _resolve_field_spec(slc.field)
+    units = _canonical_unit(slc.units, slc.field)
+    arr = np.asarray(slc.data, dtype=np.float32)
+    if arr.ndim != 2:
+        raise HRDPSIngestError("invalid_shape", f"Expected 2D slice for '{slc.field}', got {arr.shape}.")
+    valid_count, nan_count = _validate_physical_range(arr, spec)
+
+    role = snapshot_role_for_run(slc.run_utc)
+    extra_meta = dict(slc.extra_meta)
+    external_geom = extra_meta.pop("_external_grid_geometry", None)
+    if external_geom:
+        base_id = _geometry_entity_id(slc.grid_id, (int(arr.shape[0]), int(arr.shape[1])))
+        extra_meta["grid_geometry_entity_id"] = _ensure_grid_geometry(
+            archive, slc, base_id, external_geom, {} if geometry_cache is None else geometry_cache
+        )
 
     extra_meta.setdefault("backend", slc.backend)
     extra_meta.setdefault("lead_hour", int(slc.lead_hour))
@@ -2165,7 +2203,7 @@ def sync_once(
         completed_runs = {str(r) for r in checkpoint.cursor["completed_runs"]}
     existing_keys = _existing_grid_keys(archive, HRDPS_SOURCE_ID, fields=fields) if resume else set()
 
-    geometry_cache: set[str] = set()
+    geometry_cache: dict[str, Any] = {}
     runs_processed = 0
     runs_skipped_resumed = 0
     slices_written = 0
@@ -2509,9 +2547,10 @@ def refresh_once(
         return payload
 
     backend = MSCDatamartBackend(fetch_fn=guarded)
-    geometry_cache: set[str] = set()
+    geometry_cache: dict[str, Any] = {}
     valid_written: list[str] = []
     errors: list[dict[str, str]] = []
+    fetch_failed: list[str] = []
     pending: dict[str, int | None] = {}  # run -> first unpublished lead, None for the whole run
     gaps: list[str] = []
 
@@ -2525,7 +2564,12 @@ def refresh_once(
             existing_keys=keys,
         )
         for slc in res.slices:
-            meta = write_hrdps_slice(archive, slc, geometry_cache=geometry_cache)
+            try:
+                meta = write_hrdps_slice(archive, slc, geometry_cache=geometry_cache)
+            except (ArchiveValidationError, ArchiveIntegrityError, HRDPSIngestError) as exc:
+                _LOG.warning("HRDPS %s %s f%03d not stored: %s", run_s, slc.field, slc.lead_hour, exc)
+                errors.append({"stage": "hrdps", "code": exc.code})
+                continue
             keys.add((slc.field, slc.run_utc, slc.valid_utc))
             totals["slices_written"] += 0 if meta["deduplicated"] else 1
             valid_written.append(slc.valid_utc)
@@ -2536,6 +2580,7 @@ def refresh_once(
             gaps.append(f"{run_s} from f{absent[0]:03d}")
         failed = [e for e in res.errors if e["code"] != "not_published" and e["optional"] != "true"]
         if failed:
+            fetch_failed.append(failed[0]["code"])
             errors.append({"stage": "hrdps", "code": failed[0]["code"]})
 
     def has_all(run_s: str, leads: Sequence[int]) -> bool:
@@ -2573,7 +2618,7 @@ def refresh_once(
             take(current, fields, HRDPS_REFRESH_LEAD_HOURS)
         probed.clear()
         day = floor.replace(hour=0, minute=0, second=0, microsecond=0)
-        while day <= now_dt and not errors:
+        while day <= now_dt and not fetch_failed and not (errors and current is None):
             run_s = _format_utc(day)
             if day >= floor and day != current and run_s not in pending:
                 take(day, HRDPS_CATCH_UP_FIELDS, HRDPS_CATCH_UP_LEAD_HOURS)
@@ -2694,7 +2739,8 @@ def load_hrdps_point_series(
                                 geom_id,
                                 "1970-01-01T00:00:00Z",
                                 "2100-01-01T00:00:00Z",
-                                decision_cutoff_utc=cutoff_s,
+                                # Fixed coordinates, not forecast content: no availability test.
+                                decision_cutoff_utc="9999-12-31T00:00:00Z",
                                 mode="any",
                                 include_data=True,
                                 latest_per_valid=False,

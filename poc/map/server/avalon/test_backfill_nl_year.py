@@ -341,5 +341,69 @@ class TestBackfillNLYear(unittest.TestCase):
             self.assertEqual(r2["sources"]["wn3"]["status"], "blocked_budget_exceeded")
 
 
+    def test_workers_and_goes_night_only_flags_forwarded(self) -> None:
+        captured: dict[str, dict] = {}
+
+        def _stub_truth(arc, **kwargs):
+            captured["truth"] = dict(kwargs)
+            return {"status": "ok", "slices_written": 0}
+
+        def _stub_hrdps(arc, **kwargs):
+            captured["hrdps"] = dict(kwargs)
+            return {"status": "ok", "slices_written": 0}
+
+        def _stub_gefs(arc, **kwargs):
+            captured["gefs"] = dict(kwargs)
+            return {"status": "ok", "slices_written": 0}
+
+        def _stub_wn3(arc, **kwargs):
+            captured["wn3"] = dict(kwargs)
+            return {"status": "ok", "slices_written": 0, "budget": {"bytes_used": 0, "cost_usd_used": "0.000000"}}
+
+        class _StubGCS:
+            def __init__(self, *, gcp_project: str) -> None:
+                self.gcp_project = gcp_project
+
+            def close(self) -> None:
+                pass
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            with (
+                patch("avalon.backfill_nl_year.sync_truth_once", side_effect=_stub_truth),
+                patch("avalon.backfill_nl_year.sync_hrdps_once", side_effect=_stub_hrdps),
+                patch("avalon.backfill_nl_year.sync_gefs_once", side_effect=_stub_gefs),
+                patch("avalon.backfill_nl_year.sync_wn3_once", side_effect=_stub_wn3),
+                patch("avalon.backfill_nl_year.GCSRangeTransport", _StubGCS),
+            ):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = main([
+                        "--archive-dir", str(arc_dir),
+                        "--sources", "truth,hrdps,gefs,wn3",
+                        "--include-billable",
+                        "--gcp-project", "valid-proj-001",
+                        "--workers", "4",
+                        "--goes-night-only",
+                        "--now-utc", FIXED_NOW,
+                        "--json",
+                    ])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["max_workers"], 4)
+            self.assertTrue(payload["goes_night_only"])
+            self.assertEqual(captured["truth"]["max_workers"], 4)
+            self.assertTrue(captured["truth"]["night_only"])
+            self.assertEqual(captured["hrdps"]["max_workers"], 4)
+            self.assertEqual(captured["gefs"]["max_workers"], 4)
+            self.assertEqual(captured["wn3"]["max_workers"], 4)
+            self.assertTrue(captured["wn3"]["resume"])
+
+        for bad_w in (0, -1, 33, True):
+            with self.assertRaises(BackfillError) as ctx:
+                build_backfill_plan(now_utc=FIXED_NOW, max_workers=bad_w)  # type: ignore[arg-type]
+            self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+
 if __name__ == "__main__":
     unittest.main()

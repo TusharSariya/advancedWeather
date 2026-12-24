@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
@@ -206,6 +207,8 @@ DEFAULT_MAX_COST_USD = Decimal("10.00")
 DEFAULT_LIVE_TTL_HOURS = 15 * 24  # 360h private retention horizon (ADR 0003)
 DEFAULT_MAX_CHUNK_READ_BYTES = 8 * 1024 ** 2
 MAX_COORDINATE_BYTES = 8 * 1024 ** 2
+DEFAULT_MAX_WORKERS = 8
+MAX_WORKERS_LIMIT = 32
 
 # ADR 0003 licensing & attribution constants
 PROVIDER_ATTRIBUTION = "Google WeatherNext 3 (Google LLC)"
@@ -1006,8 +1009,61 @@ def _outer_object_path(field: str, init_index: int, t_outer: int, y_outer: int, 
     return f"{WN3_RES_PREFIX}{field}/c/{init_index}/0/{t_outer}/{y_outer}/{x_outer}"
 
 
+def _validate_max_workers(max_workers: int) -> int:
+    if type(max_workers) is not int or not (1 <= max_workers <= MAX_WORKERS_LIMIT):
+        raise WN3IngestError(
+            "invalid_max_workers",
+            f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
+        )
+    return max_workers
+
+
+def _existing_grid_keys(
+    archive: NLArchive,
+    source: str,
+    *,
+    fields: Sequence[str] | None = None,
+    run_utc: str | None = None,
+) -> set[tuple[str, str, str]]:
+    """Return archived ``(field, run_utc, valid_utc)`` tuples via read-only lookup."""
+    existing_fn = getattr(archive, "existing_grid_slices", None)
+    if callable(existing_fn):
+        try:
+            raw = existing_fn(source, fields=tuple(fields) if fields else None, run_utc=run_utc)
+            if isinstance(raw, (set, list, tuple)):
+                return {
+                    (str(item[0]), str(item[1]), str(item[2]))
+                    for item in raw
+                    if isinstance(item, tuple) and len(item) >= 3
+                }
+        except TypeError:
+            pass
+
+    clauses = ["source = ?"]
+    params: list[Any] = [source]
+    if fields:
+        placeholders = ",".join("?" for _ in fields)
+        clauses.append(f"field IN ({placeholders})")
+        params.extend(fields)
+    if run_utc is not None:
+        clauses.append("run_utc = ?")
+        params.append(run_utc)
+    sql = f"SELECT field, run_utc, valid_utc FROM grid_slices WHERE {' AND '.join(clauses)}"
+
+    read_conn_ctx = getattr(archive, "_read_conn", None)
+    if callable(read_conn_ctx):
+        with read_conn_ctx() as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
+    else:
+        conn = getattr(archive, "_conn", None)
+        if conn is None:
+            return set()
+        rows = conn.execute(sql, tuple(params)).fetchall()
+    return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
+
+
 class BudgetEnforcer:
-    """Hard pre-transfer budget guard enforcing requests, bytes, and USD caps."""
+    """Thread-safe hard pre-transfer budget guard enforcing requests, bytes, and USD caps."""
 
     def __init__(
         self,
@@ -1020,17 +1076,19 @@ class BudgetEnforcer:
             raise WN3IngestError("invalid_budget", "'max_requests' must be a non-negative integer or None.")
         if max_bytes is not None and (type(max_bytes) is not int or max_bytes < 0):
             raise WN3IngestError("invalid_budget", "'max_bytes' must be a non-negative integer or None.")
+        self._lock = threading.Lock()
         self.max_requests = max_requests
         self.max_bytes = max_bytes
         self.max_cost_usd = _to_decimal(max_cost_usd, "max_cost_usd")
         self.requests_used = 0
         self.bytes_used = 0
         self.cost_usd_used = Decimal("0")
+        self._reserved_requests = 0
+        self._reserved_bytes = 0
 
-    def check(self, *, est_requests: int, est_bytes: int, label: str = "read") -> None:
-        """Raise ``BudgetExceededError`` BEFORE transfer if caps would be exceeded."""
-        proj_reqs = self.requests_used + est_requests
-        proj_bytes = self.bytes_used + est_bytes
+    def _check_unlocked(self, *, est_requests: int, est_bytes: int, label: str = "read") -> None:
+        proj_reqs = self.requests_used + self._reserved_requests + est_requests
+        proj_bytes = self.bytes_used + self._reserved_bytes + est_bytes
         proj_cost = estimate_cost_usd(requests=proj_reqs, compressed_bytes=proj_bytes)
         if self.max_requests is not None and proj_reqs > self.max_requests:
             raise BudgetExceededError(
@@ -1048,23 +1106,63 @@ class BudgetEnforcer:
                 f"Halted before {label}: projected ${proj_cost:.6f} > max_cost_usd ${self.max_cost_usd:.6f}.",
             )
 
+    def check(self, *, est_requests: int, est_bytes: int, label: str = "read") -> None:
+        """Raise ``BudgetExceededError`` BEFORE transfer if caps would be exceeded."""
+        with self._lock:
+            self._check_unlocked(est_requests=est_requests, est_bytes=est_bytes, label=label)
+
+    def reserve(self, *, est_requests: int, est_bytes: int, label: str = "read") -> tuple[int, int]:
+        """Atomically check and reserve budget headroom before a concurrent transfer."""
+        with self._lock:
+            self._check_unlocked(est_requests=est_requests, est_bytes=est_bytes, label=label)
+            self._reserved_requests += est_requests
+            self._reserved_bytes += est_bytes
+            return est_requests, est_bytes
+
+    def release(self, *, reserved_requests: int, reserved_bytes: int) -> None:
+        """Release an unused reservation if a transfer fails before committing."""
+        with self._lock:
+            self._reserved_requests = max(0, self._reserved_requests - reserved_requests)
+            self._reserved_bytes = max(0, self._reserved_bytes - reserved_bytes)
+
+    def commit(
+        self,
+        *,
+        reserved_requests: int,
+        reserved_bytes: int,
+        actual_requests: int,
+        actual_bytes: int,
+    ) -> None:
+        """Atomically convert a reservation into actual recorded usage."""
+        with self._lock:
+            self._reserved_requests = max(0, self._reserved_requests - reserved_requests)
+            self._reserved_bytes = max(0, self._reserved_bytes - reserved_bytes)
+            self.requests_used += actual_requests
+            self.bytes_used += actual_bytes
+            self.cost_usd_used = estimate_cost_usd(
+                requests=self.requests_used,
+                compressed_bytes=self.bytes_used,
+            )
+
     def record(self, *, requests: int, actual_bytes: int) -> None:
-        self.requests_used += requests
-        self.bytes_used += actual_bytes
-        self.cost_usd_used = estimate_cost_usd(
-            requests=self.requests_used,
-            compressed_bytes=self.bytes_used,
-        )
+        with self._lock:
+            self.requests_used += requests
+            self.bytes_used += actual_bytes
+            self.cost_usd_used = estimate_cost_usd(
+                requests=self.requests_used,
+                compressed_bytes=self.bytes_used,
+            )
 
     def summary(self) -> dict[str, Any]:
-        return {
-            "requests_used": self.requests_used,
-            "bytes_used": self.bytes_used,
-            "cost_usd_used": f"{self.cost_usd_used:.6f}",
-            "max_requests": self.max_requests,
-            "max_bytes": self.max_bytes,
-            "max_cost_usd": f"{self.max_cost_usd:.6f}",
-        }
+        with self._lock:
+            return {
+                "requests_used": self.requests_used,
+                "bytes_used": self.bytes_used,
+                "cost_usd_used": f"{self.cost_usd_used:.6f}",
+                "max_requests": self.max_requests,
+                "max_bytes": self.max_bytes,
+                "max_cost_usd": f"{self.max_cost_usd:.6f}",
+            }
 
 
 def plan_nl_wn3_reads(
@@ -1475,12 +1573,15 @@ def sync_once(
     evidence_kind: str = "provider",
     live_ttl_hours: int = DEFAULT_LIVE_TTL_HOURS,
     dry_run: bool = False,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    resume: bool = True,
 ) -> dict[str, Any]:
     """Run one resumable Island of Newfoundland WeatherNext 3 sync pass.
 
     Suitable for Wave 3's ``SyncManager`` hook. Performs zero network calls when
     ``dry_run=True`` or when ``transport is None``.
     """
+    workers = _validate_max_workers(max_workers)
     eff_now = _parse_utc(now_utc, "now_utc") if now_utc is not None else datetime.now(timezone.utc)
     eff_now_str = _format_utc(eff_now)
     field_list = _resolve_fields(fields)
@@ -1550,10 +1651,11 @@ def sync_once(
         max_cost_usd=max_cost_usd,
     )
 
-    prev_cp = archive.get_sync_checkpoint(SOURCE_ID)
+    prev_cp = archive.get_sync_checkpoint(SOURCE_ID) if resume else None
     completed_keys: set[str] = set()
     if prev_cp is not None and isinstance(prev_cp.cursor.get("completed_blocks"), list):
         completed_keys = set(str(k) for k in prev_cp.cursor["completed_blocks"])
+    existing_keys = _existing_grid_keys(archive, SOURCE_ID, fields=field_list) if resume else set()
 
     y_outer, x_outer = OUTER_SPATIAL_SHARD
     gmeta = nl_grid_meta(chunk_mode=chunk_mode)
@@ -1568,15 +1670,39 @@ def sync_once(
     last_run_utc: str | None = None
     last_valid_utc: str | None = None
 
+    def _persist_checkpoint(cp_status: str, written_delta: int, bytes_delta: int) -> None:
+        archive.update_sync_checkpoint(
+            SOURCE_ID,
+            last_run_utc=last_run_utc,
+            last_valid_utc=last_valid_utc,
+            last_success_utc=eff_now_str if cp_status == "ok" else None,
+            cursor={
+                "chunk_mode": chunk_mode,
+                "fields": list(field_list),
+                "completed_blocks": sorted(completed_keys),
+            },
+            status=cp_status,
+            error_code=halted_reason,
+            error_message=halted_message,
+            records_ingested_delta=written_delta,
+            bytes_ingested_delta=bytes_delta,
+            updated_utc=eff_now_str,
+        )
+
     for run_utc, req_max_lead in targets:
         run_dt = _parse_utc(run_utc, "run_utc")
-        # Check if all blocks for this run are already complete in the checkpoint.
+        # Check if all blocks for this run are already complete in the checkpoint or archive.
         run_needed_blocks = [
             f"{run_utc}|{f}|{t_outer}|{chunk_mode}"
             for f in field_list
             for t_outer in range(math.ceil(req_max_lead / OUTER_TIME_SIZE))
         ]
-        if run_needed_blocks and all(k in completed_keys for k in run_needed_blocks):
+        all_run_slices_exist = resume and all(
+            (f, run_utc, _format_utc(run_dt + lead_h * HOUR)) in existing_keys
+            for f in field_list
+            for lead_h in range(1, req_max_lead + 1)
+        )
+        if run_needed_blocks and (all(k in completed_keys for k in run_needed_blocks) or all_run_slices_exist):
             runs_skipped.append({"run_utc": run_utc, "reason": "already_completed"})
             continue
 
@@ -1613,6 +1739,12 @@ def sync_once(
                 lead_end = min(effective_max_lead, (t_outer + 1) * OUTER_TIME_SIZE)
                 if lead_start > lead_end:
                     continue
+                if resume and all(
+                    (field, run_utc, _format_utc(run_dt + lh * HOUR)) in existing_keys
+                    for lh in range(lead_start, lead_end + 1)
+                ):
+                    completed_keys.add(block_key)
+                    continue
 
                 obj_path = _outer_object_path(field, init_index, t_outer, y_outer, x_outer)
                 try:
@@ -1646,6 +1778,8 @@ def sync_once(
                 # Determine which inner time indices intersect [lead_start, lead_end].
                 outer_lead_base = t_outer * OUTER_TIME_SIZE + 1
                 block_complete = True
+                block_written = 0
+                block_bytes = 0
                 for t_inner in range(INNER_PER_OUTER_TIME):
                     if halted_reason is not None:
                         block_complete = False
@@ -1656,6 +1790,12 @@ def sync_once(
                     ]
                     if slot_leads[0] > lead_end:
                         break
+                    if resume and all(
+                        (field, run_utc, _format_utc(run_dt + lv * HOUR)) in existing_keys
+                        for lv in slot_leads
+                        if lv <= lead_end
+                    ):
+                        continue
                     # Check that all requested leads exist in lead_axis.
                     if any(int(np.flatnonzero(lead_axis == lv).size) != 1 for lv in slot_leads if lv <= lead_end):
                         raise WN3IngestError("missing_lead", f"Lead absent from lead_time axis for {run_utc}.")
@@ -1672,6 +1812,7 @@ def sync_once(
                     if ctrl["release_utc"] is not None:
                         chunk_releases.append(_parse_utc(ctrl["release_utc"], "release_utc"))
                     missing_chunks: list[list[int]] = []
+                    chunk_specs: list[tuple[int, int, tuple[int, int], int]] = []
 
                     for y_chunk, x_chunk in chunks:
                         rel_y = y_chunk - y_outer * INNER_PER_OUTER_LAT
@@ -1695,37 +1836,79 @@ def sync_once(
                                 o_start, o_len = map(int, shard_grid[other])
                                 if o_start < head.size and o_len > 0 and o_start <= span[1] and o_start + o_len > span[0]:
                                     raise WN3IngestError("overlapping_shard", f"Overlapping ranges in {obj_path}.")
+                        chunk_specs.append((y_chunk, x_chunk, span, length))
+
+                    def _fetch_decode_chunk(
+                        spec: tuple[int, int, tuple[int, int], int],
+                    ) -> tuple[int, int, np.ndarray, str, str | None]:
+                        yc, xc, sp, ln = spec
+                        req_r, byte_r = budget.reserve(
+                            est_requests=1,
+                            est_bytes=ln,
+                            label=f"chunk:{field}:t{t_inner}:y{yc}:x{xc}",
+                        )
+                        committed = False
                         try:
-                            budget.check(
-                                est_requests=1,
-                                est_bytes=length,
-                                label=f"chunk:{field}:t{t_inner}:y{y_chunk}:x{x_chunk}",
-                            )
                             c_resp = transport.read_range(
                                 obj_path,
-                                span[0],
-                                span[1],
+                                sp[0],
+                                sp[1],
                                 expected_generation=head.generation,
                             )
-                            budget.record(requests=1, actual_bytes=len(c_resp.payload))
-                        except BudgetExceededError as exc:
-                            halted_reason = exc.code
-                            halted_message = exc.message
-                            block_complete = False
-                            break
-
-                        if c_resp.generation != head.generation or len(c_resp.payload) != length:
+                            budget.commit(
+                                reserved_requests=req_r,
+                                reserved_bytes=byte_r,
+                                actual_requests=1,
+                                actual_bytes=len(c_resp.payload),
+                            )
+                            committed = True
+                        finally:
+                            if not committed:
+                                budget.release(reserved_requests=req_r, reserved_bytes=byte_r)
+                        if c_resp.generation != head.generation or len(c_resp.payload) != ln:
                             raise WN3IngestError("corrupt_chunk", f"Generation or length mismatch for {obj_path}.")
-                        if c_resp.content_range != f"bytes {span[0]}-{span[1]}/{head.size}":
+                        if c_resp.content_range != f"bytes {sp[0]}-{sp[1]}/{head.size}":
                             raise WN3IngestError("range_mismatch", f"Unexpected chunk Content-Range for {obj_path}.")
-
                         decoded = _decode_inner_chunk(field, c_resp.payload)
-                        _crop_chunk_into_grid(grid_buf, decoded, y_chunk, x_chunk)
-                        chunk_receipts.append(_parse_utc(c_resp.received_utc, "received_utc"))
-                        if c_resp.release_utc is not None:
-                            chunk_releases.append(_parse_utc(c_resp.release_utc, "release_utc"))
+                        return yc, xc, decoded, c_resp.received_utc, c_resp.release_utc
 
-                    if halted_reason is not None:
+                    # Workers ONLY perform budget-reserved GCS range read + decode in memory.
+                    chunk_outcomes: list[tuple[tuple[int, int, np.ndarray, str, str | None] | None, BaseException | None]] = []
+                    if workers == 1 or len(chunk_specs) <= 1:
+                        for spec in chunk_specs:
+                            try:
+                                chunk_outcomes.append((_fetch_decode_chunk(spec), None))
+                            except BudgetExceededError as exc:
+                                chunk_outcomes.append((None, exc))
+                                break
+                    else:
+                        with ThreadPoolExecutor(max_workers=min(workers, len(chunk_specs))) as pool:
+                            futures = [pool.submit(_fetch_decode_chunk, spec) for spec in chunk_specs]
+                            for fut in futures:
+                                try:
+                                    chunk_outcomes.append((fut.result(), None))
+                                except BudgetExceededError as exc:
+                                    chunk_outcomes.append((None, exc))
+
+                    first_budget_err: BudgetExceededError | None = None
+                    for payload_tuple, err in chunk_outcomes:
+                        if isinstance(err, BudgetExceededError):
+                            if first_budget_err is None:
+                                first_budget_err = err
+                            continue
+                        if err is not None:
+                            raise err
+                        assert payload_tuple is not None
+                        yc, xc, decoded, rec_u, rel_u = payload_tuple
+                        _crop_chunk_into_grid(grid_buf, decoded, yc, xc)
+                        chunk_receipts.append(_parse_utc(rec_u, "received_utc"))
+                        if rel_u is not None:
+                            chunk_releases.append(_parse_utc(rel_u, "release_utc"))
+
+                    if first_budget_err is not None:
+                        halted_reason = first_budget_err.code
+                        halted_message = first_budget_err.message
+                        block_complete = False
                         break
 
                     received_dt = max(chunk_receipts)
@@ -1785,11 +1968,15 @@ def sync_once(
                             extra_meta=extra_meta,
                             member_ids=list(MEMBERS),
                         )
+                        existing_keys.add((field, run_utc, valid_s))
                         if write_res["deduplicated"]:
                             slices_deduplicated += 1
                         else:
                             slices_written += 1
-                            bytes_archived_delta += int(write_res["blob_bytes"])
+                            block_written += 1
+                            b_delta = int(write_res["blob_bytes"])
+                            bytes_archived_delta += b_delta
+                            block_bytes += b_delta
                         run_wrote_any = True
                         last_run_utc = run_utc
                         if last_valid_utc is None or _parse_utc(valid_s, "valid_utc") > _parse_utc(last_valid_utc, "valid_utc"):
@@ -1797,6 +1984,7 @@ def sync_once(
 
                 if block_complete and halted_reason is None:
                     completed_keys.add(block_key)
+                _persist_checkpoint("partial" if halted_reason is not None else "ok", block_written, block_bytes)
 
         if run_wrote_any:
             runs_ingested.append(run_utc)
@@ -1805,24 +1993,7 @@ def sync_once(
             break
 
     status = "partial" if halted_reason is not None else "ok"
-    cursor_out = {
-        "chunk_mode": chunk_mode,
-        "fields": list(field_list),
-        "completed_blocks": sorted(completed_keys),
-    }
-    archive.update_sync_checkpoint(
-        SOURCE_ID,
-        last_run_utc=last_run_utc,
-        last_valid_utc=last_valid_utc,
-        last_success_utc=eff_now_str if status == "ok" else None,
-        cursor=cursor_out,
-        status=status,
-        error_code=halted_reason,
-        error_message=halted_message,
-        records_ingested_delta=slices_written,
-        bytes_ingested_delta=bytes_archived_delta,
-        updated_utc=eff_now_str,
-    )
+    _persist_checkpoint(status, 0, 0)
 
     return {
         "schema_version": INGEST_SCHEMA_VERSION,
@@ -2136,6 +2307,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--max-cost-usd", default=str(DEFAULT_MAX_COST_USD))
     parser.add_argument("--max-bytes", type=int, default=None)
     parser.add_argument("--max-requests", type=int, default=None)
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Bounded worker threads for inner-chunk range reads (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
+    )
     parser.add_argument("--estimated-chunk-bytes", type=int, default=EMPIRICAL_CHUNK_MEAN_BYTES)
     parser.add_argument("--now-utc", default=None, help="Explicit RFC 3339 UTC timestamp for planning.")
     parser.add_argument("--archive-dir", default=None, help="Local NLArchive directory (unused during --dry-run).")
@@ -2179,6 +2356,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     max_bytes=args.max_bytes,
                     max_requests=args.max_requests,
                     estimated_chunk_bytes=args.estimated_chunk_bytes,
+                    max_workers=_validate_max_workers(args.workers),
                 )
     except WN3IngestError as exc:
         err_payload = {

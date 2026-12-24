@@ -37,6 +37,7 @@ Imports never touch the network. All provider I/O is lazy and injectable for
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import json
@@ -152,6 +153,8 @@ INLINE_CURVILINEAR_MAX_CELLS = 16384
 LIVE_FORECAST_TTL_HOURS = 24
 RETROSPECTIVE_DELAY_HOURS = 6
 MAX_CURSOR_COMPLETED_RUNS = 2000
+DEFAULT_MAX_WORKERS = 8
+MAX_WORKERS_LIMIT = 32
 
 _UNIT_ALIASES: dict[str, str] = {
     "%": "%",
@@ -437,6 +440,59 @@ class HRDPSBackend(Protocol):
 # ---------------------------------------------------------------------------
 # Pure helpers: timestamps, units, roles, gaps, validation, cropping
 # ---------------------------------------------------------------------------
+
+
+def _validate_max_workers(max_workers: int) -> int:
+    if type(max_workers) is not int or not (1 <= max_workers <= MAX_WORKERS_LIMIT):
+        raise HRDPSIngestError(
+            "invalid_max_workers",
+            f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
+        )
+    return max_workers
+
+
+def _existing_grid_keys(
+    archive: NLArchive,
+    source: str,
+    *,
+    fields: Sequence[str] | None = None,
+    run_utc: str | None = None,
+) -> set[tuple[str, str, str]]:
+    """Return archived ``(field, run_utc, valid_utc)`` tuples via read-only lookup."""
+    existing_fn = getattr(archive, "existing_grid_slices", None)
+    if callable(existing_fn):
+        try:
+            raw = existing_fn(source, fields=tuple(fields) if fields else None, run_utc=run_utc)
+            if isinstance(raw, (set, list, tuple)):
+                return {
+                    (str(item[0]), str(item[1]), str(item[2]))
+                    for item in raw
+                    if isinstance(item, tuple) and len(item) >= 3
+                }
+        except TypeError:
+            pass
+
+    clauses = ["source = ?"]
+    params: list[Any] = [source]
+    if fields:
+        placeholders = ",".join("?" for _ in fields)
+        clauses.append(f"field IN ({placeholders})")
+        params.extend(fields)
+    if run_utc is not None:
+        clauses.append("run_utc = ?")
+        params.append(run_utc)
+    sql = f"SELECT field, run_utc, valid_utc FROM grid_slices WHERE {' AND '.join(clauses)}"
+
+    read_conn_ctx = getattr(archive, "_read_conn", None)
+    if callable(read_conn_ctx):
+        with read_conn_ctx() as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
+    else:
+        conn = getattr(archive, "_conn", None)
+        if conn is None:
+            return set()
+        rows = conn.execute(sql, tuple(params)).fetchall()
+    return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
 
 
 def _normalize_utc(value: str, label: str) -> str:
@@ -1101,7 +1157,10 @@ class MSCDatamartBackend:
         fields: Sequence[str] = DEFAULT_DATAMART_FIELDS,
         lead_hours: Sequence[int] = (0, 3, 6, 9, 12, 18, 24),
         now_utc: str,
+        max_workers: int = DEFAULT_MAX_WORKERS,
+        existing_keys: set[tuple[str, str, str]] | None = None,
     ) -> BackendFetchResult:
+        workers = _validate_max_workers(max_workers)
         result = BackendFetchResult()
         supported, gap = self.supports_run(run_utc, now_utc=now_utc)
         if not supported:
@@ -1110,17 +1169,31 @@ class MSCDatamartBackend:
             return result
 
         run_s = _normalize_utc(run_utc, "run_utc")
+        run_dt = parse_rfc3339_instant(run_s, "run_utc")
         rec_s = _normalize_utc(now_utc, "now_utc")
+        known = existing_keys or set()
+
+        lead_tasks: list[tuple[int, list[str]]] = []
         for lead_hour in lead_hours:
-            for field_name in fields:
+            lh = int(lead_hour)
+            valid_s = _format_utc(run_dt + timedelta(hours=lh))
+            needed_fields = [f for f in fields if (f, run_s, valid_s) not in known]
+            if needed_fields:
+                lead_tasks.append((lh, needed_fields))
+
+        def _fetch_one_lead(lh: int, needed_fields: Sequence[str]) -> tuple[list[DecodedHRDPSSlice], list[str], list[dict[str, str]]]:
+            slices_out: list[DecodedHRDPSSlice] = []
+            missing_out: list[str] = []
+            errors_out: list[dict[str, str]] = []
+            for field_name in needed_fields:
                 spec = _resolve_field_spec(field_name)
                 try:
-                    payload = self._fetch_grib_with_mirrors(run_s, field_name, int(lead_hour))
+                    payload = self._fetch_grib_with_mirrors(run_s, field_name, lh)
                     slc = decode_hrdps_grib2(
                         payload,
                         field=field_name,
                         run_utc=run_s,
-                        expected_lead_hour=int(lead_hour),
+                        expected_lead_hour=lh,
                         received_utc=rec_s,
                         now_utc=rec_s,
                         bbox=self.bbox,
@@ -1128,34 +1201,50 @@ class MSCDatamartBackend:
                         revision=self.revision,
                         grid_id=self.grid_id,
                     )
-                    result.slices.append(slc)
+                    slices_out.append(slc)
                 except Exception as exc:
                     if spec.optional:
-                        tag = f"{field_name}@PT{int(lead_hour):03d}H"
-                        result.missing_fields.append(tag)
-                        result.errors.append(
+                        missing_out.append(f"{field_name}@PT{lh:03d}H")
+                        errors_out.append(
                             {
                                 "backend": self.backend_name,
                                 "run_utc": run_s,
                                 "field": field_name,
-                                "lead_hour": str(int(lead_hour)),
+                                "lead_hour": str(lh),
                                 "code": getattr(exc, "code", "optional_field_unavailable"),
                                 "message": str(exc)[:240],
                                 "optional": "true",
                             }
                         )
                     else:
-                        result.errors.append(
+                        errors_out.append(
                             {
                                 "backend": self.backend_name,
                                 "run_utc": run_s,
                                 "field": field_name,
-                                "lead_hour": str(int(lead_hour)),
+                                "lead_hour": str(lh),
                                 "code": getattr(exc, "code", "fetch_error"),
                                 "message": str(exc)[:240],
                                 "optional": "false",
                             }
                         )
+            return slices_out, missing_out, errors_out
+
+        # Workers ONLY perform HTTP fetch + GRIB2 decode + NL crop in memory.
+        outcomes: list[tuple[list[DecodedHRDPSSlice], list[str], list[dict[str, str]]]] = []
+        if workers == 1 or len(lead_tasks) <= 1:
+            for lh, needed_fields in lead_tasks:
+                outcomes.append(_fetch_one_lead(lh, needed_fields))
+        else:
+            with ThreadPoolExecutor(max_workers=min(workers, len(lead_tasks))) as pool:
+                futures = [pool.submit(_fetch_one_lead, lh, needed_fields) for lh, needed_fields in lead_tasks]
+                for fut in futures:
+                    outcomes.append(fut.result())
+
+        for slices_out, missing_out, errors_out in outcomes:
+            result.slices.extend(slices_out)
+            result.missing_fields.extend(missing_out)
+            result.errors.extend(errors_out)
         return result
 
 
@@ -1835,12 +1924,14 @@ def sync_once(
     max_runs: int | None = None,
     caspar_dir: str | Path | None = None,
     resume: bool = True,
+    max_workers: int = DEFAULT_MAX_WORKERS,
 ) -> dict[str, Any]:
     """Run one resumable, checkpointed HRDPS sync pass into ``archive``.
 
     Designed as a direct hook for Wave 3's ``SyncManager`` as well as the CLI.
     Default configuration targets ``$0`` anonymous public sources only.
     """
+    workers = _validate_max_workers(max_workers)
     now_s = (
         _normalize_utc(now_utc, "now_utc")
         if now_utc is not None
@@ -1865,6 +1956,7 @@ def sync_once(
     completed_runs: set[str] = set()
     if checkpoint is not None and isinstance(checkpoint.cursor.get("completed_runs"), list):
         completed_runs = {str(r) for r in checkpoint.cursor["completed_runs"]}
+    existing_keys = _existing_grid_keys(archive, HRDPS_SOURCE_ID, fields=fields) if resume else set()
 
     geometry_cache: set[str] = set()
     runs_processed = 0
@@ -1944,12 +2036,37 @@ def sync_once(
         else:
             run_fields = DEFAULT_DATAMART_FIELDS
 
-        fetch_res = chosen.fetch_run(
-            run_s,
-            fields=run_fields,
-            lead_hours=lead_hours,
-            now_utc=now_s,
-        )
+        needed_leads = list(lead_hours)
+        if resume:
+            needed_leads = [
+                int(lh)
+                for lh in lead_hours
+                if any(
+                    (f, run_s, _format_utc(run_dt + timedelta(hours=int(lh)))) not in existing_keys
+                    for f in run_fields
+                )
+            ]
+            if not needed_leads:
+                completed_runs.add(run_s)
+                runs_skipped_resumed += 1
+                continue
+
+        if isinstance(chosen, MSCDatamartBackend):
+            fetch_res = chosen.fetch_run(
+                run_s,
+                fields=run_fields,
+                lead_hours=needed_leads,
+                now_utc=now_s,
+                max_workers=workers,
+                existing_keys=existing_keys if resume else None,
+            )
+        else:
+            fetch_res = chosen.fetch_run(
+                run_s,
+                fields=run_fields,
+                lead_hours=needed_leads,
+                now_utc=now_s,
+            )
         all_gaps.extend(fetch_res.gaps)
         missing_fields.extend(fetch_res.missing_fields)
         all_errors.extend(fetch_res.errors)
@@ -1958,7 +2075,12 @@ def sync_once(
         run_written = 0
         run_dedup = 0
         for slc in fetch_res.slices:
+            slice_key = (slc.field, slc.run_utc, slc.valid_utc)
+            if resume and slice_key in existing_keys:
+                run_dedup += 1
+                continue
             meta = write_hrdps_slice(archive, slc, geometry_cache=geometry_cache)
+            existing_keys.add(slice_key)
             if meta["deduplicated"]:
                 run_dedup += 1
             else:
@@ -2247,6 +2369,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lead-hours", default="0-24", help="Lead hours (e.g. '0-48' or '0,3,6,12,24').")
     parser.add_argument("--caspar-dir", default=None, help="Optional directory containing local CaSPAr files.")
     parser.add_argument("--max-runs", type=int, default=None, help="Maximum runs to process in this invocation.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Bounded worker threads for HRDPS lead fetches (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
+    )
     parser.add_argument("--no-resume", action="store_true", help="Ignore prior checkpoint completed runs.")
     parser.add_argument(
         "--coverage-report",
@@ -2312,6 +2440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_runs=args.max_runs,
             caspar_dir=args.caspar_dir,
             resume=not args.no_resume,
+            max_workers=_validate_max_workers(args.workers),
         )
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] in ("ok", "partial") else 1

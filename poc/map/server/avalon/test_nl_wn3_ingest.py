@@ -1440,5 +1440,202 @@ class TestNLWN3Ingest(unittest.TestCase):
                 self.assertEqual(ctx.exception.code, "invalid_sentinel")
 
 
+    def test_parallel_chunks_match_serial_and_resume_skips_with_zero_gcs_reads(self) -> None:
+        import threading
+
+        run_utc = "2026-12-23T18:00:00Z"
+        now_utc = "2026-12-23T22:30:00Z"
+
+        def _chunk_fn(init_index: int, field: str, t_outer: int, t_inner: int, yc: int, xc: int) -> np.ndarray:
+            base = ((yc - 30) * 3 + (xc - 66)) * 0.1
+            return np.full(WN3_INNER_SHAPE[1:], base, dtype="<f4")
+
+        def _make_transport() -> tuple[SyntheticShardTransport, dict[str, int]]:
+            syn = SyntheticShardTransport(
+                run_utcs=[run_utc],
+                is_processed_flags=[1],
+                max_lead_hours=[24.0],
+                fields=("total_cloud_cover",),
+                lead_len=24,
+                chunk_data_fn=_chunk_fn,
+                received_utc="2026-12-23T22:00:00Z",
+            )
+            syn.register_shard(init_index=0, field="total_cloud_cover", t_outer=0, inner_time_indices=(0,))
+            lock = threading.Lock()
+            counts = {"head": 0, "get": 0, "range": 0}
+            orig_head = syn.head_object
+            orig_get = syn.read_object
+            orig_range = syn.read_range
+
+            def _locked_head(name: str):
+                with lock:
+                    counts["head"] += 1
+                    return orig_head(name)
+
+            def _locked_get(name: str, *, expected_generation: str | None = None):
+                with lock:
+                    counts["get"] += 1
+                    return orig_get(name, expected_generation=expected_generation)
+
+            def _locked_range(name: str, start: int, end: int, *, expected_generation: str | None = None):
+                with lock:
+                    counts["range"] += 1
+                    return orig_range(name, start, end, expected_generation=expected_generation)
+
+            syn.head_object = _locked_head  # type: ignore[method-assign]
+            syn.read_object = _locked_get  # type: ignore[method-assign]
+            syn.read_range = _locked_range  # type: ignore[method-assign]
+            return syn, counts
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc1_dir = Path(tmp) / "wn3-serial"
+            arc4_dir = Path(tmp) / "wn3-par"
+            syn1, c1 = _make_transport()
+            syn4, c4 = _make_transport()
+            with NLArchive(arc1_dir) as arc1, NLArchive(arc4_dir) as arc4:
+                r1 = sync_once(
+                    arc1,
+                    transport=syn1,
+                    now_utc=now_utc,
+                    run_specs=[(run_utc, 3)],
+                    fields=("total_cloud_cover",),
+                    chunk_mode="6-chunk",
+                    evidence_kind="retained",
+                    max_workers=1,
+                )
+                r4 = sync_once(
+                    arc4,
+                    transport=syn4,
+                    now_utc=now_utc,
+                    run_specs=[(run_utc, 3)],
+                    fields=("total_cloud_cover",),
+                    chunk_mode="6-chunk",
+                    evidence_kind="retained",
+                    max_workers=4,
+                )
+                self.assertEqual(r1["status"], "ok")
+                self.assertEqual(r4["status"], "ok")
+                self.assertEqual(r1["slices_written"], 3)
+                self.assertEqual(r4["slices_written"], 3)
+                self.assertEqual(c1, c4)
+
+                for lh in (1, 2, 3):
+                    valid_utc = (datetime.fromisoformat(run_utc.replace("Z", "+00:00")) + timedelta(hours=lh)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    s1 = arc1.get_latest_valid(SOURCE_ID, "total_cloud_cover", valid_utc, now_utc=now_utc)
+                    s4 = arc4.get_latest_valid(SOURCE_ID, "total_cloud_cover", valid_utc, now_utc=now_utc)
+                    assert s1 is not None and s4 is not None and s1.array is not None and s4.array is not None
+                    np.testing.assert_array_equal(s1.array, s4.array)
+
+                # Clear checkpoint cursor: already-archived slices must skip with 0 GCS requests!
+                arc4.update_sync_checkpoint(SOURCE_ID, cursor={"completed_blocks": []}, status="partial")
+                c4["head"] = c4["get"] = c4["range"] = 0
+                r_resume = sync_once(
+                    arc4,
+                    transport=syn4,
+                    now_utc=now_utc,
+                    run_specs=[(run_utc, 3)],
+                    fields=("total_cloud_cover",),
+                    chunk_mode="6-chunk",
+                    evidence_kind="retained",
+                    max_workers=4,
+                )
+                self.assertEqual(r_resume["status"], "ok")
+                self.assertEqual(c4, {"head": 0, "get": 0, "range": 0})
+                self.assertEqual(r_resume["runs_skipped"], [{"run_utc": run_utc, "reason": "already_completed"}])
+
+                for bad_w in (0, -1, 33, True):
+                    with self.assertRaises(WN3IngestError) as ctx:
+                        sync_once(
+                            arc4,
+                            transport=syn4,
+                            now_utc=now_utc,
+                            run_specs=[(run_utc, 3)],
+                            fields=("total_cloud_cover",),
+                            max_workers=bad_w,  # type: ignore[arg-type]
+                        )
+                    self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_budget_enforcer_thread_safe_under_parallel_workers(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+        import threading
+
+        # 1. Direct concurrent stress test: cap=5 requests, 20 threads racing.
+        budget = BudgetEnforcer(max_requests=5, max_bytes=5000, max_cost_usd="1.00")
+        results_ok: list[bool] = []
+        lock = threading.Lock()
+
+        def _worker(_: int) -> None:
+            try:
+                r, b = budget.reserve(est_requests=1, est_bytes=1000, label="stress")
+            except BudgetExceededError:
+                return
+            budget.commit(reserved_requests=r, reserved_bytes=b, actual_requests=1, actual_bytes=1000)
+            with lock:
+                results_ok.append(True)
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(_worker, range(20)))
+        self.assertEqual(len(results_ok), 5)
+        self.assertEqual(budget.requests_used, 5)
+        self.assertEqual(budget.bytes_used, 5000)
+
+        # 2. End-to-end sync_once with max_workers=4 strictly caps requests (no overshoot).
+        run_utc = "2026-12-23T18:00:00Z"
+        now_utc = "2026-12-23T22:30:00Z"
+        syn = SyntheticShardTransport(
+            run_utcs=[run_utc],
+            is_processed_flags=[1],
+            max_lead_hours=[24.0],
+            fields=("total_cloud_cover",),
+            lead_len=24,
+            received_utc="2026-12-23T22:00:00Z",
+        )
+        syn.register_shard(init_index=0, field="total_cloud_cover", t_outer=0, inner_time_indices=(0,))
+        # Controls take 9 GETs + 1 HEAD + 1 suffix = 11 requests; cap=13 allows AT MOST 2 of 6 chunks.
+        cap_reqs = 13
+        req_lock = threading.Lock()
+        actual_calls = {"n": 0}
+        orig_head = syn.head_object
+        orig_get = syn.read_object
+        orig_range = syn.read_range
+
+        def _count_head(name: str):
+            with req_lock:
+                actual_calls["n"] += 1
+                return orig_head(name)
+
+        def _count_get(name: str, *, expected_generation: str | None = None):
+            with req_lock:
+                actual_calls["n"] += 1
+                return orig_get(name, expected_generation=expected_generation)
+
+        def _count_range(name: str, start: int, end: int, *, expected_generation: str | None = None):
+            with req_lock:
+                actual_calls["n"] += 1
+                return orig_range(name, start, end, expected_generation=expected_generation)
+
+        syn.head_object = _count_head  # type: ignore[method-assign]
+        syn.read_object = _count_get  # type: ignore[method-assign]
+        syn.read_range = _count_range  # type: ignore[method-assign]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with NLArchive(Path(tmp) / "arc") as arc:
+                res = sync_once(
+                    arc,
+                    transport=syn,
+                    now_utc=now_utc,
+                    run_specs=[(run_utc, 3)],
+                    fields=("total_cloud_cover",),
+                    chunk_mode="6-chunk",
+                    evidence_kind="retained",
+                    max_requests=cap_reqs,
+                    max_workers=4,
+                )
+        self.assertEqual(res["status"], "partial")
+        self.assertEqual(res["reason"], "max_requests_exceeded")
+        self.assertLessEqual(res["budget"]["requests_used"], cap_reqs)
+        self.assertLessEqual(actual_calls["n"], cap_reqs)
+
+
 if __name__ == "__main__":
     unittest.main()

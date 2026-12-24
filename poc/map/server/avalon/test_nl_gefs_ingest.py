@@ -850,5 +850,95 @@ class TestNLGEFSIngestOffline(unittest.TestCase):
             self.assertIsNone(dec["recommended_site_id"])
 
 
+    def test_parallel_workers_match_serial_and_skip_archived_slices(self) -> None:
+        import threading
+
+        def _make_thread_safe_fetch_and_decode():
+            base_fetch, base_decode, req_log = _make_fake_fetch_and_decoder(
+                value_fn=lambda m_idx, f_name, lats, lons: np.full(
+                    (lats.size, lons.size), float(m_idx) * 2.5, dtype=np.float32
+                )
+            )
+            lock = threading.Lock()
+            counter = {"n": 0}
+
+            def _safe_fetch(url: str, headers: dict[str, str]) -> FetchResponse:
+                with lock:
+                    counter["n"] += 1
+                    return base_fetch(url, headers)
+
+            return _safe_fetch, base_decode, counter, req_log
+
+        with NLArchive(self.archive_dir / "gefs-serial") as arc1, NLArchive(self.archive_dir / "gefs-par") as arc4:
+            f1, d1, c1, _ = _make_thread_safe_fetch_and_decode()
+            s1 = sync_once(
+                arc1,
+                run_utcs=(RUN_18Z,),
+                lead_hours=(6, 12),
+                fields=("total_cloud_cover",),
+                fetch_fn=f1,
+                decoder_fn=d1,
+                now_utc=NOW_UTC,
+                received_utc=RECEIVED_UTC,
+                max_workers=1,
+            )
+            f4, d4, c4, _ = _make_thread_safe_fetch_and_decode()
+            s4 = sync_once(
+                arc4,
+                run_utcs=(RUN_18Z,),
+                lead_hours=(6, 12),
+                fields=("total_cloud_cover",),
+                fetch_fn=f4,
+                decoder_fn=d4,
+                now_utc=NOW_UTC,
+                received_utc=RECEIVED_UTC,
+                max_workers=4,
+            )
+            self.assertEqual(s1["status"], "ok")
+            self.assertEqual(s4["status"], "ok")
+            self.assertEqual(c1["n"], c4["n"])
+            self.assertEqual(c4["n"], 2 * GEFS_MEMBER_COUNT * 2)  # 2 leads * 31 * (.idx + range)
+
+            for lh in (6, 12):
+                valid_s = (datetime.fromisoformat(RUN_18Z.replace("Z", "+00:00")) + timedelta(hours=lh)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                r1 = arc1.get_latest_valid(GEFS_SOURCE_ID, "total_cloud_cover", valid_s)
+                r4 = arc4.get_latest_valid(GEFS_SOURCE_ID, "total_cloud_cover", valid_s)
+                assert r1 is not None and r4 is not None and r1.array is not None and r4.array is not None
+                np.testing.assert_array_equal(r1.array, r4.array)
+
+            # Clear checkpoint cursor: already-archived slices must still skip with 0 HTTP calls!
+            arc4.update_sync_checkpoint(GEFS_SOURCE_ID, cursor={"completed_run_leads": []}, status="partial")
+            c4["n"] = 0
+            s_resume = sync_once(
+                arc4,
+                run_utcs=(RUN_18Z,),
+                lead_hours=(6, 12),
+                fields=("total_cloud_cover",),
+                fetch_fn=f4,
+                decoder_fn=d4,
+                now_utc=NOW_UTC,
+                received_utc=RECEIVED_UTC,
+                max_workers=4,
+            )
+            self.assertEqual(s_resume["status"], "ok")
+            self.assertEqual(c4["n"], 0)
+            self.assertEqual(s_resume["slices_skipped_cached"], 2)
+
+            for bad_w in (0, -2, 33, True):
+                with self.assertRaises(GEFSIngestError) as ctx:
+                    ingest_gefs_run_lead(
+                        arc4,
+                        RUN_18Z,
+                        6,
+                        fields=("total_cloud_cover",),
+                        fetch_fn=f4,
+                        decoder_fn=d4,
+                        now_utc=NOW_UTC,
+                        received_utc=RECEIVED_UTC,
+                        max_workers=bad_w,  # type: ignore[arg-type]
+                    )
+                self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -96,6 +96,8 @@ DEFAULT_HRDPS_LEAD_HOURS: str = "0-24"
 DEFAULT_CONTEXT_LIVE_SOURCES: tuple[str, ...] = (HORIZONS_SOURCE, OVATION_SOURCE)
 DEFAULT_TRUTH_LIVE_SOURCES: tuple[str, ...] = (GOES19_SOURCE_ID, ECCC_SOURCE_ID)
 DEFAULT_HORIZONS_DAYS_FUTURE = 15
+DEFAULT_MAX_WORKERS = 8
+MAX_WORKERS_LIMIT = 32
 
 _SAFE_GCP_PROJECT_RE = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
 _ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/tmp/|/var/folders/|/private/|/opt/|[A-Za-z]:\\)[^\s'\"]+")
@@ -115,6 +117,15 @@ class BackfillError(ValueError):
 
 
 SourceRunner = Callable[[NLArchive, Mapping[str, Any]], Mapping[str, Any]]
+
+
+def _validate_max_workers(max_workers: int) -> int:
+    if type(max_workers) is not int or not (1 <= max_workers <= MAX_WORKERS_LIMIT):
+        raise BackfillError(
+            "invalid_max_workers",
+            f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
+        )
+    return max_workers
 
 
 def _parse_utc(value: Any, label: str) -> datetime:
@@ -277,8 +288,13 @@ def build_backfill_plan(
     gefs_grid: str = GEFS_DEFAULT_GRID,
     gefs_max_runs: int | None = None,
     caspar_dir: str | Path | None = None,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    goes_night_only: bool = False,
 ) -> dict[str, Any]:
     """Compute a complete, privacy-safe, zero-network backfill plan & WN3 cost quote."""
+    workers = _validate_max_workers(max_workers)
+    if type(goes_night_only) is not bool:
+        raise BackfillError("invalid_flag", "'goes_night_only' must be a boolean.")
     if type(days) is not int or days < 0:
         raise BackfillError("invalid_window", "'days' must be a non-negative integer.")
     if type(wn3_days) is not int or wn3_days < 0:
@@ -343,6 +359,8 @@ def build_backfill_plan(
             "sources": list(truth_sources),
             "stations": list(station_ids),
             "goes_max_hours": goes_max_hours,
+            "goes_night_only": goes_night_only,
+            "max_workers": workers,
             "window": {"start_utc": start_s, "end_utc": now_s},
             "note": "Public $0 NOAA GOES-19 ABI (requires netCDF4/h5py decoder) & ECCC Hourly Climate API.",
         }
@@ -403,6 +421,8 @@ def build_backfill_plan(
         "wn3_days": wn3_days,
         "wn3_chunk_mode": wn3_chunk_mode,
         "wn3_fields_label": wn3_fields_label,
+        "max_workers": workers,
+        "goes_night_only": goes_night_only,
         "selected_sources": list(selected),
         "include_billable": include_billable,
         "gcp_project_configured": validated_project is not None,
@@ -434,6 +454,7 @@ def _default_run_source(
     start_s = str(ctx["start_utc"])
     end_s = str(ctx["end_utc"])
     resume = bool(ctx["resume"])
+    workers = int(ctx["max_workers"])
 
     if source == "context":
         return sync_context_once(
@@ -455,6 +476,8 @@ def _default_run_source(
             now_utc=now_s,
             max_hours=ctx["goes_max_hours"],
             resume=resume,
+            max_workers=workers,
+            night_only=bool(ctx["goes_night_only"]),
         )
     if source == "hrdps":
         return sync_hrdps_once(
@@ -466,6 +489,7 @@ def _default_run_source(
             max_runs=ctx["hrdps_max_runs"],
             caspar_dir=ctx["caspar_dir"],
             resume=resume,
+            max_workers=workers,
         )
     if source == "gefs":
         return sync_gefs_once(
@@ -479,6 +503,7 @@ def _default_run_source(
             max_runs=ctx["gefs_max_runs"],
             now_utc=now_s,
             resume=resume,
+            max_workers=workers,
         )
     if source == "wn3":
         return sync_wn3_once(
@@ -490,6 +515,8 @@ def _default_run_source(
             fields=ctx["wn3_fields_arg"],
             chunk_mode=str(ctx["wn3_chunk_mode"]),
             max_cost_usd=ctx["max_cost_dec"],
+            max_workers=workers,
+            resume=resume,
         )
     raise BackfillError("unknown_source", f"No runner registered for '{source}'.")
 
@@ -564,6 +591,8 @@ def run_backfill(
     caspar_dir: str | Path | None = None,
     dry_run: bool = False,
     resume: bool = True,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    goes_night_only: bool = False,
     runners: Mapping[str, SourceRunner] | None = None,
 ) -> dict[str, Any]:
     """Execute a resumable Island of Newfoundland archive backfill pass.
@@ -573,6 +602,7 @@ def run_backfill(
     ``include_billable=True`` AND an explicit ``gcp_project`` AND remaining
     ``max_cost_usd`` budget headroom.
     """
+    workers = _validate_max_workers(max_workers)
     plan = build_backfill_plan(
         now_utc=now_utc,
         days=days,
@@ -596,6 +626,8 @@ def run_backfill(
         gefs_grid=gefs_grid,
         gefs_max_runs=gefs_max_runs,
         caspar_dir=caspar_dir,
+        max_workers=workers,
+        goes_night_only=goes_night_only,
     )
     if dry_run:
         return plan
@@ -633,6 +665,8 @@ def run_backfill(
         "gefs_grid": gefs_grid,
         "gefs_max_runs": gefs_max_runs,
         "resume": bool(resume),
+        "max_workers": workers,
+        "goes_night_only": bool(goes_night_only),
     }
 
     source_results: dict[str, dict[str, Any]] = {}
@@ -848,6 +882,8 @@ def run_backfill(
         "end_utc": plan["end_utc"],
         "days": days,
         "wn3_days": wn3_days,
+        "max_workers": workers,
+        "goes_night_only": bool(goes_night_only),
         "include_billable": include_billable,
         "gcp_project_configured": validated_project is not None,
         "max_cost_usd": f"{max_cost_dec:.6f}",
@@ -918,6 +954,17 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--gefs-max-runs", type=int, default=None)
     parser.add_argument("--caspar-dir", type=Path, default=None)
     parser.add_argument("--now-utc", default=None, help="Optional deterministic RFC 3339 UTC timestamp.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Bounded worker threads forwarded to grid ingestors (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
+    )
+    parser.add_argument(
+        "--goes-night-only",
+        action="store_true",
+        help="Skip daytime GOES-19 hours (solar altitude > -6.0 deg at NL center).",
+    )
     parser.add_argument("--no-resume", action="store_true", help="Ignore orchestrator and ingestor checkpoints.")
     parser.add_argument("--dry-run", action="store_true", help="Print plan & WN3 cost quote with zero network/writes.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output.")
@@ -951,6 +998,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             caspar_dir=args.caspar_dir,
             dry_run=args.dry_run,
             resume=not args.no_resume,
+            max_workers=args.workers,
+            goes_night_only=bool(args.goes_night_only),
         )
     except BackfillError as exc:
         err_payload = {"schema_version": BACKFILL_SCHEMA_VERSION, "status": "error", "code": exc.code, "message": exc.message}

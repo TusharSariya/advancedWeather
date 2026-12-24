@@ -1895,16 +1895,66 @@ def parse_ghcnh_csv(
     )
 
 
-def _store_station_record(archive: NLArchive, record: Mapping[str, Any]) -> dict[str, Any]:
+# Archived versions per ``(source, station_id)``, then ``valid_utc``, as
+# ``(received_utc, revision, raw_sha256)``.
+StationVersions = dict[tuple[str, str], dict[str, list[tuple[str, str, str]]]]
+
+
+def _station_versions_by_hour(
+    archive: NLArchive, versions: StationVersions, source: str, station_id: str
+) -> dict[str, list[tuple[str, str, str]]]:
+    """Return archived versions by hour, reading each station once per ``versions`` cache."""
+    key = (source, station_id)
+    if key not in versions:
+        by_hour: dict[str, list[tuple[str, str, str]]] = {}
+        for rec in archive.list_json_records(source, record_type=STATION_RECORD_TYPE, entity_id=station_id):
+            by_hour.setdefault(rec.valid_utc, []).append((rec.received_utc, rec.revision, rec.raw_sha256))
+        versions[key] = by_hour
+    return versions[key]
+
+
+def _store_station_record(
+    archive: NLArchive, record: Mapping[str, Any], versions: StationVersions
+) -> dict[str, Any]:
+    """Append an observation unless it repeats what was already known at its receipt time.
+
+    An identical re-fetch keeps the first archived ``received_utc`` (ADR 0001). A changed
+    value, including a return to an older value, appends a new revision.
+    """
     source = str(record["source"])
     station_id = str(record["station_id"])
     valid_utc = str(record["valid_utc"])
     received_utc = str(record["received_utc"])
-    # Revision derived from observation fields (excluding received_utc) so identical
-    # re-fetches deduplicate while provider corrections append a new version.
+    received_dt = _parse_utc(received_utc, "received_utc")
+    hour = _station_versions_by_hour(archive, versions, source, station_id).setdefault(valid_utc, [])
+
+    def _is_identical(version: tuple[str, str, str]) -> bool:
+        # The payload includes received_utc, so rebuild it with the archived receipt time.
+        return _compact_sha256({**record, "received_utc": version[0]}) == version[2]
+
+    # Compare with the versions known at this receipt, and with the next later receipt in
+    # case fetches arrive out of order. One receipt can hold several versions of an hour.
+    receipts = {v[0]: _parse_utc(v[0], "received_utc") for v in hour}
+    before = max((dt for dt in receipts.values() if dt <= received_dt), default=None)
+    after = min((dt for dt in receipts.values() if dt > received_dt), default=None)
+    if any(receipts[v[0]] in (before, after) and _is_identical(v) for v in hour):
+        return {"deduplicated": True, "blob_bytes": 0}
+
     core_payload = {k: v for k, v in record.items() if k != "received_utc"}
-    revision = f"p{_compact_sha256(core_payload)[:12]}"
-    return archive.put_json_record(
+    digest = _compact_sha256(core_payload)[:12]
+    revision = f"p{digest}"
+    clash = next((v[1] for v in hour if v[1].endswith(digest) and not _is_identical(v)), None)
+    if clash is not None:
+        # Same version key with different content: let the archive raise its immutable conflict.
+        revision = clash
+    elif hour:
+        # The archive serves the highest revision string for an hour. Bare "p<digest>" values
+        # have no time order, so later receipts sort after them ("r") and earlier ones before ("e").
+        first_kind = [receipts[v[0]] for v in hour if v[1].startswith("p")]
+        prefix = "e" if first_kind and received_dt < max(first_kind) else "r"
+        revision = f"{prefix}{received_dt.strftime('%Y%m%dT%H%M%S%fZ')}-{digest}"
+
+    result = archive.put_json_record(
         source=source,
         record_type=STATION_RECORD_TYPE,
         entity_id=station_id,
@@ -1922,6 +1972,8 @@ def _store_station_record(archive: NLArchive, record: Mapping[str, Any]) -> dict
         licence=str(record["licence"]),
         units="mixed_si_obs",
     )
+    hour.append((received_utc, revision, str(result["raw_sha256"])))
+    return result
 
 
 def ingest_eccc_geojson_bytes(
@@ -1948,6 +2000,7 @@ def ingest_eccc_geojson_bytes(
     deduped = 0
     total_bytes = 0
     last_valid: str | None = None
+    versions: StationVersions = {}
     for feat in doc.get("features") or []:
         if not isinstance(feat, Mapping):
             continue
@@ -1959,7 +2012,7 @@ def ingest_eccc_geojson_bytes(
             continue
         if end_dt is not None and v_dt > end_dt:
             continue
-        res = _store_station_record(archive, rec)
+        res = _store_station_record(archive, rec, versions)
         if res["deduplicated"]:
             deduped += 1
         else:
@@ -1999,8 +2052,9 @@ def ingest_ghcnh_text(
     deduped = 0
     total_bytes = 0
     last_valid: str | None = None
+    versions: StationVersions = {}
     for rec in records:
-        res = _store_station_record(archive, rec)
+        res = _store_station_record(archive, rec, versions)
         if res["deduplicated"]:
             deduped += 1
         else:

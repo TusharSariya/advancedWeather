@@ -8,7 +8,7 @@ optional package (``icechunk``, ``xarray``, ``zarr``) is needed. A
 from __future__ import annotations
 
 from contextlib import redirect_stdout
-from datetime import datetime
+from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
@@ -19,6 +19,8 @@ from unittest.mock import patch
 
 import numpy as np
 
+from .backfill_nl_year import run_backfill
+from .backtest_year import run_backtest
 from .nl_archive import NLArchive
 from .nl_ecmwf_ingest import (
     ECMWF_AIFS_SOURCE_ID,
@@ -37,6 +39,8 @@ from .nl_ecmwf_ingest import (
     sync_once,
 )
 from .observing_plan import PLAN_SCHEMA_VERSION, build_observing_plan
+from .source_registry import DEFAULT_REGISTRY, SourceRegistry, ensemble_source
+from .sync_manager import SyncManager
 from .v4_event_success import resolve_event_success_payload
 from .v4_live_adapter import build_live_v4_request
 from .v4_live_decision import resolve_live_decision_payload
@@ -423,6 +427,209 @@ class TestNLECMWFIngestOffline(unittest.TestCase):
             )["licence"],
             ECMWF_LICENCE,
         )
+
+
+class RunAwareReader(FakeReader):
+    """``FakeReader`` where only the ``half`` runs stop publishing after 24 h."""
+
+    def __init__(self, *, half=(), down=False, **kwargs):
+        super().__init__(**kwargs)
+        self.half, self.down = set(half), down
+        self.run_reads: list[tuple[str, int]] = []
+
+    def has_run(self, run_dt: datetime) -> bool:
+        if self.down:
+            raise TimeoutError("synthetic unreachable")
+        return super().has_run(run_dt)
+
+    def read_field(self, run_dt, source_var, lead_hours, bbox) -> FieldRead:
+        read = super().read_field(run_dt, source_var, lead_hours, bbox)
+        run = run_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.run_reads.append((run, len(lead_hours)))
+        if run in self.half:
+            read.values[[i for i, h in enumerate(lead_hours) if h > 24]] = np.nan
+        return read
+
+
+def _utc(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _reader(reader):
+    return patch(f"{main.__module__}.DynamicalECMWFReader", lambda dataset_id: reader)
+
+
+def _registry(*ids: str) -> SourceRegistry:
+    return SourceRegistry(tuple(DEFAULT_REGISTRY.get(i) for i in ids))
+
+
+class TestECMWFThroughRegistry(unittest.TestCase):
+    """The default entries, with synthetic readers instead of dynamical.org."""
+
+    def setUp(self) -> None:
+        global _BLOCK_NETWORK
+        _BLOCK_NETWORK = True
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.addCleanup(lambda: globals().__setitem__("_BLOCK_NETWORK", False))
+        self.dir = Path(tmp.name) / "nl-archive"
+
+    def _refresh(self, now: str, reader, registry=None) -> dict:
+        registry = registry or _registry("nl-ecmwf-ifs")
+        manager = SyncManager(
+            self.dir, auto_sync=True, offline_mode=False, registry=registry, now_fn=lambda: _utc(now)
+        )
+        with _reader(reader):
+            manager.trigger_refresh(background=False)
+        return {row["source_id"]: row for row in manager.status()["sources"]}
+
+    def _runs(self, source: str) -> dict[str, int]:
+        with NLArchive(self.dir, read_only=True) as arc:
+            out: dict[str, int] = {}
+            for _, run, _ in arc.existing_grid_slices(source, fields=("total_cloud_cover",)):
+                out[run] = out.get(run, 0) + 1
+        return out
+
+    def test_entries(self) -> None:
+        for sync_id, source_id, cycles in (
+            ("nl-ecmwf-ifs", ECMWF_IFS_SOURCE_ID, (0,)), ("nl-ecmwf-aifs", ECMWF_AIFS_SOURCE_ID, (18,)),
+        ):
+            definition = DEFAULT_REGISTRY.get(sync_id)
+            self.assertEqual(definition.archive_sources, (source_id,))
+            self.assertEqual(definition.attribution, ECMWF_DATASETS[source_id].attribution)
+            self.assertEqual(definition.licence, ECMWF_LICENCE)
+            self.assertEqual((definition.member_count, definition.cadence_seconds), (51, 6 * 3600))
+            self.assertEqual(definition.plan({"start_utc": RUN, "end_utc": SOON})["cycle_hours"], cycles)
+
+    def test_half_published_newest_run_is_completed_without_repeating_complete_runs(self) -> None:
+        first = RunAwareReader(half={RUN})
+        rows = self._refresh("2026-12-20T10:00:00Z", first)
+        self.assertEqual(rows["nl-ecmwf-ifs"]["state"], "up_to_date")
+        held = self._runs(ECMWF_IFS_SOURCE_ID)
+        self.assertEqual((held["2026-12-19T00:00:00Z"], held[RUN]), (85, 9))  # 0 to 24 h only.
+
+        second = RunAwareReader()
+        self._refresh("2026-12-20T16:00:00Z", second)
+        self.assertEqual(second.run_reads, [(RUN, 76)])
+        self.assertEqual(self._runs(ECMWF_IFS_SOURCE_ID)[RUN], 85)
+
+        third = RunAwareReader()
+        self._refresh("2026-12-20T22:00:00Z", third)
+        self.assertEqual(third.run_reads, [])
+
+    def test_catches_up_after_days_off_but_not_past_14_days(self) -> None:
+        self._refresh("2026-12-01T12:00:00Z", RunAwareReader())
+        newest = max(self._runs(ECMWF_IFS_SOURCE_ID))
+        self.assertEqual(newest, "2026-12-01T00:00:00Z")
+        away = RunAwareReader()
+        self._refresh("2026-12-06T12:00:00Z", away)
+        self.assertEqual([run[8:10] for run, _ in away.run_reads], ["02", "03", "04", "05", "06"])
+        long_away = RunAwareReader()
+        self._refresh("2026-12-30T12:00:00Z", long_away)
+        self.assertEqual(long_away.run_reads[0][0], "2026-12-17T00:00:00Z")
+        self.assertNotIn("2026-12-16T00:00:00Z", self._runs(ECMWF_IFS_SOURCE_ID))
+
+    def test_unreachable_ecmwf_is_an_error_while_another_source_refreshes(self) -> None:
+        other = ensemble_source(
+            id="nl-other", backfill_id="other", module="nl_other_ingest", source_id="other-ens", label="Other",
+            description="Other", member_count=2, attribution="a", licence="l", cadence_seconds=1, cadence_label="1 s",
+        )
+        module = type(sys)(f"{__package__}.nl_other_ingest")
+        module.sync_once = lambda archive, **kwargs: {"status": "ok", "slices_written": 1}
+        registry = SourceRegistry((DEFAULT_REGISTRY.get("nl-ecmwf-ifs"), other))
+        with patch.dict(sys.modules, {module.__name__: module}):
+            self._refresh(SOON, RunAwareReader(), registry)
+            held = self._runs(ECMWF_IFS_SOURCE_ID)
+            # Older runs are stored, so only the newest one reaches the network.
+            rows = self._refresh("2026-12-21T10:00:00Z", RunAwareReader(down=True), registry)
+        self.assertEqual(rows["nl-other"]["state"], "up_to_date")
+        self.assertEqual(rows["nl-ecmwf-ifs"]["state"], "error")
+        self.assertIn("open:TimeoutError", rows["nl-ecmwf-ifs"]["error"])
+        self.assertEqual(self._runs(ECMWF_IFS_SOURCE_ID), held)
+
+    def test_offline_mode_reads_nothing(self) -> None:
+        reader = RunAwareReader()
+        manager = SyncManager(self.dir, registry=_registry("nl-ecmwf-ifs", "nl-ecmwf-aifs"))
+        with _reader(reader):
+            self.assertEqual(manager.trigger_refresh(background=False)["status"], "offline")
+        self.assertEqual(reader.run_reads, [])
+
+    def _backfill(self, now: str, reader, sources="ecmwf-aifs", **kwargs) -> dict:
+        with _reader(reader):
+            return run_backfill(
+                archive_dir=self.dir, now_utc=now, days=2, sources=sources,
+                registry=_registry("nl-ecmwf-ifs", "nl-ecmwf-aifs"), **kwargs,
+            )
+
+    def test_aifs_backfill_uses_18z_and_adds_the_newest_complete_run(self) -> None:
+        now = "2026-12-20T16:00:00Z"
+        half = "2026-12-20T12:00:00Z"
+        absent = RunAwareReader(half={half})
+        out = self._backfill(now, absent)["sources"]["ecmwf-aifs"]
+        runs = self._runs(ECMWF_AIFS_SOURCE_ID)
+        # 18 UTC for the past, the half-published 12 UTC kept, 06 UTC is the newest complete.
+        self.assertEqual(
+            sorted(runs), ["2026-12-18T18:00:00Z", "2026-12-19T18:00:00Z", "2026-12-20T06:00:00Z", half]
+        )
+        self.assertEqual((runs["2026-12-20T06:00:00Z"], runs[half]), (61, 5))
+        self.assertEqual(out["records_written"], 61 * 3 + 5)
+
+    def test_backfill_names_an_unreachable_provider(self) -> None:
+        out = self._backfill(SOON, RunAwareReader(down=True))["sources"]["ecmwf-aifs"]
+        self.assertEqual((out["status"], out["reason"]), ("error", "open:TimeoutError"))
+
+    def test_missing_packages_affect_only_ecmwf_and_keep_archived_values(self) -> None:
+        self._refresh(SOON, RunAwareReader())
+        other_ok = ensemble_source(
+            id="nl-other", backfill_id="other", module="nl_other_ingest", source_id="other-ens", label="Other",
+            description="Other", member_count=2, attribution="a", licence="l", cadence_seconds=1, cadence_label="1 s",
+        )
+        module = type(sys)(f"{__package__}.nl_other_ingest")
+        module.sync_once = lambda archive, **kwargs: {"status": "ok", "slices_written": 1}
+        registry = SourceRegistry((DEFAULT_REGISTRY.get("nl-ecmwf-ifs"), other_ok))
+        manager = SyncManager(
+            self.dir, auto_sync=True, offline_mode=False, registry=registry, now_fn=lambda: _utc(SOON)
+        )
+        with patch.dict(sys.modules, {"icechunk": None, module.__name__: module}):
+            backfill = run_backfill(archive_dir=self.dir, now_utc=SOON, days=1, registry=registry)
+            manager.trigger_refresh(background=False)
+            # Stored receipt times are the wall clock, so the cutoff is far ahead.
+            found = manager.inspect_island_point(
+                {"anchor_id": "st-johns", "valid_utc": T12, "decision_cutoff_utc": "2099-01-01T00:00:00Z"}
+            )
+        rows = {row["source_id"]: row for row in manager.status()["sources"]}
+        self.assertEqual(backfill["sources"]["other"]["status"], "ok")
+        self.assertIn("icechunk", backfill["sources"]["ecmwf-ifs"]["error"])
+        self.assertEqual(rows["nl-other"]["state"], "up_to_date")
+        self.assertEqual(rows["nl-ecmwf-ifs"]["state"], "error")
+        self.assertIn("icechunk>=2, xarray and zarr", rows["nl-ecmwf-ifs"]["error"])
+        self.assertEqual(found["readings"]["ecmwf-ifs"]["status"], "available")
+
+    def test_backtest_runs_the_real_builder_with_missing_members(self) -> None:
+        run = "2026-08-10T00:00:00Z"
+        with NLArchive(self.dir) as arc:
+            for source_id in (ECMWF_IFS_SOURCE_ID, ECMWF_AIFS_SOURCE_ID):
+                sync_once(
+                    arc, source_id=source_id, run_utcs=[run], now_utc="2026-08-10T09:00:00Z",
+                    received_utc="2026-08-10T09:00:00Z", reader=FakeReader(missing_members={2, 11, 50}),
+                )
+        result = run_backtest(
+            archive_dir=self.dir, start_date="2026-08-10", end_date="2026-08-10",
+            pairs=["st-johns-vs-whitbourne"], include_nights=True,
+            registry=_registry("nl-ecmwf-ifs", "nl-ecmwf-aifs"),
+        )
+        night = result["nights"][0]["pairs"]["st-johns-vs-whitbourne"]
+        ifs, aifs = night["ecmwf_ifs_51_v4"], night["ecmwf_aifs_51_v4"]
+        # IFS has one 3-hourly step (03 UTC) inside the 01:00 to 05:00 window.
+        self.assertEqual((ifs["status"], ifs["valid_hours_count"], ifs["paired_missing_members"]), ("ok", 1, 3))
+        self.assertEqual(ifs["sites"]["st-johns"]["counts"]["total"], 51)
+        # AIFS is 6-hourly (00 and 06 UTC), so nothing is inside the window (#947).
+        self.assertEqual(
+            (aifs["status"], aifs["reason"]), ("forecast_unavailable", "ecmwf-aifs-ens_archive_unavailable")
+        )
+        self.assertEqual(aifs["sites"], {})
+        for model in result["models"].values():
+            self.assertIn("CC-BY-4.0, ECMWF Terms of Use", model["label"])
 
 
 if __name__ == "__main__":

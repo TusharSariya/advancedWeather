@@ -7,7 +7,8 @@ definition carries a ``BacktestSpec``.
 
 Adding a free ensemble takes one ``ensemble_source(...)`` entry and one ingestor
 module in this package exposing ``sync_once(archive, *, start_utc, end_utc,
-now_utc, ...)``, shaped like ``nl_gefs_ingest.sync_once``.
+now_utc, ...)``, shaped like ``nl_gefs_ingest.sync_once``. See
+``docs/data-sources/adding-an-avalon-source.md``.
 
 Provider modules are imported only inside the functions below, so a source whose
 module cannot be imported fails on its own. Ids, attribution and licence text are
@@ -45,6 +46,12 @@ _GHCNH = "noaa-ghcnh"
 _HRDPS = "eccc-hrdps"
 _GEFS = "noaa-gefs-v12"
 _WN3 = "weathernext-3"
+_ECMWF_IFS = "ecmwf-ifs-ens"
+_ECMWF_AIFS = "ecmwf-aifs-ens"
+_ECMWF_LICENCE = (
+    "CC-BY-4.0 https://creativecommons.org/licenses/by/4.0/; "
+    "ECMWF Terms of Use (additional terms) https://apps.ecmwf.int/datasets/licences/general/"
+)
 
 _HRDPS_START_UTC = "2026-07-09T00:00:00Z"
 _HRDPS_PRE_ARCHIVE_GAP = "hrdps_archive_starts_2026_07_09"
@@ -340,14 +347,38 @@ def _provider(module: str) -> Any:
     return importlib.import_module(f".{module}", __package__)
 
 
-def _ingestor(ctx: Mapping[str, Any], backfill_id: str, module: str) -> Callable[..., Mapping[str, Any]]:
-    """The caller's ingestor override, else the lazily imported ``sync_once``."""
+def _ingestor(
+    ctx: Mapping[str, Any], backfill_id: str, module: str, function: str = "sync_once"
+) -> Callable[..., Mapping[str, Any]]:
+    """The caller's ingestor override, else the lazily imported ``function``."""
     override = (ctx.get("ingestors") or {}).get(backfill_id)
-    return override if override is not None else _provider(module).sync_once
+    return override if override is not None else getattr(_provider(module), function)
 
 
 def _lookback(now_utc: str, hours: int) -> str:
     return _format_utc(parse_rfc3339_instant(now_utc, "now_utc") - timedelta(hours=hours))
+
+
+def _catch_up_start(archive: NLArchive, source_id: str, start: str, floor: str) -> str:
+    """``start``, moved back to the oldest checkpoint run that is not before ``floor``."""
+    checkpoint = archive.get_sync_checkpoint(source_id)
+    if checkpoint is None:
+        return start
+    held = checkpoint.last_run_utc
+    runs = [start, *(run for run in (checkpoint.cursor or {}).get("incomplete_runs", ()) if run >= floor)]
+    if held:
+        runs.append(max(held, floor))
+    return min(runs)
+
+
+def _name_failure(raw: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Mark a pass that failed and wrote nothing, so older data cannot hide it."""
+    errors = raw.get("errors")
+    if not errors or raw.get("slices_written"):
+        return raw
+    first = errors[0]
+    reason = f"{first.get('stage', 'sync')}:{first.get('code', 'error')}"
+    return {**raw, "status": "error", "error": reason, "reason": reason}
 
 
 def _window(start: str, end: str) -> dict[str, str]:
@@ -889,6 +920,11 @@ def ensemble_source(
     backtest_model_id: str | None = None,
     backtest_label: str | None = None,
     backtest_max_lead_day: int | None = None,
+    backfill_function: str = "sync_once",
+    backfill_kwargs: Mapping[str, Any] | None = None,
+    refresh_kwargs: Mapping[str, Any] | None = None,
+    refresh_lookback_hours: int = 24,
+    refresh_catch_up_days: int = 0,
 ) -> SourceDefinition:
     """Definition for an ensemble whose ingestor follows the GEFS ``sync_once``.
 
@@ -898,7 +934,21 @@ def ensemble_source(
     ``backtest_scenarios`` opts the source into the backtest. It is the name of a
     scenario builder in ``module`` (imported only when used) or a callable; see
     ``BacktestSpec``. The model id defaults to ``<backfill_id>_<members>_v4``.
+
+    ``backfill_kwargs`` and ``refresh_kwargs`` are fixed extra arguments for the
+    ingestor, for example when one module serves several sources.
+    ``backfill_function`` names the function backfill calls, with the
+    ``sync_once`` arguments.
+
+    A refresh covers the last ``refresh_lookback_hours``. With
+    ``refresh_catch_up_days`` it reaches back further, up to that many days, to
+    the newest run in the source's sync checkpoint (``last_run_utc``) and to any
+    run its cursor lists in ``incomplete_runs``. Older gaps need a backfill.
+
+    A result with ``errors`` and no written slice is reported as ``"error"``.
     """
+    fixed_backfill = dict(backfill_kwargs or {})
+    fixed_refresh = dict(refresh_kwargs or {})
     backtest_spec: BacktestSpec | None = None
     if backtest_scenarios is not None:
         builder = backtest_scenarios
@@ -915,22 +965,26 @@ def ensemble_source(
         raise RegistryError(f"Source '{id}': backtest options need 'backtest_scenarios'.")
 
     def backfill(archive: NLArchive, ctx: Mapping[str, Any]) -> Mapping[str, Any]:
-        return _ingestor(ctx, backfill_id, module)(
+        return _name_failure(_ingestor(ctx, backfill_id, module, backfill_function)(
             archive,
             start_utc=str(ctx["start_utc"]),
             end_utc=str(ctx["end_utc"]),
             now_utc=str(ctx["now_utc"]),
             resume=bool(ctx["resume"]),
             max_workers=int(ctx["max_workers"]),
-        )
+            **fixed_backfill,
+        ))
 
     def refresh(archive: NLArchive, ctx: RefreshContext) -> Mapping[str, Any]:
-        return _provider(module).sync_once(
-            archive, start_utc=_lookback(ctx.now_utc, 24), end_utc=ctx.now_utc, now_utc=ctx.now_utc
-        )
+        start = _lookback(ctx.now_utc, refresh_lookback_hours)
+        if refresh_catch_up_days:
+            start = _catch_up_start(archive, source_id, start, _lookback(ctx.now_utc, 24 * refresh_catch_up_days))
+        return _name_failure(_provider(module).sync_once(
+            archive, start_utc=start, end_utc=ctx.now_utc, now_utc=ctx.now_utc, **fixed_refresh
+        ))
 
     def plan(p: Mapping[str, Any]) -> dict[str, Any]:
-        return _free_plan(source_id=source_id, window=_window(p["start_utc"], p["end_utc"]))
+        return _free_plan(**{**fixed_backfill, "source_id": source_id, "window": _window(p["start_utc"], p["end_utc"])})
 
     return SourceDefinition(
         id=id,
@@ -1070,6 +1124,48 @@ DEFAULT_REGISTRY = SourceRegistry((
             scenarios=_backtest_gefs,
             report_order=10,
         ),
+    ),
+    ensemble_source(
+        id="nl-ecmwf-ifs",
+        backfill_id="ecmwf-ifs",
+        module="nl_ecmwf_ingest",
+        source_id=_ECMWF_IFS,
+        label="ECMWF IFS 51m",
+        description="ECMWF IFS ENS 51-member 0.25 degree via dynamical.org, 00 UTC run (6 h check)",
+        member_count=51,
+        attribution="ECMWF IFS ENS forecast data processed by dynamical.org from ECMWF Open Data.",
+        licence=_ECMWF_LICENCE,
+        cadence_seconds=6 * 60 * 60,
+        cadence_label="6 h",
+        backtest_scenarios="build_v4_scenarios_from_ecmwf_archive",
+        backtest_model_id="ecmwf_ifs_51_v4",
+        backtest_label="ECMWF IFS ENS 51-member V4 (dynamical.org; CC-BY-4.0, ECMWF Terms of Use)",
+        backfill_function="sync_backfill",
+        backfill_kwargs={"source_id": _ECMWF_IFS, "cycle_hours": (0,)},
+        refresh_kwargs={"source_id": _ECMWF_IFS},
+        refresh_lookback_hours=48,
+        refresh_catch_up_days=14,
+    ),
+    ensemble_source(
+        id="nl-ecmwf-aifs",
+        backfill_id="ecmwf-aifs",
+        module="nl_ecmwf_ingest",
+        source_id=_ECMWF_AIFS,
+        label="ECMWF AIFS 51m",
+        description="ECMWF AIFS ENS 51-member 0.25 degree via dynamical.org, four runs a day (6 h check)",
+        member_count=51,
+        attribution="ECMWF AIFS ENS forecast data processed by dynamical.org from ECMWF Open Data.",
+        licence=_ECMWF_LICENCE,
+        cadence_seconds=6 * 60 * 60,
+        cadence_label="6 h",
+        backtest_scenarios="build_v4_scenarios_from_ecmwf_archive",
+        backtest_model_id="ecmwf_aifs_51_v4",
+        backtest_label="ECMWF AIFS ENS 51-member V4 (dynamical.org; CC-BY-4.0, ECMWF Terms of Use)",
+        backfill_function="sync_backfill",
+        backfill_kwargs={"source_id": _ECMWF_AIFS, "cycle_hours": (18,)},
+        refresh_kwargs={"source_id": _ECMWF_AIFS},
+        refresh_lookback_hours=48,
+        refresh_catch_up_days=14,
     ),
     SourceDefinition(
         id="nl-wn3",

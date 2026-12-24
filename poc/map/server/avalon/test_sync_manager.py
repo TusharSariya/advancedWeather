@@ -409,6 +409,8 @@ class TestSyncManager(unittest.TestCase):
                 "nl-context": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
                 "nl-truth": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
                 "nl-gefs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
+                "nl-ecmwf-ifs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
+                "nl-ecmwf-aifs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
             },
         )
         mgr.trigger_refresh(background=False)
@@ -662,6 +664,8 @@ class TestSyncManager(unittest.TestCase):
                 "nl-truth": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
                 "nl-hrdps": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
                 "nl-gefs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
+                "nl-ecmwf-ifs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
+                "nl-ecmwf-aifs": lambda a, n, b, r: {"status": "ok", "records_added": 0, "bytes_used": 0},
             },
         )
         with TestClient(create_app(sync_manager=mgr_auto)):

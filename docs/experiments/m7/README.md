@@ -88,6 +88,59 @@ PYTHONPATH=poc/map/server:. uv run --python 3.13 --with fastapi --with httpx --w
 ```
 See the [one-run trial](hrdps-dynamical-trial.md) for pinned versions, value checks and the measured size of the full fill.
 
+### ECMWF IFS and AIFS ensembles (`$0.00`, added under [#945](https://github.com/TusharSariya/advancedWeather/issues/945))
+
+| | IFS | AIFS |
+|---|---|---|
+| Archive source id | `ecmwf-ifs-ens` | `ecmwf-aifs-ens` |
+| `--sources` id | `ecmwf-ifs` | `ecmwf-aifs` |
+| App sync id | `nl-ecmwf-ifs` | `nl-ecmwf-aifs` |
+| Backfilled past | 00 UTC runs | 18 UTC runs |
+
+Both need Python 3.12+ with `icechunk>=2`, `xarray` and `zarr`. Without them backfill and the app's sync status report `ECMWF ingest needs Python 3.12+ with icechunk>=2, xarray and zarr` for these two sources only. Values already archived still display.
+
+Backfill one year, plus the newest complete run of each, total cloud to 15 days:
+
+```bash
+PYTHONPATH=poc/map/server:. uv run --python 3.13 --with 'icechunk>=2' --with xarray --with zarr \
+  --with fastapi --with httpx --with numpy --with uvicorn --with numcodecs --with blosc2 \
+  --with eccodes --with google-crc32c \
+  python -B -m avalon.backfill_nl_year --days 365 --sources ecmwf-ifs,ecmwf-aifs
+```
+
+Re-run it to resume. Missing or failed runs are retried and the `--json` report gives their count as `coverage_gap_count`. For every source in one command, use `--sources all` and add `--with h5py`.
+
+All four AIFS runs a day, about four times the download of 18 UTC alone:
+
+```bash
+PYTHONPATH=poc/map/server:. uv run --python 3.13 --with 'icechunk>=2' --with xarray --with zarr \
+  --with fastapi --with numpy --with numcodecs --with blosc2 \
+  python -B -m avalon.nl_ecmwf_ingest --source ecmwf-aifs-ens --cycle-hours 0,6,12,18 \
+  --start-utc 2025-12-24T00:00:00Z --end-utc 2026-12-24T00:00:00Z
+```
+
+This command prints the gaps by run and lead.
+
+Run the app with app-open refresh and the ECMWF packages:
+
+```bash
+ADVANCED_WEATHER_AUTO_SYNC=1 PYTHONPATH=poc/map/server:. uv run --python 3.13 \
+  --with 'icechunk>=2' --with xarray --with zarr --with fastapi --with httpx --with numpy \
+  --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c --with h5py \
+  python -B -m poc.map.server.app
+```
+
+Then open `http://127.0.0.1:8000/avalon`. `ADVANCED_WEATHER_OFFLINE=1` turns refresh off.
+
+Each refresh reads all cycles of the last 48 hours, skipping complete stored runs. After days away it reaches back to the newest stored run, at most 14 days; run the backfill again for longer gaps. Refresh happens when the app opens or on request, at most every 6 hours per source unless forced. It has no background timer.
+
+Limits for the [backtest](https://github.com/TusharSariya/advancedWeather/issues/947):
+- AIFS steps are 6-hourly, so it has no value from 01:00 to 05:00 UTC and reports unavailable.
+- IFS has one step (03:00 UTC) in that window up to 144 hours, then none, so the day 7 and day 14 leads are unavailable.
+- Backfilled runs were received after the decision time and are excluded from strict replay ([ADR 0001](../../decisions/0001-forecast-availability.md)).
+
+One live check on December 24, 2026 used the backfill command with `--days 0` and an explicit temporary archive. It stored the 00 UTC IFS run (85 steps) and the 06 UTC AIFS run (61 steps), both to 360 hours, with 6.9 MB of data in about 19 s. A year was not run.
+
 ### Optional billable WeatherNext 3 (`-2w → +15d`) dry-run & gated flag
 ```bash
 # Quote exact shard/byte/USD plan ($0.00 spent):

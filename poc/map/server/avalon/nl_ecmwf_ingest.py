@@ -793,7 +793,7 @@ def sync_once(
             run_s = res["run_utc"]
             stored = archive.existing_grid_slices(source_id, fields=selected_fields, run_utc=run_s)
             if stored:
-                last_run_s = run_s
+                last_run_s = max(run_s, last_run_s or run_s)
                 last_valid_s = max([v for _, _, v in stored] + ([last_valid_s] if last_valid_s else []))
         _checkpoint(
             "partial" if res["run_utc"] in incomplete else "ok",
@@ -828,6 +828,54 @@ def sync_once(
         "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
     }
     _check_safe_payload(result, "sync_once.")
+    return result
+
+
+def sync_backfill(
+    archive: NLArchive,
+    *,
+    source_id: str,
+    start_utc: str,
+    end_utc: str,
+    now_utc: str,
+    cycle_hours: Sequence[int] | None = None,
+    reader: ECMWFReader | None = None,
+    resume: bool = True,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+) -> dict[str, Any]:
+    """``sync_once`` over the window, then the newest complete run of any cycle.
+
+    ``cycle_hours`` limits the window only. Runs of the last
+    ``ECMWF_RECENT_RUN_HOURS`` are then tried newest first until one is
+    complete, so AIFS reaches 15 days from its latest run even when the past is
+    filled with 18 UTC alone.
+    """
+    spec = _dataset_spec(source_id)
+    active = reader if reader is not None else DynamicalECMWFReader(spec.dataset_id)
+    common: dict[str, Any] = {
+        "source_id": source_id, "now_utc": now_utc, "reader": active,
+        "resume": resume, "max_workers": max_workers,
+    }
+    result = sync_once(archive, start_utc=start_utc, end_utc=end_utc, cycle_hours=cycle_hours, **common)
+    now_dt = _parse_utc(now_utc, "now_utc")
+    recent = _enumerate_run_dts(
+        spec, run_utcs=None, start_utc=_format_utc(now_dt - timedelta(hours=ECMWF_RECENT_RUN_HOURS)),
+        end_utc=now_utc, cycle_hours=None, now_dt=now_dt,
+    )
+    result["newest_complete_run_utc"] = None
+    for run_dt in reversed(recent):
+        newest = sync_once(archive, run_utcs=[_format_utc(run_dt)], **common)
+        for key in ("slices_written", "bytes_fetched"):
+            result[key] += newest[key]
+        result["errors"].extend(e for e in newest["errors"] if e not in result["errors"])
+        if newest["status"] == "ok":
+            result["newest_complete_run_utc"] = _format_utc(run_dt)
+            break
+        if newest["errors"]:
+            break
+    if result["status"] == "ok" and result["newest_complete_run_utc"] is None:
+        result["status"] = "partial"
+    result["coverage_gaps"] = [*result["gaps"], *result["errors"]]
     return result
 
 

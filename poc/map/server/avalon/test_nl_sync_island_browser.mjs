@@ -372,7 +372,7 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                         await page.keyboard.press("Enter");
                         const dlg = page.locator("#nl-archive-dialog");
                         await dlg.waitFor({state: "visible"});
-                        await page.waitForFunction(() => document.querySelectorAll("#nl-sync-sources .nl-source-card").length === 13);
+                        await page.waitForFunction(() => document.querySelectorAll("#nl-sync-sources .nl-source-card").length === 15);
                         const status = await (await fetch(`${popServer.origin}/avalon/sync/status`)).json();
                         assert.deepEqual(
                             await page.locator("#nl-sync-sources .nl-source-card strong").allTextContents(),
@@ -415,7 +415,7 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                         );
                         assert.equal(await page.locator("#nl-tier-badge").getAttribute("data-tier"), "live");
 
-                        // Ten forecast sources, at the valid time holding the synthetic slices.
+                        // Twelve forecast sources, at the valid time holding the synthetic slices.
                         const liveUtc = new Date();
                         liveUtc.setUTCDate(liveUtc.getUTCDate() + 2);
                         liveUtc.setUTCHours(0, 0, 0, 0);
@@ -427,7 +427,7 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                         const forecastCards = page.locator(
                             '#nl-inspect-cards .nl-provider-card:not([data-provider="goes19_truth"]):not([data-provider="station_obs"]):not([data-provider="horizons"])',
                         );
-                        assert.equal(await forecastCards.count(), 10);
+                        assert.equal(await forecastCards.count(), 12);
                         const cardText = id => page.locator(`[data-provider="${id}"]`).innerText();
                         assert.match(await cardText("syn-ifs"), /51\/51 members/);
                         assert.match(await cardText("syn-ifs"), /Member agreement/);
@@ -440,7 +440,7 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                         assert.match(await cardText("nl-wn3"), /ADR 0003/);
                         assert.equal(await page.locator("#nl-archive-dialog img").count(), 0);
                         assert.equal((await dlg.innerText()).includes("[object Object]"), false);
-                        assert.equal(await dlg.evaluate(el => el.scrollWidth > el.clientWidth + 1), false, `Ten-source overflow at ${vp.name}`);
+                        assert.equal(await dlg.evaluate(el => el.scrollWidth > el.clientWidth + 1), false, `Twelve-source overflow at ${vp.name}`);
                         const escaped = await dlg.evaluate(el => [...el.querySelectorAll(".nl-provider-card, .nl-source-card, button, summary, select, input")]
                             .map(node => [node, node.getBoundingClientRect()])
                             .filter(([, r]) => r.width > 0 && (r.left < el.getBoundingClientRect().left - 1 || r.right > el.getBoundingClientRect().right + 1))

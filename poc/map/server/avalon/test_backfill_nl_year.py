@@ -221,6 +221,8 @@ class TestBackfillNLYear(unittest.TestCase):
                 "truth": _make_runner("truth", 3, 200),
                 "hrdps": _make_runner("hrdps", 4, 300),
                 "gefs": _make_runner("gefs", 5, 400),
+                "ecmwf-ifs": _make_runner("ecmwf-ifs", 6, 500),
+                "ecmwf-aifs": _make_runner("ecmwf-aifs", 7, 600),
             }
 
             r1 = run_backfill(
@@ -257,6 +259,8 @@ class TestBackfillNLYear(unittest.TestCase):
             self.assertEqual(r2["sources"]["truth"]["status"], "skipped_resumed")
             self.assertEqual(r2["sources"]["hrdps"]["status"], "skipped_resumed")
             self.assertEqual(r2["sources"]["gefs"]["status"], "ok")
+            self.assertEqual(r2["sources"]["ecmwf-ifs"]["status"], "skipped_resumed")
+            self.assertEqual(r2["sources"]["ecmwf-aifs"]["status"], "skipped_resumed")
 
             # Verify orchestrator checkpoint persisted without raw paths.
             with NLArchive(arc_dir, read_only=True) as arc:
@@ -264,7 +268,7 @@ class TestBackfillNLYear(unittest.TestCase):
                 self.assertIsNotNone(cp)
                 assert cp is not None
                 self.assertEqual(cp.status, "ok")
-                self.assertEqual(len(cp.cursor["completed_keys"]), 4)
+                self.assertEqual(len(cp.cursor["completed_keys"]), 6)
 
     def test_cli_dry_run_json_and_zero_path_or_coord_leaks(self) -> None:
         buf = io.StringIO()

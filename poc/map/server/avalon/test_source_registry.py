@@ -20,6 +20,7 @@ from avalon.backfill_nl_year import build_backfill_plan, run_backfill
 from avalon.nl_archive import NLArchive
 from avalon.source_registry import (
     DEFAULT_REGISTRY,
+    BacktestSpec,
     PointReading,
     RegistryError,
     SourceDefinition,
@@ -207,6 +208,43 @@ class TestRegistryValidation(unittest.TestCase):
     def test_definitions_are_immutable(self) -> None:
         with self.assertRaises(AttributeError):
             DEFAULT_REGISTRY.get("nl-gefs").billable = True  # type: ignore[misc]
+
+
+class TestBacktestSpec(unittest.TestCase):
+    def test_default_models_and_order(self) -> None:
+        self.assertEqual(
+            [(d.id, d.backtest.model_id, d.backtest.max_lead_day) for d in DEFAULT_REGISTRY.backtest_sources()],
+            [("nl-gefs", "gefs_31_v4", None), ("nl-wn3", "wn3_64_v4", None), ("nl-hrdps", "hrdps_2p5km_det", 3)],
+        )
+
+    def test_backtest_is_opt_in(self) -> None:
+        self.assertIsNone(_synthetic().backtest)
+        spec = _synthetic(backtest_scenarios="build").backtest
+        self.assertEqual((spec.model_id, spec.label), ("synthetic_3_v4", "Synthetic"))
+        with self.assertRaises(RegistryError):
+            _synthetic(backtest_label="No builder")
+
+    def test_inconsistent_specs_are_rejected(self) -> None:
+        def fn(*args: object, **kwargs: object) -> dict:
+            return {}
+
+        for kwargs in (
+            {},
+            {"scenarios": fn, "points": fn},
+            {"scenarios": "name"},
+            {"scenarios": fn, "model_id": " "},
+            {"scenarios": fn, "min_lead_day": 0},
+            {"scenarios": fn, "min_lead_day": 3, "max_lead_day": 2},
+        ):
+            with self.subTest(kwargs), self.assertRaises(RegistryError):
+                BacktestSpec(**{"model_id": "m", "label": "M", **kwargs})
+        points_only = BacktestSpec(model_id="m", label="M", points=fn)
+        with self.assertRaises(RegistryError):  # an ensemble needs scenarios
+            replace(_synthetic(), backtest=points_only)
+        with self.assertRaises(RegistryError):  # not a forecast source
+            replace(DEFAULT_REGISTRY.get("noaa-ovation"), backtest=points_only)
+        with self.assertRaises(RegistryError):  # duplicate model id
+            SourceRegistry((*DEFAULT_REGISTRY, _synthetic(backtest_scenarios=fn, backtest_model_id="gefs_31_v4")))
 
 
 class TestSyntheticEnsemble(unittest.TestCase):

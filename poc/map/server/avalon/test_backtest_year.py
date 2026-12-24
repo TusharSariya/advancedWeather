@@ -10,6 +10,9 @@ Uses a synthetic multi-season ``NLArchive`` fixture containing:
   ``truth_unavailable``)
 - ECCC station cross-check records (including missing-cloud row)
 - Multi-lead Day 3 forecast slice verifying ``by_lead_bucket``
+- Synthetic registry entries (#944): a 51-member ensemble with 00 UTC
+  ``latest_valid`` runs only, a deterministic source and a source without a
+  backtest function
 
 Enforces ``sys.addaudithook`` zero-network guard and ``v4_replay.local_guard()``
 read-only archive verification. Zero spend; zero external I/O.
@@ -25,7 +28,9 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import types
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -56,6 +61,14 @@ from avalon.nl_truth_ingest import (
 )
 from avalon.nl_wn3_ingest import SOURCE_ID as WN3_SOURCE_ID
 from avalon.provider_cache_policy import FORBIDDEN_COORDINATE_KEYS, PROBABILITY_CLAIM_STATUS
+from avalon.source_registry import (
+    DEFAULT_REGISTRY,
+    BacktestSpec,
+    SourceDefinition,
+    SourceRegistry,
+    ensemble_source,
+)
+from avalon.v4_live_scenarios import SCENARIOS_SCHEMA_VERSION
 from avalon.v4_replay import local_guard
 
 
@@ -784,6 +797,236 @@ class TestBacktestYear(unittest.TestCase):
             with self.assertRaises(BacktestError) as ctx_txt:
                 _assert_text_privacy_safe(f"error in {leaked}")
             self.assertEqual(ctx_txt.exception.code, "local_path_leaked")
+
+
+SYN_MODULE = "nl_synthetic_backtest"
+SYN_SOURCE = "synthetic-ens"
+SYN_MEMBERS = 51
+SYN_MODEL = "synthetic_51_v4"
+
+
+def _synthetic_scenarios(
+    archive: NLArchive,
+    *,
+    live_request: object,
+    sites: tuple,
+    valid_start_utc: str,
+    valid_end_utc: str,
+    decision_cutoff_utc: str,
+    source_id: str,
+    snapshot_role: str | None,
+    mode: str,
+    now_utc: str,
+    **_unused: object,
+) -> dict:
+    """Smallest scenario payload the shared V4 event-success code accepts."""
+    members: list[dict] = [
+        {"member_id": m, "member_label": f"member-{m:02d}", "sites": {}} for m in range(SYN_MEMBERS)
+    ]
+    valid_times: list[str] = []
+    for site in sites:
+        series = archive.extract_point_series(
+            source_id, "total_cloud_cover", site["lat"], site["lon"], valid_start_utc, valid_end_utc,
+            decision_cutoff_utc=decision_cutoff_utc, snapshot_role=snapshot_role, mode=mode, now_utc=now_utc,
+        )["series"]
+        valid_times = [row["valid_utc"] for row in series]
+        for member in members:
+            clear = "1/1" if all(row["values"][member["member_id"]] < 25.0 for row in series) else "0/1"
+            member["sites"][site["site_id"]] = {
+                "combined_bounds": {"lower_exact": clear, "upper_exact": clear},
+                "reasons": [],
+            }
+    return {
+        "schema_version": SCENARIOS_SCHEMA_VERSION,
+        "scenario_id": "synthetic",
+        "status": "ready",
+        "silent_fallback_permitted": False,
+        "decision_cutoff_utc": decision_cutoff_utc,
+        "evidence_kind": "simulation",
+        "candidate_sites": [site["site_id"] for site in sites],
+        "sites": {site["site_id"]: {"access_status": "verified_open"} for site in sites},
+        "weather_provenance": {"valid_times_utc": valid_times},
+        "members": members,
+    }
+
+
+def _synthetic_module():
+    module = types.ModuleType(f"avalon.{SYN_MODULE}")
+    module.build_scenarios = _synthetic_scenarios
+    return patch.dict(sys.modules, {module.__name__: module})
+
+
+def _synthetic_source(**overrides: object) -> SourceDefinition:
+    """The one registry entry a new ensemble needs for the backtest."""
+    fields: dict = dict(
+        id="nl-synthetic", backfill_id="synthetic", module=SYN_MODULE, source_id=SYN_SOURCE,
+        label="Synthetic", description="Synthetic 51-member test ensemble", member_count=SYN_MEMBERS,
+        attribution="Synthetic fixture", licence="test-fixture", cadence_seconds=86400, cadence_label="24 h",
+        backtest_scenarios="build_scenarios",
+    )
+    fields.update(overrides)
+    return ensemble_source(**fields)
+
+
+def _put_synthetic_run(
+    arc: NLArchive, night_str: str, *, run_utc: str, received_utc: str, site_clouds: dict[str, float]
+) -> None:
+    """A ``latest_valid``-only run, as a source without departure snapshots archives it."""
+    next_d = date.fromisoformat(night_str) + timedelta(days=1)
+    for h in (1, 2, 3):
+        arr = np.stack([_make_site_grid_2d(site_clouds, default=50.0)] * SYN_MEMBERS)
+        arc.put_grid_slice(
+            source=SYN_SOURCE, field="total_cloud_cover", array=arr, run_utc=run_utc, release_utc=run_utc,
+            received_utc=received_utc, valid_utc=f"{next_d.isoformat()}T{h:02d}:00:00Z", expires_utc=None,
+            revision=f"r-{run_utc}", snapshot_role="latest_valid", evidence_kind="simulation",
+            tier="historical_archive", grid_id="synth-ens", units="%", provider_attribution="Synthetic fixture",
+            licence="test-fixture", grid_meta=GRID_META, member_ids=list(range(SYN_MEMBERS)),
+        )
+
+
+class TestRegistryBacktest(unittest.TestCase):
+    NIGHT = "2026-08-10"
+
+    def setUp(self) -> None:
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.archive_dir = Path(tmp.name) / "nl-archive"
+        modules = _synthetic_module()
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def _write(self, *, received_utc: str | None = None, late_opposite: bool = True) -> None:
+        with NLArchive(self.archive_dir) as arc:
+            _put_synthetic_run(
+                arc, self.NIGHT, run_utc="2026-08-10T00:00:00Z",
+                received_utc=received_utc or "2026-08-10T08:00:00Z",
+                site_clouds={"st-johns": 100.0, "whitbourne": 5.0},
+            )
+            if late_opposite:
+                _put_synthetic_run(
+                    arc, self.NIGHT, run_utc="2026-08-11T00:00:00Z", received_utc="2026-08-11T00:30:00Z",
+                    site_clouds={"st-johns": 5.0, "whitbourne": 100.0},
+                )
+            _put_goes_truth(arc, self.NIGHT, site_acm={"st-johns": 3, "whitbourne": 0})
+
+    def _run(self, registry: SourceRegistry) -> dict:
+        with local_guard():
+            with NLArchive(self.archive_dir, read_only=True) as arc:
+                return run_backtest_with_archive(
+                    arc, start_date=self.NIGHT, end_date=self.NIGHT, pairs=["st-johns-vs-whitbourne"],
+                    include_nights=True, registry=registry,
+                )
+
+    def _night(self, result: dict, model_id: str = SYN_MODEL) -> dict:
+        return result["nights"][0]["pairs"]["st-johns-vs-whitbourne"][model_id]
+
+    def test_latest_valid_only_ensemble_runs_through_its_entry_alone(self) -> None:
+        self._write()
+        res = self._run(SourceRegistry((_synthetic_source(),)))
+        row = self._night(res)
+        self.assertEqual((row["status"], row["snapshot_role_used"]), ("ok", "latest_valid_causal"))
+        # The run received after the cutoff says the opposite and is not used.
+        self.assertEqual(row["run_utc"], "2026-08-10T00:00:00Z")
+        self.assertEqual((row["action"], row["payoff"]), ("drive", "true_drive_win"))
+        self.assertEqual(row["sites"]["whitbourne"]["counts"]["total"], SYN_MEMBERS)
+        model = res["models"][SYN_MODEL]
+        self.assertEqual(res["model_order"], [SYN_MODEL])
+        self.assertEqual(
+            (model["label"], model["source_id"], model["member_count"]), ("Synthetic", SYN_SOURCE, SYN_MEMBERS)
+        )
+        self.assertEqual(model["sample_counts"]["day1_forecast_available"], 1)
+        self.assertEqual(model["sample_counts"]["day1_scored_samples"], 2)
+        md = format_backtest_markdown(res)
+        self.assertIn("| `synthetic_51_v4` | Synthetic | 51 | 1..any | 1/1 | 2 |", md)
+        self.assertNotIn("gefs_31_v4", md)
+
+    def test_only_record_received_after_cutoff_is_unavailable(self) -> None:
+        self._write(received_utc="2026-08-10T18:00:01Z", late_opposite=False)
+        res = self._run(SourceRegistry((_synthetic_source(),)))
+        row = self._night(res)
+        self.assertEqual(
+            (row["status"], row["reason"]), ("forecast_unavailable", "synthetic-ens_archive_unavailable")
+        )
+        self.assertEqual(row["sites"], {})
+        self.assertEqual(res["models"][SYN_MODEL]["sample_counts"]["day1_scored_samples"], 0)
+
+    def test_unusable_sources_do_not_affect_others(self) -> None:
+        self._write()
+        alone = self._run(SourceRegistry((_synthetic_source(),)))
+        empty = _synthetic_source(id="nl-empty", backfill_id="empty", source_id="empty-ens")
+        absent = _synthetic_source(
+            id="nl-absent", backfill_id="absent", source_id="absent-ens", module="nl_absent_ingest"
+        )
+        silent = _synthetic_source(
+            id="nl-silent", backfill_id="silent", source_id="silent-ens", backtest_scenarios=None
+        )
+        # Rows exist, but the source's builder cannot be imported.
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_grid_slice(
+                source="absent-ens", field="total_cloud_cover", array=np.stack([_make_site_grid_2d({})] * 2),
+                run_utc="2026-08-10T00:00:00Z", release_utc="2026-08-10T00:00:00Z",
+                received_utc="2026-08-10T08:00:00Z", valid_utc="2026-08-11T01:00:00Z", revision="r1",
+                units="%", grid_meta=GRID_META, member_ids=[0, 1], provider_attribution="Synthetic fixture",
+                licence="test-fixture",
+            )
+        res = self._run(SourceRegistry((_synthetic_source(), empty, absent, silent)))
+        self.assertEqual(res["models"][SYN_MODEL], alone["models"][SYN_MODEL])
+        self.assertEqual(res["model_order"], [SYN_MODEL, "empty_51_v4", "absent_51_v4"])
+        self.assertEqual(self._night(res, "empty_51_v4")["reason"], "empty-ens_archive_unavailable")
+        self.assertEqual(self._night(res, "absent_51_v4")["reason"], "missing_package:avalon.nl_absent_ingest")
+        self.assertEqual(
+            res["skipped_sources"],
+            [{"source_id": "nl-silent", "label": "Synthetic", "reason": "no_backtest_function"}],
+        )
+        self.assertIn("- Skipped `nl-silent` (Synthetic): `no_backtest_function`", format_backtest_markdown(res))
+
+    def test_member_count_comes_from_the_registry(self) -> None:
+        self._write()
+        res = self._run(SourceRegistry((_synthetic_source(member_count=50, backtest_model_id=SYN_MODEL),)))
+        self.assertEqual(self._night(res)["reason"], "member_count_mismatch")
+
+    def test_deterministic_points_and_lead_limits(self) -> None:
+        calls: list[str] = []
+
+        def points(archive: NLArchive, *, decision_cutoff_utc: str, **_unused: object) -> list[dict]:
+            calls.append(decision_cutoff_utc)
+            return [{"value": 0.0, "run_utc": "2026-08-10T00:00:00Z"}]
+
+        definition = SourceDefinition(
+            id="nl-det", label="Det", description="Synthetic deterministic", cadence_seconds=3600,
+            cadence_label="1 h", archive_sources=("synthetic-det",), kind="deterministic",
+            primary_field="total_cloud_cover", attribution="Synthetic fixture", licence="test-fixture",
+            refresh=lambda *a: {}, backfill_id="det", backfill=lambda *a: {},
+            backtest=BacktestSpec(model_id="det", label="Det", points=points, max_lead_day=1),
+        )
+        with NLArchive(self.archive_dir) as arc:
+            _put_goes_truth(arc, self.NIGHT, site_acm={"st-johns": 0, "whitbourne": 0})
+        missing = self._run(SourceRegistry((definition,)))
+        self.assertEqual(self._night(missing, "det")["reason"], "det_slice_missing")
+        self.assertEqual(calls, [])
+
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_grid_slice(
+                source="synthetic-det", field="total_cloud_cover", array=_make_site_grid_2d({}),
+                run_utc="2026-08-10T00:00:00Z", release_utc="2026-08-10T00:00:00Z",
+                received_utc="2026-08-10T08:00:00Z", valid_utc="2026-08-11T01:00:00Z", revision="r1",
+                units="%", grid_meta=GRID_META, provider_attribution="Synthetic fixture", licence="test-fixture",
+            )
+        res = self._run(SourceRegistry((definition,)))
+        self.assertEqual(self._night(res, "det")["payoff"], "good_stay_home")
+        self.assertEqual(set(calls), {"2026-08-10T18:00:00Z"})  # lead 1 only
+        buckets = res["models"]["det"]["by_lead_bucket"]
+        self.assertEqual((buckets["day_3"]["n_pair_nights"], buckets["day_3"]["status"]), (0, "no_data"))
+        self.assertEqual(res["models"]["det"]["continuous_metrics"]["n_samples"], 2)
+
+    def test_default_models_come_from_the_registry(self) -> None:
+        with NLArchive(self.archive_dir):
+            pass
+        res = self._run(DEFAULT_REGISTRY)
+        self.assertEqual(res["model_order"], [MODEL_GEFS, MODEL_WN3, MODEL_HRDPS])
+        self.assertEqual([res["models"][m]["member_count"] for m in res["model_order"]], [31, 64, None])
+        self.assertEqual(res["skipped_sources"], [])
+        self.assertEqual(self._night(res, MODEL_HRDPS)["reason"], "hrdps_slice_missing")
 
 
 if __name__ == "__main__":

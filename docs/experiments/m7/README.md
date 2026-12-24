@@ -95,7 +95,7 @@ See the [one-run trial](hrdps-dynamical-trial.md) for pinned versions, value che
 | Archive source id | `ecmwf-ifs-ens` | `ecmwf-aifs-ens` |
 | `--sources` id | `ecmwf-ifs` | `ecmwf-aifs` |
 | App sync id | `nl-ecmwf-ifs` | `nl-ecmwf-aifs` |
-| Backfilled past | 00 UTC runs | 18 UTC runs |
+| Backfilled past | 00 UTC runs | 06 UTC runs |
 
 Both need Python 3.12+ with `icechunk>=2`, `xarray` and `zarr`. Without them backfill and the app's sync status report `ECMWF ingest needs Python 3.12+ with icechunk>=2, xarray and zarr` for these two sources only. Values already archived still display.
 
@@ -110,7 +110,7 @@ PYTHONPATH=poc/map/server:. uv run --python 3.13 --with 'icechunk>=2' --with xar
 
 Re-run it to resume. Missing or failed runs are retried and the `--json` report gives their count as `coverage_gap_count`. For every source in one command, use `--sources all` and add `--with h5py`.
 
-All four AIFS runs a day, about four times the download of 18 UTC alone:
+All four AIFS runs a day, about four times the download of 06 UTC alone:
 
 ```bash
 PYTHONPATH=poc/map/server:. uv run --python 3.13 --with 'icechunk>=2' --with xarray --with zarr \
@@ -140,6 +140,33 @@ Limits for the [backtest](https://github.com/TusharSariya/advancedWeather/issues
 - Backfilled runs were received after the decision time and are excluded from strict replay ([ADR 0001](../../decisions/0001-forecast-availability.md)).
 
 One live check on December 24, 2026 used the backfill command with `--days 0` and an explicit temporary archive. It stored the 00 UTC IFS run (85 steps) and the 06 UTC AIFS run (61 steps), both to 360 hours, with 6.9 MB of data in about 19 s. A year was not run.
+
+### GEFS and HRDPS app-open refresh (`$0.00`, [#961](https://github.com/TusharSariya/advancedWeather/issues/961))
+
+Opening the app fetches the newest published run and fills recent missed days. It takes less than the providers publish, to bound the download.
+
+| | GEFS | HRDPS |
+|---|---|---|
+| Newest published run | Total cloud, 3-hourly to +24 h and 6-hourly to +48 h. No +0 h, which has no total cloud | Cloud, temperature, humidity and wind speed, hourly to +24 h |
+| Missed days | 06 UTC runs at +18 and +24 h | Every run, total cloud at +0 to +5, +12 and +18 h |
+| Look-back | 7 days | 3 days |
+| Download for the newest run | about 210 MB | about 260 MB |
+| Download for a full look-back | about 250 MB | about 220 MB |
+
+The look-back goes no further than the oldest stored run; an empty archive reaches back 30 hours. It also adds these missed-day hours to a partly stored run. Longer gaps and other leads need a backfill. Sizes come from the measurements below and vary with the fields' compression.
+
+A run that has started but is not on the provider's server yet shows as **not published yet**, not as an error or as up to date. The app asks again on an open at least 15 minutes later, or at once with the refresh button. It is an error if a run is still missing 10 h (GEFS) or 8 h (HRDPS) after it started, or if a fetch fails. A GEFS lead is stored only when its members download completely, or once the run is 10 h old and NOAA has no file for a member. One pass stops at the first failed fetch (an HRDPS slice the archive refuses is skipped and reported instead) and starts no new lead after 10 minutes (GEFS) or new file after 15 minutes (HRDPS); the next one continues from what is stored. Each HRDPS slice points to a grid-coordinate record named by the SHA-256 of its coordinates, so later passes reuse it and different coordinates get their own. HRDPS visibility is not requested: the Datamart file it names was absent on December 24, 2026.
+
+Measured on December 24, 2026 at 19:40 UTC, into a temporary copy of the archive catalogs with the 18 UTC runs not yet published:
+
+| Pass | Requests | Downloaded | Time |
+|---|---|---|---|
+| GEFS, new 12 UTC run | 746 | 209 MB | 18.4 s |
+| HRDPS, second half of the 12 UTC run and 6 missed hours of an older run | 56 | 142 MB | 9.3 s |
+| GEFS again, nothing new | 1 | under 1 kB | 0.6 s |
+| HRDPS again, nothing new | 2 | under 1 kB | 0.9 s |
+
+A whole HRDPS run is 100 files of 258 MB (sizes read from the server, not downloaded).
 
 ### Optional billable WeatherNext 3 (`-2w → +15d`) dry-run & gated flag
 ```bash

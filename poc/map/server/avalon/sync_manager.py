@@ -92,6 +92,8 @@ DEFAULT_INSPECT_FUTURE_DAYS = 16
 DEFAULT_WN3_BUDGET_CAP_USD = Decimal(str(DEFAULT_MAX_COST_USD))
 
 MAX_CONCURRENT_FREE_SOURCES = 4
+# Wait before an app open retries a source that failed or was still waiting for a run.
+RETRY_SECONDS = 15 * 60
 
 _DATE_LOCAL_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/tmp/|/var/|/private/|/opt/|[A-Za-z]:\\)[^\s'\"]+")
@@ -135,6 +137,9 @@ class _SourceRuntimeState:
     records_added: int = 0
     bytes_used: int = 0
     error: str | None = None
+    note: str | None = None
+    next_check_utc: str | None = None  # a newer run is due, whatever the cadence
+    retry_after_utc: str | None = None
 
 
 @dataclass
@@ -258,6 +263,8 @@ def _extract_adapter_metrics(raw: Mapping[str, Any] | None) -> dict[str, Any]:
             "valid_max_utc": None,
             "cost_usd_used": Decimal("0"),
             "error": None,
+            "note": None,
+            "next_check_utc": None,
         }
     records = 0
     for key in ("records_added", "slices_written", "total_written", "total_records_ingested", "records_ingested"):
@@ -292,6 +299,8 @@ def _extract_adapter_metrics(raw: Mapping[str, Any] | None) -> dict[str, Any]:
         "valid_max_utc": raw.get("valid_max_utc") if isinstance(raw.get("valid_max_utc"), str) else None,
         "cost_usd_used": cost_used,
         "error": str(err_val) if err_val is not None else None,
+        "note": raw.get("note") if isinstance(raw.get("note"), str) else None,
+        "next_check_utc": raw.get("next_check_utc") if isinstance(raw.get("next_check_utc"), str) else None,
     }
 
 
@@ -454,9 +463,15 @@ class SyncManager:
             self._last_checked_utc = now_s
 
             # Per-provider debounce check (skipped when force=True).
-            if not req.force and rt.last_success_utc is not None:
+            if not req.force and rt.retry_after_utc is not None:
+                if now_dt < parse_rfc3339_instant(rt.retry_after_utc, "retry_after_utc"):
+                    return  # keep reporting the failed or waiting state
+            elif not req.force and rt.last_success_utc is not None:
                 prev_dt = parse_rfc3339_instant(rt.last_success_utc, "last_success_utc")
-                if (now_dt - prev_dt).total_seconds() < cadence_s:
+                due = rt.next_check_utc is not None and now_dt >= parse_rfc3339_instant(
+                    rt.next_check_utc, "next_check_utc"
+                )
+                if (now_dt - prev_dt).total_seconds() < cadence_s and not due:
                     rt.state = "up_to_date"
                     return
 
@@ -521,6 +536,12 @@ class SyncManager:
 
             with self._lock:
                 rt = self._states[source_id]
+                rt.note = metrics["note"]
+                rt.next_check_utc = metrics["next_check_utc"]
+                rt.retry_after_utc = (
+                    self._retry_after(now_dt, cadence_s)
+                    if metrics["status"] in ("error", "failed", "not_published") else None
+                )
                 rt.records_added += metrics["records_added"]
                 rt.bytes_used += metrics["bytes_used"]
                 if metrics["latest_run_utc"]:
@@ -546,6 +567,9 @@ class SyncManager:
                 elif metrics["status"] == "blocked":
                     rt.state = "skipped_billable" if spec.billable else "idle"
                     rt.error = _sanitize_error_text(metrics["error"] or "blocked", self.archive_dir)
+                elif metrics["status"] == "not_published":
+                    rt.state = "not_published"
+                    rt.error = None
                 elif metrics["status"] in ("error", "failed"):
                     rt.state = "error"
                     rt.error = _sanitize_error_text(metrics["error"] or "adapter_error", self.archive_dir)
@@ -559,6 +583,8 @@ class SyncManager:
                 rt = self._states[source_id]
                 rt.state = "error"
                 rt.error = sanitized
+                rt.note = None
+                rt.retry_after_utc = self._retry_after(now_dt, cadence_s)
             try:
                 if self._db_exists():
                     with _SyncWriteArchive(self.archive_dir, now_fn=lambda: now_s) as archive:
@@ -571,6 +597,10 @@ class SyncManager:
                         )
             except Exception:  # noqa: BLE001 - never mask original failure isolation
                 pass
+
+    @staticmethod
+    def _retry_after(now_dt: datetime, cadence_s: int) -> str:
+        return _format_utc(now_dt + timedelta(seconds=min(cadence_s, RETRY_SECONDS)))
 
     def _is_legacy_layout(self) -> bool:
         if not (self.archive_dir / LEGACY_CATALOG_NAME).is_file():
@@ -777,6 +807,7 @@ class SyncManager:
             remaining = max(Decimal("0"), self._wn3_budget_cap - spent)
             sources_out: list[dict[str, Any]] = []
             any_error = False
+            any_waiting = False
             any_success = False
 
             for spec in self.registry:
@@ -803,6 +834,8 @@ class SyncManager:
                     eff_state = "offline"
                 if eff_state == "error":
                     any_error = True
+                if eff_state == "not_published":
+                    any_waiting = True
                 if eff_state == "up_to_date":
                     any_success = True
 
@@ -832,6 +865,7 @@ class SyncManager:
                     "records_added": rt.records_added,
                     "bytes_used": rt.bytes_used,
                     "error": rt.error,
+                    "note": rt.note,
                     "billable": spec.billable,
                 })
 
@@ -841,6 +875,8 @@ class SyncManager:
             overall_state = "syncing"
         elif any_error:
             overall_state = "degraded"
+        elif any_waiting:
+            overall_state = "not_published"
         elif any_success:
             overall_state = "up_to_date"
         else:

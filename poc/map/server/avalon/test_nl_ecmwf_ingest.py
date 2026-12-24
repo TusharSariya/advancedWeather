@@ -492,7 +492,7 @@ class TestECMWFThroughRegistry(unittest.TestCase):
 
     def test_entries(self) -> None:
         for sync_id, source_id, cycles in (
-            ("nl-ecmwf-ifs", ECMWF_IFS_SOURCE_ID, (0,)), ("nl-ecmwf-aifs", ECMWF_AIFS_SOURCE_ID, (18,)),
+            ("nl-ecmwf-ifs", ECMWF_IFS_SOURCE_ID, (0,)), ("nl-ecmwf-aifs", ECMWF_AIFS_SOURCE_ID, (6,)),
         ):
             definition = DEFAULT_REGISTRY.get(sync_id)
             self.assertEqual(definition.archive_sources, (source_id,))
@@ -561,18 +561,18 @@ class TestECMWFThroughRegistry(unittest.TestCase):
                 registry=_registry("nl-ecmwf-ifs", "nl-ecmwf-aifs"), **kwargs,
             )
 
-    def test_aifs_backfill_uses_18z_and_adds_the_newest_complete_run(self) -> None:
+    def test_aifs_backfill_uses_06z_and_adds_the_newest_complete_run(self) -> None:
         now = "2026-12-20T16:00:00Z"
         half = "2026-12-20T12:00:00Z"
         absent = RunAwareReader(half={half})
         out = self._backfill(now, absent)["sources"]["ecmwf-aifs"]
         runs = self._runs(ECMWF_AIFS_SOURCE_ID)
-        # 18 UTC for the past, the half-published 12 UTC kept, 06 UTC is the newest complete.
+        # 06 UTC for the past, the half-published 12 UTC kept, 06 UTC is the newest complete.
         self.assertEqual(
-            sorted(runs), ["2026-12-18T18:00:00Z", "2026-12-19T18:00:00Z", "2026-12-20T06:00:00Z", half]
+            sorted(runs), ["2026-12-19T06:00:00Z", "2026-12-20T06:00:00Z", half]
         )
         self.assertEqual((runs["2026-12-20T06:00:00Z"], runs[half]), (61, 5))
-        self.assertEqual(out["records_written"], 61 * 3 + 5)
+        self.assertEqual(out["records_written"], 61 * 2 + 5)
 
     def test_backfill_names_an_unreachable_provider(self) -> None:
         out = self._backfill(SOON, RunAwareReader(down=True))["sources"]["ecmwf-aifs"]

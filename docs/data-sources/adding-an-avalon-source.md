@@ -16,7 +16,7 @@ def sync_once(archive, *, start_utc, end_utc, now_utc, resume=True, max_workers=
 
 - Keep missing members and cells as `NaN`. Store run, release, receipt and valid times separately.
 - Skip slices already stored, and read incomplete recent runs again.
-- Report a run or step the provider has not published as a gap. Put read failures in `errors`.
+- Report a run or step the provider has not published as a gap. Put read failures in `errors`. A refresh whose newest run is not out yet can return `"status": "not_published"` with a `note`; the app shows it as waiting and retries after 15 minutes.
 - Import optional packages inside the function or reader, never at the top of the module, and name them in the error.
 - Take a fake reader as an argument so tests need no network.
 

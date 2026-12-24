@@ -58,7 +58,7 @@ These follow from the archived run hours and leads, not from measured results.
 | Model | Archived | Result at the 18:00 UTC cutoff |
 |---|---|---|
 | IFS | 00 UTC, to 360 h | Days 1, 3, 7 and 14 |
-| AIFS | 18 UTC, to 360 h | Days 1, 3, 7 and 14, from a run one day older than the cutoff day's |
+| AIFS | 06 UTC, to 360 h | Days 1, 3, 7 and 14. With the later delay, from a run one day older than the cutoff day's |
 | HRDPS | four runs, 0 to 24 h | Day 1 only, from July 9, 2026 |
 | **GEFS** | 18 UTC, 0 to 24 h | **Nothing, at any day.** The cutoff day's 18 UTC run does not exist yet at 18:00, and the previous one stops short of the night. Reported as a missing step |
 | **WeatherNext 3** | 18 UTC, mostly 1 to 24 h | **Nothing, apart from nights the one 360 h run reaches** |
@@ -71,7 +71,7 @@ Scoring GEFS needs a further download that this ADR does not authorize. The newe
 - Delays were read on one day and applied to a whole year. Provider and dynamical.org schedules changed; the AIFS schedule records a change on October 27, 2026. The HRDPS delay rests on one day. Some products may not have been published in this form all year, which was not checked.
 - Backfilled files may be reprocessed or corrected versions of what was published then.
 - A 30-night climatology is noisy, which makes it easier to beat than a long record would be.
-- Models are scored from runs of different ages (HRDPS about 6 h old at the cutoff, IFS 18 h, AIFS 24 h). This penalises the older ones. The output reports the age.
+- Models are scored from runs of different ages (HRDPS about 6 h old at the cutoff, IFS 18 h, AIFS 12 h). This penalises the older ones. The output reports the age.
 - The satellite cloud mask at night has its own errors, and one pixel is not the sky an observer sees. "At most 25 % model cloud" and "mask says clear" are different quantities.
 - 00:00 and 06:00 are not the scored window itself. Skill in the middle of the night may differ.
 

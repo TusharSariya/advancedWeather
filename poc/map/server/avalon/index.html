@@ -72,6 +72,11 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios .scenario-hour{border-top:1px solid var(--line)}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
+/* Archive legends carry run, members and licence: keep them clear of the phone's floating cards. */
+@media(max-width:700px){
+html body[data-avalon-view="map"][data-map-data="archive"] #legend{max-height:104px;max-width:calc(100vw - 124px)!important}
+body[data-avalon-view="map"][data-map-data="archive"] .tme-card{bottom:calc(var(--avalon-clock-height,132px) + var(--avalon-credit-offset,28px) + 112px)}
+}
 </style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css"><link rel="stylesheet" href="/event_timeline_bridge.css"><link rel="stylesheet" href="/trip_decision_view.css"><link rel="stylesheet" href="/plan_persistence.css"><link rel="stylesheet" href="/nl_sync_island.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
@@ -113,6 +118,7 @@ if (pointEvidence && openButton) {
 </script>
 
 <script src="/map_picker.js"></script>
+<script src="/map_archive.js"></script>
 <script>
 const $=s=>document.querySelector(s), variants=['A','B','C'],names=['Map','Compare','Trip'],models={hr:'HRDPS',wn:'WeatherNext 3'},hours=[]
 const memberReplay=new URLSearchParams(location.search).get('replay')==='members';
@@ -127,7 +133,42 @@ $('[aria-label=Background]').value=base
 const layers={cloud:'Cloud cover',wind:'Wind',humidity:'Humidity',temperature:'Temperature',precipitation:'Precipitation'},levels={cloud:'Total cloud',low:'Low cloud',mid:'Middle cloud',high:'High cloud'}
 const enabled=()=>Object.keys(layers).filter(k=>active[k]),model=k=>source[k]||def,src=k=>models[model(k)],field=k=>k==='cloud'?level:k
 const choose=(values,current)=>Object.entries(values).map(([k,v])=>'<option value="'+k+'" '+(current==k?'selected':'')+'>'+v+'</option>').join('')
-const reason=(k,h)=>k==='cloud'&&model(k)==='hr'&&level!=='cloud'?'Only total cloud available':''
+// Map and Compare read the archive. Trip replays the older retained captures, which stay as the
+// only store when there is no archive or with ?data=retained.
+let dataMode='retained',retainedTimeline=null,dataGeneration=0;
+const chosen={archive:null,retained:null},forceRetained=new URLSearchParams(location.search).get('data')==='retained';
+const wantedMode=()=>AvalonArchive.current().available&&(!retainedTimeline||!forceRetained&&view!=='C')?'archive':'retained';
+const archiveFields=m=>AvalonArchive.source(m)?.hasData?AvalonArchive.source(m).fields:[];
+const retainedRecords=(m,f)=>retainedTimeline?.records?.filter(r=>r.model===m&&r.field===f)||[];
+const inArchive=(m,f)=>dataMode==='archive'&&archiveFields(m).includes(f);
+function offered(m,f){
+ if(!retainedTimeline?.records?.length&&!AvalonArchive.current().available)return !(m==='hr'&&['low','mid','high'].includes(f));
+ return retainedRecords(m,f).length>0||dataMode==='archive'&&!!AvalonArchive.source(m)?.fields.includes(f);
+}
+const ageText=t=>{const hours=Math.max(0,Math.round((Date.now()-Date.parse(t))/3600000));return hours<48?hours+' h old':Math.round(hours/24)+' days old'};
+const newestRun=records=>records.map(r=>r.initialization).sort().at(-1);
+function reason(k,h){
+ const m=model(k),f=field(k);
+ if(k==='cloud'&&m==='hr'&&level!=='cloud'&&!inArchive(m,f))return 'Only total cloud available';
+ if(dataMode==='archive'&&!inArchive(m,f)&&!retainedRecords(m,f).length)
+  return (models[m]||m)+' has no '+label(k).toLowerCase()+' in the archive or the older captures';
+ if(dataMode==='retained'&&retainedTimeline&&m!=='hr'&&m!=='wn')return (models[m]||m)+' is not in the retained replay captures';
+ return '';
+}
+async function fetchFrame(k,h){
+ const m=model(k),f=field(k),valid=instants[h];
+ if(inArchive(m,f))return AvalonArchive.frame(m,f,valid);
+ const d=await read('/frame?model='+m+'&field='+f+'&valid='+encodeURIComponent(valid));
+ if(dataMode!=='archive')return d;
+ const newest=newestRun(retainedRecords(m,f));
+ const older='older retained capture'+(newest?', newest run '+fmt(newest)+', '+ageText(newest):'');
+ return d.cells?{...d,store:'retained',older:'Older retained capture · run '+fmt(d.initialization)+', '+ageText(d.initialization)}
+  :{why:models[m]+' '+label(k).toLowerCase()+' is not in the archive; no '+older+' covers this time',store:'retained'};
+}
+const clockTime=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(t));
+// What a shown value stands for when it is not an instant at the chosen time.
+const stepNote=d=>d?.store!=='archive'||!d.stepValid?'':d.windowStart?'average '+fmt(d.windowStart)+' to '+clockTime(d.stepValid)
+ :Date.parse(d.stepValid)!==Date.parse(d.valid)?'nearest step '+fmt(d.stepValid):'';
 if(new URLSearchParams(location.search).get('model')==='hr'){def='hr';source.wind='';active={cloud:true,wind:true,humidity:true,temperature:true,precipitation:false}}
 let shaded='cloud',arrows=true,windNumbers=false,numbers={cloud:false,humidity:true,temperature:true,precipitation:true}
 const limits={cloud:[0,100],humidity:[0,100],temperature:[-20,20],precipitation:[0,5]}
@@ -144,7 +185,7 @@ return v==null?'—':formatLayerValue(k,v)}
 const mode=k=>k==='wind'?[arrows?'Arrows':'',windNumbers?'Numbers':''].filter(Boolean).join(' + ')||'Readings only':k===shaded?'Shaded map':numbers[k]?'Numbers':'Readings only'
 const ink={cloud:'#b6e2ec',humidity:'#ffce81',temperature:'#ff9989',precipitation:'#91eacb',wind:'#fff'}
 const gradient=k=>{const [lo,hi]=limits[k];return Array.from({length:17},(_,i)=>color(k,lo+(hi-lo)*i/16)+' '+(i*100/16)+'%').join(',')}
-const label=k=>k==='cloud'?levels[level]:layers[k],stat=k=>get(k)?.statistic||'',extra=k=>model(k)==='wn'?(stat(k).includes('derived')?' · derived':k==='wind'?' · mean vector':' · mean'):''
+const label=k=>k==='cloud'?levels[level]:layers[k],stat=k=>get(k)?.statistic||'',extra=k=>get(k)?.store==='archive'?'':model(k)==='wn'?(stat(k).includes('derived')?' · derived':k==='wind'?' · mean vector':' · mean'):''
 function go(v){
  picker.cancel();
  view=v;
@@ -153,6 +194,7 @@ function go(v){
  url.searchParams.set('variant',v);
  history.replaceState(null,'',url);
  window.scrollTo(0,0);
+ if(retainedTimeline&&wantedMode()!==dataMode)useTimeline(wantedMode());
  load();
 }
 function cycle(d){go(variants[(variants.indexOf(view)+3+d)%3])}
@@ -177,16 +219,49 @@ if(idx>=0){const controls=[...document.querySelectorAll('aside input,aside selec
 clearTimeout(scrubTimer);scrubTimer=setTimeout(()=>{if(n!==epoch)return
 for(const h of (view==='A'?[hour]:windowHours()))for(const k of enabled()){
 const why=reason(k,h);if(why){results[k+h]={why};continue}
-read('/frame?model='+model(k)+'&field='+field(k)+'&valid='+encodeURIComponent(instants[h])).then(d=>{if(n!==epoch)return;results[k+h]=d.cells?d:{why:d.why||'Local sample unavailable'};update()})
+fetchFrame(k,h).then(d=>{if(n!==epoch)return;results[k+h]=d.cells?d:{why:d.why||'Local sample unavailable',store:d.store};update()})
 }update()},90);update()}
 let instants=[],forecastTimeline=null
 const fmt=t=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset',hour12:false}).format(new Date(t))
 const windowHours=()=>Array.from({length:Math.min(4,instants.length)},(_,i)=>Math.min(Math.max(0,hour-1),Math.max(0,instants.length-4))+i)
-function coverage(k){const times=forecastTimeline.records.filter(r=>r.model===model(k)&&r.field===field(k)).flatMap(r=>r.validTimes).sort();return times.length?' · Retained through '+fmt(times.at(-1)):''}
+function coverage(k){
+if(dataMode==='archive'&&inArchive(model(k),field(k)))return ' · Archive through '+fmt(AvalonArchive.source(model(k)).lastValid)
+const times=forecastTimeline.records.filter(r=>r.model===model(k)&&r.field===field(k)).flatMap(r=>r.validTimes).sort();return times.length?' · Retained through '+fmt(times.at(-1)):''}
 function setTime(h){hour=Math.max(0,Math.min(instants.length-1,+h));start=windowHours()[0];end=windowHours().at(-1);window.AvalonEventBridge?.onWeatherHourChange?.(hour);load()}
+const dayMarks=()=>instants.map((t,i)=>t.endsWith('T00:00:00Z')?'<option value="'+i+'" label="'+fmt(t)+'"></option>':'').join('')
+const hourly=(a,b)=>Array.from({length:Math.floor((b-a)/3600000)+1},(_,i)=>new Date(a+i*3600000).toISOString().replace('.000Z','Z'))
+// Swap or refresh the timeline in place, keeping the time the person chose.
+function useTimeline(mode){
+ if(instants.length)chosen[dataMode]=instants[hour];
+ dataMode=mode;dataGeneration++;
+ const archive=AvalonArchive.current(),kept=chosen[mode];
+ forecastTimeline=mode==='archive'?{start:kept&&kept<archive.start?kept:archive.start,end:archive.end,anchor:archive.anchor,records:[]}
+  :retainedTimeline;
+ if(!forecastTimeline)return false;
+ instants=hourly(Date.parse(forecastTimeline.start),Date.parse(forecastTimeline.end));
+ hours.length=0;hours.push(...instants.map(fmt));
+ const opening=instants.indexOf(forecastTimeline.anchor)+(mode==='archive'?0:3);
+ const at=kept?instants.findIndex(t=>Date.parse(t)>=Date.parse(kept)):opening;
+ hour=Math.max(0,Math.min(instants.length-1,at<0?instants.length-1:at));
+ start=windowHours()[0];end=windowHours().at(-1);
+ const input=$('.clock input');
+ if(input){
+  input.max=instants.length-1;input.value=hour;
+  $('#forecast-days').innerHTML=dayMarks();
+  const ends=document.querySelectorAll('.clock .ticks small');
+  if(ends.length>1){ends[0].textContent=fmt(forecastTimeline.start);ends[1].textContent=fmt(forecastTimeline.end)}
+  const jump=$('#clock-reference');if(jump)jump.textContent=mode==='archive'?'Now':'Replay';
+ }
+ captureTrackKey='';frames.clear();
+ if(typeof clearPointProfiles==='function')clearPointProfiles();
+ window.AvalonEventBridge?.setWeatherInstants?.(instants);
+ document.body.dataset.mapData=mode;
+ document.querySelector('.loc small').textContent=mode==='archive'?'Local archive':'Retained Avalon sample';
+ return true;
+}
 function clock(){if(!forecastTimeline)return
 const existing=$('.clock input');if(existing){existing.value=hour;existing.setAttribute('aria-valuetext',hours[hour]);$('.clock>div strong').textContent=hours[hour];$('.clock small').textContent=instants[hour]+' · '+(instants[hour]<forecastTimeline.anchor?'Past forecast':'Forecast');return}
-$('.clock').innerHTML='<div><strong>'+hours[hour]+'</strong><br><small>'+instants[hour]+' · '+(instants[hour]<forecastTimeline.anchor?'Past forecast':'Forecast')+'</small></div><div><input list="forecast-days" aria-label="Forecast time" aria-valuetext="'+hours[hour]+'" type="range" min="0" max="'+(instants.length-1)+'" value="'+hour+'" oninput="setTime(this.value)"><datalist id="forecast-days">'+instants.map((t,i)=>t.endsWith('T00:00:00Z')?'<option value="'+i+'" label="'+fmt(t)+'"></option>':'').join('')+'</datalist><div class="ticks"><button onclick="setTime(hour-24)">−1 day</button><button onclick="setTime(hour-1)">−1 hour</button><button onclick="setTime(instants.indexOf(forecastTimeline.anchor))">Replay</button><button onclick="setTime(hour+1)">+1 hour</button><button onclick="setTime(hour+24)">+1 day</button></div><div class="ticks"><small>'+fmt(forecastTimeline.start)+'</small><small>'+fmt(forecastTimeline.end)+'</small></div></div>'}
+$('.clock').innerHTML='<div><strong>'+hours[hour]+'</strong><br><small>'+instants[hour]+' · '+(instants[hour]<forecastTimeline.anchor?'Past forecast':'Forecast')+'</small></div><div><input list="forecast-days" aria-label="Forecast time" aria-valuetext="'+hours[hour]+'" type="range" min="0" max="'+(instants.length-1)+'" value="'+hour+'" oninput="setTime(this.value)"><datalist id="forecast-days">'+dayMarks()+'</datalist><div class="ticks"><button onclick="setTime(hour-24)">−1 day</button><button onclick="setTime(hour-1)">−1 hour</button><button id="clock-reference" onclick="setTime(instants.indexOf(forecastTimeline.anchor))">'+(dataMode==='archive'?'Now':'Replay')+'</button><button onclick="setTime(hour+1)">+1 hour</button><button onclick="setTime(hour+24)">+1 day</button></div><div class="ticks"><small>'+fmt(forecastTimeline.start)+'</small><small>'+fmt(forecastTimeline.end)+'</small></div></div>'}
 function captureInfo(d){
 if(!d||d.why)return null
 const parents=(d.parentReceipts||d.parents||[]).map(p=>typeof p==='string'?{receipt:p}:p).map(p=>({...p,field:p.field?.split('/res_0p1/').at(-1).split('/c/')[0].replaceAll('_',' ')})).filter((p,i,a)=>a.findIndex(q=>q.field===p.field&&q.receipt===p.receipt)===i)
@@ -206,7 +281,7 @@ if(!forecastTimeline||!$('.clock input'))return
 let box=$('#captures');if(!box){box=document.createElement('div');box.id='captures';box.className='captures';$('.clock').append(box)}
 const opened=box.querySelector('details')?.open
 const selected=enabled().map(k=>{if(site<0){const reading=pointReading(k);return {k,d:captureInfo(reading.evidence),pending:reading.status==='loading'}};const frame=get(k);const candidates=captureRecords(k,instants[hour]);return {k,d:captureInfo(frame||candidates[0]),pending:!frame}})
-box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(model(k)==='wn'?'WN3':'HRDPS')+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):pending?'Reading cache…':'Unavailable')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
+box.innerHTML='<div class="capture-title">Valid for '+safe(hours[hour])+(instants[hour]<forecastTimeline.anchor?' · Past forecast, captured later':'')+'</div>'+selected.map(({k,d,pending})=>'<div class="capture-row"><b>'+safe(label(k))+' · '+safe(src(k).replace('WeatherNext 3','WN3'))+'</b><br>Captured at '+(d?safe(stampLabel(d.captured))+(pending?' · indexed':''):pending?'Reading cache…':'Unavailable')+'</div>').join('')+'<details><summary>Run, capture and UTC details</summary>'+selected.map(({k,d})=>'<p><b>'+safe(label(k))+'</b><br>Valid for '+safe(instants[hour])+'<br>Captured at '+safe(d?.captured)+'<br>Run '+safe(d?.initialization)+'<br>Provider issue '+safe(d?.published||d?.release)+(d?.intervalStart?'<br>Precipitation interval '+safe(d.intervalStart)+' to '+safe(d.intervalEnd):'')+(d?.parents||[]).map(p=>'<br>'+safe(p.field||p.role||'Required source')+' · '+safe(p.receipt)).join('')+'</p>').join('')+'</details>'
 box.querySelector('details').open=!!opened
 let track=$('#capture-track');if(!track){track=document.createElement('div');track.id='capture-track';track.className='capture-track';track.setAttribute('aria-label','Run or capture changes');$('.clock input').after(track)}
 const trackKey=enabled().map(k=>model(k)+field(k)).join();if(trackKey!==captureTrackKey){captureTrackKey=trackKey;const changes=new Set();for(const k of enabled()){let previous='';for(let i=0;i<instants.length;i++){const records=captureRecords(k,instants[i]);const r=records[0],v=r?r.initialization+' '+r.receipt:'';if(i&&v!==previous)changes.add(i);previous=v}}
@@ -218,7 +293,10 @@ function readingDetails(k){
  const reading=pointReading(k),d=captureInfo(reading.evidence);
  const expiry=typeof d?.expires==='number'?d.expires*1000:Date.parse(d?.expires);
  const freshness=reading.status==='expired'||expiry<=Date.now()?'Expired':Number.isFinite(expiry)?'Retained until '+fmt(expiry):'Unknown';
- const source=d?.source||(model(k)==='wn'?'Google WeatherNext 3 experimental':'Environment and Climate Change Canada, HRDPS');
+ const source=d?.source||(model(k)==='wn'?'Google WeatherNext 3 experimental':model(k)==='hr'?'Environment and Climate Change Canada, HRDPS':src(k));
+ const run=d?.store==='archive'?'<br>Run '+safe(d.initialization)+(stepNote(d)?'<br>Showing '+safe(stepNote(d)):'')+
+  '<br>Licence '+safe(d.licence)+(d.disclaimer?'<br>'+safe(d.disclaimer):'')+(d.expired?'<br>This stored forecast has expired':''):
+  d?.older?'<br>'+safe(d.older):'';
  const cell=reading.cellId==null?'—':reading.cellId+(reading.gridVersion?' · '+reading.gridVersion:' · public town sample');
  const offset=Number.isFinite(reading.offsetM)?Math.round(reading.offsetM).toLocaleString('en-CA')+' m':'—';
  const status=reading.status==='available'?formatLayerValue(k,reading.value):pointReasons[reading.status]||'Unavailable';
@@ -226,7 +304,17 @@ function readingDetails(k){
   '<br>Source cell '+safe(cell)+'<br>Pin offset '+safe(offset)+'<br>Display units '+safe(reading.units)+
   (d?.units?'<br>Source units '+safe(d.units):'')+'<br>Valid '+safe(reading.valid)+'<br>Received '+safe(d?.captured)+
   '<br>Freshness '+safe(freshness)+(d?.statistic?'<br>Statistic '+safe(d.statistic):'')+
-  (d?.method?'<br>Method '+safe(d.method):'')+'</p>';
+  (d?.method?'<br>Method '+safe(d.method):'')+run+'</p>';
+}
+// Only sources that hold the layer's field are offered. The default stays listed and says when it has none.
+function overrides(k){
+ const f=field(k),list={'':'Default · '+models[def]+(offered(def,f)?'':' (no '+label(k).toLowerCase()+')')};
+ for(const m of Object.keys(models))if(offered(m,f)||source[k]===m)list[m]='Override · '+models[m];
+ return list;
+}
+function levelChoices(){
+ const list=Object.fromEntries(Object.entries(levels).filter(([f])=>f===level||offered(model('cloud'),f)));
+ return Object.keys(list).length?list:levels;
 }
 function render(){
 const detailsOpen=$('#details')?.parentElement.open;
@@ -235,7 +323,7 @@ $('nav').innerHTML=variants.map((v,i)=>'<button aria-pressed="'+(v===view)+'" on
 $('#study').innerHTML='<button aria-label="Previous design" onclick="cycle(-1)">←</button>Design study · '+view+' / '+names[variants.indexOf(view)]+'<button aria-label="Next design" onclick="cycle(1)">→</button>'
 $('aside').innerHTML=`<div class="row"><h1>Layers</h1><small>${enabled().length} selected</small></div><div class="default"><label class="caps" for="default">Default forecast model</label><select id="default" onchange="def=this.value;load()">${choose(models,def)}</select></div>`+
 Object.keys(layers).map(k=>`<div class="field"><div class="row"><label class="check"><input type="checkbox" ${active[k]?'checked':''} onchange="active['${k}']=this.checked;load()">${layers[k]}</label><span class="mode">${active[k]?mode(k):''}</span></div>
-${active[k]?`<select aria-label="${layers[k]} model" class="${source[k]?'override':''}" onchange="source['${k}']=this.value;load()">${choose({'':'Default · '+models[def],hr:'Override · HRDPS',wn:'Override · WeatherNext 3'},source[k])}</select>${k==='cloud'?`<select aria-label="Cloud level" onchange="level=this.value;load()">${choose(levels,level)}</select>`:''}${k==='wind'?`<div class="options"><label><input type="checkbox" aria-label="Wind arrows" ${arrows?'checked':''} onchange="arrows=this.checked;update()"> Arrows</label><label><input type="checkbox" aria-label="Wind numbers" ${windNumbers?'checked':''} onchange="windNumbers=this.checked;update()"> Numbers</label></div>`:`<div class="options"><label><input type="radio" name="shading" aria-label="${layers[k]} shaded map" ${shaded===k?'checked':''} onchange="shaded='${k}';render()"> Shaded map</label><label><input type="checkbox" aria-label="${layers[k]} numbers" ${numbers[k]?'checked':''} onchange="numbers['${k}']=this.checked;update()"> Numbers</label></div>`}<div id="s-${k}" class="meta"></div>`:''}</div>`).join('')+
+${active[k]?`<select aria-label="${layers[k]} model" class="${source[k]?'override':''}" onchange="source['${k}']=this.value;load()">${choose(overrides(k),source[k])}</select>${k==='cloud'?`<select aria-label="Cloud level" onchange="level=this.value;load()">${choose(levelChoices(),level)}</select>`:''}${k==='wind'?`<div class="options"><label><input type="checkbox" aria-label="Wind arrows" ${arrows?'checked':''} onchange="arrows=this.checked;update()"> Arrows</label><label><input type="checkbox" aria-label="Wind numbers" ${windNumbers?'checked':''} onchange="windNumbers=this.checked;update()"> Numbers</label></div>`:`<div class="options"><label><input type="radio" name="shading" aria-label="${layers[k]} shaded map" ${shaded===k?'checked':''} onchange="shaded='${k}';render()"> Shaded map</label><label><input type="checkbox" aria-label="${layers[k]} numbers" ${numbers[k]?'checked':''} onchange="numbers['${k}']=this.checked;update()"> Numbers</label></div>`}<div id="s-${k}" class="meta"></div>`:''}</div>`).join('')+
 `<p class="muted">One shaded map at a time. Other selected layers retain their numbers and arrows.</p><section id="values"></section><details ${detailsOpen?'open':''}><summary>Source details &amp; limits</summary><div id="details"></div></details>`
 clock();update()}
 function update(){
@@ -249,12 +337,22 @@ for(const k of on){const s=$('#s-'+k);
   s.textContent=reading.status==='available'?(evidence.method||evidence.statistic):pointReasons[reading.status]||'Unavailable';
   continue;
  }
- const d=get(k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):((stat(k).includes('derived')?'RH derived from provider mean temperature and dew point':d.method)||(['mean','ensemble mean','deterministic'].includes(stat(k))?'':stat(k))||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid')))+coverage(k)}
+ const d=get(k);s.className='meta '+(d?.why?'gap':'muted');s.textContent=d?.why||(!d?'Reading cache…':k==='precipitation'?'Hourly water equivalent · '+(d.intervalStart||'')+' to '+(d.intervalEnd||''):((stat(k).includes('derived')?'RH derived from provider mean temperature and dew point':d.method)||(['mean','ensemble mean','deterministic'].includes(stat(k))?'':stat(k))||d.directionReason||(model(k)==='wn'?(k==='wind'?'10 m · 64-member mean vector':'Ensemble mean'):'Native HRDPS grid')))+coverage(k)
+ if(d?.store==='archive'&&!d.why)s.textContent=[d.statistic,stepNote(d),k==='wind'?'speed only, no direction':'',d.missingCells?d.missingCells+' cells missing':''].filter(Boolean).join(' · ')+coverage(k);
+ else if(d?.older)s.textContent=d.older}
 $('#values').innerHTML='<div class="row"><h2>'+safe(selectionLabel())+'</h2><small>'+hours[hour]+'</small></div>'+on.map(k=>'<p class="row">'+label(k)+'<b>'+sample(k,site)+'</b></p>').join('')
-$('#details').innerHTML=on.map(k=>readingDetails(k)).join('')+'<p>Past forecast times show retained forecasts. Wind vectors point toward movement. Cloud cover is an area fraction.</p>'
-$('#legend').innerHTML='<div class="tags">'+[...visible].sort((a,b)=>(b===shaded)-(a===shaded)).map(k=>'<span style="color:'+ink[k]+'">'+label(k)+' · '+src(k)+extra(k)+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+gradient(k)+')"></i> '+limits[k][1]+unit(k):' · '+mode(k)+(k==='wind'?' · m/s':''))+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+(get(k)?.why||'Loading…')+'</div>').join('')
+$('#details').innerHTML=on.map(k=>readingDetails(k)).join('')+(dataMode==='archive'?'<p>Ensemble maps show the member mean of cloud cover, an area fraction. It is not a chance of a successful trip. Values are shown as stored, so ECMWF cloud can read slightly over 100%; the colour scale stops at 100%. Coarse steps show the nearest stored step, never an interpolation.</p>':'')+'<p>Past forecast times show retained forecasts. Wind vectors point toward movement. Cloud cover is an area fraction.</p>'
+$('#legend').innerHTML=on.filter(k=>ready(k)&&get(k).older).map(k=>'<div class="gap">'+label(k)+' · '+src(k)+' · '+safe(get(k).older)+'</div>').join('')+'<div class="tags">'+[...visible].sort((a,b)=>(b===shaded)-(a===shaded)).map(k=>'<span style="color:'+ink[k]+'">'+label(k)+' · '+src(k)+extra(k)+(get(k)?.older?'':provenance(k))+(k===shaded?' · '+limits[k][0]+unit(k)+' <i class="ramp" style="background:linear-gradient(90deg,'+gradient(k)+')"></i> '+limits[k][1]+unit(k):' · '+mode(k)+(k==='wind'?' · m/s':''))+'</span>').join('')+'</div>'+on.filter(k=>!ready(k)).map(k=>'<div class="gap">'+layers[k]+' · '+safe(get(k)?.why||'Loading…')+'</div>').join('')+
+(retainedTimeline&&!AvalonArchive.current().available&&!forceRetained&&view!=='C'?'<div class="gap">No local archive yet · older retained captures'+(newestRun(retainedTimeline.records)?', newest run '+ageText(newestRun(retainedTimeline.records)):'')+'</div>':'')
 renderArticle(on);
 captures();drawProfiles();paint()}
+// Run, statistic, members and licence of an archive layer, or the age of an older capture.
+function provenance(k){
+ const d=get(k);
+ if(d?.store!=='archive')return '';
+ return [d.statistic,'run '+fmt(d.run),stepNote(d),d.licenceShort,d.expired?'expired':'',
+  d.disclaimer?'experimental, not an official forecast':'',k==='wind'?'speed only':''].filter(Boolean).map(part=>' · '+safe(part)).join('');
+}
 const compactTime=new Intl.DateTimeFormat('en-CA',{timeZone:'America/St_Johns',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
 function articleReading(k,i){
  const display=AvalonPoint.format(k,i);
@@ -262,12 +360,16 @@ function articleReading(k,i){
  const reason=pointReasons[AvalonPoint.read(k,i).status]||'Unavailable';
  return `<span title="${safe(reason)}">—<span class="sr-only"> ${safe(reason)}</span></span>`;
 }
+function stepMark(k,i){
+ const d=get(k,i);
+ return d?.cells&&stepNote(d)?'<small title="'+safe(stepNote(d))+'">'+(d.windowStart?'avg to ':'at ')+clockTime(d.stepValid)+'</small>':'';
+}
 function comparisonTable(title,caption,times,on,reading){
  return `<h2>${safe(title)}</h2><table aria-label="${caption}"><thead><tr><th scope="col">Layer</th>${
   times.map(i=>`<th scope="col" class="${hour===i?'sel':''}"><button aria-label="${safe(hours[i])}" title="${instants[i]}" onclick="setTime(${i})">${compactTime.format(new Date(instants[i]))}</button></th>`).join('')
  }</tr></thead><tbody>${
-  on.map(k=>`<tr><td>${k==='precipitation'?'Precip.':label(k)}<small>${src(k)}</small></td>${
-   times.map(i=>`<td class="${hour===i?'sel':''}">${reading(k,i)}</td>`).join('')
+  on.map(k=>`<tr><td>${k==='precipitation'?'Precip.':label(k)}<small>${src(k)}${get(k)?.store==='archive'?' · '+(get(k).members?'member mean':'deterministic'):''}</small></td>${
+   times.map(i=>`<td class="${hour===i?'sel':''}">${reading(k,i)}${stepMark(k,i)}</td>`).join('')
   }</tr>`).join('')
  }</tbody></table>`;
 }
@@ -316,6 +418,7 @@ function renderArticle(on){
   <div id="trip-decision-slot"></div>
   <div id="plan-persistence-slot"></div>
   <h3>Illustrative plan · Replay</h3><h1>Observing window</h1>
+  ${AvalonArchive.current().available&&!forceRetained?'<p class="muted">Trip replays the retained 22 December captures. Current forecasts are on Map and Compare.</p>':''}
   ${tripOriginControls(origin,towns)}
   <div class="step"><h2>Destination</h2><p><select id="trip-destination" aria-label="Destination" onchange="tripPoints.setDestination(this.value);document.dispatchEvent(new Event('avalon:directioninvalidate'));renderArticle(enabled())">
   ${choose({'':'Follow weather point · '+name,...towns},destinationId??'')}</select></p></div>
@@ -464,7 +567,7 @@ for(const k of ['wind','humidity','temperature','precipitation','cloud']){
  g.save();
  g.rotate(Math.atan2(-c.v,c.u));const len=Math.max(4,Math.min(w<600?10:19,v*(w<600?1:1.65)));g.beginPath();g.moveTo(-len,0);g.lineTo(len,0);g.lineTo(len-5,-4);g.moveTo(len,0);g.lineTo(len-5,4);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#092338dd';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=1.6;g.stroke();g.restore()
  }
- if(k!=='wind'||windNumbers){
+ if(k!=='wind'||windNumbers||!Number.isFinite(c.u)){
  if(k==='wind'&&arrows)g.translate(0,17)
  g.fillStyle='#102632';g.beginPath();g.roundRect(-half,-10,half*2,20,9);g.fill();g.fillStyle=ink[k];g.font='600 11px system-ui';g.textAlign='center';g.fillText(text,0,4)}
  g.restore()
@@ -475,7 +578,29 @@ const legendPlacement=()=>{const l=$('#legend');if(innerWidth<=700)$('#geo').aft
 const background=$('#background');$('#geo').before(background);background.after($('#credit'));
 new ResizeObserver(paint).observe($('#geo'));
 addEventListener('resize',paint);
-if(!memberReplay)fetch('/timeline').then(r=>r.json()).then(d=>{document.querySelector('#forecast-loading')?.remove();forecastTimeline=d;if(d.why){const message=document.createElement('p');message.setAttribute('role','status');message.textContent=d.why;document.querySelector('header').after(message);}const a=Date.parse(d.start),b=Date.parse(d.end);instants=Array.from({length:Math.floor((b-a)/3600000)+1},(_,i)=>new Date(a+i*3600000).toISOString().replace('.000Z','Z'));hours.push(...instants.map(fmt));hour=Math.min(instants.length-1,Math.max(0,instants.indexOf(d.anchor))+3);setTime(hour)}).catch(()=>{$('.clock').textContent='Timeline unavailable. Reload after restoring local records.'})
+function onArchiveChange(){
+ const archive=AvalonArchive.current();
+ setModels(archive);
+ if(!retainedTimeline&&!archive.available)return;
+ // A refresh changes nothing in the replay captures, so Trip keeps its chosen window.
+ if(dataMode==='archive'||wantedMode()==='archive')useTimeline(wantedMode());
+ load();
+}
+function setModels(archive){
+ if(!archive.sources.length)return;
+ for(const id of Object.keys(models))delete models[id];
+ for(const item of archive.sources)models[item.id]=item.label;
+ if(!models[def])def='wn';
+}
+if(!memberReplay)Promise.all([fetch('/timeline').then(r=>r.json()).catch(()=>null),AvalonArchive.load()]).then(([d,archive])=>{
+ document.querySelector('#forecast-loading')?.remove();
+ retainedTimeline=d;setModels(archive);
+ const asked=new URLSearchParams(location.search).get('model');if(asked&&models[asked])def=asked;
+ if(d?.why&&!archive.available){const message=document.createElement('p');message.setAttribute('role','status');message.textContent=d.why;document.querySelector('header').after(message);}
+ if(!useTimeline(wantedMode()))throw Error('No timeline');
+ setTime(hour);
+ AvalonArchive.watch(onArchiveChange);
+}).catch(()=>{$('.clock').textContent='Timeline unavailable. Reload after restoring local records.'})
 </script><script src="/profile_ui.js"></script>
 
 <link rel="stylesheet" href="/overlay/shell.css"><script src="/overlay/shell.js"></script><link rel="stylesheet" href="/overlay/layers.css"><script src="/overlay/layers.js"></script><link rel="stylesheet" href="/overlay/timeline.css"><script src="/overlay/timeline.js"></script><link rel="stylesheet" href="/overlay/focus.css"><script src="/overlay/focus.js"></script>

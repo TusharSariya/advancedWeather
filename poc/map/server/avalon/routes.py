@@ -878,6 +878,7 @@ def register(app):
     @app.get('/trip_decision_view.css')
     @app.get('/plan_persistence.css')
     @app.get('/nl_sync_island.css')
+    @app.get('/map_archive.js')
     def asset(request:Request):
         guard(request)
         return FileResponse(ROOT/request.url.path[1:],headers=HEADERS)
@@ -1195,6 +1196,61 @@ def register(app):
             result=geometry_at(version)
         if result is None:raise HTTPException(404)
         return JSONResponse(result,headers=HEADERS)
+    def map_archive(request: Request):
+        guard(request)
+        reader = getattr(request.app.state, 'map_archive', None)
+        if reader is None:
+            from .map_archive import MapArchive
+            reader = request.app.state.map_archive = MapArchive()
+        return reader
+
+    @app.get('/avalon/map/catalogue')
+    def map_catalogue(request: Request):
+        return JSONResponse(map_archive(request).catalogue(), headers=HEADERS)
+
+    @app.get('/avalon/map/revision')
+    def map_revision(request: Request):
+        return JSONResponse({'revision': map_archive(request).revision()}, headers=HEADERS)
+
+    @app.get('/avalon/map/frame')
+    def map_frame(request: Request, model: str = '', field: str = '', valid: str = ''):
+        return JSONResponse(map_archive(request).frame(model, field, valid), headers=HEADERS)
+
+    @app.get('/avalon/map/grid')
+    def map_grid(request: Request, version: str = ''):
+        grid = map_archive(request).grid(version)
+        if grid is None:
+            raise HTTPException(404)
+        return JSONResponse(grid, headers=HEADERS)
+
+    @app.get('/avalon/map/profile')
+    def map_town_profile(request: Request, model: str = '', field: str = '', start: str = '', end: str = ''):
+        reader = map_archive(request)
+        try:
+            return JSONResponse(reader.profile(model, field, start, end), headers=HEADERS)
+        except ValueError:
+            raise HTTPException(400, 'Invalid map profile request')
+
+    @app.post('/avalon/map/profile')
+    async def map_point_profile(request: Request):
+        # The page sends a public grid cell, never its coordinates.
+        reader = map_archive(request)
+        try:
+            body = bytearray()
+            async for chunk in request.stream():
+                body.extend(chunk)
+                if len(body) > 4096:
+                    raise ValueError
+            data = json.loads(body)
+            if set(data) != {'model', 'field', 'start', 'end', 'gridVersion', 'cellId'} or type(data['cellId']) is not int:
+                raise ValueError
+            value = await run_in_threadpool(
+                lambda: reader.profile(data['model'], data['field'], data['start'], data['end'],
+                                       grid_version=data['gridVersion'], cell_id=data['cellId']))
+        except (ValueError, TypeError, AttributeError):
+            raise HTTPException(400, 'Invalid map profile request')
+        return JSONResponse(value, headers=HEADERS)
+
     @app.get('/timeline')
     def timeline(request:Request):
         guard(request)

@@ -46,10 +46,10 @@ function footprint(raw) {
 }
 
 /** Validate and prepare a fixed geometry document once for repeated local queries. */
-export function prepareGeometry(document) {
+export function prepareGeometry(document, maxCells = MAX_CELLS) {
     const {gridVersion, cells} = document ?? {};
     if (typeof gridVersion !== "string" || !gridVersion ||
-        !Array.isArray(cells) || !cells.length || cells.length > MAX_CELLS) {
+        !Array.isArray(cells) || !cells.length || cells.length > maxCells) {
         return null;
     }
     const footprints = cells.map(footprint);

@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+import hashlib
 import io
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 
 import numpy as np
 
-from avalon.nl_archive import NLArchive, NL_ISLAND_BBOX
+from avalon.nl_archive import ArchiveValidationError, NLArchive, NL_ISLAND_BBOX
 from avalon.nl_truth_ingest import (
     ECCC_SOURCE_ID,
     GHCNH_SOURCE_ID,
@@ -47,6 +49,7 @@ from avalon.nl_truth_ingest import (
     select_hourly_goes19_key,
     sync_once,
 )
+from avalon.observing_plan import canonical_json
 from avalon.provider_cache_policy import FORBIDDEN_COORDINATE_KEYS, PROBABILITY_CLAIM_STATUS
 
 
@@ -76,6 +79,49 @@ def _make_synthetic_goes_axes(ny: int = 16, nx: int = 20) -> tuple[np.ndarray, n
     x_axis = np.linspace(float(np.min(cx)), float(np.max(cx)), nx)
     y_axis = np.linspace(float(np.min(cy)), float(np.max(cy)), ny)
     return x_axis, y_axis
+
+
+def _eccc_page(temps_by_hour: dict[int, float], next_url: str | None = None) -> bytes:
+    """Build a synthetic CYYT hourly page for 2026-11-01 plus ``hour`` offsets."""
+    base = datetime(2026, 11, 1, tzinfo=timezone.utc)
+    return json.dumps({
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {
+                    "CLIMATE_IDENTIFIER": "8403505",
+                    "UTC_DATE": (base + timedelta(hours=hour)).strftime("%Y-%m-%d %H:%M:%S"),
+                    "TEMP": temp,
+                    "VISIBILITY": 24.1,
+                },
+            }
+            for hour, temp in temps_by_hour.items()
+        ],
+        "links": [{"rel": "next", "href": next_url}] if next_url else [],
+    }).encode("utf-8")
+
+
+def _store_as_before_935(arc: NLArchive, page: bytes, received_utc: str) -> None:
+    """Write records in the exact format used before #935, independent of current code."""
+    for feature in json.loads(page)["features"]:
+        rec = normalize_eccc_hourly_feature(feature, received_utc=received_utc)
+        core = {k: v for k, v in rec.items() if k != "received_utc"}
+        arc.put_json_record(
+            source=ECCC_SOURCE_ID,
+            record_type=STATION_RECORD_TYPE,
+            entity_id="CYYT",
+            payload=rec,
+            run_utc=rec["valid_utc"],
+            release_utc=rec["valid_utc"],
+            received_utc=received_utc,
+            valid_utc=rec["valid_utc"],
+            revision="p" + hashlib.sha256(canonical_json(core).encode("utf-8")).hexdigest()[:12],
+            tier="historical_archive",
+            provider_attribution=rec["provider_attribution"],
+            licence=rec["licence"],
+            units="mixed_si_obs",
+        )
 
 
 class TestNLTruthIngest(unittest.TestCase):
@@ -436,6 +482,134 @@ class TestNLTruthIngest(unittest.TestCase):
             self.assertEqual(obs1["cloud_category"], "fog_obscured")
             self.assertEqual(loaded["probability_claim_status"], PROBABILITY_CLAIM_STATUS)
             _assert_privacy_clean(loaded, self.forbidden_paths)
+
+    def _temps(self, arc: NLArchive, cutoff: str | None = None, source: str = ECCC_SOURCE_ID) -> dict[int, float]:
+        loaded = load_station_truth(
+            arc, "CYYT", "2026-11-01T00:00:00Z", "2026-11-01T23:00:00Z",
+            sources=(source,), decision_cutoff_utc=cutoff,
+        )
+        return {int(o["valid_utc"][11:13]): o["temperature_c"] for o in loaded["observations"]}
+
+    def test_overlapping_eccc_window_continues_past_archived_hours(self) -> None:
+        first, later = "2026-11-02T00:00:00Z", "2026-11-03T00:00:00Z"
+        temps = {h: float(h) for h in range(12)}
+        for layout in ("per_source", "legacy"):
+            with self.subTest(layout=layout), NLArchive(self.archive_dir / layout, layout=layout) as arc:
+                # The last part of the window is already archived in the pre-#935 format.
+                _store_as_before_935(arc, _eccc_page({h: temps[h] for h in range(6, 12)}), first)
+
+                corrected = {**temps, 8: 99.0}
+                page2_url = "https://api.weather.gc.ca/collections/climate-hourly/items?page=2"
+                pages = [
+                    _eccc_page({h: corrected[h] for h in range(7)}, next_url=page2_url),
+                    _eccc_page({h: corrected[h] for h in range(7, 12)}),
+                ]
+                result = sync_once(
+                    arc,
+                    start_utc="2026-11-01T00:00:00Z",
+                    end_utc="2026-11-01T11:00:00Z",
+                    sources=(ECCC_SOURCE_ID,),
+                    station_ids=("CYYT",),
+                    eccc_fetcher=lambda url: pages[1 if "page=2" in url else 0],
+                    now_utc=later,
+                )["sources"][ECCC_SOURCE_ID]
+                self.assertEqual(result["status"], "ok", result["errors"])
+                self.assertEqual((result["written"], result["deduplicated"]), (7, 5))
+                self.assertEqual(result["last_valid_utc"], "2026-11-01T11:00:00Z")
+
+                records = arc.list_json_records(ECCC_SOURCE_ID)
+                self.assertEqual(len(records), 13)
+                new = [r for r in records if r.received_utc == later]
+                self.assertEqual(sorted(int(r.valid_utc[11:13]) for r in new), [0, 1, 2, 3, 4, 5, 8])
+                self.assertEqual(result["bytes_ingested"], sum(r.blob_bytes for r in new))
+                checkpoint = arc.get_sync_checkpoint(ECCC_SOURCE_ID)
+                self.assertEqual(len(checkpoint.cursor["completed_windows"]), 1)
+                self.assertEqual(checkpoint.records_ingested, 7)
+
+                # The earlier decision still sees exactly what was known then.
+                self.assertEqual(self._temps(arc, first), {h: temps[h] for h in range(6, 12)})
+                self.assertEqual(self._temps(arc, later), corrected)
+                self.assertTrue(arc.verify_integrity()["ok"])
+
+    def test_station_corrections_and_reverts_are_served_in_receipt_order(self) -> None:
+        # Several values, so that at least some digests sort against receipt order.
+        values = [1.0, 2.0, 3.0, 2.0, 1.0, 4.0, 1.0]
+        with NLArchive(self.archive_dir) as arc:
+            for day, value in enumerate(values, start=2):
+                for hour_of_day, expected in ((0, (1, 0)), (12, (0, 1))):
+                    res = ingest_eccc_geojson_bytes(
+                        arc, _eccc_page({5: value}), received_utc=f"2026-11-{day:02d}T{hour_of_day:02d}:00:00Z"
+                    )
+                    self.assertEqual((res["written"], res["deduplicated"]), expected)
+                latest = arc.get_latest_json(ECCC_SOURCE_ID, STATION_RECORD_TYPE, "CYYT", "2026-11-01T05:00:00Z")
+                self.assertEqual(latest.data["temperature_c"], value)
+                self.assertTrue(latest.is_latest_for_valid)
+            for day, value in enumerate(values, start=2):
+                self.assertEqual(self._temps(arc, f"2026-11-{day:02d}T18:00:00Z"), {5: value})
+
+    def test_station_receipts_arriving_out_of_order(self) -> None:
+        def _ingest(arc: NLArchive, value: float, day: int) -> int:
+            return ingest_eccc_geojson_bytes(
+                arc, _eccc_page({5: value}), received_utc=f"2026-11-{day:02d}T00:00:00Z"
+            )["written"]
+
+        with NLArchive(self.archive_dir) as arc:
+            self.assertEqual(_ingest(arc, 1.0, 10), 1)
+            # An identical earlier receipt never backdates the archived one.
+            self.assertEqual(_ingest(arc, 1.0, 8), 0)
+            self.assertEqual(self._temps(arc, "2026-11-09T00:00:00Z"), {})
+            # Different earlier values are kept without replacing the later one.
+            for day, value in ((4, 2.0), (6, 3.0), (5, 4.0)):
+                self.assertEqual(_ingest(arc, value, day), 1)
+            for day, value in ((4, 2.0), (5, 4.0), (6, 3.0), (10, 1.0), (20, 1.0)):
+                self.assertEqual(self._temps(arc, f"2026-11-{day:02d}T00:00:00Z"), {5: value})
+
+    def test_repeated_hour_in_one_station_response_stays_deduplicated(self) -> None:
+        doc = json.loads(_eccc_page({5: 1.0}))
+        doc["features"] += json.loads(_eccc_page({5: 2.0}))["features"]
+        page = json.dumps(doc).encode("utf-8")
+        with NLArchive(self.archive_dir) as arc:
+            for day, expected in ((2, (2, 0)), (3, (0, 2)), (4, (0, 2))):
+                res = ingest_eccc_geojson_bytes(arc, page, received_utc=f"2026-11-{day:02d}T00:00:00Z")
+                self.assertEqual((res["written"], res["deduplicated"]), expected)
+
+    def test_station_version_key_with_different_content_still_conflicts(self) -> None:
+        page = _eccc_page({5: 1.0})
+        rec = normalize_eccc_hourly_feature(json.loads(page)["features"][0], received_utc="2026-11-02T00:00:00Z")
+        core = {k: v for k, v in rec.items() if k != "received_utc"}
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_json_record(
+                source=ECCC_SOURCE_ID,
+                record_type=STATION_RECORD_TYPE,
+                entity_id="CYYT",
+                payload={**rec, "temperature_c": -40.0},
+                run_utc=rec["valid_utc"],
+                release_utc=rec["valid_utc"],
+                received_utc=rec["received_utc"],
+                valid_utc=rec["valid_utc"],
+                revision="p" + hashlib.sha256(canonical_json(core).encode("utf-8")).hexdigest()[:12],
+            )
+            with self.assertRaises(ArchiveValidationError) as ctx:
+                ingest_eccc_geojson_bytes(arc, page, received_utc="2026-11-03T00:00:00Z")
+            self.assertEqual(ctx.exception.code, "immutable_conflict")
+            self.assertEqual(len(arc.list_json_records(ECCC_SOURCE_ID)), 1)
+
+    def test_ghcnh_refetch_deduplicates_and_reads_history_once(self) -> None:
+        def _psv(temps: dict[int, float]) -> str:
+            rows = [f"CA008403505|2026-11-01T{h:02d}:00:00|{t}|1" for h, t in temps.items()]
+            return "\n".join(["STATION|DATE|temperature|temperature_Quality_Code", *rows])
+
+        with NLArchive(self.archive_dir) as arc:
+            ingest_ghcnh_text(arc, _psv({3: 3.0, 4: 4.0}), station_id="CYYT", received_utc="2026-11-02T00:00:00Z")
+            with mock.patch.object(arc, "list_json_records", wraps=arc.list_json_records) as lookup:
+                res = ingest_ghcnh_text(
+                    arc, _psv({1: 1.0, 2: 2.0, 3: 3.0, 4: 9.0}),
+                    station_id="CYYT", received_utc="2026-11-03T00:00:00Z",
+                )
+            self.assertEqual(lookup.call_count, 1)
+            self.assertEqual((res["written"], res["deduplicated"]), (3, 1))
+            self.assertEqual(self._temps(arc, "2026-11-02T00:00:00Z", GHCNH_SOURCE_ID), {3: 3.0, 4: 4.0})
+            self.assertEqual(self._temps(arc, None, GHCNH_SOURCE_ID), {1: 1.0, 2: 2.0, 3: 3.0, 4: 9.0})
 
     def test_ghcnh_psv_and_csv_parsing_and_roundtrip(self) -> None:
         psv = "\n".join([

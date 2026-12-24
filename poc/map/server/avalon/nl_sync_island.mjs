@@ -231,6 +231,9 @@ export function classifySyncPill(statusPayload, {fetchError = false} = {}) {
         state = "degraded";
         label = "Archive: Degraded";
         compactLabel = "Archive: !";
+    } else if (rawState === "not_published") {
+        label = "Archive: Newest run not published yet";
+        compactLabel = "Archive: Waiting";
     } else if (rawState === "up_to_date") {
         state = "up_to_date";
         label = shortChecked ? `Archive: Up to date · ${shortChecked}` : "Archive: Up to date";
@@ -461,7 +464,8 @@ export function buildSyncSourcesViewModel(statusPayload) {
             cadenceLabel: text(row.cadence_label) || cadenceFromSeconds(row.cadence_seconds),
             billable: Boolean(row.billable || sourceId === "nl-wn3"),
             state,
-            stateLabel: state.replaceAll("_", " "),
+            stateLabel: state === "not_published" ? "not published yet" : state.replaceAll("_", " "),
+            note: text(row.note) || null,
             lastCheckedLocal: localTime(row.last_checked_local, row.last_checked_utc) || "Never",
             lastSuccessLocal: localTime(row.last_success_local, row.last_success_utc),
             latestRunLocal: localTime(row.latest_run_local, row.latest_run_utc),
@@ -1025,6 +1029,7 @@ export function mountNlSyncIsland({
                 src.validSpanMin && src.validSpanMax
                     ? el("small", {textContent: `Span: ${src.validSpanMin} → ${src.validSpanMax}`})
                     : null,
+                src.note ? el("small", {textContent: src.note}) : null,
                 src.error ? el("small", {className: "nl-err-text", textContent: src.error}) : null,
             ),
         ));

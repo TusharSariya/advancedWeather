@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -44,6 +44,7 @@ import math
 import re
 import sys
 import threading
+import time
 from typing import Any
 
 import numpy as np
@@ -131,6 +132,19 @@ GEFS_DEFAULT_TIMEOUT_SECONDS = 30.0
 GEFS_DEFAULT_MAX_COMPLETED_CURSOR = 2048
 DEFAULT_MAX_WORKERS = 8
 MAX_WORKERS_LIMIT = 32
+
+# App-open refresh (#961). One lead of one run is 31 whole-globe messages,
+# about 18 MB, so the refresh takes far fewer leads than the 105 available.
+GEFS_REFRESH_FIELDS: tuple[str, ...] = ("total_cloud_cover",)  # all that pgrb2sp25 carries
+# No lead 0: it has no total cloud. Newest published run only.
+GEFS_REFRESH_LEAD_HOURS: tuple[int, ...] = tuple(range(3, 25, 3)) + (30, 36, 42, 48)
+# The run and leads that next-day scoring needs (ADR 0004), kept up for missed days.
+GEFS_SCORING_CYCLE_HOUR = 6
+GEFS_SCORING_LEAD_HOURS: tuple[int, ...] = (18, 24)
+GEFS_CATCH_UP_DAYS = 7
+# A run still absent this long after it started is a failure, not "not yet published".
+GEFS_OVERDUE_HOURS = 10
+GEFS_REFRESH_DEADLINE_SECONDS = 600.0
 
 SCORE_ROLE_TOTAL_CLOUD_ONLY = "gefs_total_cloud_only"
 SCORE_ROLE_CLEAR_SKY_ONLY = "clear_sky_only"
@@ -924,12 +938,16 @@ def ingest_gefs_run_lead(
     max_workers: int = DEFAULT_MAX_WORKERS,
     skip_existing: bool = False,
     existing_keys: set[tuple[str, str, str]] | None = None,
+    allowed_missing: Collection[str] | None = None,
 ) -> dict[str, Any]:
     """Ingest one ``(run_utc, lead_hour)`` 31-member GEFS v12 slice set into ``NLArchive``.
 
     Always allocates ``(31, H, W)`` preserving exact member index
     ``0 = gec00, 1..30 = gep01..gep30``. Missing member messages stay ``NaN`` and
     are never dropped, renormalized, or replaced with an ensemble mean.
+
+    With ``allowed_missing``, nothing is written and ``held`` is true if any
+    other member is missing, so a later call can store the whole ensemble.
     """
     workers = _validate_max_workers(max_workers)
     if evidence_kind not in EVIDENCE_KINDS:
@@ -1129,7 +1147,13 @@ def ingest_gefs_run_lead(
         if f not in fields_to_fetch
     }
 
-    for field_name in fields_to_fetch:
+    held = allowed_missing is not None and any(
+        name not in allowed_missing and index not in present_ids_by_field[f]
+        for f in fields_to_fetch
+        for index, name in enumerate(GEFS_MEMBERS)
+    )
+
+    for field_name in () if held else fields_to_fetch:
         if field_name not in stacked_by_field:
             fields_unavailable.append(field_name)
             field_summaries[field_name] = {
@@ -1230,6 +1254,7 @@ def ingest_gefs_run_lead(
         "budget_hit": budget_hit,
         "full_file_downloaded": False,
         "errors": errors,
+        "held": held,
         "probability_claim_status": PROBABILITY_CLAIM_STATUS,
         "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
     }
@@ -1491,6 +1516,181 @@ def sync_once(
         "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
     }
     _check_safe_payload(result, "sync_once.")
+    return result
+
+
+# ---------------------------------------------------------------------------
+# App-open refresh (#961)
+# ---------------------------------------------------------------------------
+
+
+class _RefreshStopped(Exception):
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+def refresh_once(
+    archive: NLArchive,
+    *,
+    now_utc: str,
+    fetch_fn: FetchFn | None = None,
+    decoder_fn: DecoderFn | None = None,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    source_id: str = GEFS_SOURCE_ID,
+) -> dict[str, Any]:
+    """Bring the archive up to date with what NOAA has published.
+
+    1. The newest published run, at ``GEFS_REFRESH_LEAD_HOURS``.
+    2. Every 06 UTC run missing leads 18 or 24, back to the oldest stored run
+       but at most ``GEFS_CATCH_UP_DAYS``. An empty archive does not reach back.
+
+    A lead of a run younger than ``GEFS_OVERDUE_HOURS`` is stored only once all
+    31 members are published; until then the status is ``"not_published"``. A
+    member that fails to fetch holds the whole lead back. The first failure ends
+    the pass with ``"error"``; the next pass continues from what is stored.
+    """
+    now_dt = _parse_utc(now_utc, "now_utc")
+    now_s = _format_utc(now_dt)
+    stop_at = time.monotonic() + GEFS_REFRESH_DEADLINE_SECONDS
+    fields = GEFS_REFRESH_FIELDS
+    keys = _existing_grid_keys(archive, source_id, fields=fields)
+    stored = {
+        (run_s, int((_parse_utc(valid_s, "valid_utc") - _parse_utc(run_s, "run_utc")) / HOUR))
+        for _, run_s, valid_s in keys
+    }
+    floor = (
+        max(now_dt - timedelta(days=GEFS_CATCH_UP_DAYS), min(_parse_utc(r, "run_utc") for r, _ in stored))
+        if stored else now_dt - timedelta(hours=30)
+    )
+
+    close_client: Callable[[], None] | None = None
+    if fetch_fn is None:
+        fetch_fn, close_client = _make_default_httpx_fetcher(GEFS_DEFAULT_TIMEOUT_SECONDS)
+    idx_cache: dict[str, FetchResponse] = {}
+    totals = {"slices_written": 0, "bytes_fetched": 0}
+    valid_written: list[str] = []
+    completed: list[str] = []
+    errors: list[dict[str, str]] = []
+    pending: dict[str, int | None] = {}  # run -> first unpublished lead, None for the whole run
+    gaps: list[str] = []
+
+    def cached(url: str, headers: Mapping[str, str]) -> FetchResponse:
+        if url in idx_cache:
+            return idx_cache[url]
+        return fetch_fn(url, headers)
+
+    def probe(run_dt: datetime, lead: int, member: str) -> bool:
+        """True if the member's inventory is published; raises on a real failure."""
+        url = build_gefs_urls(run_dt, lead, member)[1]
+        try:
+            response = fetch_fn(url, {})
+        except Exception as exc:
+            raise _RefreshStopped(type(exc).__name__) from exc
+        if response.status_code == 404:
+            return False
+        if response.status_code != 200:
+            raise _RefreshStopped(f"idx_http_{response.status_code}")
+        idx_cache[url] = response
+        return True
+
+    def overdue(run_dt: datetime) -> bool:
+        return now_dt - run_dt >= timedelta(hours=GEFS_OVERDUE_HOURS)
+
+    def take(run_dt: datetime, leads: Sequence[int]) -> None:
+        run_s = _format_utc(run_dt)
+        for lead in leads:
+            if (run_s, lead) in stored:
+                continue
+            if time.monotonic() > stop_at:
+                raise _RefreshStopped("deadline_exceeded")
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                published = list(pool.map(lambda m: probe(run_dt, lead, m), GEFS_MEMBERS))
+            absent = {m for m, ok in zip(GEFS_MEMBERS, published) if not ok}
+            if absent and not overdue(run_dt):
+                pending[run_s] = lead  # later leads are not out either
+                return
+            if len(absent) == GEFS_MEMBER_COUNT:
+                gaps.append(f"{run_s} f{lead:03d}")
+                continue
+            res = ingest_gefs_run_lead(
+                archive, run_s, lead, fields=fields, fetch_fn=cached, decoder_fn=decoder_fn,
+                source_id=source_id, now_utc=now_s, received_utc=now_s, max_workers=max_workers,
+                allowed_missing=absent,
+            )
+            totals["bytes_fetched"] += res["bytes_fetched"]
+            if res["held"]:
+                first = res["errors"][0] if res["errors"] else {"code": "member_unavailable"}
+                raise _RefreshStopped(first["code"])
+            totals["slices_written"] += res["slices_written"]
+            stored.add((run_s, lead))
+            valid_written.append(res["valid_utc"])
+            completed.append(f"{run_s}|f{lead:03d}|{res['grid']}|{','.join(sorted(fields))}")
+
+    newest_cycle = now_dt.replace(minute=0, second=0, microsecond=0)
+    newest_cycle -= timedelta(hours=newest_cycle.hour % 6)
+    try:
+        try:
+            current: datetime | None = None
+            for back in range(5):
+                run_dt = newest_cycle - timedelta(hours=6 * back)
+                run_s = _format_utc(run_dt)
+                missing = [h for h in GEFS_REFRESH_LEAD_HOURS if (run_s, h) not in stored]
+                if len(missing) < len(GEFS_REFRESH_LEAD_HOURS) or probe(run_dt, missing[0], GEFS_MEMBERS[-1]):
+                    current = run_dt
+                    break
+                if overdue(run_dt):
+                    raise _RefreshStopped("run_overdue")
+                pending[run_s] = None
+            if current is not None:
+                take(current, GEFS_REFRESH_LEAD_HOURS)
+            day = floor.replace(hour=GEFS_SCORING_CYCLE_HOUR, minute=0, second=0, microsecond=0)
+            while day <= now_dt:
+                if day >= floor and _format_utc(day) not in pending:
+                    take(day, GEFS_SCORING_LEAD_HOURS)
+                day += timedelta(days=1)
+        except _RefreshStopped as stop:
+            errors.append({"stage": "gefs", "code": stop.code})
+    finally:
+        if close_client is not None:
+            close_client()
+
+    latest_run = max((run_s for run_s, _ in stored), default=None)
+    status = "error" if errors else "not_published" if pending else "ok"
+    checkpoint = archive.get_sync_checkpoint(source_id)
+    cursor = dict(checkpoint.cursor or {}) if checkpoint else {}
+    cursor["completed_run_leads"] = [
+        *cursor.get("completed_run_leads", ()), *completed,
+    ][-GEFS_DEFAULT_MAX_COMPLETED_CURSOR:]
+    archive.update_sync_checkpoint(
+        source_id,
+        last_run_utc=latest_run,
+        last_valid_utc=max(valid_written, default=None),
+        last_success_utc=None if errors else now_s,
+        cursor=cursor,
+        status="error" if errors else "partial" if pending or gaps else "ok",
+        error_code=errors[0]["code"][:64] if errors else None,
+        records_ingested_delta=totals["slices_written"],
+        bytes_ingested_delta=totals["bytes_fetched"],
+        updated_utc=now_s,
+    )
+    note = "; ".join(
+        f"{run_s[:10]} {run_s[11:16]} UTC run not published yet" + (f" from +{lead} h" if lead else "")
+        for run_s, lead in sorted(pending.items())
+    )
+    result: dict[str, Any] = {
+        "status": status,
+        **totals,
+        "latest_run_utc": latest_run,
+        "valid_min_utc": min(valid_written, default=None),
+        "valid_max_utc": max(valid_written, default=None),
+        "next_check_utc": _format_utc(newest_cycle + timedelta(hours=6)),
+        "note": note or None,
+        "gaps": gaps,
+        "errors": errors,
+    }
+    if errors:
+        result["error"] = f"{errors[0]['stage']}:{errors[0]['code']}"
     return result
 
 

@@ -61,8 +61,10 @@ from .nl_wn3_ingest import (
     DEFAULT_DAYS_BACK as WN3_DEFAULT_DAYS_BACK,
     DEFAULT_MAX_COST_USD as WN3_DEFAULT_MAX_COST_USD,
     EXPERIMENTAL_DISCLAIMER as WN3_DISCLAIMER,
+    GCSRangeTransport,
     SOURCE_ID as WN3_SOURCE_ID,
     RangeTransport,
+    WN3IngestError,
     plan_nl_wn3_reads,
     sync_once as sync_wn3_once,
 )
@@ -319,7 +321,7 @@ def build_backfill_plan(
     elif include_billable and not wn3_plan["within_budget"]:
         wn3_gate = "blocked_budget_exceeded"
     elif include_billable:
-        wn3_gate = "authorized_requires_transport"
+        wn3_gate = "authorized_ready"
     else:
         wn3_gate = "skipped_billable"
 
@@ -409,7 +411,7 @@ def build_backfill_plan(
         "estimated_wn3_cost_usd": wn3_plan["estimated_total_usd"],
         "estimated_spend_this_run_usd": (
             wn3_plan["estimated_total_usd"]
-            if wn3_gate == "authorized_requires_transport"
+            if wn3_gate == "authorized_ready"
             else "0.000000"
         ),
         "dry_run_cost_usd": "0.000000",
@@ -658,6 +660,7 @@ def run_backfill(
                 }
                 continue
 
+            managed_wn3_transport: GCSRangeTransport | None = None
             if source == "wn3":
                 if not include_billable:
                     source_results["wn3"] = {
@@ -697,17 +700,23 @@ def run_backfill(
                     }
                     continue
                 if wn3_transport is None and not (runners and "wn3" in runners):
-                    billable_blocked = True
-                    source_results["wn3"] = {
-                        "status": "blocked_transport_required",
-                        "billable": True,
-                        "records_written": 0,
-                        "bytes_used": 0,
-                        "cost_usd_used": "0.000000",
-                        "reason": "explicit_range_transport_required",
-                        "estimated_total_usd": plan["wn3_plan"]["estimated_total_usd"],
-                    }
-                    continue
+                    try:
+                        managed_wn3_transport = GCSRangeTransport(gcp_project=validated_project)
+                    except WN3IngestError as exc:
+                        billable_blocked = True
+                        source_results["wn3"] = {
+                            "status": "blocked_auth_unavailable" if exc.code == "gcs_auth_unavailable" else "blocked",
+                            "billable": True,
+                            "records_written": 0,
+                            "bytes_used": 0,
+                            "cost_usd_used": "0.000000",
+                            "reason": _sanitize_text(exc.code, forbidden_paths=forbidden_paths),
+                            "message": _sanitize_text(exc.message, forbidden_paths=forbidden_paths),
+                        }
+                        continue
+                    ctx["wn3_transport"] = managed_wn3_transport
+                else:
+                    ctx["wn3_transport"] = wn3_transport
                 ctx["max_cost_dec"] = remaining_budget
 
             try:
@@ -743,6 +752,32 @@ def run_backfill(
                 source_results[source] = entry
                 if metrics["status"] == "ok":
                     completed_keys.add(wkey)
+            except WN3IngestError as exc:
+                sanitized = _sanitize_text(exc.message, forbidden_paths=forbidden_paths)
+                if source == "wn3" and exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized", "gcp_project_required"):
+                    billable_blocked = True
+                    source_results[source] = {
+                        "status": (
+                            "blocked_auth_unavailable"
+                            if exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized")
+                            else "blocked_missing_gcp_project"
+                        ),
+                        "billable": True,
+                        "records_written": 0,
+                        "bytes_used": 0,
+                        "cost_usd_used": "0.000000",
+                        "reason": _sanitize_text(exc.code, forbidden_paths=forbidden_paths),
+                        "message": sanitized,
+                    }
+                else:
+                    source_results[source] = {
+                        "status": "error",
+                        "billable": (source == "wn3"),
+                        "records_written": 0,
+                        "bytes_used": 0,
+                        "cost_usd_used": "0.000000",
+                        "error": _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths),
+                    }
             except Exception as exc:  # noqa: BLE001 - isolate per-source failure
                 sanitized = _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths)
                 source_results[source] = {
@@ -753,6 +788,10 @@ def run_backfill(
                     "cost_usd_used": "0.000000",
                     "error": sanitized,
                 }
+            finally:
+                if managed_wn3_transport is not None:
+                    managed_wn3_transport.close()
+                    ctx["wn3_transport"] = None
 
             # Checkpoint after every source so interrupted runs resume cleanly.
             archive.update_sync_checkpoint(

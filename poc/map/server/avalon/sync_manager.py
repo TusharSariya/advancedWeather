@@ -102,7 +102,7 @@ DEFAULT_WN3_BUDGET_CAP_USD = Decimal(str(DEFAULT_MAX_COST_USD))
 _DATE_LOCAL_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/tmp/|/var/|/private/|/opt/|[A-Za-z]:\\)[^\s'\"]+")
 _RAW_COORD_RE = re.compile(r"[+-]?\d{1,3}\.\d{3,}\s*,\s*[+-]?\d{1,3}\.\d{3,}")
-_TOKEN_RE = re.compile(r"(?i)(?:bearer\s+|token[=:]\s*|api[_-]?key[=:]\s*)[A-Za-z0-9._\-]{6,}")
+_TOKEN_RE = re.compile(r"(?i)(?:bearer\s+|token[=:]\s*|api[_-]?key[=:]\s*|ya29\.)[A-Za-z0-9._\-+/=]{6,}")
 
 # Public airport coordinates (Canada) used solely for ephemeral nearest-station
 # lookup inside inspect_island_point(). Never returned in API responses.
@@ -363,8 +363,8 @@ def _extract_adapter_metrics(raw: Mapping[str, Any] | None) -> dict[str, Any]:
 
     raw_status = str(raw.get("status") or "ok").lower()
     err_val = raw.get("error")
-    if err_val is None and raw_status in ("error", "failed"):
-        err_val = raw.get("message") or raw.get("reason") or "adapter_error"
+    if err_val is None and raw_status in ("error", "failed", "blocked"):
+        err_val = raw.get("reason") or raw.get("message") or ("blocked" if raw_status == "blocked" else "adapter_error")
     return {
         "status": raw_status,
         "records_added": records,
@@ -426,6 +426,7 @@ class SyncManager:
         cadences: Mapping[str, int] | None = None,
         wn3_budget_usd: Decimal | float | str = DEFAULT_WN3_BUDGET_CAP_USD,
         wn3_transport: Any | None = None,
+        gcp_project: str | None = None,
         now_fn: Callable[[], datetime] | None = None,
     ) -> None:
         self.archive_dir = resolve_archive_dir(archive_dir)
@@ -439,6 +440,12 @@ class SyncManager:
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._wn3_budget_cap = _to_decimal(wn3_budget_usd, DEFAULT_WN3_BUDGET_CAP_USD)
         self._wn3_transport = wn3_transport
+        raw_gcp_project = gcp_project if gcp_project is not None else os.environ.get("ADVANCED_WEATHER_GCP_PROJECT")
+        self._gcp_project: str | None = (
+            raw_gcp_project.strip() or None
+            if isinstance(raw_gcp_project, str)
+            else None
+        )
 
         self._cadences: dict[str, int] = {spec.source_id: spec.cadence_seconds for spec in DEFAULT_SOURCE_SPECS}
         if cadences:
@@ -569,15 +576,44 @@ class SyncManager:
                 return {"status": "skipped_billable", "slices_written": 0, "bytes_used": 0}
             if remaining_budget_usd <= Decimal("0"):
                 return {"status": "skipped_budget", "slices_written": 0, "bytes_used": 0}
+            if self.offline_mode:
+                return {"status": "offline", "slices_written": 0, "bytes_used": 0}
             from . import nl_wn3_ingest
 
-            return nl_wn3_ingest.sync_once(
-                archive,
-                transport=self._wn3_transport,
-                now_utc=now_s,
-                max_cost_usd=remaining_budget_usd,
-                dry_run=(self._wn3_transport is None),
-            )
+            if self._wn3_transport is not None:
+                return nl_wn3_ingest.sync_once(
+                    archive,
+                    transport=self._wn3_transport,
+                    now_utc=now_s,
+                    max_cost_usd=remaining_budget_usd,
+                    dry_run=False,
+                )
+            if not self._gcp_project:
+                return {
+                    "status": "blocked",
+                    "reason": "gcp_project_required",
+                    "message": "Set gcp_project or ADVANCED_WEATHER_GCP_PROJECT for live WeatherNext 3 sync.",
+                    "slices_written": 0,
+                    "bytes_used": 0,
+                }
+            try:
+                project = nl_wn3_ingest.validate_gcp_project(self._gcp_project)
+                with nl_wn3_ingest.GCSRangeTransport(gcp_project=project) as transport:
+                    return nl_wn3_ingest.sync_once(
+                        archive,
+                        transport=transport,
+                        now_utc=now_s,
+                        max_cost_usd=remaining_budget_usd,
+                        dry_run=False,
+                    )
+            except nl_wn3_ingest.WN3IngestError as exc:
+                return {
+                    "status": "blocked",
+                    "reason": exc.code,
+                    "message": _sanitize_error_text(exc.message, self.archive_dir),
+                    "slices_written": 0,
+                    "bytes_used": 0,
+                }
         raise SyncValidationError("unknown_source", f"No adapter registered for '{source_id}'.")
 
     def _run_source_once(self, source_id: str, req: _PendingRequest) -> None:

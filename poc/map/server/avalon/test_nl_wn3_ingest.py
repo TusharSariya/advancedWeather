@@ -13,12 +13,15 @@ from decimal import Decimal
 import io
 import json
 import math
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import google_crc32c
+import httpx
 from numcodecs import Blosc, Zstd
 import numpy as np
 
@@ -40,7 +43,9 @@ from avalon.nl_wn3_ingest import (
     BudgetEnforcer,
     BudgetExceededError,
     DEFAULT_CLOUD_FIELDS,
+    DEFAULT_WN3_BUCKET,
     FULL_BBOX_CHUNKS,
+    GCSRangeTransport,
     INNER_LAT_SIZE,
     INNER_LON_SIZE,
     INNER_PER_OUTER_LAT,
@@ -65,6 +70,7 @@ from avalon.nl_wn3_ingest import (
     SHARD_INDEX_BYTES,
     SHARD_INDEX_SHAPE,
     SOURCE_ID,
+    WN3IngestError,
     build_v4_scenarios_from_nl_wn3,
     chunk_for_lat_lon,
     classify_adr0003_tier,
@@ -74,6 +80,7 @@ from avalon.nl_wn3_ingest import (
     nl_grid_indices_for_lat_lon,
     plan_nl_wn3_reads,
     sync_once,
+    validate_gcp_project,
 )
 from avalon.observing_plan import PLAN_SCHEMA_VERSION, build_observing_plan
 from avalon.provider_cache_policy import FORBIDDEN_COORDINATE_KEYS, PROBABILITY_CLAIM_STATUS
@@ -976,6 +983,320 @@ class TestNLWN3Ingest(unittest.TestCase):
             self.assertIn(decision["action"], ("drive", "stay", "abstain"))
             # Terra Nova has dramatically clearer skies than St. John's in our synthetic fixture
             self.assertEqual(decision["winner_site_id"], "terra-nova")
+
+    def test_gcs_range_transport_url_headers_generation_and_range(self) -> None:
+        seen_requests: list[httpx.Request] = []
+        token_calls = 0
+        secret_tok = "ya29.super-secret-mock-token-value-12345"
+        obj_name = "zarr/predictions.zarr/res_0p1/total_cloud_cover/c/10/0/0/3/8"
+        raw_bytes = b"0123456789abcdef"
+
+        def _token_fn() -> str:
+            nonlocal token_calls
+            token_calls += 1
+            return secret_tok
+
+        def _handler(req: httpx.Request) -> httpx.Response:
+            seen_requests.append(req)
+            self.assertEqual(req.url.scheme, "https")
+            self.assertEqual(req.url.host, "storage.googleapis.com")
+            self.assertEqual(req.headers.get("authorization"), f"Bearer {secret_tok}")
+            self.assertEqual(req.headers.get("x-goog-user-project"), "my-billing-proj-01")
+            self.assertEqual(req.url.params.get("userProject"), "my-billing-proj-01")
+            self.assertIn(
+                f"/storage/v1/b/{DEFAULT_WN3_BUCKET}/o/zarr%2Fpredictions.zarr%2Fres_0p1%2Ftotal_cloud_cover%2Fc%2F10%2F0%2F0%2F3%2F8",
+                str(req.url.raw_path, "ascii"),
+            )
+            if req.url.params.get("fields") == "name,size,generation":
+                return httpx.Response(
+                    200,
+                    json={"name": obj_name, "size": str(len(raw_bytes)), "generation": "1735000000123456"},
+                )
+            range_hdr = req.headers.get("range")
+            if range_hdr:
+                self.assertEqual(req.url.params.get("alt"), "media")
+                self.assertEqual(req.url.params.get("ifGenerationMatch"), "1735000000123456")
+                self.assertEqual(range_hdr, "bytes=4-9")
+                return httpx.Response(
+                    206,
+                    content=raw_bytes[4:10],
+                    headers={
+                        "x-goog-generation": "1735000000123456",
+                        "content-range": f"bytes 4-9/{len(raw_bytes)}",
+                        "last-modified": "Thu, 24 Dec 2026 00:15:00 GMT",
+                    },
+                )
+            return httpx.Response(
+                200,
+                content=raw_bytes,
+                headers={
+                    "x-goog-generation": "1735000000123456",
+                    "last-modified": "Thu, 24 Dec 2026 00:15:00 GMT",
+                },
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(_handler)) as http_client:
+            with GCSRangeTransport(
+                "my-billing-proj-01",
+                token_provider=_token_fn,
+                client=http_client,
+                now_fn=lambda: datetime(2026, 12, 24, 1, 0, tzinfo=timezone.utc),
+            ) as tx:
+                self.assertNotIn(secret_tok, repr(tx))
+                meta = tx.head_object(obj_name)
+                self.assertEqual(meta, ObjectMeta(name=obj_name, size=16, generation="1735000000123456"))
+
+                full = tx.read_object(obj_name)
+                self.assertEqual(full.payload, raw_bytes)
+                self.assertEqual(full.generation, "1735000000123456")
+                self.assertEqual(full.received_utc, "2026-12-24T01:00:00Z")
+                self.assertEqual(full.release_utc, "2026-12-24T00:15:00Z")
+
+                part = tx.read_range(obj_name, 4, 9, expected_generation=meta.generation)
+                self.assertEqual(part.payload, b"456789")
+                self.assertEqual(part.start, 4)
+                self.assertEqual(part.end, 9)
+                self.assertEqual(part.object_size, 16)
+                self.assertEqual(part.content_range, "bytes 4-9/16")
+                self.assertEqual(part.generation, "1735000000123456")
+                self.assertEqual(token_calls, 1)  # Cached across all 3 requests!
+
+            with self.assertRaises(WN3IngestError) as ctx_closed:
+                tx.head_object(obj_name)
+            self.assertEqual(ctx_closed.exception.code, "transport_closed")
+        self.assertEqual(len(seen_requests), 3)
+
+    def test_gcs_range_transport_401_refresh_and_transient_retries(self) -> None:
+        tokens = iter(["ya29.expired-token-aaa", "ya29.fresh-token-bbb"])
+        auth_seen: list[str] = []
+        sleeps: list[float] = []
+        step = [0]
+
+        def _handler(req: httpx.Request) -> httpx.Response:
+            auth_seen.append(req.headers.get("authorization", ""))
+            step[0] += 1
+            if step[0] == 1:
+                return httpx.Response(401, json={"error": {"message": "Invalid Credentials ya29.expired-token-aaa"}})
+            if step[0] == 2:
+                return httpx.Response(429, headers={"retry-after": "0.5"})
+            if step[0] == 3:
+                return httpx.Response(503)
+            return httpx.Response(
+                200,
+                content=b"ok",
+                headers={"x-goog-generation": "42"},
+            )
+
+        with httpx.Client(transport=httpx.MockTransport(_handler)) as http_client:
+            tx = GCSRangeTransport(
+                "retry-proj-123",
+                token_provider=lambda: next(tokens),
+                client=http_client,
+                max_retries=3,
+                backoff_base_s=0.1,
+                backoff_max_s=1.0,
+                sleep_fn=sleeps.append,
+            )
+            resp = tx.read_object("zarr/sentinels/ok")
+            self.assertEqual(resp.payload, b"ok")
+            self.assertEqual(auth_seen[0], "Bearer ya29.expired-token-aaa")
+            self.assertEqual(auth_seen[1:], ["Bearer ya29.fresh-token-bbb"] * 3)
+            self.assertEqual(sleeps, [0.5, 0.2])
+
+        # Persistent 401 after refresh fails closed without leaking token
+        stuck_tok = "ya29.stuck-secret-token-999"
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(401, json={"error": {"message": f"denied {stuck_tok}"}})
+            )
+        ) as http_client:
+            tx_401 = GCSRangeTransport("retry-proj-123", token_provider=lambda: stuck_tok, client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx_401.read_object("obj")
+            self.assertEqual(ctx.exception.code, "gcs_auth_unauthorized")
+            self.assertNotIn(stuck_tok, str(ctx.exception))
+
+        # 412 precondition failed maps to generation_mismatch
+        with httpx.Client(
+            transport=httpx.MockTransport(lambda req: httpx.Response(412))
+        ) as http_client:
+            tx_412 = GCSRangeTransport("retry-proj-123", token_provider=lambda: "ya29.ok", client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx_412.read_range("obj", 0, 3, expected_generation="123")
+            self.assertEqual(ctx.exception.code, "generation_mismatch")
+
+    def test_gcs_range_transport_rejects_redirects_leaks_and_missing_auth(self) -> None:
+        secret = "ya29.must-never-leak-token-xyz"
+
+        # Cross-host redirect refused
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(302, headers={"location": "https://evil.example/steal"})
+            )
+        ) as http_client:
+            tx = GCSRangeTransport("safe-proj-001", token_provider=lambda: secret, client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx.read_object("obj")
+            self.assertEqual(ctx.exception.code, "gcs_redirect_rejected")
+            self.assertNotIn(secret, str(ctx.exception))
+
+        # Same-host redirect also refused so Bearer token is never forwarded unexpectedly
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(307, headers={"location": "https://storage.googleapis.com/other"})
+            )
+        ) as http_client:
+            tx = GCSRangeTransport("safe-proj-001", token_provider=lambda: secret, client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx.read_object("obj")
+            self.assertEqual(ctx.exception.code, "gcs_redirect_rejected")
+
+        # HTTP 403 error echoing token is sanitized
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(403, json={"error": {"message": f"Forbidden for Bearer {secret}"}})
+            )
+        ) as http_client:
+            tx = GCSRangeTransport("safe-proj-001", token_provider=lambda: secret, client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx.read_object("obj")
+            self.assertEqual(ctx.exception.code, "gcs_http_error")
+            self.assertNotIn(secret, str(ctx.exception))
+            self.assertIn("<redacted>", str(ctx.exception))
+
+        # Non-206 on range request rejected
+        with httpx.Client(
+            transport=httpx.MockTransport(
+                lambda req: httpx.Response(200, content=b"abcd", headers={"x-goog-generation": "1"})
+            )
+        ) as http_client:
+            tx = GCSRangeTransport("safe-proj-001", token_provider=lambda: secret, client=http_client)
+            with self.assertRaises(WN3IngestError) as ctx:
+                tx.read_range("obj", 0, 1)
+            self.assertEqual(ctx.exception.code, "range_mismatch")
+
+        # Missing or invalid gcp_project fails closed
+        for bad_proj in (None, "", "UPPER", "bad project!", "a"):
+            with self.assertRaises(WN3IngestError) as ctx:
+                validate_gcp_project(bad_proj)  # type: ignore[arg-type]
+            self.assertEqual(ctx.exception.code, "gcp_project_required")
+
+        # Missing env token & unavailable gcloud fails closed with gcs_auth_unavailable
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GOOGLE_OAUTH_ACCESS_TOKEN", None)
+            with patch("avalon.nl_wn3_ingest.subprocess.run", side_effect=FileNotFoundError("gcloud")):
+                with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200))) as http_client:
+                    tx = GCSRangeTransport("safe-proj-001", client=http_client)
+                    with self.assertRaises(WN3IngestError) as ctx:
+                        tx.head_object("obj")
+                    self.assertEqual(ctx.exception.code, "gcs_auth_unavailable")
+
+        # GOOGLE_OAUTH_ACCESS_TOKEN env var works via default provider
+        with patch.dict(os.environ, {"GOOGLE_OAUTH_ACCESS_TOKEN": "ya29.env-tok-12345"}):
+            captured: list[str] = []
+
+            def _env_handler(req: httpx.Request) -> httpx.Response:
+                captured.append(req.headers.get("authorization", ""))
+                return httpx.Response(200, json={"name": "obj", "size": "5", "generation": "99"})
+
+            with httpx.Client(transport=httpx.MockTransport(_env_handler)) as http_client:
+                tx = GCSRangeTransport("safe-proj-001", client=http_client)
+                meta = tx.head_object("obj")
+                self.assertEqual(meta.size, 5)
+                self.assertEqual(captured, ["Bearer ya29.env-tok-12345"])
+
+    def test_gcs_range_transport_end_to_end_sync_once_and_cli_execute(self) -> None:
+        run_utc = "2026-12-23T18:00:00Z"
+        now_utc = "2026-12-23T21:00:00Z"
+        syn = SyntheticShardTransport(
+            run_utcs=[run_utc],
+            is_processed_flags=[1],
+            max_lead_hours=[24.0],
+            fields=("total_cloud_cover",),
+            lead_len=24,
+            received_utc=now_utc,
+        )
+        syn.register_shard(init_index=0, field="total_cloud_cover", t_outer=0, inner_time_indices=(0,))
+
+        from urllib.parse import unquote
+
+        def _gcs_mock(req: httpx.Request) -> httpx.Response:
+            self.assertEqual(req.headers.get("x-goog-user-project"), "e2e-proj-001")
+            self.assertEqual(req.url.params.get("userProject"), "e2e-proj-001")
+            prefix = f"/storage/v1/b/{DEFAULT_WN3_BUCKET}/o/"
+            obj_name = unquote(req.url.path[len(prefix):])
+            if obj_name not in syn.objects:
+                return httpx.Response(404)
+            data, gen = syn.objects[obj_name]
+            if req.url.params.get("fields") == "name,size,generation":
+                return httpx.Response(200, json={"name": obj_name, "size": str(len(data)), "generation": gen})
+            range_hdr = req.headers.get("range")
+            if range_hdr:
+                assert range_hdr.startswith("bytes=")
+                s_str, e_str = range_hdr[len("bytes="):].split("-")
+                s, e = int(s_str), int(e_str)
+                return httpx.Response(
+                    206,
+                    content=data[s : e + 1],
+                    headers={"x-goog-generation": gen, "content-range": f"bytes {s}-{e}/{len(data)}"},
+                )
+            return httpx.Response(200, content=data, headers={"x-goog-generation": gen})
+
+        with httpx.Client(transport=httpx.MockTransport(_gcs_mock)) as http_client:
+            with GCSRangeTransport(
+                "e2e-proj-001",
+                token_provider=lambda: "ya29.e2e-mock-token",
+                client=http_client,
+                now_fn=lambda: datetime(2026, 12, 23, 21, 0, tzinfo=timezone.utc),
+            ) as tx:
+                with NLArchive(self.archive_dir) as arc:
+                    res = sync_once(
+                        arc,
+                        transport=tx,
+                        now_utc=now_utc,
+                        run_specs=[(run_utc, 3)],
+                        fields=("total_cloud_cover",),
+                        chunk_mode="6-chunk",
+                        max_cost_usd="5.00",
+                        evidence_kind="retained",
+                    )
+                    self.assertEqual(res["status"], "ok")
+                    self.assertEqual(res["slices_written"], 3)
+
+        # CLI --execute without --gcp-project fails closed with exit code 2
+        from contextlib import redirect_stderr
+
+        err_buf = io.StringIO()
+        with redirect_stderr(err_buf):
+            rc = ingest_main(["--execute", "--now-utc", now_utc, "--json"])
+        self.assertEqual(rc, 2)
+        self.assertEqual(json.loads(err_buf.getvalue())["code"], "gcp_project_required")
+
+        # CLI without --execute defaults safely to dry-run ($0)
+        out_buf = io.StringIO()
+        with redirect_stdout(out_buf):
+            rc2 = ingest_main(["--now-utc", now_utc, "--json"])
+        self.assertEqual(rc2, 0)
+        self.assertEqual(json.loads(out_buf.getvalue())["dry_run_cost_usd"], "0.000000")
+
+        # CLI --execute with --gcp-project constructs GCSRangeTransport and calls sync_once
+        fake_res = {"status": "ok", "slices_written": 0, "message": "mocked"}
+        with patch("avalon.nl_wn3_ingest.GCSRangeTransport") as mock_cls:
+            mock_tx = mock_cls.return_value.__enter__.return_value
+            with patch("avalon.nl_wn3_ingest.sync_once", return_value=fake_res) as mock_sync:
+                buf3 = io.StringIO()
+                with redirect_stdout(buf3):
+                    rc3 = ingest_main([
+                        "--execute",
+                        "--gcp-project", "cli-proj-001",
+                        "--archive-dir", str(self.archive_dir),
+                        "--now-utc", now_utc,
+                        "--max-cost-usd", "10.0",
+                        "--json",
+                    ])
+                self.assertEqual(rc3, 0)
+                mock_cls.assert_called_once_with(gcp_project="cli-proj-001", bucket=DEFAULT_WN3_BUCKET)
+                self.assertIs(mock_sync.call_args.kwargs["transport"], mock_tx)
 
 
 if __name__ == "__main__":

@@ -25,22 +25,31 @@ ADR 0001 / ADR 0002 / ADR 0003:
   ``tier="historical_archive"`` under ``CC BY 4.0`` (no purge);
   ``valid_utc >= now - 1h`` carries ``tier="live"`` with explicit
   ``expires_utc`` freshness metadata and experimental disclaimer.
-- Zero live GCS calls in ``--dry-run`` or unit tests; callers must explicitly
-  supply a ``RangeTransport`` for execution (Wave 4 #911).
+- Zero live GCS calls in ``--dry-run`` or unit tests; live GCS Requester Pays
+  execution uses ``GCSRangeTransport`` behind explicit ``--execute`` and
+  ``--gcp-project <PROJECT>`` flags.
 """
 
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from email.utils import parsedate_to_datetime
 import hashlib
 import json
 import math
+import os
+import re
 import struct
+import subprocess
 import sys
+import threading
+import time
 from typing import Any, Mapping, Protocol, Sequence
+from urllib.parse import quote, urlparse
 
 import numpy as np
 
@@ -92,6 +101,11 @@ from .wn3_refresh import (
 )
 
 try:
+    import httpx as _httpx  # type: ignore[import-untyped]
+except ImportError:  # pragma: no cover - surfaced explicitly when creating GCSRangeTransport
+    _httpx = None
+
+try:
     from numcodecs import Blosc as _NumBlosc  # type: ignore[import-untyped]
     from numcodecs import Zstd as _NumZstd  # type: ignore[import-untyped]
 except ImportError:  # pragma: no cover - surfaced explicitly when decoding
@@ -102,9 +116,24 @@ except ImportError:  # pragma: no cover - surfaced explicitly when decoding
 SOURCE_ID = "weathernext-3"
 ARCHIVE_GRID_ID = "nl-island-wn3-0p1"
 BUCKET_NAME = "weathernext_3_0_0_ensembles"
+DEFAULT_WN3_BUCKET = BUCKET_NAME
 GCS_REGION = "us-east1"
+GCS_JSON_API_BASE = "https://storage.googleapis.com"
+GCS_ALLOWED_HOSTS: frozenset[str] = frozenset({"storage.googleapis.com"})
+GCS_TRANSIENT_STATUS_CODES: frozenset[int] = frozenset({429, 500, 502, 503, 504})
+DEFAULT_GCS_TIMEOUT_S = 30.0
+DEFAULT_GCS_MAX_RETRIES = 3
+DEFAULT_GCS_BACKOFF_BASE_S = 0.25
+DEFAULT_GCS_BACKOFF_MAX_S = 4.0
 STORE_URI = f"gs://{BUCKET_NAME}/zarr/predictions.zarr/res_0p1/"
 INGEST_SCHEMA_VERSION = "avalon-nl-wn3-ingest/v1"
+
+_SAFE_GCP_PROJECT_RE = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
+_SAFE_BUCKET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,220}[a-z0-9]$")
+_CONTENT_RANGE_RE = re.compile(r"^bytes (\d+)-(\d+)/(\d+)$")
+_TOKEN_SANITIZE_RE = re.compile(
+    r"(?i)(?:bearer\s+|access[_-]?token[=:]\s*|ya29\.)[A-Za-z0-9._\-+/=]{4,}"
+)
 
 # Verified M7.1.2 spatial geometry (ascending lat: -90.0..+90.0, lon: 0.0..359.9E)
 LAT_MIN_IDX = 1365  # 46.5°N
@@ -256,7 +285,7 @@ class RangeResponse:
 
 
 class RangeTransport(Protocol):
-    """Minimal byte-range object store transport (injected in tests; GCS in Wave 4)."""
+    """Minimal byte-range object store transport (injected in tests; GCSRangeTransport live)."""
 
     def head_object(self, name: str) -> ObjectMeta:
         ...
@@ -273,6 +302,504 @@ class RangeTransport(Protocol):
         expected_generation: str | None = None,
     ) -> RangeResponse:
         ...
+
+
+def validate_gcp_project(gcp_project: str | None) -> str:
+    """Validate an explicit GCP billing project ID for Requester Pays GCS access."""
+    if type(gcp_project) is not str:
+        raise WN3IngestError(
+            "gcp_project_required",
+            "Explicit GCP billing project ID is required for GCS Requester Pays access.",
+        )
+    cleaned = gcp_project.strip()
+    if not cleaned:
+        raise WN3IngestError(
+            "gcp_project_required",
+            "Explicit GCP billing project ID is required for GCS Requester Pays access.",
+        )
+    if not _SAFE_GCP_PROJECT_RE.fullmatch(cleaned):
+        raise WN3IngestError(
+            "gcp_project_required",
+            "GCP project ID must be 6..30 lowercase letters, digits, or hyphens starting with a letter and ending with a letter or digit.",
+        )
+    return cleaned
+
+
+def _sanitize_gcs_error(message: str, token: str | None = None) -> str:
+    text = str(message)
+    if token:
+        text = text.replace(token, "<redacted>")
+    text = _TOKEN_SANITIZE_RE.sub("<redacted>", text)
+    return " ".join(text.split())[:300]
+
+
+def _default_gcs_token_provider() -> str:
+    """Resolve an OAuth Bearer token from env or ``gcloud auth print-access-token``.
+
+    Never logs, prints, or embeds token material in exception messages.
+    """
+    env_tok = os.environ.get("GOOGLE_OAUTH_ACCESS_TOKEN")
+    if env_tok is not None and env_tok.strip():
+        cleaned = env_tok.strip()
+        if any(ch.isspace() for ch in cleaned):
+            raise WN3IngestError(
+                "gcs_auth_unavailable",
+                "GOOGLE_OAUTH_ACCESS_TOKEN contains whitespace and cannot be used.",
+            )
+        return cleaned
+    try:
+        proc = subprocess.run(
+            ["gcloud", "auth", "print-access-token"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (FileNotFoundError, subprocess.SubprocessError, OSError):
+        raise WN3IngestError(
+            "gcs_auth_unavailable",
+            "No GCS OAuth access token available (set GOOGLE_OAUTH_ACCESS_TOKEN or authenticate with gcloud).",
+        ) from None
+    if proc.returncode != 0:
+        raise WN3IngestError(
+            "gcs_auth_unavailable",
+            "gcloud auth print-access-token failed; run gcloud auth login or set GOOGLE_OAUTH_ACCESS_TOKEN.",
+        )
+    cleaned = proc.stdout.strip()
+    if not cleaned or any(ch.isspace() for ch in cleaned):
+        raise WN3IngestError(
+            "gcs_auth_unavailable",
+            "GCS OAuth token provider returned an empty or malformed token.",
+        )
+    return cleaned
+
+
+def _parse_release_utc_from_headers(headers: Mapping[str, str]) -> str | None:
+    raw = headers.get("last-modified")
+    if not raw:
+        return None
+    try:
+        dt = parsedate_to_datetime(raw.strip())
+    except (TypeError, ValueError, IndexError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return _format_utc(dt)
+
+
+def _extract_generation(
+    headers: Mapping[str, str],
+    *,
+    object_name: str,
+    expected_generation: str | None = None,
+) -> str:
+    gen = headers.get("x-goog-generation", "").strip()
+    if not gen or not gen.isdecimal():
+        raise WN3IngestError(
+            "missing_generation",
+            f"Missing or invalid x-goog-generation header for {object_name}.",
+        )
+    if expected_generation is not None and gen != expected_generation:
+        raise WN3IngestError(
+            "generation_mismatch",
+            f"Generation mismatch for {object_name}: expected {expected_generation}, got {gen}.",
+        )
+    return gen
+
+
+def _parse_content_range(header_value: str, expected_start: int, expected_end: int) -> int:
+    match = _CONTENT_RANGE_RE.fullmatch(header_value)
+    if match is None:
+        raise WN3IngestError(
+            "range_mismatch",
+            f"Invalid or missing Content-Range header: {header_value!r}.",
+        )
+    got_start, got_end, total = (int(g) for g in match.groups())
+    if got_start != expected_start or got_end != expected_end or got_start > got_end or got_end >= total:
+        raise WN3IngestError(
+            "range_mismatch",
+            f"Content-Range {header_value!r} does not match requested bytes {expected_start}-{expected_end}.",
+        )
+    return total
+
+
+def _extract_safe_gcs_error_detail(response: Any, *, token: str | None) -> str:
+    try:
+        body = response.json()
+        if isinstance(body, Mapping):
+            err = body.get("error")
+            if isinstance(err, Mapping) and isinstance(err.get("message"), str):
+                return _sanitize_gcs_error(err["message"], token=token)
+    except Exception:  # noqa: BLE001 - fall back to sanitized text snippet
+        pass
+    try:
+        raw_text = response.text
+        if isinstance(raw_text, str) and raw_text.strip():
+            return _sanitize_gcs_error(raw_text[:240], token=token)
+    except Exception:  # noqa: BLE001 - never fail while formatting error
+        pass
+    return ""
+
+
+class GCSRangeTransport:
+    """GCS JSON API Requester Pays ``RangeTransport`` with generation pinning.
+
+    - Enforces explicit GCP billing project (``userProject`` query parameter and
+      ``x-goog-user-project`` header).
+    - Uses ``Authorization: Bearer <token>`` cached in memory with a single
+      automatic refresh on HTTP 401. Never prints, logs, or leaks tokens.
+    - Retries transient HTTP ``429/500/502/503/504`` and transport errors with
+      bounded exponential backoff.
+    - Disables redirects and rejects any redirect response (especially
+      cross-host redirects) so Bearer tokens never leave ``storage.googleapis.com``.
+    """
+
+    def __init__(
+        self,
+        gcp_project: str,
+        bucket: str = DEFAULT_WN3_BUCKET,
+        *,
+        token_provider: Callable[[], str] | None = None,
+        client: Any | None = None,
+        timeout_s: float = DEFAULT_GCS_TIMEOUT_S,
+        max_retries: int = DEFAULT_GCS_MAX_RETRIES,
+        backoff_base_s: float = DEFAULT_GCS_BACKOFF_BASE_S,
+        backoff_max_s: float = DEFAULT_GCS_BACKOFF_MAX_S,
+        now_fn: Callable[[], datetime] | None = None,
+        sleep_fn: Callable[[float], None] | None = None,
+    ) -> None:
+        self.gcp_project = validate_gcp_project(gcp_project)
+        if type(bucket) is not str or not _SAFE_BUCKET_RE.fullmatch(bucket.strip()):
+            raise WN3IngestError("invalid_bucket", "Invalid GCS bucket name.")
+        self.bucket = bucket.strip()
+        if isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float)) or not math.isfinite(timeout_s) or timeout_s <= 0:
+            raise WN3IngestError("invalid_config", "'timeout_s' must be a positive finite number.")
+        if type(max_retries) is not int or max_retries < 0:
+            raise WN3IngestError("invalid_config", "'max_retries' must be a non-negative integer.")
+        if backoff_base_s < 0 or backoff_max_s < backoff_base_s:
+            raise WN3IngestError("invalid_config", "Invalid retry backoff bounds.")
+
+        self.timeout_s = float(timeout_s)
+        self.max_retries = max_retries
+        self.backoff_base_s = float(backoff_base_s)
+        self.backoff_max_s = float(backoff_max_s)
+        self._token_provider = token_provider or _default_gcs_token_provider
+        self._token_lock = threading.Lock()
+        self._cached_token: str | None = None
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._sleep_fn = sleep_fn or time.sleep
+        self._closed = False
+
+        if client is None:
+            if _httpx is None:
+                raise WN3IngestError(
+                    "httpx_unavailable",
+                    "httpx is required for live GCS Requester Pays access.",
+                )
+            self._client = _httpx.Client(
+                timeout=self.timeout_s,
+                follow_redirects=False,
+            )
+            self._owns_client = True
+        else:
+            self._client = client
+            self._owns_client = False
+
+    def __repr__(self) -> str:
+        return f"GCSRangeTransport(bucket={self.bucket!r}, gcp_project={self.gcp_project!r})"
+
+    def __enter__(self) -> GCSRangeTransport:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        if not self._closed:
+            self._closed = True
+            with self._token_lock:
+                self._cached_token = None
+            if self._owns_client:
+                self._client.close()
+
+    def _utc_now(self) -> datetime:
+        dt = self._now_fn()
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+
+    def _get_token(self, *, force_refresh: bool = False, failed_token: str | None = None) -> str:
+        with self._token_lock:
+            if not force_refresh and self._cached_token:
+                return self._cached_token
+            if (
+                force_refresh
+                and self._cached_token
+                and failed_token is not None
+                and self._cached_token != failed_token
+            ):
+                return self._cached_token
+            self._cached_token = None
+            try:
+                raw = self._token_provider()
+            except WN3IngestError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - sanitize without chaining secret text
+                raise WN3IngestError(
+                    "gcs_auth_unavailable",
+                    f"GCS OAuth token provider failed ({type(exc).__name__}).",
+                ) from None
+            if type(raw) is not str:
+                raise WN3IngestError(
+                    "gcs_auth_unavailable",
+                    "GCS OAuth token provider returned a non-string token.",
+                )
+            cleaned = raw.strip()
+            if not cleaned or any(ch.isspace() for ch in cleaned):
+                raise WN3IngestError(
+                    "gcs_auth_unavailable",
+                    "GCS OAuth token provider returned an empty or malformed token.",
+                )
+            self._cached_token = cleaned
+            return cleaned
+
+    def _object_url(self, object_name: str) -> str:
+        if type(object_name) is not str or not object_name or "\x00" in object_name:
+            raise WN3IngestError(
+                "invalid_object_name",
+                "GCS object name must be a non-empty string without null bytes.",
+            )
+        encoded = quote(object_name, safe="")
+        return f"{GCS_JSON_API_BASE}/storage/v1/b/{self.bucket}/o/{encoded}"
+
+    def _retry_delay(self, attempt: int, retry_after_header: str | None) -> float:
+        base_delay = min(self.backoff_max_s, self.backoff_base_s * (2 ** attempt))
+        if retry_after_header:
+            raw = retry_after_header.strip()
+            try:
+                parsed = float(raw)
+                if math.isfinite(parsed) and parsed >= 0:
+                    return min(self.backoff_max_s, max(base_delay, parsed))
+            except ValueError:
+                pass
+        return base_delay
+
+    def _request(
+        self,
+        object_name: str,
+        *,
+        params: Mapping[str, str],
+        expected_statuses: tuple[int, ...],
+        range_header: str | None = None,
+    ) -> Any:
+        if self._closed:
+            raise WN3IngestError("transport_closed", "GCSRangeTransport is closed.")
+        url = self._object_url(object_name)
+        refreshed_auth = False
+        retry_attempt = 0
+
+        while True:
+            token = self._get_token()
+            headers: dict[str, str] = {
+                "Authorization": f"Bearer {token}",
+                "x-goog-user-project": self.gcp_project,
+            }
+            if range_header is not None:
+                headers["Range"] = range_header
+
+            try:
+                response = self._client.get(
+                    url,
+                    params=params,
+                    headers=headers,
+                    follow_redirects=False,
+                )
+            except Exception as exc:
+                is_transport_err = (
+                    (_httpx is not None and isinstance(exc, _httpx.TransportError))
+                    or isinstance(exc, OSError)
+                )
+                if not is_transport_err:
+                    safe_msg = _sanitize_gcs_error(str(exc), token=token)
+                    raise WN3IngestError(
+                        "gcs_transport_error",
+                        f"GCS request error for {object_name}: {safe_msg}",
+                    ) from None
+                if retry_attempt < self.max_retries:
+                    delay = self._retry_delay(retry_attempt, None)
+                    self._sleep_fn(delay)
+                    retry_attempt += 1
+                    continue
+                safe_msg = _sanitize_gcs_error(str(exc), token=token)
+                raise WN3IngestError(
+                    "gcs_transport_error",
+                    f"GCS request failed after {self.max_retries} retries for {object_name}: {safe_msg}",
+                ) from None
+
+            status = int(response.status_code)
+            if status in (301, 302, 303, 307, 308):
+                location = response.headers.get("location", "")
+                parsed = urlparse(location)
+                if parsed.scheme != "https" or parsed.hostname not in GCS_ALLOWED_HOSTS:
+                    raise WN3IngestError(
+                        "gcs_redirect_rejected",
+                        f"Refusing cross-host or insecure GCS redirect (HTTP {status}) for {object_name}.",
+                    )
+                raise WN3IngestError(
+                    "gcs_redirect_rejected",
+                    f"Refusing unexpected GCS redirect (HTTP {status}) for {object_name}.",
+                )
+
+            if status == 401:
+                if not refreshed_auth:
+                    refreshed_auth = True
+                    self._get_token(force_refresh=True, failed_token=token)
+                    continue
+                raise WN3IngestError(
+                    "gcs_auth_unauthorized",
+                    f"GCS returned HTTP 401 after token refresh for {object_name}.",
+                )
+
+            if status in GCS_TRANSIENT_STATUS_CODES:
+                if retry_attempt < self.max_retries:
+                    delay = self._retry_delay(retry_attempt, response.headers.get("retry-after"))
+                    self._sleep_fn(delay)
+                    retry_attempt += 1
+                    continue
+                raise WN3IngestError(
+                    "gcs_http_error",
+                    f"GCS returned transient HTTP {status} after {self.max_retries} retries for {object_name}.",
+                )
+
+            if status == 412 and "ifGenerationMatch" in params:
+                raise WN3IngestError(
+                    "generation_mismatch",
+                    f"GCS generation precondition failed (HTTP 412) for {object_name}.",
+                )
+
+            if status in expected_statuses:
+                return response
+
+            if range_header is not None and status == 200:
+                raise WN3IngestError(
+                    "range_mismatch",
+                    f"GCS returned HTTP 200 instead of 206 Partial Content for range request {range_header} on {object_name}.",
+                )
+
+            detail = _extract_safe_gcs_error_detail(response, token=token)
+            suffix = f": {detail}" if detail else ""
+            raise WN3IngestError(
+                "gcs_http_error",
+                f"GCS returned HTTP {status} for {object_name}{suffix}.",
+            )
+
+    def _validate_expected_generation(self, expected_generation: str | None) -> str | None:
+        if expected_generation is None:
+            return None
+        gen = str(expected_generation).strip()
+        if not gen or not gen.isdecimal():
+            raise WN3IngestError(
+                "invalid_generation",
+                "expected_generation must be a decimal generation string.",
+            )
+        return gen
+
+    def head_object(self, name: str) -> ObjectMeta:
+        """Fetch object size and generation via GCS JSON metadata endpoint."""
+        resp = self._request(
+            name,
+            params={"fields": "name,size,generation", "userProject": self.gcp_project},
+            expected_statuses=(200,),
+        )
+        try:
+            data = resp.json()
+        except Exception:
+            raise WN3IngestError(
+                "invalid_metadata",
+                f"GCS metadata response for {name} is not valid JSON.",
+            ) from None
+        if not isinstance(data, Mapping):
+            raise WN3IngestError("invalid_metadata", f"GCS metadata for {name} must be a JSON object.")
+        resp_name = data.get("name")
+        if resp_name is not None and resp_name != name:
+            raise WN3IngestError("invalid_metadata", f"GCS metadata name mismatch for {name}.")
+        raw_size = data.get("size")
+        raw_gen = data.get("generation")
+        if isinstance(raw_size, bool) or not str(raw_size).isdecimal():
+            raise WN3IngestError("invalid_metadata", f"GCS metadata missing valid size for {name}.")
+        if isinstance(raw_gen, bool) or not str(raw_gen).isdecimal():
+            raise WN3IngestError("missing_generation", f"GCS metadata missing valid generation for {name}.")
+        return ObjectMeta(name=name, size=int(raw_size), generation=str(raw_gen))
+
+    def read_object(self, name: str, *, expected_generation: str | None = None) -> ObjectResponse:
+        """Read a full GCS object via ``alt=media`` pinned to optional generation."""
+        pinned = self._validate_expected_generation(expected_generation)
+        params: dict[str, str] = {"alt": "media", "userProject": self.gcp_project}
+        if pinned is not None:
+            params["ifGenerationMatch"] = pinned
+        resp = self._request(name, params=params, expected_statuses=(200,))
+        gen = _extract_generation(resp.headers, object_name=name, expected_generation=pinned)
+        payload = bytes(resp.content)
+        received_utc = _format_utc(self._utc_now())
+        release_utc = _parse_release_utc_from_headers(resp.headers)
+        return ObjectResponse(
+            name=name,
+            payload=payload,
+            size=len(payload),
+            generation=gen,
+            received_utc=received_utc,
+            release_utc=release_utc,
+        )
+
+    def read_range(
+        self,
+        name: str,
+        start: int,
+        end: int,
+        *,
+        expected_generation: str | None = None,
+    ) -> RangeResponse:
+        """Read inclusive byte range ``[start, end]`` via GCS ``alt=media``."""
+        if type(start) is not int or type(end) is not int or start < 0 or end < start:
+            raise WN3IngestError(
+                "invalid_range",
+                f"Invalid byte range [{start!r}, {end!r}] for {name}.",
+            )
+        pinned = self._validate_expected_generation(expected_generation)
+        params: dict[str, str] = {"alt": "media", "userProject": self.gcp_project}
+        if pinned is not None:
+            params["ifGenerationMatch"] = pinned
+        resp = self._request(
+            name,
+            params=params,
+            range_header=f"bytes={start}-{end}",
+            expected_statuses=(206,),
+        )
+        gen = _extract_generation(resp.headers, object_name=name, expected_generation=pinned)
+        content_range = resp.headers.get("content-range", "").strip()
+        object_size = _parse_content_range(content_range, expected_start=start, expected_end=end)
+        payload = bytes(resp.content)
+        expected_len = end - start + 1
+        if len(payload) != expected_len:
+            raise WN3IngestError(
+                "range_mismatch",
+                f"Received {len(payload)} bytes for {name} range {start}-{end} (expected {expected_len}).",
+            )
+        received_utc = _format_utc(self._utc_now())
+        release_utc = _parse_release_utc_from_headers(resp.headers)
+        return RangeResponse(
+            name=name,
+            payload=payload,
+            start=start,
+            end=end,
+            object_size=object_size,
+            generation=gen,
+            content_range=content_range,
+            received_utc=received_utc,
+            release_utc=release_utc,
+        )
 
 
 @dataclass(frozen=True)
@@ -1582,6 +2109,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Resumable Island of Newfoundland WeatherNext 3 (-2w to +15d, daily 18Z) ingestor."
     )
     parser.add_argument("--dry-run", action="store_true", help="Print shard/byte/cost plan with zero network calls.")
+    parser.add_argument("--execute", action="store_true", help="Execute live GCS Requester Pays sync using GCSRangeTransport.")
+    parser.add_argument("--gcp-project", default=None, help="Explicit GCP billing project ID for Requester Pays GCS access.")
+    parser.add_argument("--bucket", default=DEFAULT_WN3_BUCKET, help="GCS bucket name (default: weathernext_3_0_0_ensembles).")
     parser.add_argument("--days-back", type=int, default=DEFAULT_DAYS_BACK, help="Past daily 18Z runs (+1..+24h).")
     parser.add_argument("--no-latest-full", action="store_true", help="Do not include +1..+360h on latest 18Z run.")
     parser.add_argument("--chunk-mode", choices=sorted(CHUNK_MODES.keys()), default="6-chunk")
@@ -1601,7 +2131,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         fields_arg = [s.strip() for s in args.fields.split(",") if s.strip()]
 
-    if args.dry_run:
+    if args.dry_run or not args.execute:
         plan = plan_nl_wn3_reads(
             now_utc=args.now_utc,
             days_back=args.days_back,
@@ -1616,20 +2146,36 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(json.dumps(plan, indent=2) if args.json else _format_plan_text(plan))
         return 0 if plan["within_budget"] else 2
 
-    with NLArchive(args.archive_dir) as archive:
-        res = sync_once(
-            archive,
-            transport=None,
-            now_utc=args.now_utc,
-            days_back=args.days_back,
-            include_latest_full=not args.no_latest_full,
-            fields=fields_arg,
-            chunk_mode=args.chunk_mode,
-            max_cost_usd=args.max_cost_usd,
-            max_bytes=args.max_bytes,
-            max_requests=args.max_requests,
-            estimated_chunk_bytes=args.estimated_chunk_bytes,
+    try:
+        project = validate_gcp_project(args.gcp_project)
+        with GCSRangeTransport(gcp_project=project, bucket=args.bucket) as transport:
+            with NLArchive(args.archive_dir) as archive:
+                res = sync_once(
+                    archive,
+                    transport=transport,
+                    now_utc=args.now_utc,
+                    days_back=args.days_back,
+                    include_latest_full=not args.no_latest_full,
+                    fields=fields_arg,
+                    chunk_mode=args.chunk_mode,
+                    max_cost_usd=args.max_cost_usd,
+                    max_bytes=args.max_bytes,
+                    max_requests=args.max_requests,
+                    estimated_chunk_bytes=args.estimated_chunk_bytes,
+                )
+    except WN3IngestError as exc:
+        err_payload = {
+            "schema_version": INGEST_SCHEMA_VERSION,
+            "status": "error",
+            "code": exc.code,
+            "message": _sanitize_gcs_error(exc.message),
+        }
+        print(
+            json.dumps(err_payload, indent=2) if args.json else f"ERROR [{exc.code}]: {err_payload['message']}",
+            file=sys.stderr,
         )
+        return 2
+
     print(json.dumps(res, indent=2) if args.json else res.get("message", json.dumps(res)))
     return 0 if res["status"] in ("ok", "dry_run") else 1
 

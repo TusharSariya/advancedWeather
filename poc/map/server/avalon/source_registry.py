@@ -780,9 +780,7 @@ def read_forecast(definition: SourceDefinition, key: str, arc: NLArchive, q: Poi
 # -- HRDPS -----------------------------------------------------------------------
 
 def _refresh_hrdps(archive: NLArchive, ctx: RefreshContext) -> Mapping[str, Any]:
-    return _provider("nl_hrdps_ingest").sync_once(
-        archive, start_utc=_lookback(ctx.now_utc, 24), end_utc=ctx.now_utc, now_utc=ctx.now_utc
-    )
+    return _provider("nl_hrdps_ingest").refresh_once(archive, now_utc=ctx.now_utc)
 
 
 def _backfill_hrdps(archive: NLArchive, ctx: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -828,9 +826,7 @@ def _backtest_hrdps(archive: NLArchive, *, lat: float, lon: float, valid_start_u
 # -- GEFS ------------------------------------------------------------------------
 
 def _refresh_gefs(archive: NLArchive, ctx: RefreshContext) -> Mapping[str, Any]:
-    return _provider("nl_gefs_ingest").sync_once(
-        archive, start_utc=_lookback(ctx.now_utc, 24), end_utc=ctx.now_utc, now_utc=ctx.now_utc
-    )
+    return _provider("nl_gefs_ingest").refresh_once(archive, now_utc=ctx.now_utc)
 
 
 def _backfill_gefs(archive: NLArchive, ctx: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -1252,7 +1248,7 @@ DEFAULT_REGISTRY = SourceRegistry((
         backtest_model_id="ecmwf_aifs_51_v4",
         backtest_label="ECMWF AIFS ENS 51-member V4 (dynamical.org; CC-BY-4.0, ECMWF Terms of Use)",
         backfill_function="sync_backfill",
-        backfill_kwargs={"source_id": _ECMWF_AIFS, "cycle_hours": (18,)},
+        backfill_kwargs={"source_id": _ECMWF_AIFS, "cycle_hours": (6,)},
         refresh_kwargs={"source_id": _ECMWF_AIFS},
         refresh_lookback_hours=48,
         refresh_catch_up_days=14,

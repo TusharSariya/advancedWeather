@@ -848,7 +848,7 @@ def sync_backfill(
     ``cycle_hours`` limits the window only. Runs of the last
     ``ECMWF_RECENT_RUN_HOURS`` are then tried newest first until one is
     complete, so AIFS reaches 15 days from its latest run even when the past is
-    filled with 18 UTC alone.
+    filled with 06 UTC alone.
     """
     spec = _dataset_spec(source_id)
     active = reader if reader is not None else DynamicalECMWFReader(spec.dataset_id)

@@ -39,6 +39,8 @@ Imports never touch the network. All provider I/O is lazy and injectable for
 from __future__ import annotations
 
 import argparse
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -135,6 +137,18 @@ DEFAULT_DATAMART_FIELDS: tuple[str, ...] = (
     "wind_speed_10m",
     "visibility",
 )
+# App-open refresh (#961). One lead of the four core fields is about 10 MB of
+# whole-continent GRIB2, so a full run is about 250 MB.
+HRDPS_REFRESH_LEAD_HOURS: tuple[int, ...] = tuple(range(0, 25))
+# Missed runs: total cloud only. Leads 0-5 give an unbroken hourly record;
+# 12 and 18 give the 12 UTC run its next-night 00 and 06 UTC values.
+HRDPS_CATCH_UP_FIELDS: tuple[str, ...] = ("total_cloud_cover",)
+HRDPS_CATCH_UP_LEAD_HOURS: tuple[int, ...] = (0, 1, 2, 3, 4, 5, 12, 18)
+HRDPS_CATCH_UP_DAYS = 3
+# A file still absent this long after its run started is missing, not "not yet published".
+HRDPS_OVERDUE_HOURS = 8
+HRDPS_REFRESH_DEADLINE_SECONDS = 900.0
+
 DEFAULT_DYNAMICAL_FIELDS: tuple[str, ...] = (
     "total_cloud_cover",
     "temperature_2m",
@@ -1072,6 +1086,24 @@ def _default_http_get(url: str, *, timeout_seconds: float = 30.0) -> bytes:
         return bytes(resp.content)
 
 
+def _is_not_found(exc: BaseException) -> bool:
+    return getattr(getattr(exc, "response", None), "status_code", None) == 404
+
+
+def _shared_http_get() -> tuple[Callable[[str], bytes], Callable[[], None]]:
+    """A getter that reuses connections, with a short connect timeout."""
+    import httpx  # type: ignore[import-untyped]
+
+    client = httpx.Client(timeout=httpx.Timeout(30.0, connect=10.0), follow_redirects=True)
+
+    def get(url: str) -> bytes:
+        resp = client.get(url)
+        resp.raise_for_status()
+        return bytes(resp.content)
+
+    return get, client.close
+
+
 class MSCDatamartBackend:
     """Live ECCC MSC Datamart / HPFX GRIB2 backend (``0–48 h``, ~30-day rolling)."""
 
@@ -1093,6 +1125,7 @@ class MSCDatamartBackend:
         self.bbox = dict(bbox)
         self.grid_id = grid_id
         self.revision = revision
+        self._failing: set[str] = set()  # mirrors that last failed other than by 404
 
     def supports_run(self, run_utc: str, *, now_utc: str) -> tuple[bool, CoverageGap | None]:
         run_dt = parse_rfc3339_instant(run_utc, "run_utc")
@@ -1123,14 +1156,27 @@ class MSCDatamartBackend:
 
     def _fetch_grib_with_mirrors(self, run_utc: str, field_name: str, lead_hour: int) -> bytes:
         last_exc: Exception | None = None
-        for base in self.base_urls:
-            url = build_datamart_url(run_utc, field_name, lead_hour, base_url=base)
-            try:
-                return self._fetch_fn(url)
-            except Exception as exc:
-                last_exc = exc
+        not_found = False
+        healthy = [base for base in self.base_urls if base not in self._failing]
+        failing = [base for base in self.base_urls if base in self._failing]
+        for bases in (healthy, failing):
+            if not_found:
+                break  # a working mirror does not have the file; leave the failing one alone
+            for base in bases:
+                url = build_datamart_url(run_utc, field_name, lead_hour, base_url=base)
+                try:
+                    payload = self._fetch_fn(url)
+                except Exception as exc:
+                    last_exc = exc
+                    if _is_not_found(exc):
+                        not_found = True
+                    else:
+                        self._failing.add(base)
+                    continue
+                self._failing.discard(base)
+                return payload
         raise HRDPSIngestError(
-            "fetch_failed",
+            "not_published" if not_found else "fetch_failed",
             f"All MSC Datamart mirrors failed for {field_name} lead={lead_hour}: {last_exc}",
         )
 
@@ -1169,9 +1215,12 @@ class MSCDatamartBackend:
             slices_out: list[DecodedHRDPSSlice] = []
             missing_out: list[str] = []
             errors_out: list[dict[str, str]] = []
+            absent: Exception | None = None
             for field_name in needed_fields:
                 spec = _resolve_field_spec(field_name)
                 try:
+                    if absent is not None:
+                        raise absent  # the lead's first file is not there; do not ask for the rest
                     payload = self._fetch_grib_with_mirrors(run_s, field_name, lh)
                     slc = decode_hrdps_grib2(
                         payload,
@@ -1187,6 +1236,8 @@ class MSCDatamartBackend:
                     )
                     slices_out.append(slc)
                 except Exception as exc:
+                    if field_name == needed_fields[0] and getattr(exc, "code", None) == "not_published":
+                        absent = exc
                     if spec.optional:
                         missing_out.append(f"{field_name}@PT{lh:03d}H")
                         errors_out.append(
@@ -2392,6 +2443,185 @@ def sync_once(
     }
     _check_no_private_coords(summary, "sync_summary.")
     return summary
+
+
+def refresh_once(
+    archive: NLArchive,
+    *,
+    now_utc: str,
+    fetch_fn: Callable[[str], bytes] | None = None,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+) -> dict[str, Any]:
+    """Bring the archive up to date with what the MSC Datamart has published.
+
+    1. The newest published run: core fields at ``HRDPS_REFRESH_LEAD_HOURS``.
+    2. Every other run back to the oldest stored run, at most
+       ``HRDPS_CATCH_UP_DAYS``: total cloud at ``HRDPS_CATCH_UP_LEAD_HOURS``.
+       This also adds those hours to a partly stored run. An empty archive
+       reaches back 30 h.
+
+    A file absent from a run younger than ``HRDPS_OVERDUE_HOURS`` gives
+    ``"not_published"``. The first failed fetch stops further requests and gives
+    ``"error"``; the next pass continues from what is stored.
+    """
+    now_s = _normalize_utc(now_utc, "now_utc")
+    now_dt = parse_rfc3339_instant(now_s, "now_utc")
+    stop_at = time.monotonic() + HRDPS_REFRESH_DEADLINE_SECONDS
+    fields = DEFAULT_CORE_FIELDS
+    keys = _existing_grid_keys(archive, HRDPS_SOURCE_ID, fields=fields)
+    floor = (
+        max(
+            now_dt - timedelta(days=HRDPS_CATCH_UP_DAYS),
+            min(parse_rfc3339_instant(run_s, "run_utc") for _, run_s, _ in keys),
+        )
+        if keys else now_dt - timedelta(hours=30)
+    )
+
+    close_client: Callable[[], None] | None = None
+    if fetch_fn is None:
+        fetch_fn, close_client = _shared_http_get()
+    totals = {"slices_written": 0, "bytes_fetched": 0}
+    probed: dict[str, bytes] = {}
+    stopped: list[str] = []
+    down: set[str] = set()  # mirrors whose last answer was a failure other than 404
+    lock = threading.Lock()
+
+    def guarded(url: str) -> bytes:
+        if url in probed:
+            return probed.pop(url)
+        if not stopped and time.monotonic() > stop_at:
+            stopped.append("deadline_exceeded")
+        if stopped:
+            raise HRDPSIngestError(stopped[0], "Refresh stopped.")
+        base = next(base for base in HRDPS_DATAMART_BASES if url.startswith(base))
+        try:
+            payload = fetch_fn(url)
+        except Exception as exc:
+            if not _is_not_found(exc):
+                with lock:
+                    down.add(base)
+                    if len(down) == len(HRDPS_DATAMART_BASES) and not stopped:
+                        stopped.append("fetch_failed")
+            raise
+        with lock:
+            down.discard(base)
+            totals["bytes_fetched"] += len(payload)
+        return payload
+
+    backend = MSCDatamartBackend(fetch_fn=guarded)
+    geometry_cache: set[str] = set()
+    valid_written: list[str] = []
+    errors: list[dict[str, str]] = []
+    pending: dict[str, int | None] = {}  # run -> first unpublished lead, None for the whole run
+    gaps: list[str] = []
+
+    def overdue(run_dt: datetime) -> bool:
+        return now_dt - run_dt >= timedelta(hours=HRDPS_OVERDUE_HOURS)
+
+    def take(run_dt: datetime, run_fields: Sequence[str], leads: Sequence[int]) -> None:
+        run_s = _format_utc(run_dt)
+        res = backend.fetch_run(
+            run_s, fields=run_fields, lead_hours=leads, now_utc=now_s, max_workers=max_workers,
+            existing_keys=keys,
+        )
+        for slc in res.slices:
+            meta = write_hrdps_slice(archive, slc, geometry_cache=geometry_cache)
+            keys.add((slc.field, slc.run_utc, slc.valid_utc))
+            totals["slices_written"] += 0 if meta["deduplicated"] else 1
+            valid_written.append(slc.valid_utc)
+        absent = sorted(int(e["lead_hour"]) for e in res.errors if e["code"] == "not_published")
+        if absent and not overdue(run_dt):
+            pending[run_s] = absent[0]
+        elif absent:
+            gaps.append(f"{run_s} from f{absent[0]:03d}")
+        failed = [e for e in res.errors if e["code"] != "not_published" and e["optional"] != "true"]
+        if failed:
+            errors.append({"stage": "hrdps", "code": failed[0]["code"]})
+
+    def has_all(run_s: str, leads: Sequence[int]) -> bool:
+        run_dt = parse_rfc3339_instant(run_s, "run_utc")
+        return all((f, run_s, _format_utc(run_dt + timedelta(hours=h))) in keys for f in fields for h in leads)
+
+    newest_cycle = now_dt.replace(minute=0, second=0, microsecond=0)
+    newest_cycle -= timedelta(hours=newest_cycle.hour % 6)
+    try:
+        current: datetime | None = None
+        for back in range(5):
+            run_dt = newest_cycle - timedelta(hours=6 * back)
+            run_s = _format_utc(run_dt)
+            if any(key[1] == run_s for key in keys):
+                current = run_dt
+                break
+            url_key = build_datamart_url(run_s, fields[0], 0)
+            try:
+                payload = backend._fetch_grib_with_mirrors(run_s, fields[0], 0)
+            except HRDPSIngestError as exc:
+                if exc.code != "not_published":
+                    errors.append({"stage": "hrdps", "code": exc.code})
+                    break
+                if overdue(run_dt):
+                    errors.append({"stage": "hrdps", "code": "run_overdue"})
+                    break
+                pending[run_s] = None
+                continue
+            # Keep the probe for the fetch that follows, under whichever mirror it asks first.
+            for base in backend.base_urls:
+                probed[build_datamart_url(run_s, fields[0], 0, base_url=base)] = payload
+            current = run_dt
+            break
+        if current is not None and not errors:
+            take(current, fields, HRDPS_REFRESH_LEAD_HOURS)
+        probed.clear()
+        day = floor.replace(hour=0, minute=0, second=0, microsecond=0)
+        while day <= now_dt and not errors:
+            run_s = _format_utc(day)
+            if day >= floor and day != current and run_s not in pending:
+                take(day, HRDPS_CATCH_UP_FIELDS, HRDPS_CATCH_UP_LEAD_HOURS)
+            day += timedelta(hours=6)
+    finally:
+        if close_client is not None:
+            close_client()
+
+    if errors and stopped:
+        errors.insert(0, {"stage": "hrdps", "code": stopped[0]})
+    latest_run = max((key[1] for key in keys), default=None)
+    status = "error" if errors else "not_published" if pending else "ok"
+    checkpoint = archive.get_sync_checkpoint(HRDPS_SOURCE_ID)
+    cursor = dict(checkpoint.cursor or {}) if checkpoint else {}
+    completed = set(cursor.get("completed_runs") or ())
+    if current is not None and has_all(_format_utc(current), HRDPS_REFRESH_LEAD_HOURS):
+        completed.add(_format_utc(current))
+    cursor["completed_runs"] = sorted(completed)[-MAX_CURSOR_COMPLETED_RUNS:]
+    archive.update_sync_checkpoint(
+        HRDPS_SOURCE_ID,
+        last_run_utc=latest_run,
+        last_valid_utc=max(valid_written, default=None),
+        last_success_utc=None if errors else now_s,
+        cursor=cursor,
+        status="error" if errors else "partial" if pending or gaps else "ok",
+        error_code=errors[0]["code"][:64] if errors else None,
+        records_ingested_delta=totals["slices_written"],
+        bytes_ingested_delta=totals["bytes_fetched"],
+        updated_utc=now_s,
+    )
+    note = "; ".join(
+        f"{run_s[:10]} {run_s[11:16]} UTC run not published yet" + (f" from +{lead} h" if lead else "")
+        for run_s, lead in sorted(pending.items())
+    )
+    result: dict[str, Any] = {
+        "status": status,
+        **totals,
+        "latest_run_utc": latest_run,
+        "valid_min_utc": min(valid_written, default=None),
+        "valid_max_utc": max(valid_written, default=None),
+        "next_check_utc": _format_utc(newest_cycle + timedelta(hours=6)),
+        "note": note or None,
+        "gaps": gaps,
+        "errors": errors,
+    }
+    if errors:
+        result["error"] = f"{errors[0]['stage']}:{errors[0]['code']}"
+    return result
 
 
 def load_hrdps_point_series(

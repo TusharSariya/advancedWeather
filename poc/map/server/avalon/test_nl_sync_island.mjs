@@ -87,6 +87,19 @@ test("sync pill states and auto-sync gating", () => {
     assert.equal(shouldAutoSync(null), false);
 });
 
+test("a run that is not published yet is neither an error nor up to date", () => {
+    const pill = classifySyncPill({overall_state: "not_published", last_checked_utc: "2026-12-24T18:26:00Z"});
+    assert.equal(pill.label, "Archive: Newest run not published yet");
+    assert.equal(pill.compactLabel, "Archive: Waiting");
+    const [row] = buildSyncSourcesViewModel({sources: [{
+        source_id: "nl-gefs", state: "not_published", error: null,
+        note: "2026-12-24 18:00 UTC run not published yet",
+    }]}).sources;
+    assert.equal(row.stateLabel, "not published yet");
+    assert.equal(row.note, "2026-12-24 18:00 UTC run not published yet");
+    assert.equal(row.error, null);
+});
+
 test("privacy redaction strips raw coordinates and local filesystem paths", () => {
     const raw = "Error reading /Users/tester/nl-archive/catalog.sqlite near 47.58127, -52.73419 (lat=47.58127)";
     const clean = redactSensitiveText(raw);

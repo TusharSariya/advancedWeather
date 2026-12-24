@@ -23,6 +23,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 import importlib
 import math
+import re
 from typing import Any
 
 from .nl_archive import ArchiveIntegrityError, ArchiveValidationError, NLArchive
@@ -118,6 +119,86 @@ class PointReading:
 
 
 @dataclass(frozen=True)
+class AvailabilityDelay:
+    """Assumed hours from a run's initialisation until this system could have had it.
+
+    Used only by the backtest's research reconstruction (#947, ADR 0004), never by
+    the strict backtest and never written to the archive. ``later_delay_hours`` is
+    the pessimistic value the reconstruction also reports. A source without one of
+    these is refused by the reconstruction.
+    """
+
+    delay_hours: int
+    later_delay_hours: int
+    basis: str
+    references: tuple[str, ...]
+    checked: str
+
+    def __post_init__(self) -> None:
+        if type(self.delay_hours) is not int or type(self.later_delay_hours) is not int \
+                or not 0 < self.delay_hours < self.later_delay_hours:
+            raise RegistryError("An availability delay needs 0 < delay_hours < later_delay_hours, in whole hours.")
+        if not isinstance(self.references, tuple) or not self.references \
+                or not all(isinstance(r, str) and r.startswith("https://") for r in self.references):
+            raise RegistryError("An availability delay needs at least one https reference.")
+        if not self.basis.strip() or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", self.checked):
+            raise RegistryError("An availability delay needs a basis and the YYYY-MM-DD date it was checked.")
+
+
+_DELAY_CHECKED = "2026-12-24"
+_GEFS_DELAY = AvailabilityDelay(
+    delay_hours=7,
+    later_delay_hours=10,
+    basis=(
+        "NCEP's 30-day average completion of each GEFS cycle's ensemble forecasts is about 6 h 30 min after "
+        "initialisation; rounded up. Early leads appear on the NOAA AWS bucket about 4 h after initialisation."
+    ),
+    references=(
+        "https://www.nco.ncep.noaa.gov/pmb/nwprod/prodstat/",
+        "https://noaa-gefs-pds.s3.amazonaws.com/index.html",
+    ),
+    checked=_DELAY_CHECKED,
+)
+_HRDPS_DELAY = AvailabilityDelay(
+    delay_hours=5,
+    later_delay_hours=7,
+    basis=(
+        "File times on the ECCC MSC Datamart on 2026-12-24 were 3 h 13 min to 3 h 29 min after initialisation "
+        "(00, 06 and 12 UTC runs, leads 24 and 48); margin added. One day of observation, not a published schedule."
+    ),
+    references=("https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/",),
+    checked=_DELAY_CHECKED,
+)
+_ECMWF_DELAY = AvailabilityDelay(
+    delay_hours=10,
+    later_delay_hours=13,
+    basis=(
+        "ECMWF states its open data is available 7 to 9 h after the start time. dynamical.org then processes it: "
+        "its IFS ENS update starts at 08:05 UTC for the 00 UTC run and alarms at 8 h 40 min; AIFS ENS updates "
+        "start 5 h 59 min after each run. 9 h plus 1 h of processing."
+    ),
+    references=(
+        "https://github.com/ecmwf/ecmwf-opendata/blob/main/README.md",
+        "https://github.com/dynamical-org/reformatters/blob/71ae5767e3c1a9e01a3f15652d010cb681c08426/"
+        "src/reformatters/ecmwf/ifs_ens/forecast_15_day_0_25_degree/dynamical_dataset.py",
+        "https://github.com/dynamical-org/reformatters/blob/71ae5767e3c1a9e01a3f15652d010cb681c08426/"
+        "src/reformatters/ecmwf/aifs_ens/forecast/dynamical_dataset.py",
+    ),
+    checked=_DELAY_CHECKED,
+)
+_WN3_DELAY = AvailabilityDelay(
+    delay_hours=9,
+    later_delay_hours=12,
+    basis=(
+        "Google targets 7 h 45 min after initialisation on Cloud Storage for 6-hourly runs (+/- 15 min) and asks "
+        "users to report delivery more than 60 min late; 9 h covers both."
+    ),
+    references=("https://developers.google.com/weathernext/guides/faq",),
+    checked=_DELAY_CHECKED,
+)
+
+
+@dataclass(frozen=True)
 class BacktestSpec:
     """How ``backtest_year`` evaluates one forecast source. Set exactly one function.
 
@@ -138,6 +219,8 @@ class BacktestSpec:
     hour with ``value`` (total cloud cover in percent, ``None`` if missing) and
     ``run_utc``.
 
+    ``availability`` opts the source into the research reconstruction as well.
+
     ``open_sky_direction`` asks the backtest to pass its simulated open-sky
     ``viewing_direction`` instead of ``None``. ``report_order`` sorts reports;
     ties keep registry order.
@@ -151,6 +234,7 @@ class BacktestSpec:
     max_lead_day: int | None = None
     open_sky_direction: bool = False
     report_order: int = 100
+    availability: AvailabilityDelay | None = None
 
     def __post_init__(self) -> None:
         def bad(problem: str) -> RegistryError:
@@ -920,6 +1004,7 @@ def ensemble_source(
     backtest_model_id: str | None = None,
     backtest_label: str | None = None,
     backtest_max_lead_day: int | None = None,
+    backtest_availability: AvailabilityDelay | None = None,
     backfill_function: str = "sync_once",
     backfill_kwargs: Mapping[str, Any] | None = None,
     refresh_kwargs: Mapping[str, Any] | None = None,
@@ -960,8 +1045,9 @@ def ensemble_source(
             label=backtest_label or label,
             scenarios=builder,
             max_lead_day=backtest_max_lead_day,
+            availability=backtest_availability,
         )
-    elif (backtest_model_id, backtest_label, backtest_max_lead_day) != (None, None, None):
+    elif (backtest_model_id, backtest_label, backtest_max_lead_day, backtest_availability) != (None,) * 4:
         raise RegistryError(f"Source '{id}': backtest options need 'backtest_scenarios'.")
 
     def backfill(archive: NLArchive, ctx: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -1097,6 +1183,7 @@ DEFAULT_REGISTRY = SourceRegistry((
             model_id="hrdps_2p5km_det",
             label="ECCC HRDPS 2.5 km deterministic",
             points=_backtest_hrdps,
+            availability=_HRDPS_DELAY,
             max_lead_day=3,
             report_order=30,
         ),
@@ -1122,6 +1209,7 @@ DEFAULT_REGISTRY = SourceRegistry((
             model_id="gefs_31_v4",
             label="NOAA GEFS v12 31-member V4",
             scenarios=_backtest_gefs,
+            availability=_GEFS_DELAY,
             report_order=10,
         ),
     ),
@@ -1138,6 +1226,7 @@ DEFAULT_REGISTRY = SourceRegistry((
         cadence_seconds=6 * 60 * 60,
         cadence_label="6 h",
         backtest_scenarios="build_v4_scenarios_from_ecmwf_archive",
+        backtest_availability=_ECMWF_DELAY,
         backtest_model_id="ecmwf_ifs_51_v4",
         backtest_label="ECMWF IFS ENS 51-member V4 (dynamical.org; CC-BY-4.0, ECMWF Terms of Use)",
         backfill_function="sync_backfill",
@@ -1159,6 +1248,7 @@ DEFAULT_REGISTRY = SourceRegistry((
         cadence_seconds=6 * 60 * 60,
         cadence_label="6 h",
         backtest_scenarios="build_v4_scenarios_from_ecmwf_archive",
+        backtest_availability=_ECMWF_DELAY,
         backtest_model_id="ecmwf_aifs_51_v4",
         backtest_label="ECMWF AIFS ENS 51-member V4 (dynamical.org; CC-BY-4.0, ECMWF Terms of Use)",
         backfill_function="sync_backfill",
@@ -1196,6 +1286,7 @@ DEFAULT_REGISTRY = SourceRegistry((
             model_id="wn3_64_v4",
             label="Google WeatherNext 3 64-member V4",
             scenarios=_backtest_wn3,
+            availability=_WN3_DELAY,
             open_sky_direction=True,
             report_order=20,
         ),

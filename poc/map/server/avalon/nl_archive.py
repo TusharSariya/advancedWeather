@@ -73,6 +73,9 @@ ARCHIVE_USER_VERSION = 90101
 DEFAULT_ARCHIVE_DIR_ENV = "ADVANCED_WEATHER_NL_ARCHIVE_DIR"
 DEFAULT_ARCHIVE_DIR = Path.home() / ".local" / "state" / "advancedWeather" / "nl-archive"
 
+GRID_META_DEDUP_THRESHOLD_BYTES = 1024
+GRID_META_REF_KEY = "$grid_meta_ref"
+
 NL_ISLAND_BBOX: dict[str, float] = {
     "lat_min": 46.5,
     "lat_max": 51.7,
@@ -548,6 +551,43 @@ def _validate_grid_meta(grid_meta: dict[str, Any] | None) -> dict[str, Any]:
     return result
 
 
+def _should_dedup_grid_meta(grid_meta: dict[str, Any], canonical_meta_json: str) -> bool:
+    return (
+        len(canonical_meta_json.encode("utf-8")) > GRID_META_DEDUP_THRESHOLD_BYTES
+        or "lat_grid" in grid_meta
+        or "lon_grid" in grid_meta
+    )
+
+
+def _make_grid_meta_ref_stub(grid_meta_sha256: str, grid_id: str) -> str:
+    return canonical_json({GRID_META_REF_KEY: grid_meta_sha256, "grid_id": grid_id})
+
+
+def _parse_grid_meta_ref(raw_json: str) -> tuple[str | None, str | None]:
+    """Return ``(grid_meta_sha256, grid_id)`` if ``raw_json`` is a ``$grid_meta_ref`` stub."""
+    if len(raw_json) > 2048 or GRID_META_REF_KEY not in raw_json:
+        return None, None
+    try:
+        parsed = json.loads(raw_json)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ArchiveIntegrityError("corrupt_catalog", f"Invalid grid_meta JSON: {exc}") from exc
+    if type(parsed) is not dict or GRID_META_REF_KEY not in parsed:
+        return None, None
+    ref = parsed[GRID_META_REF_KEY]
+    if type(ref) is not str or not _SHA256_RE.fullmatch(ref):
+        raise ArchiveIntegrityError("corrupt_catalog", "Invalid '$grid_meta_ref' SHA-256 reference.")
+    extra_keys = set(parsed.keys()) - {GRID_META_REF_KEY, "grid_id"}
+    if extra_keys:
+        raise ArchiveIntegrityError(
+            "corrupt_catalog",
+            f"Unexpected keys in '$grid_meta_ref' stub: {', '.join(sorted(extra_keys))}.",
+        )
+    gid = parsed.get("grid_id")
+    if gid is not None and type(gid) is not str:
+        raise ArchiveIntegrityError("corrupt_catalog", "Invalid 'grid_id' in '$grid_meta_ref' stub.")
+    return ref, gid
+
+
 def _chmod_private(path: Path, mode: int) -> None:
     try:
         os.chmod(path, mode)
@@ -916,6 +956,8 @@ class NLArchive:
         self.prefer_blosc2 = bool(prefer_blosc2)
         self._now_fn = now_fn or (lambda: _format_utc(datetime.now(timezone.utc)))
         self._ro_conn: sqlite3.Connection | None = None
+        # Content-addressed cache: grid_meta_sha256 -> (canonical_json, parsed_dict).
+        self._grid_meta_cache: dict[str, tuple[str, dict[str, Any]]] = {}
 
         if self.read_only:
             if not self.db_path.exists():
@@ -1049,6 +1091,22 @@ class NLArchive:
             )
             db.execute(
                 """
+                CREATE INDEX IF NOT EXISTS idx_grid_exists
+                ON grid_slices(source, field, run_utc, valid_utc)
+                """
+            )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS grid_geometries (
+                    grid_meta_sha256 TEXT PRIMARY KEY,
+                    grid_id TEXT NOT NULL,
+                    grid_meta_json TEXT NOT NULL,
+                    created_utc TEXT NOT NULL
+                )
+                """
+            )
+            db.execute(
+                """
                 CREATE TABLE IF NOT EXISTS json_records (
                     record_id INTEGER PRIMARY KEY AUTOINCREMENT,
                     source TEXT NOT NULL,
@@ -1116,8 +1174,8 @@ class NLArchive:
         self._require_writable()
         db = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
         try:
-            db.execute("PRAGMA synchronous=FULL")
             db.execute("PRAGMA busy_timeout=30000")
+            db.execute("PRAGMA synchronous=FULL")
             db.execute("BEGIN IMMEDIATE")
             yield db
             db.execute("COMMIT")
@@ -1254,21 +1312,110 @@ class NLArchive:
         )
         return winner_id
 
+    def _resolve_grid_meta(
+        self,
+        raw_grid_meta_json: str,
+        *,
+        db: sqlite3.Connection | None = None,
+        use_cache: bool = True,
+        local_cache: dict[str, tuple[str, dict[str, Any]]] | None = None,
+    ) -> tuple[str, dict[str, Any]]:
+        """Resolve an inline or ``$grid_meta_ref`` grid metadata string.
+
+        Returns ``(logical_grid_meta_json, parsed_grid_meta_dict)``. Raises
+        ``ArchiveIntegrityError`` if a referenced ``grid_geometries`` row is
+        missing, corrupt, or fails SHA-256 verification.
+        """
+        ref, _ = _parse_grid_meta_ref(raw_grid_meta_json)
+        if ref is None:
+            try:
+                parsed = json.loads(raw_grid_meta_json)
+            except (TypeError, json.JSONDecodeError) as exc:
+                raise ArchiveIntegrityError("corrupt_catalog", f"Inline grid_meta JSON decode failed: {exc}") from exc
+            if type(parsed) is not dict:
+                raise ArchiveIntegrityError("corrupt_catalog", "Inline grid_meta JSON is not an object.")
+            return raw_grid_meta_json, parsed
+
+        if local_cache is not None and ref in local_cache:
+            return local_cache[ref]
+        if use_cache and ref in self._grid_meta_cache:
+            return self._grid_meta_cache[ref]
+
+        def _fetch(conn: sqlite3.Connection) -> tuple[str, str] | None:
+            try:
+                return conn.execute(
+                    "SELECT grid_id, grid_meta_json FROM grid_geometries WHERE grid_meta_sha256 = ?",
+                    (ref,),
+                ).fetchone()
+            except sqlite3.OperationalError as exc:
+                if "no such table" in str(exc).lower():
+                    raise ArchiveIntegrityError(
+                        "missing_grid_geometry",
+                        f"Referenced grid geometry {ref[:12]} missing: 'grid_geometries' table does not exist.",
+                    ) from exc
+                raise
+
+        if db is not None:
+            geo_row = _fetch(db)
+        else:
+            with self._read_conn() as conn:
+                geo_row = _fetch(conn)
+
+        if geo_row is None:
+            raise ArchiveIntegrityError(
+                "missing_grid_geometry",
+                f"Referenced grid geometry {ref[:12]} is missing from 'grid_geometries'.",
+            )
+        _, geo_meta_json = geo_row
+        actual_sha = _sha256_bytes(geo_meta_json.encode("utf-8"))
+        if actual_sha != ref:
+            raise ArchiveIntegrityError(
+                "corrupt_catalog",
+                f"Grid geometry {ref[:12]} SHA-256 mismatch (got {actual_sha[:12]}).",
+            )
+        try:
+            parsed_meta = json.loads(geo_meta_json)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ArchiveIntegrityError(
+                "corrupt_catalog",
+                f"Grid geometry {ref[:12]} JSON decode failed: {exc}",
+            ) from exc
+        if type(parsed_meta) is not dict:
+            raise ArchiveIntegrityError(
+                "corrupt_catalog",
+                f"Grid geometry {ref[:12]} is not a JSON object.",
+            )
+        entry = (geo_meta_json, parsed_meta)
+        if local_cache is not None:
+            local_cache[ref] = entry
+        if use_cache:
+            self._grid_meta_cache[ref] = entry
+        return entry
+
     def _row_to_grid_record(
         self,
         row: tuple[Any, ...],
         *,
         now_dt: datetime,
         include_array: bool,
+        db: sqlite3.Connection | None = None,
+        use_grid_meta_cache: bool = True,
+        local_grid_meta_cache: dict[str, tuple[str, dict[str, Any]]] | None = None,
     ) -> tuple[GridSliceRecord, dict[str, Any]]:
         (
             slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
             expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
             is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
             stored_dtype, logical_dtype, scale, offset, nodata_value, units,
-            provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
+            provider_attribution, licence, raw_grid_meta_json, extra_meta_json, codec,
             blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256,
         ) = row
+        grid_meta_json, grid_meta = self._resolve_grid_meta(
+            raw_grid_meta_json,
+            db=db,
+            use_cache=use_grid_meta_cache,
+            local_cache=local_grid_meta_cache,
+        )
         expected_digest = _compute_record_digest(
             _grid_record_digest_fields(
                 source=source, field=field, run_utc=run_utc, release_utc=release_utc,
@@ -1287,7 +1434,6 @@ class NLArchive:
             raise ArchiveIntegrityError("corrupt_catalog", f"Grid slice {slice_id} provenance digest mismatch.")
         shape = tuple(int(d) for d in json.loads(shape_json))
         member_ids = tuple(int(m) for m in json.loads(member_ids_json)) if member_ids_json is not None else None
-        grid_meta = json.loads(grid_meta_json)
         extra_meta = json.loads(extra_meta_json)
         _check_no_private_coords(extra_meta, "extra_meta.")
 
@@ -1526,6 +1672,13 @@ class NLArchive:
         grid_meta_json = canonical_json(gmeta)
         extra_meta_json = canonical_json(emeta)
         nodata_db = float(nodata_out) if nodata_out is not None else None
+        dedup_grid_meta = _should_dedup_grid_meta(gmeta, grid_meta_json)
+        if dedup_grid_meta:
+            grid_meta_sha: str | None = _sha256_bytes(grid_meta_json.encode("utf-8"))
+            stored_grid_meta_json = _make_grid_meta_ref_stub(grid_meta_sha, grid_id_clean)
+        else:
+            grid_meta_sha = None
+            stored_grid_meta_json = grid_meta_json
         record_sha = _compute_record_digest(
             _grid_record_digest_fields(
                 source=source_clean, field=field_clean, run_utc=run_s, release_utc=release_s,
@@ -1576,6 +1729,21 @@ class NLArchive:
                     "superseded_count": int(superseded_cnt),
                 }
 
+            if dedup_grid_meta and grid_meta_sha is not None:
+                db.execute(
+                    """
+                    INSERT OR IGNORE INTO grid_geometries (
+                        grid_meta_sha256, grid_id, grid_meta_json, created_utc
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    (
+                        grid_meta_sha,
+                        grid_id_clean,
+                        grid_meta_json,
+                        _format_utc(self._current_utc_dt(None)),
+                    ),
+                )
+
             cur = db.execute(
                 """
                 INSERT INTO grid_slices (
@@ -1592,7 +1760,7 @@ class NLArchive:
                     revision_clean, role_clean, ev_clean, tier_clean,
                     grid_id_clean, shape_json, member_count, member_ids_json, stored_dtype_name, logical_dtype_name,
                     scale_out, offset_out, nodata_db, units, provider_attribution, licence,
-                    grid_meta_json, extra_meta_json, codec, blob_relpath, blob_sha,
+                    stored_grid_meta_json, extra_meta_json, codec, blob_relpath, blob_sha,
                     len(compressed), len(raw_bytes_data), raw_sha, record_sha,
                 ),
             )
@@ -1613,6 +1781,128 @@ class NLArchive:
             "codec": codec,
             "is_latest_for_valid": winner_id == slice_id,
             "superseded_count": int(superseded_cnt),
+        }
+
+    def existing_grid_slices(
+        self,
+        source: str,
+        *,
+        field: str | None = None,
+        start_valid_utc: str | None = None,
+        end_valid_utc: str | None = None,
+    ) -> set[tuple[str, str, str]]:
+        """Return ``{(field, run_utc, valid_utc), ...}`` via a fast metadata-only SQL query.
+
+        Never reads blobs or ``grid_meta_json``.
+        """
+        source_clean = _require_safe_id(source, "source", pattern=_SOURCE_ID_RE, max_len=64)
+        start_dt = _parse_utc(start_valid_utc, "start_valid_utc") if start_valid_utc is not None else None
+        end_dt = _parse_utc(end_valid_utc, "end_valid_utc") if end_valid_utc is not None else None
+        if start_dt is not None and end_dt is not None and end_dt < start_dt:
+            raise ArchiveValidationError("invalid_window", "'end_valid_utc' must be >= 'start_valid_utc'.")
+
+        with self._read_conn() as db:
+            if field is not None:
+                field_clean = _require_safe_id(field, "field")
+                rows = db.execute(
+                    "SELECT field, run_utc, valid_utc FROM grid_slices WHERE source = ? AND field = ?",
+                    (source_clean, field_clean),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT field, run_utc, valid_utc FROM grid_slices WHERE source = ?",
+                    (source_clean,),
+                ).fetchall()
+
+        if start_dt is None and end_dt is None:
+            return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
+
+        out: set[tuple[str, str, str]] = set()
+        for r_field, r_run, r_valid in rows:
+            valid_dt = _parse_utc(r_valid, "valid_utc")
+            if start_dt is not None and valid_dt < start_dt:
+                continue
+            if end_dt is not None and valid_dt > end_dt:
+                continue
+            out.add((str(r_field), str(r_run), str(r_valid)))
+        return out
+
+    def compact_grid_geometries(self, *, vacuum: bool = True) -> dict[str, Any]:
+        """Deduplicate inline ``grid_slices.grid_meta_json`` rows into ``grid_geometries``.
+
+        Preserves each slice's exact ``record_sha256`` by storing the exact inline
+        JSON text keyed by its SHA-256 digest and replacing the row column with a
+        compact ``$grid_meta_ref`` stub. Optionally runs ``VACUUM``.
+        """
+        self._require_writable()
+        self.checkpoint()
+        bytes_before = int(self.db_path.stat().st_size) if self.db_path.exists() else 0
+        now_s = _format_utc(self._current_utc_dt(None))
+
+        with self._read_conn() as db:
+            candidate_ids = [
+                int(r[0])
+                for r in db.execute(
+                    """
+                    SELECT slice_id
+                    FROM grid_slices
+                    WHERE length(CAST(grid_meta_json AS BLOB)) > ?
+                       OR instr(grid_meta_json, '"lat_grid"') > 0
+                       OR instr(grid_meta_json, '"lon_grid"') > 0
+                    ORDER BY slice_id
+                    """,
+                    (GRID_META_DEDUP_THRESHOLD_BYTES,),
+                ).fetchall()
+            ]
+
+        rows_compacted = 0
+        with self._transaction() as db:
+            for slice_id in candidate_ids:
+                row = db.execute(
+                    "SELECT grid_id, grid_meta_json FROM grid_slices WHERE slice_id = ?",
+                    (slice_id,),
+                ).fetchone()
+                if row is None:
+                    continue
+                grid_id, raw_meta_json = row
+                ref, _ = _parse_grid_meta_ref(raw_meta_json)
+                if ref is not None:
+                    continue
+                meta_sha = _sha256_bytes(raw_meta_json.encode("utf-8"))
+                db.execute(
+                    """
+                    INSERT OR IGNORE INTO grid_geometries (
+                        grid_meta_sha256, grid_id, grid_meta_json, created_utc
+                    ) VALUES (?, ?, ?, ?)
+                    """,
+                    (meta_sha, grid_id, raw_meta_json, now_s),
+                )
+                stub = _make_grid_meta_ref_stub(meta_sha, grid_id)
+                db.execute(
+                    "UPDATE grid_slices SET grid_meta_json = ? WHERE slice_id = ?",
+                    (stub, slice_id),
+                )
+                rows_compacted += 1
+            unique_geometries = int(
+                db.execute("SELECT COUNT(*) FROM grid_geometries").fetchone()[0]
+            )
+
+        if vacuum:
+            vdb = sqlite3.connect(str(self.db_path), timeout=30.0, isolation_level=None)
+            try:
+                vdb.execute("PRAGMA busy_timeout=30000")
+                vdb.execute("VACUUM")
+            finally:
+                vdb.close()
+            self.checkpoint()
+            _chmod_private(self.db_path, 0o600)
+
+        bytes_after = int(self.db_path.stat().st_size) if self.db_path.exists() else 0
+        return {
+            "rows_compacted": rows_compacted,
+            "unique_geometries": unique_geometries,
+            "bytes_before": bytes_before,
+            "bytes_after": bytes_after,
         }
 
     def _query_grid_rows(
@@ -2497,6 +2787,7 @@ class NLArchive:
         now_dt = self._current_utc_dt(None)
         grid_checked = 0
         json_checked = 0
+        verified_geoms: dict[str, tuple[str, dict[str, Any]]] = {}
         with self._read_conn() as db:
             g_rows = db.execute(
                 """
@@ -2521,10 +2812,17 @@ class NLArchive:
                 FROM json_records
                 """
             ).fetchall()
+            for row in g_rows:
+                self._row_to_grid_record(
+                    row,
+                    now_dt=now_dt,
+                    include_array=check_blobs,
+                    db=db,
+                    use_grid_meta_cache=False,
+                    local_grid_meta_cache=verified_geoms,
+                )
+                grid_checked += 1
 
-        for row in g_rows:
-            self._row_to_grid_record(row, now_dt=now_dt, include_array=check_blobs)
-            grid_checked += 1
         for row in j_rows:
             self._row_to_json_record(row, now_dt=now_dt, include_data=check_blobs)
             json_checked += 1

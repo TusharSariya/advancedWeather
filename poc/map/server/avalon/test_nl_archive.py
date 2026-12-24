@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
@@ -23,6 +24,8 @@ from avalon.nl_archive import (
     CODEC_BLOSC2_ZSTD,
     CODEC_ZLIB,
     DEFAULT_ARCHIVE_DIR_ENV,
+    GRID_META_DEDUP_THRESHOLD_BYTES,
+    GRID_META_REF_KEY,
     NLArchive,
     NL_ISLAND_BBOX,
     resolve_archive_dir,
@@ -833,6 +836,359 @@ class TestNLArchive(unittest.TestCase):
             )
             # Round-trip JSON serializability check.
             self.assertIsInstance(json.dumps(summary), str)
+
+    def _make_large_2d_grid_meta(self, ny: int = 80, nx: int = 100) -> tuple[dict[str, object], np.ndarray, np.ndarray]:
+        lats_1d = np.linspace(NL_ISLAND_BBOX["lat_min"], NL_ISLAND_BBOX["lat_max"], ny)
+        lons_1d = np.linspace(NL_ISLAND_BBOX["lon_min"], NL_ISLAND_BBOX["lon_max"], nx)
+        lon_grid, lat_grid = np.meshgrid(lons_1d, lats_1d)
+        grid_meta: dict[str, object] = {
+            "crs": "EPSG:4326",
+            "bbox": dict(NL_ISLAND_BBOX),
+            "lat_grid": lat_grid.tolist(),
+            "lon_grid": lon_grid.tolist(),
+        }
+        return grid_meta, lat_grid, lon_grid
+
+    def test_grid_meta_dedup_large_2d_and_cache_and_tamper_detection(self) -> None:
+        ny, nx = 80, 100
+        grid_meta, lat_grid, lon_grid = self._make_large_2d_grid_meta(ny=ny, nx=nx)
+        inline_size = len(json.dumps(grid_meta, sort_keys=True, separators=(",", ":")).encode("utf-8"))
+        self.assertGreater(inline_size, 150_000)
+
+        target_row, target_col = 23, 47
+        target_lat = float(lat_grid[target_row, target_col])
+        target_lon = float(lon_grid[target_row, target_col])
+        base_valid = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+
+        with NLArchive(self.archive_dir) as arc:
+            for i in range(50):
+                valid_utc = (base_valid + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                arr = np.full((ny, nx), float(i) / 100.0, dtype=np.float32)
+                arr[target_row, target_col] = float(i) + 0.25
+                arc.put_grid_slice(
+                    source="goes19-abi",
+                    field="cmi_ch13",
+                    array=arr,
+                    run_utc="2026-12-01T00:00:00Z",
+                    release_utc="2026-12-01T00:05:00Z",
+                    received_utc="2026-12-01T00:06:00Z",
+                    valid_utc=valid_utc,
+                    expires_utc="2027-01-01T00:00:00Z",
+                    revision="r001",
+                    snapshot_role="both",
+                    grid_id="goes19-nl-2km",
+                    units="K",
+                    grid_meta=grid_meta,
+                )
+
+            # Second slice with a different grid_id sharing identical geometry must also work.
+            arc.put_grid_slice(
+                source="goes19-abi",
+                field="cmi_ch02",
+                array=np.full((ny, nx), 0.5, dtype=np.float32),
+                run_utc="2026-12-01T00:00:00Z",
+                release_utc="2026-12-01T00:05:00Z",
+                received_utc="2026-12-01T00:06:00Z",
+                valid_utc="2026-12-01T00:00:00Z",
+                expires_utc="2027-01-01T00:00:00Z",
+                revision="r001",
+                grid_id="goes19-nl-alt-id",
+                units="1",
+                grid_meta=grid_meta,
+            )
+
+            # Verify only 1 geometry row exists and every grid_slices row holds a compact stub.
+            conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+            try:
+                geom_count = conn.execute("SELECT COUNT(*) FROM grid_geometries").fetchone()[0]
+                self.assertEqual(geom_count, 1)
+                stored_metas = [r[0] for r in conn.execute("SELECT grid_meta_json FROM grid_slices").fetchall()]
+                self.assertEqual(len(stored_metas), 51)
+                for sm in stored_metas:
+                    parsed = json.loads(sm)
+                    self.assertIn(GRID_META_REF_KEY, parsed)
+                    self.assertLess(len(sm), 256)
+            finally:
+                conn.close()
+
+            # Read paths resolve transparently and parse the large geometry JSON only once.
+            real_loads = json.loads
+            large_parse_count = 0
+
+            def _counting_loads(s: str | bytes | bytearray, *args: object, **kwargs: object) -> object:
+                nonlocal large_parse_count
+                if isinstance(s, (str, bytes, bytearray)) and len(s) > GRID_META_DEDUP_THRESHOLD_BYTES:
+                    large_parse_count += 1
+                return real_loads(s, *args, **kwargs)
+
+            with patch("avalon.nl_archive.json.loads", side_effect=_counting_loads):
+                latest = arc.get_latest_valid("goes19-abi", "cmi_ch13", "2026-12-01T05:00:00Z")
+                self.assertIsNotNone(latest)
+                assert latest is not None and latest.array is not None
+                self.assertAlmostEqual(float(latest.array[target_row, target_col]), 5.25, places=5)
+
+                dep = arc.get_departure_18z("goes19-abi", "cmi_ch13", "2026-12-01T06:00:00Z")
+                self.assertIsNotNone(dep)
+                assert dep is not None and dep.array is not None
+                self.assertAlmostEqual(float(dep.array[target_row, target_col]), 6.25, places=5)
+
+                queried = arc.query_grid_as_of(
+                    "goes19-abi",
+                    "cmi_ch13",
+                    "2026-12-01T00:00:00Z",
+                    "2026-12-03T01:00:00Z",
+                    decision_cutoff_utc="2026-12-01T01:00:00Z",
+                )
+                self.assertEqual(len(queried), 50)
+
+                ps = arc.extract_point_series(
+                    "goes19-abi",
+                    "cmi_ch13",
+                    target_lat,
+                    target_lon,
+                    "2026-12-01T00:00:00Z",
+                    "2026-12-03T01:00:00Z",
+                    decision_cutoff_utc="2026-12-01T01:00:00Z",
+                )
+                self.assertEqual(ps["count"], 50)
+                self.assertEqual(ps["cell_index"], {"row": target_row, "col": target_col})
+                self.assertAlmostEqual(ps["series"][0]["values"], 0.25, places=5)
+                self.assertAlmostEqual(ps["series"][49]["values"], 49.25, places=5)
+
+            self.assertEqual(large_parse_count, 1)
+
+            # Integrity check passes.
+            vi = arc.verify_integrity()
+            self.assertTrue(vi["ok"])
+            self.assertEqual(vi["grid_slices_verified"], 51)
+
+        # Catalog size must be tiny compared to 50 inline copies.
+        db_size = (self.archive_dir / "catalog.sqlite").stat().st_size
+        self.assertLess(db_size, inline_size * 5)
+
+        # Read-only immutable replay check passes with zero sidecars.
+        with local_guard() as (opened, blocked):
+            with NLArchive(self.archive_dir, read_only=True) as ro:
+                self.assertTrue(ro.verify_integrity()["ok"])
+                rec_alt = ro.get_latest_valid("goes19-abi", "cmi_ch02", "2026-12-01T00:00:00Z")
+                self.assertIsNotNone(rec_alt)
+                assert rec_alt is not None
+                self.assertEqual(rec_alt.grid_id, "goes19-nl-alt-id")
+            self.assertIn((self.archive_dir / "catalog.sqlite").resolve(), opened)
+            self.assertEqual(len(blocked), 0)
+
+        # Tampering with grid_geometries must fail verify_integrity even on a warm cache.
+        with NLArchive(self.archive_dir) as arc:
+            self.assertIsNotNone(arc.get_latest_valid("goes19-abi", "cmi_ch13", "2026-12-01T00:00:00Z"))
+            conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+            try:
+                orig_geo = conn.execute("SELECT grid_meta_json FROM grid_geometries").fetchone()[0]
+                conn.execute("UPDATE grid_geometries SET grid_meta_json = ?", (orig_geo + " ",))
+                conn.commit()
+            finally:
+                conn.close()
+            with self.assertRaises(ArchiveIntegrityError):
+                arc.verify_integrity()
+
+        # Deleting the referenced grid_geometries row must raise ArchiveIntegrityError.
+        conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+        try:
+            conn.execute("DELETE FROM grid_geometries")
+            conn.commit()
+        finally:
+            conn.close()
+        with NLArchive(self.archive_dir, read_only=True) as ro:
+            with self.assertRaises(ArchiveIntegrityError):
+                ro.verify_integrity()
+
+    def test_legacy_inline_db_read_and_compact_grid_geometries(self) -> None:
+        ny, nx = 60, 70
+        grid_meta, lat_grid, lon_grid = self._make_large_2d_grid_meta(ny=ny, nx=nx)
+        target_row, target_col = 15, 22
+        target_lat = float(lat_grid[target_row, target_col])
+        target_lon = float(lon_grid[target_row, target_col])
+        base_valid = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
+
+        # First write 30 slices normally (deduplicated), then convert catalog back to legacy inline
+        # schema (no grid_geometries table, full inline grid_meta_json, identical record_sha256).
+        with NLArchive(self.archive_dir) as arc:
+            for i in range(30):
+                valid_utc = (base_valid + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                arr = np.full((ny, nx), float(i) + 0.5, dtype=np.float32)
+                arc.put_grid_slice(
+                    source="goes19-abi",
+                    field="cmi_ch13",
+                    array=arr,
+                    run_utc="2026-12-10T00:00:00Z",
+                    release_utc="2026-12-10T00:05:00Z",
+                    received_utc="2026-12-10T00:06:00Z",
+                    valid_utc=valid_utc,
+                    expires_utc="2027-01-10T00:00:00Z",
+                    revision="r001",
+                    grid_id="goes19-legacy",
+                    units="K",
+                    grid_meta=grid_meta,
+                )
+
+        conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+        try:
+            full_geo = conn.execute("SELECT grid_meta_json FROM grid_geometries").fetchone()[0]
+            digests_before = dict(
+                conn.execute("SELECT slice_id, record_sha256 FROM grid_slices ORDER BY slice_id").fetchall()
+            )
+            conn.execute("UPDATE grid_slices SET grid_meta_json = ?", (full_geo,))
+            conn.execute("DROP TABLE grid_geometries")
+            conn.commit()
+            conn.execute("VACUUM")
+        finally:
+            conn.close()
+
+        # Legacy read-only DB without grid_geometries table reads cleanly with zero sidecars.
+        with local_guard() as (_, blocked):
+            with NLArchive(self.archive_dir, read_only=True) as ro:
+                self.assertTrue(ro.verify_integrity()["ok"])
+                ps_legacy = ro.extract_point_series(
+                    "goes19-abi",
+                    "cmi_ch13",
+                    target_lat,
+                    target_lon,
+                    "2026-12-10T00:00:00Z",
+                    "2026-12-11T05:00:00Z",
+                    decision_cutoff_utc="2026-12-10T01:00:00Z",
+                )
+                self.assertEqual(ps_legacy["count"], 30)
+                with self.assertRaises(ArchiveReadOnlyError):
+                    ro.compact_grid_geometries()
+            self.assertEqual(len(blocked), 0)
+
+        # Compact inline DB in write mode and verify dramatic shrinkage & exact digest preservation.
+        with NLArchive(self.archive_dir) as arc:
+            stats = arc.compact_grid_geometries(vacuum=True)
+            self.assertEqual(stats["rows_compacted"], 30)
+            self.assertEqual(stats["unique_geometries"], 1)
+            self.assertLess(stats["bytes_after"], stats["bytes_before"] // 5)
+
+            # Second run is idempotent.
+            stats2 = arc.compact_grid_geometries(vacuum=False)
+            self.assertEqual(stats2["rows_compacted"], 0)
+            self.assertEqual(stats2["unique_geometries"], 1)
+
+            self.assertTrue(arc.verify_integrity()["ok"])
+            ps_after = arc.extract_point_series(
+                "goes19-abi",
+                "cmi_ch13",
+                target_lat,
+                target_lon,
+                "2026-12-10T00:00:00Z",
+                "2026-12-11T05:00:00Z",
+                decision_cutoff_utc="2026-12-10T01:00:00Z",
+            )
+            self.assertEqual(ps_after["series"], ps_legacy["series"])
+
+        conn = sqlite3.connect(str(self.archive_dir / "catalog.sqlite"))
+        try:
+            digests_after = dict(
+                conn.execute("SELECT slice_id, record_sha256 FROM grid_slices ORDER BY slice_id").fetchall()
+            )
+            self.assertEqual(digests_after, digests_before)
+            # If grid_geometries is dropped while stubs exist, read raises ArchiveIntegrityError.
+            conn.execute("DROP TABLE grid_geometries")
+            conn.commit()
+        finally:
+            conn.close()
+
+        with NLArchive(self.archive_dir, read_only=True) as ro:
+            with self.assertRaises(ArchiveIntegrityError):
+                ro.verify_integrity()
+
+    def test_existing_grid_slices_filters_and_read_only(self) -> None:
+        arr = np.full((4, 4), 0.2, dtype=np.float32)
+        with NLArchive(self.archive_dir) as arc:
+            arc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=arr,
+                run_utc="2026-12-24T00:00:00Z",
+                release_utc="2026-12-24T01:00:00Z",
+                received_utc="2026-12-24T01:05:00Z",
+                valid_utc="2026-12-24T06:00:00Z",
+                revision="r001",
+                units="1",
+            )
+            arc.put_grid_slice(
+                source="hrdps",
+                field="total_cloud_cover",
+                array=arr,
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-24T18:00:00.5Z",
+                revision="r001",
+                units="1",
+            )
+            arc.put_grid_slice(
+                source="hrdps",
+                field="temperature_2m",
+                array=arr,
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-25T00:00:00Z",
+                revision="r001",
+                units="K",
+            )
+            arc.put_grid_slice(
+                source="gefs",
+                field="total_cloud_cover",
+                array=arr,
+                run_utc="2026-12-24T12:00:00Z",
+                release_utc="2026-12-24T13:00:00Z",
+                received_utc="2026-12-24T13:05:00Z",
+                valid_utc="2026-12-24T18:00:00Z",
+                revision="r001",
+                units="1",
+            )
+
+            all_hrdps = arc.existing_grid_slices("hrdps")
+            self.assertEqual(
+                all_hrdps,
+                {
+                    ("total_cloud_cover", "2026-12-24T00:00:00Z", "2026-12-24T06:00:00Z"),
+                    ("total_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00.5Z"),
+                    ("temperature_2m", "2026-12-24T12:00:00Z", "2026-12-25T00:00:00Z"),
+                },
+            )
+            only_cloud = arc.existing_grid_slices("hrdps", field="total_cloud_cover")
+            self.assertEqual(
+                only_cloud,
+                {
+                    ("total_cloud_cover", "2026-12-24T00:00:00Z", "2026-12-24T06:00:00Z"),
+                    ("total_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00.5Z"),
+                },
+            )
+            # Fractional-second timestamp is handled accurately (not ASCII string compare).
+            windowed = arc.existing_grid_slices(
+                "hrdps",
+                start_valid_utc="2026-12-24T18:00:00Z",
+                end_valid_utc="2026-12-24T20:00:00Z",
+            )
+            self.assertEqual(
+                windowed,
+                {("total_cloud_cover", "2026-12-24T12:00:00Z", "2026-12-24T18:00:00.5Z")},
+            )
+            self.assertEqual(arc.existing_grid_slices("missing-source"), set())
+            with self.assertRaises(ArchiveValidationError) as ctx:
+                arc.existing_grid_slices(
+                    "hrdps",
+                    start_valid_utc="2026-12-25T00:00:00Z",
+                    end_valid_utc="2026-12-24T00:00:00Z",
+                )
+            self.assertEqual(ctx.exception.code, "invalid_window")
+
+        with local_guard() as (_, blocked):
+            with NLArchive(self.archive_dir, read_only=True) as ro:
+                self.assertEqual(len(ro.existing_grid_slices("hrdps")), 3)
+            self.assertEqual(len(blocked), 0)
 
 
 if __name__ == "__main__":

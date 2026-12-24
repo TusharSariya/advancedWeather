@@ -23,6 +23,8 @@ Use whole later nights and storms for evaluation. Hold out locations where possi
 
 For Milestone 6 (plan future astronomical events and make live V4 trip decisions in Avalon), see the [M6.7 walkthrough and release evidence](m6/7/3/README.md) and the [M6.7 epic release index](m6/7/README.md).
 
+For Milestone 7 (Island of Newfoundland 1-year archive, retention governance and WN3 chunk-cost audit), see the [M7.1.2 retention and source audit](m7/audit/README.md) and [ADR 0003](../decisions/0003-archive-retention.md).
+
 ## Recording a result
 
 For a ticket, start at the path in its body, such as `docs/experiments/18-jupiter-track/README.md`. Create it when the work starts. Keep reproducible checks and small permitted fixtures beside it. Use `YYYY-MM-DD-short-name.md` for dated runs within that folder. Use the README to summarize what is verified and link each run. Include the issue, hypothesis, baseline, data period, rights, version identifiers, replay command, exclusions, sample counts, results, uncertainty and next decision. Link relevant [decision records](../decisions/README.md). Keep private inputs outside the public repository.

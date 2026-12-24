@@ -1,0 +1,622 @@
+"""Offline unit tests for avalon.nl_truth_ingest (M7.2.1 / #903)."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+
+import numpy as np
+
+from avalon.nl_archive import NLArchive, NL_ISLAND_BBOX
+from avalon.nl_truth_ingest import (
+    ECCC_SOURCE_ID,
+    GHCNH_SOURCE_ID,
+    GOES19_DEFAULT_PROJECTION,
+    GOES19_SOURCE_ID,
+    GoesKeyInfo,
+    GoesScene,
+    STATION_RECORD_TYPE,
+    TruthIngestError,
+    build_goes19_hour_prefix,
+    build_goes19_list_url,
+    build_goes19_object_url,
+    classify_codf_dqf_flag,
+    compute_solar_zenith_angle_deg,
+    crop_goes_scene,
+    decode_goes19_netcdf_bytes,
+    discover_eccc_stations,
+    goes_latlon_to_xy,
+    goes_xy_to_latlon,
+    ingest_eccc_geojson_bytes,
+    ingest_ghcnh_text,
+    ingest_goes19_scene,
+    load_goes_point_truth,
+    load_station_truth,
+    main as cli_main,
+    normalize_eccc_hourly_feature,
+    parse_ghcnh_csv,
+    parse_ghcnh_psv,
+    parse_goes19_filename,
+    parse_s3_list_bucket_xml,
+    select_hourly_goes19_key,
+    sync_once,
+)
+from avalon.provider_cache_policy import FORBIDDEN_COORDINATE_KEYS, PROBABILITY_CLAIM_STATUS
+
+
+def _assert_privacy_clean(obj: object, forbidden_paths: list[str], path: str = "") -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            assert k.lower() not in FORBIDDEN_COORDINATE_KEYS, f"Forbidden key leaked at {path}{k}"
+            _assert_privacy_clean(v, forbidden_paths, f"{path}{k}.")
+    elif isinstance(obj, (list, tuple)):
+        for idx, item in enumerate(obj):
+            _assert_privacy_clean(item, forbidden_paths, f"{path}[{idx}].")
+    elif isinstance(obj, str):
+        for fp in forbidden_paths:
+            if fp:
+                assert fp not in obj, f"Local filesystem path leaked at {path}: {fp}"
+        assert "catalog.sqlite" not in obj, f"Database filename leaked at {path}"
+
+
+def _make_synthetic_goes_axes(ny: int = 16, nx: int = 20) -> tuple[np.ndarray, np.ndarray]:
+    """Build synthetic GOES-19 scan-angle axes covering slightly more than NL_ISLAND_BBOX."""
+    lat_pad = [NL_ISLAND_BBOX["lat_min"] - 1.0, NL_ISLAND_BBOX["lat_max"] + 1.0]
+    lon_pad = [NL_ISLAND_BBOX["lon_min"] - 1.0, NL_ISLAND_BBOX["lon_max"] + 1.0]
+    corners_lat = np.array([lat_pad[0], lat_pad[0], lat_pad[1], lat_pad[1]])
+    corners_lon = np.array([lon_pad[0], lon_pad[1], lon_pad[0], lon_pad[1]])
+    cx, cy = goes_latlon_to_xy(corners_lat, corners_lon, GOES19_DEFAULT_PROJECTION)
+    x_axis = np.linspace(float(np.min(cx)), float(np.max(cx)), nx)
+    y_axis = np.linspace(float(np.min(cy)), float(np.max(cy)), ny)
+    return x_axis, y_axis
+
+
+class TestNLTruthIngest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._blocked_net: list[tuple[str, object]] = []
+        self._audit_active = True
+
+        def _no_network(event: str, args: tuple[object, ...]) -> None:
+            if not self._audit_active:
+                return
+            if event in ("socket.getaddrinfo", "socket.connect", "socket.sendto"):
+                self._blocked_net.append((event, args))
+                raise RuntimeError(f"Outbound network forbidden during offline test: {event}")
+
+        sys.addaudithook(_no_network)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.archive_dir = Path(self.tmp.name) / "nl-archive"
+        self.forbidden_paths = [str(self.tmp.name), str(self.archive_dir)]
+
+    def tearDown(self) -> None:
+        self._audit_active = False
+        self.assertEqual(self._blocked_net, [], f"Network attempts detected: {self._blocked_net}")
+        self.tmp.cleanup()
+
+    def test_goes19_projection_roundtrip_and_limb(self) -> None:
+        pts_lat = np.array([47.6186, 48.9370, 49.1800, 48.5440, 51.3920])
+        pts_lon = np.array([-52.7524, -54.5681, -57.3910, -58.5500, -56.0830])
+        for sweep in ("x", "y"):
+            proj = dict(GOES19_DEFAULT_PROJECTION, sweep_angle_axis=sweep)
+            x, y = goes_latlon_to_xy(pts_lat, pts_lon, proj)
+            self.assertTrue(np.all(np.isfinite(x)))
+            self.assertTrue(np.all(np.isfinite(y)))
+            lat_rt, lon_rt = goes_xy_to_latlon(x, y, proj)
+            np.testing.assert_allclose(lat_rt, pts_lat, atol=1e-4)
+            np.testing.assert_allclose(lon_rt, pts_lon, atol=1e-4)
+
+        # Point on opposite side of Earth is beyond limb -> NaN.
+        bx, by = goes_latlon_to_xy(0.0, 105.0, GOES19_DEFAULT_PROJECTION)
+        self.assertTrue(np.isnan(bx))
+        self.assertTrue(np.isnan(by))
+
+    def test_goes19_filename_prefix_and_xml_selection(self) -> None:
+        key_m6 = "ABI-L2-ACMF/2026/150/15/OR_ABI-L2-ACMF-M6_G19_s20261501500205_e20261501509513_c20261501510207.nc"
+        key_m6_later = "ABI-L2-ACMF/2026/150/15/OR_ABI-L2-ACMF-M6_G19_s20261501520205_e20261501529513_c20261501530207.nc"
+        key_g16 = "ABI-L2-ACMF/2026/150/15/OR_ABI-L2-ACMF-M6_G16_s20261501500205_e20261501509513_c20261501510207.nc"
+        key_m3 = "ABI-L2-ACMF/2026/150/15/OR_ABI-L2-ACMF-M3_G19_s20261501500000_e20261501505000_c20261501505300.nc"
+
+        info = parse_goes19_filename(key_m6)
+        self.assertEqual(info.product, "ABI-L2-ACMF")
+        self.assertEqual(info.platform_id, "G19")
+        self.assertEqual(info.mode, "6")
+        self.assertEqual(info.scan_start_utc, "2026-05-30T15:00:20.5Z")
+        self.assertEqual(info.created_utc, "2026-05-30T15:10:20.7Z")
+
+        # Reject GOES-16 key cleanly.
+        with self.assertRaises(TruthIngestError) as ctx:
+            parse_goes19_filename(key_g16)
+        self.assertEqual(ctx.exception.code, "unsupported_satellite")
+
+        # Reject pre-operational GOES-19 epoch (before 2025-04-07).
+        with self.assertRaises(TruthIngestError) as ctx2:
+            build_goes19_hour_prefix("ABI-L2-ACMF", "2025-04-06T23:00:00Z")
+        self.assertEqual(ctx2.exception.code, "unsupported_satellite_epoch")
+
+        self.assertEqual(build_goes19_hour_prefix("ABI-L2-ACMF", "2026-05-30T15:00:00Z"), "ABI-L2-ACMF/2026/150/15/")
+        self.assertIn("noaa-goes19.s3.amazonaws.com", build_goes19_list_url("ABI-L2-ACMF", "2026-05-30T15:00:00Z"))
+        self.assertEqual(build_goes19_object_url(key_m6), f"https://noaa-goes19.s3.amazonaws.com/{key_m6}")
+
+        xml_payload = f"""
+        <ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+            <IsTruncated>false</IsTruncated>
+            <Contents><Key>{key_g16}</Key></Contents>
+            <Contents><Key>{key_m3}</Key></Contents>
+            <Contents><Key>{key_m6_later}</Key></Contents>
+            <Contents><Key>{key_m6}</Key></Contents>
+        </ListBucketResult>
+        """.encode("utf-8")
+        keys, token = parse_s3_list_bucket_xml(xml_payload)
+        self.assertIsNone(token)
+        self.assertEqual(len(keys), 4)
+        chosen = select_hourly_goes19_key(keys, "ABI-L2-ACMF", "2026-05-30T15:00:00Z")
+        self.assertEqual(chosen.key, key_m6)
+
+    def test_acmf_crop_and_strict_dqf_masking(self) -> None:
+        x_axis, y_axis = _make_synthetic_goes_axes(ny=20, nx=24)
+        data = np.full((20, 24), 3.0, dtype=np.float32)  # cloudy default
+        dqf = np.zeros((20, 24), dtype=np.uint8)
+        # Put a clear pixel and several bad-DQF pixels (including DQF=1, 2, 6, 255).
+        data[10, 12] = 0.0  # genuinely clear with DQF=0
+        data[10, 13] = 0.0  # bad DQF must NOT become clear/0!
+        dqf[10, 13] = 1
+        data[11, 12] = 2.0
+        dqf[11, 12] = 2  # space_qf
+        data[11, 13] = 1.0
+        dqf[11, 13] = 6  # degraded_quality_qf
+        data[9, 12] = 255.0  # fill value with DQF=0 must still be masked
+
+        scene = GoesScene(
+            product="ABI-L2-ACMF",
+            data=data,
+            dqf=dqf,
+            x=x_axis,
+            y=y_axis,
+            projection=GOES19_DEFAULT_PROJECTION,
+            scan_start_utc="2026-06-21T16:00:20Z",
+            scan_end_utc="2026-06-21T16:09:50Z",
+            created_utc="2026-06-21T16:10:20Z",
+            source_key="ABI-L2-ACMF/2026/172/16/OR_ABI-L2-ACMF-M6_G19_s20261721600200_e20261721609500_c20261721610200.nc",
+        )
+        cropped = crop_goes_scene(scene)
+        self.assertTrue(cropped["extra_meta"]["parallax_warning"])
+        self.assertEqual(cropped["extra_meta"]["satellite"], "GOES-19")
+        self.assertEqual(cropped["extra_meta"]["dqf_masked_pixels"], 3)
+        self.assertGreaterEqual(cropped["extra_meta"]["masked_pixels"], 4)
+        self.assertEqual(cropped["extra_meta"]["acm_category_counts"]["clear"], 1)
+        _assert_privacy_clean(cropped["extra_meta"], self.forbidden_paths)
+
+        with NLArchive(self.archive_dir) as arc:
+            res = ingest_goes19_scene(arc, scene, received_utc="2026-06-21T16:12:00Z")
+            self.assertFalse(res["deduplicated"])
+            rec = arc.get_latest_valid(GOES19_SOURCE_ID, "acm", "2026-06-21T16:00:20Z")
+            self.assertIsNotNone(rec)
+            assert rec is not None and rec.array is not None
+            dqf_rec = arc.get_latest_valid(GOES19_SOURCE_ID, "acm_dqf", "2026-06-21T16:00:20Z")
+            self.assertIsNotNone(dqf_rec)
+            assert dqf_rec is not None and dqf_rec.array is not None
+
+            # Every pixel with DQF != 0 MUST be NaN (never 0!).
+            bad_mask = dqf_rec.array != 0
+            self.assertEqual(int(np.sum(bad_mask)), 3)
+            self.assertTrue(np.all(np.isnan(rec.array[bad_mask])))
+
+            # Query the bad-DQF pixel coordinate and confirm load_goes_point_truth masks it.
+            r_off, c_off = cropped["extra_meta"]["crop_row_bounds"][0], cropped["extra_meta"]["crop_col_bounds"][0]
+            bad_lat = cropped["grid_meta"]["lat_grid"][10 - r_off][13 - c_off]
+            bad_lon = cropped["grid_meta"]["lon_grid"][10 - r_off][13 - c_off]
+            pt_bad = load_goes_point_truth(
+                arc, bad_lat, bad_lon, "2026-06-21T15:00:00Z", "2026-06-21T17:00:00Z", product="ABI-L2-ACMF"
+            )
+            self.assertEqual(pt_bad["count"], 1)
+            self.assertEqual(pt_bad["series"][0]["status"], "masked_dqf")
+            self.assertIsNone(pt_bad["series"][0]["value"])
+            self.assertEqual(pt_bad["series"][0]["dqf"], 1)
+            _assert_privacy_clean(pt_bad, self.forbidden_paths)
+
+            # Query the genuinely clear DQF=0 pixel.
+            ok_lat = cropped["grid_meta"]["lat_grid"][10 - r_off][12 - c_off]
+            ok_lon = cropped["grid_meta"]["lon_grid"][10 - r_off][12 - c_off]
+            pt_ok = load_goes_point_truth(
+                arc, ok_lat, ok_lon, "2026-06-21T15:00:00Z", "2026-06-21T17:00:00Z", product="ABI-L2-ACMF"
+            )
+            self.assertEqual(pt_ok["series"][0]["status"], "value")
+            self.assertEqual(pt_ok["series"][0]["value"], 0.0)
+            self.assertEqual(pt_ok["series"][0]["category"], "clear")
+
+    def test_codf_daytime_and_nighttime_masking(self) -> None:
+        self.assertEqual(classify_codf_dqf_flag(2)["algorithm"], "day")
+        self.assertEqual(classify_codf_dqf_flag(2)["quality"], "good")
+        self.assertEqual(classify_codf_dqf_flag(1 | 4)["quality"], "degraded")
+        self.assertEqual(classify_codf_dqf_flag(0)["status"], "unavailable")
+
+        x_axis, y_axis = _make_synthetic_goes_axes(ny=16, nx=18)
+        # Nighttime in January at 04:00 UTC over Newfoundland (SZA >> 82 deg).
+        sza_night = compute_solar_zenith_angle_deg(48.0, -55.0, datetime(2026, 1, 15, 4, 0, tzinfo=timezone.utc))
+        self.assertGreater(float(sza_night), 82.0)
+
+        night_scene = GoesScene(
+            product="ABI-L2-CODF",
+            data=np.full((16, 18), 5.0, dtype=np.float32),
+            dqf=np.zeros((16, 18), dtype=np.uint16),
+            x=x_axis,
+            y=y_axis,
+            projection=GOES19_DEFAULT_PROJECTION,
+            scan_start_utc="2026-01-15T04:00:20Z",
+            scan_end_utc="2026-01-15T04:09:50Z",
+            created_utc="2026-01-15T04:10:20Z",
+        )
+        # Daytime in June at 16:00 UTC over Newfoundland (SZA << 82 deg).
+        day_data = np.full((16, 18), 12.5, dtype=np.float32)
+        day_dqf = np.zeros((16, 18), dtype=np.uint16)
+        day_dqf[8, 9] = 4  # degraded flag -> masked to NaN even during daytime
+        day_scene = GoesScene(
+            product="ABI-L2-CODF",
+            data=day_data,
+            dqf=day_dqf,
+            x=x_axis,
+            y=y_axis,
+            projection=GOES19_DEFAULT_PROJECTION,
+            scan_start_utc="2026-06-21T16:00:20Z",
+            scan_end_utc="2026-06-21T16:09:50Z",
+            created_utc="2026-06-21T16:10:20Z",
+        )
+
+        with NLArchive(self.archive_dir) as arc:
+            ingest_goes19_scene(arc, night_scene, received_utc="2026-01-15T04:12:00Z")
+            ingest_goes19_scene(arc, day_scene, received_utc="2026-06-21T16:12:00Z")
+
+            night_rec = arc.get_latest_valid(GOES19_SOURCE_ID, "cod", "2026-01-15T04:00:20Z")
+            self.assertIsNotNone(night_rec)
+            assert night_rec is not None and night_rec.array is not None
+            self.assertTrue(night_rec.extra_meta["daytime_only_product"])
+            self.assertTrue(night_rec.extra_meta["is_nighttime_only_scene"])
+            # All pixels MUST be NaN at night, never 0!
+            self.assertTrue(np.all(np.isnan(night_rec.array)))
+
+            night_pt = load_goes_point_truth(
+                arc, 48.0, -55.0, "2026-01-15T03:00:00Z", "2026-01-15T05:00:00Z", product="ABI-L2-CODF"
+            )
+            self.assertEqual(night_pt["series"][0]["status"], "unavailable_nighttime")
+            self.assertIsNone(night_pt["series"][0]["value"])
+            self.assertTrue(night_pt["series"][0]["is_nighttime_only_scene"])
+
+            day_rec = arc.get_latest_valid(GOES19_SOURCE_ID, "cod", "2026-06-21T16:00:20Z")
+            self.assertIsNotNone(day_rec)
+            assert day_rec is not None and day_rec.array is not None
+            self.assertFalse(day_rec.extra_meta["is_nighttime_only_scene"])
+            self.assertGreater(day_rec.extra_meta["valid_pixels"], 0)
+            day_dqf_rec = arc.get_latest_valid(GOES19_SOURCE_ID, "cod_dqf", "2026-06-21T16:00:20Z")
+            self.assertIsNotNone(day_dqf_rec)
+            assert day_dqf_rec is not None and day_dqf_rec.array is not None
+            self.assertEqual(day_dqf_rec.stored_dtype, "uint16")
+            self.assertTrue(np.all(np.isnan(day_rec.array[day_dqf_rec.array != 0])))
+
+    def test_decoder_missing_hdf5_fails_cleanly(self) -> None:
+        key_info = GoesKeyInfo(
+            key="ABI-L2-ACMF/2026/172/16/OR_ABI-L2-ACMF-M6_G19_s20261721600200_e20261721609500_c20261721610200.nc",
+            product="ABI-L2-ACMF",
+            mode="6",
+            platform_id="G19",
+            scan_start_utc="2026-06-21T16:00:20.0Z",
+            scan_end_utc="2026-06-21T16:09:50.0Z",
+            created_utc="2026-06-21T16:10:20.0Z",
+        )
+        # HDF5 magic header (not classic CDF); offline env has no netCDF4/h5netcdf/h5py.
+        with self.assertRaises(TruthIngestError) as ctx:
+            decode_goes19_netcdf_bytes(b"\x89HDF\r\n\x1a\nsynthetic", "ABI-L2-ACMF", key_info)
+        self.assertEqual(ctx.exception.code, "decoder_unavailable")
+
+    def test_eccc_discovery_and_hourly_normalization(self) -> None:
+        page1 = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-57.391, 49.180]},
+                    "properties": {
+                        "CLIMATE_IDENTIFIER": "8401501",
+                        "TC_ID": "YDF",
+                        "STATION_NAME": "DEER LAKE A",
+                        "PROV_STATE_TERR_CODE": "NL",
+                        "ELEVATION": 21.9,
+                    },
+                }
+            ],
+            "links": [{"rel": "next", "href": "https://api.weather.gc.ca/collections/climate-stations/items?page=2"}],
+        }
+        page2 = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-52.7524, 47.6186]},
+                    "properties": {
+                        "CLIMATE_IDENTIFIER": "8403505",
+                        "TC_ID": "YYT",
+                        "STATION_NAME": "ST. JOHN'S INT'L",
+                        "PROV_STATE_TERR_CODE": "NL",
+                        "ELEVATION": 140.5,
+                    },
+                }
+            ],
+            "links": [],
+        }
+
+        def _fake_fetch(url: str) -> bytes:
+            if "page=2" in url:
+                return json.dumps(page2).encode("utf-8")
+            return json.dumps(page1).encode("utf-8")
+
+        stations = discover_eccc_stations(fetcher=_fake_fetch)
+        self.assertEqual(len(stations), 2)
+        by_icao = {s["station_id"]: s for s in stations}
+        self.assertEqual(by_icao["CYDF"]["climate_identifier"], "8401501")
+        self.assertEqual(by_icao["CYYT"]["climate_identifier"], "8403505")
+        _assert_privacy_clean(stations, self.forbidden_paths)
+
+        hourly_geojson = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-52.7524, 47.6186]},
+                    "properties": {
+                        "CLIMATE_IDENTIFIER": "8403505",
+                        "UTC_DATE": "2026-11-01 00:00:00",
+                        "TEMP": 4.2,
+                        "TEMP_FLAG": None,
+                        "DEW_POINT_TEMP": 1.1,
+                        "RELATIVE_HUMIDITY": 80,
+                        "WIND_SPEED": 19,
+                        "WIND_DIRECTION": 27,
+                        "STATION_PRESSURE": 100.8,
+                        "VISIBILITY": None,
+                        "VISIBILITY_FLAG": "M",
+                        "WEATHER": None,
+                    },
+                },
+                {
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-52.7524, 47.6186]},
+                    "properties": {
+                        "CLIMATE_IDENTIFIER": "8403505",
+                        "UTC_DATE": "2026-11-01 01:00:00",
+                        "TEMP": 3.8,
+                        "DEW_POINT_TEMP": 1.0,
+                        "RELATIVE_HUMIDITY": 82,
+                        "WIND_SPEED": 15,
+                        "WIND_DIRECTION": 26,
+                        "STATION_PRESSURE": 100.9,
+                        "VISIBILITY": "<0.4",
+                        "VISIBILITY_FLAG": "E",
+                        "WEATHER": "Fog",
+                    },
+                },
+            ],
+            "links": [],
+        }
+        rec0 = normalize_eccc_hourly_feature(hourly_geojson["features"][0], received_utc="2026-11-01T02:00:00Z")
+        self.assertIsNone(rec0["visibility_km"])
+        self.assertTrue(rec0["is_visibility_missing"])
+        self.assertTrue(rec0["is_missing_cloud_or_sky"])
+        self.assertIsNone(rec0["cloud_oktas"])
+        self.assertEqual(rec0["quality_flags"]["visibility_km"], "M")
+        self.assertIn("visibility_km", rec0["missing_fields"])
+        self.assertIn("weather_text", rec0["missing_fields"])
+        _assert_privacy_clean(rec0, self.forbidden_paths)
+
+        with NLArchive(self.archive_dir) as arc:
+            res = ingest_eccc_geojson_bytes(
+                arc, json.dumps(hourly_geojson).encode("utf-8"), received_utc="2026-11-01T02:00:00Z"
+            )
+            self.assertEqual(res["written"], 2)
+            # Duplicate ingest deduplicates cleanly.
+            res_dup = ingest_eccc_geojson_bytes(
+                arc, json.dumps(hourly_geojson).encode("utf-8"), received_utc="2026-11-01T02:00:00Z"
+            )
+            self.assertEqual(res_dup["written"], 0)
+            self.assertEqual(res_dup["deduplicated"], 2)
+
+            loaded = load_station_truth(
+                arc, "CYYT", "2026-11-01T00:00:00Z", "2026-11-01T02:00:00Z", sources=(ECCC_SOURCE_ID,)
+            )
+            self.assertEqual(loaded["count"], 2)
+            obs0, obs1 = loaded["observations"]
+            self.assertIsNone(obs0["visibility_km"])
+            self.assertEqual(obs1["visibility_km"], 0.4)
+            self.assertTrue(obs1["is_visibility_censored"])
+            self.assertEqual(obs1["cloud_category"], "fog_obscured")
+            self.assertEqual(loaded["probability_claim_status"], PROBABILITY_CLAIM_STATUS)
+            _assert_privacy_clean(loaded, self.forbidden_paths)
+
+    def test_ghcnh_psv_and_csv_parsing_and_roundtrip(self) -> None:
+        psv = "\n".join([
+            "STATION|DATE|temperature|temperature_Quality_Code|dew_point_temperature|relative_humidity|wind_speed|wind_direction|visibility|visibility_Quality_Code|sky_cover_1|sky_cover_1_Quality_Code|sky_cover_baseht_1|pres_wx_MW1",
+            "CA008403505|2026-06-21T03:00:00|10.5|1|8.2|86|5.0|240|24.1|1|CLR:00|1||",
+            "CA008403505|2026-06-21T04:00:00|10.0|3|8.5|90|4.5|235|>24.1|1|BKN|1|1200|BR",
+            "CA008403505|2026-06-21T05:00:00||9|||3.0|230||9|OVC:08|3||FG",
+        ])
+        csv_text = psv.replace("|", ",")
+        psv_recs = parse_ghcnh_psv(psv, station_id="CYYT", received_utc="2026-06-21T06:00:00Z")
+        csv_recs = parse_ghcnh_csv(csv_text, station_id="CYYT", received_utc="2026-06-21T06:00:00Z")
+        self.assertEqual(len(psv_recs), 3)
+        self.assertEqual(len(csv_recs), 3)
+
+        self.assertEqual(psv_recs[0]["cloud_category"], "clear")
+        self.assertEqual(psv_recs[0]["cloud_oktas"], 0)
+        self.assertAlmostEqual(psv_recs[0]["wind_speed_kmh"], 18.0)
+
+        # Bad QC=3 rejects temperature; >24.1 marks visibility censored; BKN has no fabricated oktas.
+        self.assertIsNone(psv_recs[1]["temperature_c"])
+        self.assertIn("temperature_c", psv_recs[1]["missing_fields"])
+        self.assertTrue(psv_recs[1]["is_visibility_censored"])
+        self.assertEqual(psv_recs[1]["cloud_category"], "broken")
+        self.assertIsNone(psv_recs[1]["cloud_oktas"])
+        self.assertEqual(psv_recs[1]["ceiling_m"], 1200.0)
+
+        # Bad sky_cover QC=3 must NOT report overcast or clear.
+        self.assertIsNone(psv_recs[2]["cloud_category"])
+        self.assertIsNone(psv_recs[2]["cloud_oktas"])
+        self.assertTrue(psv_recs[2]["is_missing_cloud_or_sky"])
+
+        with NLArchive(self.archive_dir) as arc:
+            res = ingest_ghcnh_text(arc, psv, station_id="CYYT", received_utc="2026-06-21T06:00:00Z", fmt="psv")
+            self.assertEqual(res["written"], 3)
+            loaded = load_station_truth(
+                arc, "CYYT", "2026-06-21T03:00:00Z", "2026-06-21T05:00:00Z", sources=(GHCNH_SOURCE_ID,)
+            )
+            self.assertEqual(loaded["count"], 3)
+            _assert_privacy_clean(loaded, self.forbidden_paths)
+
+    def test_sync_once_resumable_idempotent_and_partial_recovery(self) -> None:
+        x_axis, y_axis = _make_synthetic_goes_axes(ny=12, nx=14)
+        k15 = "ABI-L2-ACMF/2026/172/15/OR_ABI-L2-ACMF-M6_G19_s20261721500200_e20261721509500_c20261721510200.nc"
+        k16 = "ABI-L2-ACMF/2026/172/16/OR_ABI-L2-ACMF-M6_G19_s20261721600200_e20261721609500_c20261721610200.nc"
+        calls = {"goes": 0, "eccc": 0, "ghcnh": 0}
+        fail_hour_16 = {"active": True}
+
+        def _goes_fetch(url: str) -> bytes:
+            calls["goes"] += 1
+            if "list-type=2" in url and "2026%2F172%2F15%2F" in url:
+                return f"<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>{k15}</Key></Contents></ListBucketResult>".encode()
+            if "list-type=2" in url and "2026%2F172%2F16%2F" in url:
+                if fail_hour_16["active"]:
+                    raise RuntimeError("transient timeout")
+                return f"<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>{k16}</Key></Contents></ListBucketResult>".encode()
+            return b"synthetic-nc-bytes"
+
+        def _goes_decode(raw: bytes, product: str, key_info: GoesKeyInfo) -> GoesScene:
+            return GoesScene(
+                product=product,
+                data=np.zeros((12, 14), dtype=np.float32),
+                dqf=np.zeros((12, 14), dtype=np.uint8),
+                x=x_axis,
+                y=y_axis,
+                projection=GOES19_DEFAULT_PROJECTION,
+                scan_start_utc=key_info.scan_start_utc,
+                scan_end_utc=key_info.scan_end_utc,
+                created_utc=key_info.created_utc,
+            )
+
+        def _eccc_fetch(url: str) -> bytes:
+            calls["eccc"] += 1
+            return json.dumps({
+                "type": "FeatureCollection",
+                "features": [{
+                    "type": "Feature",
+                    "geometry": {"type": "Point", "coordinates": [-52.7524, 47.6186]},
+                    "properties": {
+                        "CLIMATE_IDENTIFIER": "8403505",
+                        "UTC_DATE": "2026-06-21 15:00:00",
+                        "TEMP": 14.0,
+                        "VISIBILITY": 24.1,
+                    },
+                }],
+                "links": [],
+            }).encode("utf-8")
+
+        def _ghcnh_fetch(url: str) -> bytes:
+            calls["ghcnh"] += 1
+            return (
+                "STATION|DATE|temperature|temperature_Quality_Code|visibility|visibility_Quality_Code|sky_cover_1|sky_cover_1_Quality_Code\n"
+                "CA008403505|2026-06-21T15:00:00|14.0|1|24.1|1|FEW:02|1\n"
+            ).encode("utf-8")
+
+        with NLArchive(self.archive_dir) as arc:
+            s1 = sync_once(
+                arc,
+                start_utc="2026-06-21T15:00:00Z",
+                end_utc="2026-06-21T16:00:00Z",
+                sources=(GOES19_SOURCE_ID, ECCC_SOURCE_ID, GHCNH_SOURCE_ID),
+                goes_products=("ABI-L2-ACMF",),
+                station_ids=("CYYT",),
+                ghcnh_station_map={"CYYT": "CA008403505"},
+                goes_fetcher=_goes_fetch,
+                goes_decoder=_goes_decode,
+                eccc_fetcher=_eccc_fetch,
+                ghcnh_fetcher=_ghcnh_fetch,
+                now_utc="2026-06-21T17:00:00Z",
+            )
+            self.assertEqual(s1["status"], "partial")
+            self.assertEqual(s1["sources"][GOES19_SOURCE_ID]["status"], "partial")
+            self.assertEqual(s1["sources"][GOES19_SOURCE_ID]["written"], 1)
+            self.assertEqual(s1["sources"][ECCC_SOURCE_ID]["status"], "ok")
+            self.assertEqual(s1["sources"][GHCNH_SOURCE_ID]["status"], "ok")
+            _assert_privacy_clean(s1, self.forbidden_paths)
+
+            # Retry after transient error clears -> hour 15 skipped, hour 16 ingested!
+            fail_hour_16["active"] = False
+            calls_before_retry = dict(calls)
+            s2 = sync_once(
+                arc,
+                start_utc="2026-06-21T15:00:00Z",
+                end_utc="2026-06-21T16:00:00Z",
+                sources=(GOES19_SOURCE_ID, ECCC_SOURCE_ID, GHCNH_SOURCE_ID),
+                goes_products=("ABI-L2-ACMF",),
+                station_ids=("CYYT",),
+                ghcnh_station_map={"CYYT": "CA008403505"},
+                goes_fetcher=_goes_fetch,
+                goes_decoder=_goes_decode,
+                eccc_fetcher=_eccc_fetch,
+                ghcnh_fetcher=_ghcnh_fetch,
+                now_utc="2026-06-21T17:05:00Z",
+            )
+            self.assertEqual(s2["status"], "ok")
+            self.assertEqual(s2["sources"][GOES19_SOURCE_ID]["skipped_resumed"], 1)
+            self.assertEqual(s2["sources"][GOES19_SOURCE_ID]["written"], 1)
+            self.assertEqual(calls["eccc"], calls_before_retry["eccc"])
+            self.assertEqual(calls["ghcnh"], calls_before_retry["ghcnh"])
+
+            # Third run is completely idempotent (zero fetcher calls!).
+            calls_before_noop = dict(calls)
+            s3 = sync_once(
+                arc,
+                start_utc="2026-06-21T15:00:00Z",
+                end_utc="2026-06-21T16:00:00Z",
+                sources=(GOES19_SOURCE_ID, ECCC_SOURCE_ID, GHCNH_SOURCE_ID),
+                goes_products=("ABI-L2-ACMF",),
+                station_ids=("CYYT",),
+                ghcnh_station_map={"CYYT": "CA008403505"},
+                goes_fetcher=_goes_fetch,
+                goes_decoder=_goes_decode,
+                eccc_fetcher=_eccc_fetch,
+                ghcnh_fetcher=_ghcnh_fetch,
+                now_utc="2026-06-21T17:10:00Z",
+            )
+            self.assertEqual(s3["status"], "ok")
+            self.assertEqual(calls, calls_before_noop)
+            self.assertEqual(s3["total_written"], 0)
+            self.assertEqual(s3["total_skipped_resumed"], 4)
+
+            # Verify archive integrity & non-purged data.
+            integrity = arc.verify_integrity(check_blobs=True)
+            self.assertTrue(integrity["ok"])
+            self.assertEqual(integrity["grid_slices_verified"], 4)  # 2 hours * (acm + acm_dqf)
+            self.assertEqual(integrity["json_records_verified"], 2)  # 1 ECCC + 1 GHCNh
+            summary = arc.coverage_summary(now_utc="2026-06-21T17:10:00Z")
+            _assert_privacy_clean(summary, self.forbidden_paths)
+
+    def test_cli_dry_run_offline(self) -> None:
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli_main([
+                "--start-utc", "2026-06-21T15:00:00Z",
+                "--end-utc", "2026-06-21T17:00:00Z",
+                "--dry-run",
+            ])
+        self.assertEqual(rc, 0)
+        plan = json.loads(buf.getvalue())
+        self.assertTrue(plan["dry_run"])
+        self.assertEqual(plan["goes_hour_count"], 3)
+        _assert_privacy_clean(plan, self.forbidden_paths)
+
+
+if __name__ == "__main__":
+    unittest.main()

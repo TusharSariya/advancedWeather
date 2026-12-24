@@ -9,6 +9,8 @@ import test from "node:test";
 import {pathToFileURL} from "node:url";
 import {setTimeout as delay} from "node:timers/promises";
 
+import {formatStJohnsDate} from "./nl_sync_island.mjs";
+
 const PLAYWRIGHT_MODULE = process.env.PLAYWRIGHT_MODULE ??
     "/Users/tusharsariya/Projects/advancedWeather-M4/poc/map/web/node_modules/playwright/index.mjs";
 const UNCAL_PROB_RE = /\b\d{1,3}(?:\.\d+)?%\s*(?:chance|probability|likelihood|odds|success)\b/i;
@@ -29,11 +31,18 @@ async function startConfiguredServer({archiveDir, mode}) {
     const port = await freePort();
     const origin = `http://127.0.0.1:${port}`;
     const pyScript = `
-import os, sys, json
+import os, sys, json, socket
 from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 import uvicorn
+_connect = socket.socket.connect
+def _loopback_only(sock, address):
+    if isinstance(address, tuple) and address[0] not in ("127.0.0.1", "::1", "localhost"):
+        raise OSError("network blocked in this test")
+    return _connect(sock, address)
+socket.socket.connect = _loopback_only
+
 from poc.map.server.app import create_app
 from poc.map.server.avalon.nl_archive import NLArchive, NL_ISLAND_BBOX
 from poc.map.server.avalon.nl_context_ingest import HORIZONS_SOURCE, REQUIRED_VERTICAL_DATUM, ingest_mrdem_tile
@@ -41,6 +50,7 @@ from poc.map.server.avalon.nl_gefs_ingest import GEFS_SOURCE_ID
 from poc.map.server.avalon.nl_hrdps_ingest import HRDPS_SOURCE_ID
 from poc.map.server.avalon.nl_truth_ingest import ECCC_SOURCE_ID, GOES19_SOURCE_ID, STATION_RECORD_TYPE
 from poc.map.server.avalon.nl_wn3_ingest import SOURCE_ID as WN3_SOURCE_ID
+from poc.map.server.avalon.source_registry import DEFAULT_REGISTRY, SourceRegistry, ensemble_source
 from poc.map.server.avalon.sync_manager import SyncManager
 
 archive_dir = Path(os.environ["NL_TEST_ARCHIVE_DIR"])
@@ -141,14 +151,50 @@ if mode in ("populated", "autosync"):
             revision="r001", expires_utc=(now_dt + timedelta(days=365)).isoformat().replace("+00:00", "Z"),
         )
 
+# (id suffix, label, members, missing members or None for no archived data)
+SYNTHETIC = (
+    ("ifs", "Synthetic IFS ensemble", 51, 0),
+    ("aifs", "Synthetic AIFS ensemble", 51, 2),
+    ("gap", "Synthetic ensemble with no data", 51, None),
+    ("html", "<img src=x onerror=alert(1)>", 20, 0),
+    ("long", "SyntheticEnsembleWithAVeryLongUnbrokenNameThatMustWrapOnAPhone", 20, 0),
+    ("e6", "Synthetic ensemble six", 20, 0),
+    ("e7", "Synthetic ensemble seven", 20, 0),
+)
+registry = DEFAULT_REGISTRY
+if mode == "populated":
+    registry = SourceRegistry((*DEFAULT_REGISTRY, *(
+        ensemble_source(
+            id=f"syn-{key}", backfill_id=f"syn{key}", module="not_a_module", source_id=f"synthetic-{key}",
+            label=label, description="synthetic", member_count=members,
+            attribution=f"Synthetic attribution {key}", licence="Synthetic licence",
+            cadence_seconds=21600, cadence_label="6 h",
+        ) for key, label, members, _ in SYNTHETIC
+    )))
+    with NLArchive(archive_dir, now_fn=lambda: now_s) as arc:
+        for key, label, members, missing in SYNTHETIC:
+            if missing is None:
+                continue
+            values = np.linspace(0.10, 0.90, members, dtype=np.float32)[:, None, None] * np.ones((1, 12, 12), dtype=np.float32)
+            values[:missing] = np.nan
+            arc.put_grid_slice(
+                source=f"synthetic-{key}", field="total_cloud_cover", array=values,
+                run_utc=(now_dt - timedelta(hours=6)).isoformat().replace("+00:00", "Z"),
+                release_utc=(now_dt - timedelta(hours=5)).isoformat().replace("+00:00", "Z"),
+                received_utc=(now_dt - timedelta(hours=4)).isoformat().replace("+00:00", "Z"),
+                valid_utc=live_s, expires_utc=(now_dt + timedelta(days=5)).isoformat().replace("+00:00", "Z"),
+                revision="r001", grid_meta=gmeta, tier="live", units="1",
+                provider_attribution=f"Synthetic attribution {key}", licence="Synthetic licence",
+            )
+
 stub_ok = lambda a, n, b, r: {"status": "ok", "records_added": 1, "bytes_used": 64}
-adapters = {k: stub_ok for k in ("noaa-ovation", "nl-context", "nl-truth", "nl-hrdps", "nl-gefs")}
+adapters = {d.id: stub_ok for d in registry if not d.billable}
 if mode == "empty":
     mgr = SyncManager(archive_dir, auto_sync=False, offline_mode=True)
 elif mode == "autosync":
     mgr = SyncManager(archive_dir, auto_sync=True, offline_mode=False, adapters=adapters)
 else:
-    mgr = SyncManager(archive_dir, auto_sync=False, offline_mode=False, adapters=adapters)
+    mgr = SyncManager(archive_dir, auto_sync=False, offline_mode=False, adapters=adapters, registry=registry)
 
 uvicorn.run(create_app(sync_manager=mgr), host="127.0.0.1", port=${port}, log_level="error")
 `;
@@ -321,11 +367,26 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                         assert.equal(storage.dbs, 0);
                         assert.equal(storage.caches, 0);
 
-                        // Open Archive & Sync dialog
-                        await page.locator("#nl-sync-pill").click();
+                        // Open Archive & Sync dialog from the keyboard
+                        await page.locator("#nl-sync-pill").focus();
+                        await page.keyboard.press("Enter");
                         const dlg = page.locator("#nl-archive-dialog");
                         await dlg.waitFor({state: "visible"});
-                        await page.waitForFunction(() => document.querySelectorAll("#nl-sync-sources .nl-source-card").length === 6);
+                        await page.waitForFunction(() => document.querySelectorAll("#nl-sync-sources .nl-source-card").length === 13);
+                        const status = await (await fetch(`${popServer.origin}/avalon/sync/status`)).json();
+                        assert.deepEqual(
+                            await page.locator("#nl-sync-sources .nl-source-card strong").allTextContents(),
+                            status.sources.map(s => s.label),
+                        );
+                        // The source list starts closed on phones and opens from the keyboard.
+                        const phone = vp.width <= 700;
+                        const details = page.locator("#nl-sync-sources-details");
+                        assert.equal(await details.evaluate(el => el.open), !phone);
+                        await page.locator("#nl-sync-sources-summary").focus();
+                        await page.keyboard.press("Enter");
+                        assert.equal(await details.evaluate(el => el.open), phone);
+                        await page.keyboard.press("Enter");
+                        assert.equal(await details.evaluate(el => el.open), !phone);
                         const budgetText = await page.locator("#nl-wn3-budget-note").textContent();
                         assert.match(budgetText, /ADR 0003/);
                         assert.match(budgetText, /\$10\.00/);
@@ -353,6 +414,54 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                             document.querySelector("#nl-tier-badge")?.textContent === "Live Forecast",
                         );
                         assert.equal(await page.locator("#nl-tier-badge").getAttribute("data-tier"), "live");
+
+                        // Ten forecast sources, at the valid time holding the synthetic slices.
+                        const liveUtc = new Date();
+                        liveUtc.setUTCDate(liveUtc.getUTCDate() + 2);
+                        liveUtc.setUTCHours(0, 0, 0, 0);
+                        await page.locator("#nl-date-input").fill(formatStJohnsDate(liveUtc));
+                        await page.locator("#nl-date-input").dispatchEvent("change");
+                        await page.waitForFunction(() =>
+                            document.querySelector('[data-provider="syn-ifs"]')?.getAttribute("data-available") === "true",
+                        );
+                        const forecastCards = page.locator(
+                            '#nl-inspect-cards .nl-provider-card:not([data-provider="goes19_truth"]):not([data-provider="station_obs"]):not([data-provider="horizons"])',
+                        );
+                        assert.equal(await forecastCards.count(), 10);
+                        const cardText = id => page.locator(`[data-provider="${id}"]`).innerText();
+                        assert.match(await cardText("syn-ifs"), /51\/51 members/);
+                        assert.match(await cardText("syn-ifs"), /Member agreement/);
+                        assert.match(await cardText("syn-ifs"), /Attribution: Synthetic attribution ifs/);
+                        assert.match(await cardText("syn-ifs"), /Licence: Synthetic licence/);
+                        assert.match(await cardText("syn-aifs"), /Incomplete ensemble: 2 of 51 expected members missing/);
+                        assert.match(await cardText("syn-gap"), /No archived slice/);
+                        assert.equal((await cardText("syn-gap")).includes("0%"), false);
+                        assert.match(await cardText("syn-html"), /<img src=x onerror=alert\(1\)>/);
+                        assert.match(await cardText("nl-wn3"), /ADR 0003/);
+                        assert.equal(await page.locator("#nl-archive-dialog img").count(), 0);
+                        assert.equal((await dlg.innerText()).includes("[object Object]"), false);
+                        assert.equal(await dlg.evaluate(el => el.scrollWidth > el.clientWidth + 1), false, `Ten-source overflow at ${vp.name}`);
+                        const escaped = await dlg.evaluate(el => [...el.querySelectorAll(".nl-provider-card, .nl-source-card, button, summary, select, input")]
+                            .map(node => [node, node.getBoundingClientRect()])
+                            .filter(([, r]) => r.width > 0 && (r.left < el.getBoundingClientRect().left - 1 || r.right > el.getBoundingClientRect().right + 1))
+                            .map(([node]) => node.id || node.textContent.slice(0, 40)));
+                        assert.deepEqual(escaped, [], `Clipped in dialog at ${vp.name}`);
+                        if (process.env.NL_SCREENSHOT_DIR) {
+                            const shot = name => page.screenshot({path: join(process.env.NL_SCREENSHOT_DIR, `${name}-${vp.name}.png`)});
+                            await dlg.evaluate(el => { el.scrollTop = 0; });
+                            await shot("top");
+                            for (const id of ["syn-ifs", "syn-gap", "nl-wn3"]) {
+                                await page.locator(`[data-provider="${id}"]`).evaluate(el => el.scrollIntoView({block: "start"}));
+                                await shot(id);
+                            }
+                            await dlg.evaluate(el => { el.scrollTop = 0; });
+                        }
+
+                        // The date scrubber moves with the arrow keys.
+                        const before = await page.locator("#nl-date-input").inputValue();
+                        await page.locator("#nl-date-scrubber").focus();
+                        await page.keyboard.press("ArrowLeft");
+                        assert.notEqual(await page.locator("#nl-date-input").inputValue(), before);
 
                         // Anchor picker selects northern NL anchor (St. Anthony) and verifies zero raw coords echoed in dialog
                         await page.locator("#nl-anchor-select").selectOption("st-anthony");

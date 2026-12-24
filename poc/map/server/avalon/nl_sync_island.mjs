@@ -43,36 +43,20 @@ export const NL_ISLAND_ANCHORS = Object.freeze([
     Object.freeze({id: "st-anthony", label: "St. Anthony", region: "Northern Peninsula", lon: -55.59, lat: 51.37, presetId: null}),
 ]);
 
-export const SOURCE_META = Object.freeze({
-    "noaa-ovation": Object.freeze({label: "OVATION", cadenceLabel: "15 min"}),
-    "nl-context": Object.freeze({label: "NL Context", cadenceLabel: "24 h"}),
-    "nl-truth": Object.freeze({label: "GOES / Stations", cadenceLabel: "30 min"}),
-    "nl-hrdps": Object.freeze({label: "HRDPS", cadenceLabel: "6 h"}),
-    "nl-gefs": Object.freeze({label: "GEFS 31m", cadenceLabel: "6 h"}),
-    "nl-wn3": Object.freeze({label: "WeatherNext 3", cadenceLabel: "24 h (18Z)"}),
-});
-
-const SOURCE_ORDER = Object.freeze([
-    "noaa-ovation",
-    "nl-context",
-    "nl-truth",
-    "nl-hrdps",
-    "nl-gefs",
-    "nl-wn3",
-]);
-
+// Reasons and gap codes with friendlier wording. Anything else is made readable by
+// readableCode(); forecast sources are named from the payload, never from this table.
 const GAP_LABELS = Object.freeze({
     archive_not_initialized: "Local NL archive has not been initialized yet.",
     outside_nl_island_bbox: "Selected point lies outside the Island of Newfoundland coverage bounds.",
-    pre_hrdps_dynamical_archive_2026_07_09: "Date precedes the HRDPS dynamical archive window (2026-07-09).",
-    hrdps_missing: "HRDPS 2.5 km deterministic slice unavailable for this time.",
-    gefs_missing: "GEFS 31-member ensemble slice unavailable for this time.",
-    wn3_missing: "WeatherNext 3 64-member slice unavailable for this time.",
     goes19_missing: "GOES-19 satellite cloud truth unavailable for this time.",
     station_obs_missing: "Nearest airport station observation unavailable for this time.",
     horizons_missing: "JPL Horizons ephemeris unavailable for this anchor and time.",
     mrdem_missing: "MRDEM 30 m terrain tile unavailable for this point.",
 });
+
+// ``readings`` entries with their own cards below. Only used to find the forecast
+// readings in a payload from before ``forecast_readings``.
+const CUSTOM_READING_KEYS = new Set(["goes19_truth", "station_obs", "horizons"]);
 
 const RAW_COORD_RE = /[+-]?\d{1,3}\.\d{3,}\s*,\s*[+-]?\d{1,3}\.\d{3,}/g;
 const ABS_PATH_RE = /(?:\/Users\/|\/home\/|\/tmp\/|\/var\/|\/private\/|\/opt\/|[A-Za-z]:\\)[^\s'")\]]+/g;
@@ -211,6 +195,14 @@ export function shouldAutoSync(statusPayload) {
     );
 }
 
+// The server sends ``*_local`` as an object ({iso, zone, ...}), so format the UTC
+// instant unless the field is already display text.
+function localTime(local, utc) {
+    return (typeof local === "string" && redactSensitiveText(local))
+        || formatStJohnsTime(utc ?? local?.iso)
+        || null;
+}
+
 export function classifySyncPill(statusPayload, {fetchError = false} = {}) {
     if (fetchError || !statusPayload || typeof statusPayload !== "object") {
         return {
@@ -222,7 +214,7 @@ export function classifySyncPill(statusPayload, {fetchError = false} = {}) {
         };
     }
     const rawState = String(statusPayload.overall_state || (statusPayload.offline_mode ? "offline" : "idle"));
-    const lastCheckedLocal = statusPayload.last_checked_local || formatStJohnsTime(statusPayload.last_checked_utc) || null;
+    const lastCheckedLocal = localTime(statusPayload.last_checked_local, statusPayload.last_checked_utc);
     const shortChecked = statusPayload.last_checked_utc ? formatStJohnsShortTime(statusPayload.last_checked_utc) : null;
     let label = "Archive: Idle";
     let compactLabel = "Archive: Idle";
@@ -292,64 +284,190 @@ function fmtNum(value, decimals = 1, unit = "") {
     return `${value.toFixed(decimals)}${unit}`;
 }
 
-function formatEnsembleSummary(reading, fallbackExpected) {
-    if (!reading || reading.status !== "available") {
+// Provider text is untrusted: only strings and finite numbers are ever shown.
+function text(value) {
+    if (typeof value === "string") return redactSensitiveText(value);
+    return Number.isFinite(value) ? String(value) : "";
+}
+
+function readableCode(code) {
+    const words = text(code)
+        .replace(/(\d{4})_(\d{2})_(\d{2})/g, "$1-$2-$3")
+        .replace(/_+/g, " ")
+        .replace(/:(?=[A-Za-z])/g, ": ")
+        .trim();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function describeReason(code, fallback) {
+    const key = text(code);
+    if (!key) return fallback;
+    return Object.hasOwn(GAP_LABELS, key) ? GAP_LABELS[key] : readableCode(key);
+}
+
+function isRecord(value) {
+    return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function fmtValue(value, units) {
+    const unit = text(units);
+    if (!unit || unit === "1" || unit === "fraction") return fmtPct(value);
+    if (typeof value !== "number" || !Number.isFinite(value)) return "—";
+    if (unit === "%" || unit === "percent") return `${Math.round(value)}%`;
+    return `${Number(value.toFixed(2))} ${unit}`;
+}
+
+function quantityLabel(field) {
+    return !text(field) || /cloud/i.test(text(field)) ? "Cloud" : readableCode(field);
+}
+
+function formatEnsembleSummary(reading, memberCount) {
+    const summary = isRecord(reading.summary) ? reading.summary : {};
+    const expected = [reading.expected_member_count, memberCount].find(n => Number.isInteger(n) && n > 0) ?? null;
+    // Members holding a finite value, which can be fewer than the members archived.
+    const present = [summary.available_count, reading.member_count].find(n => Number.isInteger(n) && n >= 0) ?? 0;
+    const hasRange = present > 0 && Number.isFinite(summary.min) && Number.isFinite(summary.max);
+    const pct = v => fmtValue(v, reading.units);
+    const primary = hasRange
+        ? `${quantityLabel(reading.field)} ${pct(summary.min)}–${pct(summary.max)} (median ${pct(summary.median)})`
+        : "No finite member values";
+    const memberLabel = expected == null ? `${present} members (expected count not reported)` : `${present}/${expected} members`;
+    const missing = expected == null
+        ? (Number.isInteger(summary.missing_count) ? summary.missing_count : 0)
+        : Math.max(0, expected - present);
+    const warning = missing > 0
+        ? `Incomplete ensemble: ${missing}${expected == null ? "" : ` of ${expected} expected`} members missing`
+        : null;
+    const agreement = hasRange && Number.isFinite(summary.p10) && Number.isFinite(summary.p90)
+        ? `Member agreement (app-computed spread): p10–p90 ${pct(summary.p10)}–${pct(summary.p90)}`
+        : "Member agreement: not available";
+    return {available: hasRange, primary, memberLabel, agreement, warning};
+}
+
+function weatherNextNote(reading, entryId) {
+    const parts = [];
+    const tier = isRecord(reading.adr0003_licence_tier) ? reading.adr0003_licence_tier : {};
+    if (text(tier.tier) || text(tier.licence)) {
+        parts.push(`ADR 0003: ${[text(tier.tier), text(tier.licence)].filter(Boolean).join(" · ")}`);
+    }
+    if (text(reading.disclaimer)) parts.push(text(reading.disclaimer));
+    if (parts.length) return parts.join(" — ");
+    return entryId === "nl-wn3" || reading.source_id === "weathernext-3"
+        ? "ADR 0003 experimental research/real-time terms apply."
+        : null;
+}
+
+function buildForecastCard(entry, sourceMeta) {
+    if (!isRecord(entry) || !isRecord(entry.reading) || !(text(entry.id) || text(entry.label))) {
+        const name = isRecord(entry) ? text(entry.label) || text(entry.id) : "";
         return {
+            id: (isRecord(entry) && text(entry.id)) || "unreadable",
+            title: name || "Unreadable forecast entry",
             available: false,
             primary: "Unavailable",
-            detail: redactSensitiveText(reading?.reason || "no_archived_slice"),
-            memberLabel: `0/${fallbackExpected} members`,
-            attribution: null,
-            licence: null,
-            validLocal: null,
-            runLocal: null,
+            details: ["This forecast entry could not be read."],
+            detail: "This forecast entry could not be read.",
+            warning: null,
+            note: null,
         };
     }
-    const summary = reading.summary || {};
-    const expected = reading.expected_member_count ?? fallbackExpected;
-    const count = reading.member_count ?? summary.available_count ?? 0;
-    const hasRange = Number.isFinite(summary.min) && Number.isFinite(summary.max);
-    const primary = hasRange
-        ? `Cloud ${fmtPct(summary.min)}–${fmtPct(summary.max)} (median ${fmtPct(summary.median)})`
-        : "No finite member values";
-    const detailParts = [`${count}/${expected} members`];
-    if (summary.missing_count > 0) detailParts.push(`${summary.missing_count} missing`);
-    if (Number.isFinite(summary.p10) && Number.isFinite(summary.p90)) {
-        detailParts.push(`p10–p90 ${fmtPct(summary.p10)}–${fmtPct(summary.p90)}`);
+    const reading = entry.reading;
+    const id = text(entry.id) || text(entry.label);
+    const meta = sourceMeta.get(entry.id) || {};
+    const kind = text(entry.kind);
+    const isAvailable = (entry.status ?? reading.status) === "available" && reading.status !== "unavailable";
+
+    let available = false;
+    let primary = "Unavailable";
+    let warning = null;
+    let body;
+    if (!isAvailable) {
+        const expected = reading.expected_member_count ?? meta.member_count;
+        body = [
+            describeReason(entry.reason ?? reading.reason, "No reason reported"),
+            kind === "ensemble" && Number.isInteger(expected) ? `Ensemble of ${expected} expected members` : null,
+        ];
+    } else if (kind === "ensemble") {
+        const vm = formatEnsembleSummary(reading, meta.member_count);
+        ({available, primary, warning} = vm);
+        body = [vm.memberLabel, vm.agreement];
+    } else if (kind === "deterministic") {
+        available = Number.isFinite(reading.value);
+        primary = available
+            ? `${quantityLabel(reading.field)} ${fmtValue(reading.value, reading.units)}`
+            : "No finite value";
+        body = ["Deterministic · single run"];
+    } else {
+        primary = "Value not shown";
+        body = [`Unsupported forecast kind: ${readableCode(kind) || "not reported"}`];
     }
+
+    if (isAvailable) {
+        const run = formatStJohnsTime(reading.run_utc);
+        const valid = localTime(reading.valid_local, reading.valid_utc);
+        body.push(
+            run ? `Run ${run}` : "Run time not reported",
+            valid ? `Valid ${valid}` : null,
+            `Freshness: ${readableCode(reading.freshness_status).toLowerCase() || "not reported"}`,
+        );
+    }
+    // An unavailable reading carries no provenance, so fall back to the registry's.
+    body.push(
+        `Attribution: ${text(reading.provider_attribution) || text(meta.attribution) || "not reported"}`,
+        `Licence: ${text(reading.licence) || text(meta.licence) || "not reported"}`,
+    );
+    const details = body.filter(Boolean);
     return {
-        available: true,
+        id,
+        title: text(entry.label) || id,
+        available,
         primary,
-        detail: detailParts.join(" · "),
-        memberLabel: `${count}/${expected} members`,
-        attribution: redactSensitiveText(reading.provider_attribution || ""),
-        licence: redactSensitiveText(reading.licence || ""),
-        validLocal: reading.valid_local || formatStJohnsTime(reading.valid_utc),
-        runLocal: reading.run_utc ? formatStJohnsTime(reading.run_utc) : null,
+        details,
+        detail: details.join(" · "),
+        warning,
+        note: weatherNextNote(reading, id),
     };
 }
 
+// A server from before ``forecast_readings`` only sends ``readings``.
+function forecastEntries(payload) {
+    if (Array.isArray(payload.forecast_readings)) return payload.forecast_readings;
+    return Object.entries(isRecord(payload.readings) ? payload.readings : {})
+        .filter(([key]) => !CUSTOM_READING_KEYS.has(key))
+        .map(([key, reading]) => ({
+            id: key,
+            label: readableCode(key),
+            kind: isRecord(reading?.summary) || reading?.expected_member_count ? "ensemble" : "deterministic",
+            status: reading?.status,
+            reading,
+        }));
+}
+
+function cadenceFromSeconds(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return "";
+    return seconds >= 3600 ? `${Number((seconds / 3600).toFixed(1))} h` : `${Math.round(seconds / 60)} min`;
+}
+
 export function buildSyncSourcesViewModel(statusPayload) {
-    const rawSources = Array.isArray(statusPayload?.sources) ? statusPayload.sources : [];
-    const byId = new Map(rawSources.map(s => [s?.source_id, s]));
-    const sources = SOURCE_ORDER.map(sourceId => {
-        const meta = SOURCE_META[sourceId] || {label: sourceId, cadenceLabel: ""};
-        const row = byId.get(sourceId) || {};
-        const state = String(row.state || (statusPayload?.offline_mode ? "offline" : "idle"));
-        const span = row.valid_span || {};
+    const rows = Array.isArray(statusPayload?.sources) ? statusPayload.sources : [];
+    // Order, labels and cadence are the registry's, as sent by the status endpoint.
+    const sources = rows.filter(row => isRecord(row) && text(row.source_id)).map(row => {
+        const sourceId = text(row.source_id);
+        const state = text(row.state) || (statusPayload.offline_mode ? "offline" : "idle");
+        const span = isRecord(row.valid_span) ? row.valid_span : {};
         return {
             sourceId,
-            label: meta.label,
-            cadenceLabel: meta.cadenceLabel,
+            label: text(row.label) || sourceId,
+            cadenceLabel: text(row.cadence_label) || cadenceFromSeconds(row.cadence_seconds),
             billable: Boolean(row.billable || sourceId === "nl-wn3"),
             state,
             stateLabel: state.replaceAll("_", " "),
-            lastCheckedLocal: row.last_checked_local || formatStJohnsTime(row.last_checked_utc) || "Never",
-            lastSuccessLocal: row.last_success_local || formatStJohnsTime(row.last_success_utc) || null,
-            latestRunLocal: row.latest_run_local || formatStJohnsTime(row.latest_run_utc) || null,
-            validSpanMin: span.min_valid_local || formatStJohnsTime(span.min_valid_utc) || null,
-            validSpanMax: span.max_valid_local || formatStJohnsTime(span.max_valid_utc) || null,
-            error: row.error ? redactSensitiveText(row.error) : null,
+            lastCheckedLocal: localTime(row.last_checked_local, row.last_checked_utc) || "Never",
+            lastSuccessLocal: localTime(row.last_success_local, row.last_success_utc),
+            latestRunLocal: localTime(row.latest_run_local, row.latest_run_utc),
+            validSpanMin: localTime(span.min_valid_local, span.min_valid_utc),
+            validSpanMax: localTime(span.max_valid_local, span.max_valid_utc),
+            error: text(row.error) || null,
             recordsAdded: Number.isFinite(row.records_added) ? row.records_added : 0,
         };
     });
@@ -366,7 +484,7 @@ export function buildSyncSourcesViewModel(statusPayload) {
     };
 }
 
-export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
+export function buildInspectViewModel(payload, {nowUtc = null, statusSources = []} = {}) {
     if (!payload || typeof payload !== "object") {
         return {
             ok: false,
@@ -410,55 +528,16 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         : null;
 
     const readings = payload.readings || {};
-    const hrdps = readings.hrdps || {};
-    const hrdpsCard = {
-        id: "hrdps",
-        title: "HRDPS 2.5 km",
-        available: hrdps.status === "available",
-        primary: hrdps.status === "available"
-            ? `Total cloud ${fmtPct(hrdps.value)}`
-            : "Unavailable",
-        detail: hrdps.status === "available"
-            ? [
-                hrdps.run_utc ? `Run ${formatStJohnsTime(hrdps.run_utc)}` : null,
-                hrdps.freshness_status ? `Freshness: ${redactSensitiveText(hrdps.freshness_status)}` : null,
-                hrdps.provider_attribution ? redactSensitiveText(hrdps.provider_attribution) : null,
-            ].filter(Boolean).join(" · ")
-            : redactSensitiveText(GAP_LABELS[hrdps.reason] || hrdps.reason || "No archived HRDPS slice"),
-        note: hrdps.licence ? redactSensitiveText(hrdps.licence) : null,
-    };
-
-    const gefsVm = formatEnsembleSummary(readings.gefs, 31);
-    const gefsCard = {
-        id: "gefs",
-        title: "GEFS 31-member",
-        available: gefsVm.available,
-        primary: gefsVm.primary,
-        detail: [gefsVm.detail, gefsVm.runLocal ? `Run ${gefsVm.runLocal}` : null, gefsVm.attribution].filter(Boolean).join(" · "),
-        note: gefsVm.licence || null,
-    };
-
-    const wn3Raw = readings.weathernext_3 || {};
-    const wn3Vm = formatEnsembleSummary(wn3Raw, 64);
-    const wn3Tier = wn3Raw.adr0003_licence_tier || null;
-    const wn3NoteParts = [];
-    if (wn3Tier?.tier || wn3Tier?.licence) {
-        wn3NoteParts.push(`ADR 0003: ${redactSensitiveText(wn3Tier.tier || "")} · ${redactSensitiveText(wn3Tier.licence || "")}`.trim());
-    }
-    if (wn3Raw.disclaimer) wn3NoteParts.push(redactSensitiveText(wn3Raw.disclaimer));
-    const wn3Card = {
-        id: "weathernext_3",
-        title: "WeatherNext 3 (64m)",
-        available: wn3Vm.available,
-        primary: wn3Vm.primary,
-        detail: [wn3Vm.detail, wn3Vm.runLocal ? `Run ${wn3Vm.runLocal}` : null, wn3Vm.attribution].filter(Boolean).join(" · "),
-        note: wn3NoteParts.join(" — ") || "ADR 0003 experimental research/real-time terms apply.",
-    };
+    const sourceMeta = new Map(
+        (Array.isArray(statusSources) ? statusSources : []).filter(isRecord).map(row => [row.source_id, row]),
+    );
+    const entries = forecastEntries(payload);
+    const forecastCards = entries.map(entry => buildForecastCard(entry, sourceMeta));
 
     const goes = readings.goes19_truth || {};
     const goesParts = [];
     if (goes.status === "available") {
-        if (goes.acm_category) goesParts.push(`ACM: ${redactSensitiveText(goes.acm_category.replaceAll("_", " "))}`);
+        if (text(goes.acm_category)) goesParts.push(`ACM: ${text(goes.acm_category).replaceAll("_", " ")}`);
         if (Number.isFinite(goes.cod_value)) goesParts.push(`COD: ${goes.cod_value.toFixed(2)}`);
     }
     const goesCard = {
@@ -467,15 +546,15 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         available: goes.status === "available",
         primary: goesParts.length ? goesParts.join(" · ") : (goes.status === "available" ? "Scene archived" : "Unavailable"),
         detail: goes.status === "available"
-            ? [goes.valid_local || formatStJohnsTime(goes.valid_utc), redactSensitiveText(goes.provider_attribution || "")].filter(Boolean).join(" · ")
-            : redactSensitiveText(goes.reason || "No archived GOES-19 scene"),
+            ? [localTime(goes.valid_local, goes.valid_utc), redactSensitiveText(goes.provider_attribution || "")].filter(Boolean).join(" · ")
+            : describeReason(goes.reason, "No archived GOES-19 scene"),
         note: goes.licence ? redactSensitiveText(goes.licence) : null,
     };
 
     const obs = readings.station_obs || {};
     const obsPrimary = [];
     if (obs.status === "available") {
-        if (obs.cloud_category) obsPrimary.push(redactSensitiveText(obs.cloud_category.replaceAll("_", " ")));
+        if (text(obs.cloud_category)) obsPrimary.push(text(obs.cloud_category).replaceAll("_", " "));
         if (Number.isFinite(obs.temperature_c)) obsPrimary.push(fmtNum(obs.temperature_c, 1, "°C"));
         if (Number.isFinite(obs.wind_speed_kmh)) obsPrimary.push(`Wind ${fmtNum(obs.wind_speed_kmh, 0, " km/h")}`);
     }
@@ -494,7 +573,7 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         primary: obs.status === "available" ? (obsPrimary.join(" · ") || "Observation archived") : "Unavailable",
         detail: obs.status === "available"
             ? obsDetails.join(" · ")
-            : redactSensitiveText(`${obs.station_id ? `Station ${obs.station_id} · ` : ""}${obs.reason || "No archived station obs"}`),
+            : `${text(obs.station_id) ? `Station ${text(obs.station_id)} · ` : ""}${describeReason(obs.reason, "No archived station obs")}`,
         note: obs.licence ? redactSensitiveText(obs.licence) : null,
     };
 
@@ -514,7 +593,7 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         primary: horizPrimary || "Unavailable",
         detail: horiz.status === "available"
             ? `${targetEntries.length} target(s) archived at ${anchorLabel}`
-            : redactSensitiveText(horiz.reason || "No archived ephemeris"),
+            : describeReason(horiz.reason, "No archived ephemeris"),
         note: "Public anchor ephemeris; not adjusted for private observer elevation.",
     };
 
@@ -531,13 +610,21 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         : "Horizon clearance unavailable";
 
     const rawGaps = Array.isArray(payload.coverage_gaps) ? payload.coverage_gaps : [];
-    const coverageGaps = rawGaps.map(code => ({
-        code: redactSensitiveText(code),
-        message: redactSensitiveText(GAP_LABELS[code] || code),
-    }));
+    // A "<reading key>_missing" gap is named after the forecast reading it belongs to.
+    const gapMessage = code => {
+        const source = readings[code.replace(/_missing$/, "")]?.source_id;
+        const entry = code.endsWith("_missing") && source
+            ? entries.find(item => item?.reading?.source_id === source)
+            : null;
+        return entry && text(entry.label)
+            ? `${text(entry.label)} forecast unavailable for this time.`
+            : describeReason(code, "Unnamed coverage gap");
+    };
+    const coverageGaps = rawGaps.map(code => ({code: text(code), message: gapMessage(text(code))}));
 
     const archiveAvailable = Boolean(payload.archive_available);
-    const isEmptyArchive = !archiveAvailable || [hrdpsCard, gefsCard, wn3Card, goesCard, stationCard, horizonsCard].every(c => !c.available);
+    const cards = [...forecastCards, goesCard, stationCard, horizonsCard];
+    const isEmptyArchive = !archiveAvailable || cards.every(c => !c.available);
 
     return {
         ok: true,
@@ -549,11 +636,11 @@ export function buildInspectViewModel(payload, {nowUtc = null} = {}) {
         anchorSummary: nearestDist,
         nearestStationLabel,
         validUtc: payload.valid_utc || null,
-        validLocal: payload.valid_local || formatStJohnsTime(payload.valid_utc),
+        validLocal: localTime(payload.valid_local, payload.valid_utc),
         dateLocal: payload.date_local || null,
-        decisionCutoffLocal: payload.decision_cutoff_local || formatStJohnsTime(payload.decision_cutoff_utc),
+        decisionCutoffLocal: localTime(payload.decision_cutoff_local, payload.decision_cutoff_utc),
         coverageGaps,
-        cards: [hrdpsCard, gefsCard, wn3Card, goesCard, stationCard, horizonsCard],
+        cards,
         horizon: {
             available: hpAvailable,
             resolution: redactSensitiveText(hp.resolution || "unavailable"),
@@ -759,6 +846,13 @@ export function mountNlSyncIsland({
     const closeBtn = el("button", {type: "button", id: "nl-archive-close", className: "nl-btn", textContent: "Close"});
     const syncSummaryEl = el("p", {id: "nl-sync-summary", className: "nl-meta", role: "status", textContent: "Checking local archive status…"});
     const syncSourcesGrid = el("div", {id: "nl-sync-sources", className: "nl-sources-grid"});
+    const syncSourcesSummaryEl = el("summary", {id: "nl-sync-sources-summary", textContent: "Source details"});
+    // Closed by default on phones so ten or more sources do not bury the date controls.
+    const syncSourcesDetails = el("details", {
+        id: "nl-sync-sources-details",
+        className: "nl-sources-details",
+        open: globalThis.matchMedia?.("(max-width: 700px)").matches !== true,
+    }, syncSourcesSummaryEl, syncSourcesGrid);
     const refreshFreeBtn = el("button", {type: "button", id: "nl-sync-refresh-free", className: "nl-btn nl-btn-primary", textContent: "Refresh Free"});
     const syncWn3Btn = el("button", {type: "button", id: "nl-sync-wn3", className: "nl-btn nl-btn-warn", textContent: "Sync WN3 (18Z)"});
     const wn3BudgetEl = el("p", {id: "nl-wn3-budget-note", className: "nl-note", textContent: "ADR 0003 Requester Pays · Cap $10.00 USD. Explicit click required for billable WeatherNext 3 sync."});
@@ -836,7 +930,7 @@ export function mountNlSyncIsland({
             ),
             syncSummaryEl,
             wn3BudgetEl,
-            syncSourcesGrid,
+            syncSourcesDetails,
         ),
         el("section", {className: "nl-section", "aria-labelledby": "nl-island-heading"},
             el("div", {className: "nl-section-head"},
@@ -907,7 +1001,7 @@ export function mountNlSyncIsland({
             syncSummaryEl.textContent = "Archive status endpoint unreachable — running offline with zero fabricated data.";
         } else if (status) {
             const avail = status.archive_available ? "Archive readable" : "Archive not initialized yet";
-            const checked = status.last_checked_local ? `Last checked ${status.last_checked_local}` : "Not checked this session";
+            const checked = pill.lastCheckedLocal ? `Last checked ${pill.lastCheckedLocal}` : "Not checked this session";
             syncSummaryEl.textContent = `${pill.label} · ${avail} · ${checked}`;
         }
         wn3BudgetEl.textContent = vm.budget.notice;
@@ -915,13 +1009,17 @@ export function mountNlSyncIsland({
         refreshFreeBtn.disabled = Boolean(busyAction || offline);
         syncWn3Btn.disabled = Boolean(busyAction || offline || !vm.budget.headroom);
 
+        const errors = vm.sources.filter(src => src.state === "error").length;
+        syncSourcesSummaryEl.textContent = vm.sources.length
+            ? `Source details (${vm.sources.length}${errors ? `, ${errors} with errors` : ""})`
+            : "Source details (list unavailable)";
         syncSourcesGrid.replaceChildren(...vm.sources.map(src =>
             el("div", {className: "nl-source-card", "data-source-id": src.sourceId, "data-state": src.state},
                 el("div", {className: "nl-source-top"},
                     el("strong", {textContent: src.label}),
                     el("span", {className: "nl-state-tag", "data-state": src.state, textContent: src.stateLabel}),
                 ),
-                el("small", {textContent: `${src.cadenceLabel}${src.billable ? " · billable" : ""}`}),
+                el("small", {textContent: [src.cadenceLabel, src.billable ? "billable" : ""].filter(Boolean).join(" · ")}),
                 el("small", {textContent: `Checked: ${src.lastCheckedLocal}`}),
                 src.latestRunLocal ? el("small", {textContent: `Latest run: ${src.latestRunLocal}`}) : null,
                 src.validSpanMin && src.validSpanMax
@@ -973,11 +1071,12 @@ export function mountNlSyncIsland({
         cardsGridEl.replaceChildren(...vm.cards.map(card =>
             el("article", {className: "nl-provider-card", "data-provider": card.id, "data-available": String(card.available)},
                 el("div", {className: "nl-source-top"},
-                    el("strong", {textContent: card.title}),
+                    el("h4", {textContent: card.title}),
                     el("span", {className: "nl-state-tag", "data-state": card.available ? "up_to_date" : "offline", textContent: card.available ? "available" : "gap"}),
                 ),
                 el("p", {className: "nl-card-primary", textContent: card.primary}),
-                card.detail ? el("small", {textContent: card.detail}) : null,
+                card.warning ? el("small", {className: "nl-card-warning", textContent: card.warning}) : null,
+                ...(card.details ?? [card.detail]).filter(Boolean).map(line => el("small", {textContent: line})),
                 card.note ? el("small", {className: "nl-card-note", textContent: card.note}) : null,
             ),
         ));
@@ -1029,7 +1128,10 @@ export function mountNlSyncIsland({
             }
             const data = await resp.json();
             if (seq !== inspectSeq) return;
-            const vm = buildInspectViewModel(data, {nowUtc: nowFn().toISOString()});
+            const vm = buildInspectViewModel(data, {
+                nowUtc: nowFn().toISOString(),
+                statusSources: syncController.getState().status?.sources,
+            });
             renderInspectResult(vm);
         } catch (err) {
             if (err?.name === "AbortError" || seq !== inspectSeq) return;

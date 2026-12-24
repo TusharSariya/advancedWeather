@@ -67,10 +67,12 @@ from avalon.nl_wn3_ingest import (
     ObjectMeta,
     ObjectResponse,
     RangeResponse,
+    RunReadinessError,
     SHARD_INDEX_BYTES,
     SHARD_INDEX_SHAPE,
     SOURCE_ID,
     WN3IngestError,
+    _read_and_check_run_controls,
     build_v4_scenarios_from_nl_wn3,
     chunk_for_lat_lon,
     classify_adr0003_tier,
@@ -1297,6 +1299,145 @@ class TestNLWN3Ingest(unittest.TestCase):
                 self.assertEqual(rc3, 0)
                 mock_cls.assert_called_once_with(gcp_project="cli-proj-001", bucket=DEFAULT_WN3_BUCKET)
                 self.assertIs(mock_sync.call_args.kwargs["transport"], mock_tx)
+
+    def test_zero_byte_live_sentinel_and_malformed_sentinel_handling(self) -> None:
+        from urllib.parse import unquote
+
+        run_utc = "2026-12-23T18:00:00Z"
+        now_utc = "2026-12-23T21:00:00Z"
+        sentinel_path = "zarr/sentinels/2026-12-23T18/res_0p1/success"
+        sentinel_gen = "1735000000999888"
+
+        syn = SyntheticShardTransport(
+            run_utcs=[run_utc],
+            is_processed_flags=[1],
+            max_lead_hours=[24.0],
+            fields=("total_cloud_cover",),
+            lead_len=24,
+            received_utc=now_utc,
+            generation=sentinel_gen,
+        )
+        # Live GCS sentinel is a 0-byte empty object with generation in x-goog-generation.
+        syn.objects[sentinel_path] = (b"", sentinel_gen)
+        syn.register_shard(init_index=0, field="total_cloud_cover", t_outer=0, inner_time_indices=(0,))
+
+        def _gcs_mock(req: httpx.Request) -> httpx.Response:
+            prefix = f"/storage/v1/b/{DEFAULT_WN3_BUCKET}/o/"
+            obj_name = unquote(req.url.path[len(prefix):])
+            if obj_name not in syn.objects:
+                return httpx.Response(404)
+            data, gen = syn.objects[obj_name]
+            if req.url.params.get("fields") == "name,size,generation":
+                return httpx.Response(200, json={"name": obj_name, "size": str(len(data)), "generation": gen})
+            range_hdr = req.headers.get("range")
+            if range_hdr:
+                s_str, e_str = range_hdr[len("bytes="):].split("-")
+                s, e = int(s_str), int(e_str)
+                return httpx.Response(
+                    206,
+                    content=data[s : e + 1],
+                    headers={"x-goog-generation": gen, "content-range": f"bytes {s}-{e}/{len(data)}"},
+                )
+            return httpx.Response(200, content=data, headers={"x-goog-generation": gen})
+
+        with httpx.Client(transport=httpx.MockTransport(_gcs_mock)) as http_client:
+            with GCSRangeTransport(
+                "sentinel-proj-01",
+                token_provider=lambda: "ya29.sentinel-mock-token",
+                client=http_client,
+                now_fn=lambda: datetime(2026, 12, 23, 21, 0, tzinfo=timezone.utc),
+            ) as tx:
+                sent_meta = tx.head_object(sentinel_path)
+                self.assertEqual(sent_meta, ObjectMeta(name=sentinel_path, size=0, generation=sentinel_gen))
+                sent_obj = tx.read_object(sentinel_path)
+                self.assertEqual(sent_obj.payload, b"")
+                self.assertEqual(sent_obj.size, 0)
+                self.assertEqual(sent_obj.generation, sentinel_gen)
+
+                with NLArchive(self.archive_dir) as arc:
+                    res = sync_once(
+                        arc,
+                        transport=tx,
+                        now_utc=now_utc,
+                        run_specs=[(run_utc, 3)],
+                        fields=("total_cloud_cover",),
+                        chunk_mode="6-chunk",
+                        max_cost_usd="5.00",
+                        evidence_kind="retained",
+                    )
+                    self.assertEqual(res["status"], "ok")
+                    self.assertEqual(res["slices_written"], 3)
+                    rec = arc.get_latest_valid(
+                        SOURCE_ID,
+                        "total_cloud_cover",
+                        "2026-12-23T19:00:00Z",
+                        now_utc=now_utc,
+                    )
+                    self.assertIsNotNone(rec)
+                    assert rec is not None
+                    self.assertEqual(rec.extra_meta["sentinel_generation"], sentinel_gen)
+
+        # Malformed non-empty sentinel payloads raise RunReadinessError("invalid_sentinel")
+        bad_payloads = (
+            b"{not-valid-json",
+            b"\xff\xfe",
+            b"[]",
+            b'"ok"',
+            json.dumps({"name": "wrong/path", "generation": sentinel_gen}).encode("utf-8"),
+            json.dumps({"name": sentinel_path, "generation": "not-decimal"}).encode("utf-8"),
+            json.dumps({"name": sentinel_path, "generation": True}).encode("utf-8"),
+        )
+        for bad_payload in bad_payloads:
+            with self.subTest(bad_payload=bad_payload):
+                syn.objects[sentinel_path] = (bad_payload, sentinel_gen)
+                budget = BudgetEnforcer(max_requests=100, max_bytes=1_000_000, max_cost_usd="1.00")
+                with self.assertRaises(RunReadinessError) as ctx:
+                    _read_and_check_run_controls(syn, budget, run_utc)
+                self.assertEqual(ctx.exception.code, "invalid_sentinel")
+
+        # sync_once records malformed sentinel as skipped instead of raising JSONDecodeError
+        syn.objects[sentinel_path] = (b"{corrupt", sentinel_gen)
+        with tempfile.TemporaryDirectory() as skip_dir:
+            with NLArchive(Path(skip_dir) / "arc") as arc:
+                res_bad = sync_once(
+                    arc,
+                    transport=syn,
+                    now_utc=now_utc,
+                    run_specs=[(run_utc, 3)],
+                    fields=("total_cloud_cover",),
+                    chunk_mode="6-chunk",
+                    evidence_kind="retained",
+                )
+        self.assertEqual(res_bad["slices_written"], 0)
+        self.assertEqual(res_bad["runs_skipped"], [{"run_utc": run_utc, "reason": "invalid_sentinel"}])
+
+        # Empty sentinel with mismatched name or non-decimal generation also raises invalid_sentinel
+        class _BadEmptySentinelTransport:
+            def __init__(self, name: str, gen: str) -> None:
+                self._name = name
+                self._gen = gen
+
+            def head_object(self, name: str) -> ObjectMeta:
+                return ObjectMeta(name=name, size=0, generation=self._gen)
+
+            def read_object(self, name: str, *, expected_generation: str | None = None) -> ObjectResponse:
+                return ObjectResponse(
+                    name=self._name,
+                    payload=b"",
+                    size=0,
+                    generation=self._gen,
+                    received_utc=now_utc,
+                )
+
+            def read_range(self, name: str, start: int, end: int, *, expected_generation: str | None = None) -> RangeResponse:
+                raise AssertionError("Should not read ranges on invalid sentinel")
+
+        for bad_name, bad_gen in (("wrong/sentinel", sentinel_gen), (sentinel_path, "abc"), (sentinel_path, "")):
+            with self.subTest(bad_name=bad_name, bad_gen=bad_gen):
+                budget = BudgetEnforcer(max_requests=100, max_bytes=1_000_000, max_cost_usd="1.00")
+                with self.assertRaises(RunReadinessError) as ctx:
+                    _read_and_check_run_controls(_BadEmptySentinelTransport(bad_name, bad_gen), budget, run_utc)
+                self.assertEqual(ctx.exception.code, "invalid_sentinel")
 
 
 if __name__ == "__main__":

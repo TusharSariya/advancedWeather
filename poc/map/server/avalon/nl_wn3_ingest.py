@@ -1327,9 +1327,26 @@ def _read_and_check_run_controls(
     budget.check(est_requests=1, est_bytes=1024, label=f"sentinel:{run_utc}")
     sent_resp = transport.read_object(sentinel)
     budget.record(requests=1, actual_bytes=len(sent_resp.payload))
-    marker = json.loads(sent_resp.payload.decode("utf-8"))
-    if marker.get("name") != sentinel or not str(marker.get("generation", "")).isdecimal():
-        raise RunReadinessError("invalid_sentinel", f"Sentinel identity mismatch for {run_utc}.")
+    if not sent_resp.payload.strip():
+        if sent_resp.name != sentinel or not str(sent_resp.generation).isdecimal():
+            raise RunReadinessError("invalid_sentinel", f"Sentinel identity mismatch for {run_utc}.")
+        sentinel_generation = str(sent_resp.generation)
+    else:
+        try:
+            marker = json.loads(sent_resp.payload.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise RunReadinessError(
+                "invalid_sentinel",
+                f"Sentinel payload is not valid JSON for {run_utc}.",
+            ) from exc
+        if (
+            not isinstance(marker, Mapping)
+            or marker.get("name") != sentinel
+            or isinstance(marker.get("generation"), bool)
+            or not str(marker.get("generation", "")).isdecimal()
+        ):
+            raise RunReadinessError("invalid_sentinel", f"Sentinel identity mismatch for {run_utc}.")
+        sentinel_generation = str(marker["generation"])
 
     # 2. Consolidated Zarr metadata
     meta_path = f"{WN3_ZARR_PREFIX}zarr.json"
@@ -1396,7 +1413,7 @@ def _read_and_check_run_controls(
         "info": info,
         "axes": axes,
         "max_lead_hours": int(max_lead_hours),
-        "sentinel_generation": str(marker["generation"]),
+        "sentinel_generation": sentinel_generation,
         "readiness_utc": _format_utc(max(receipts)),
         "release_utc": _format_utc(max(releases)) if releases else None,
         "control_received_utc": _format_utc(max(receipts)),

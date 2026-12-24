@@ -1,5 +1,6 @@
 """Read-only localhost scene API. No generation or external IO at request time."""
 import argparse
+from contextlib import asynccontextmanager
 import hashlib
 import json
 import os
@@ -20,10 +21,33 @@ class SceneError(Exception):
         self.code = code
 
 
-def create_app(scene_dir=None, *, api_only=False, web_dir=None):
+def create_app(scene_dir=None, *, api_only=False, web_dir=None, sync_manager=None):
     directory = Path(scene_dir or os.environ.get('WEATHER_SCENE_DIR', MAP / 'scene/output'))
     web = Path(web_dir or MAP / 'web/dist').resolve()
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    if sync_manager is None:
+        if __package__:
+            from .avalon.sync_manager import SyncManager
+        else:
+            from avalon.sync_manager import SyncManager
+        offline_env = os.environ.get('ADVANCED_WEATHER_OFFLINE') == '1'
+        auto_sync_env = os.environ.get('ADVANCED_WEATHER_AUTO_SYNC') == '1' and not offline_env
+        sync_manager = SyncManager(
+            auto_sync=auto_sync_env,
+            offline_mode=(offline_env or not auto_sync_env),
+        )
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        if sync_manager.auto_sync_enabled and not sync_manager.offline_mode:
+            sync_manager.start_auto_sync()
+        try:
+            yield
+        finally:
+            sync_manager.stop(timeout=2.0)
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.sync_manager = sync_manager
 
     @app.exception_handler(SceneError)
     async def scene_error(request, exc):

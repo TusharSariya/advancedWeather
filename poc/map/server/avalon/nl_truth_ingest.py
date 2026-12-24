@@ -851,30 +851,35 @@ def decode_goes19_netcdf_bytes(raw_bytes: bytes, product: str, key_info: GoesKey
             import h5py  # type: ignore[import-not-found]
 
             with h5py.File(tmp.name, mode="r") as h5:
+                def _h5_scalar(val: Any) -> Any:
+                    if isinstance(val, np.ndarray) and val.size == 1:
+                        val = val.reshape(()).item()
+                    return val.decode() if isinstance(val, (bytes, np.bytes_)) else val
+
                 proj_ds = h5["goes_imager_projection"]
-                proj = {k: (v.decode() if isinstance(v, bytes) else v) for k, v in proj_ds.attrs.items()}
+                proj = {k: _h5_scalar(v) for k, v in proj_ds.attrs.items()}
                 data_ds = h5[var_name]
                 dqf_ds = h5["DQF"]
                 data_arr = np.asarray(data_ds[:], dtype=np.float64)
                 fill_raw = data_ds.attrs.get("_FillValue")
-                sf = float(data_ds.attrs.get("scale_factor", 1.0))
-                ao = float(data_ds.attrs.get("add_offset", 0.0))
+                sf = float(_h5_scalar(data_ds.attrs.get("scale_factor", 1.0)))
+                ao = float(_h5_scalar(data_ds.attrs.get("add_offset", 0.0)))
                 if fill_raw is not None:
-                    data_arr = np.where(data_arr != float(fill_raw), data_arr * sf + ao, np.nan)
+                    fill_scalar = float(_h5_scalar(fill_raw))
+                    data_arr = np.where(data_arr != fill_scalar, data_arr * sf + ao, np.nan)
                 else:
                     data_arr = data_arr * sf + ao
                 x_ds = h5["x"]
                 y_ds = h5["y"]
-                x_rad = np.asarray(x_ds[:], dtype=np.float64) * float(x_ds.attrs.get("scale_factor", 1.0)) + float(
-                    x_ds.attrs.get("add_offset", 0.0)
-                )
-                y_rad = np.asarray(y_ds[:], dtype=np.float64) * float(y_ds.attrs.get("scale_factor", 1.0)) + float(
-                    y_ds.attrs.get("add_offset", 0.0)
-                )
+                x_rad = np.asarray(x_ds[:], dtype=np.float64) * float(
+                    _h5_scalar(x_ds.attrs.get("scale_factor", 1.0))
+                ) + float(_h5_scalar(x_ds.attrs.get("add_offset", 0.0)))
+                y_rad = np.asarray(y_ds[:], dtype=np.float64) * float(
+                    _h5_scalar(y_ds.attrs.get("scale_factor", 1.0))
+                ) + float(_h5_scalar(y_ds.attrs.get("add_offset", 0.0)))
 
                 def _attr_str(name: str, fallback: str) -> str:
-                    val = h5.attrs.get(name, fallback)
-                    return val.decode() if isinstance(val, bytes) else str(val)
+                    return str(_h5_scalar(h5.attrs.get(name, fallback)))
 
                 return GoesScene(
                     product=product,
@@ -889,7 +894,7 @@ def decode_goes19_netcdf_bytes(raw_bytes: bytes, product: str, key_info: GoesKey
                     platform_id=_attr_str("platform_ID", key_info.platform_id),
                     scene_id=_attr_str("scene_id", "Full Disk"),
                     fill_value=None,
-                    dqf_fill_value=int(dqf_ds.attrs.get("_FillValue", spec["dqf_nodata"])),
+                    dqf_fill_value=int(_h5_scalar(dqf_ds.attrs.get("_FillValue", spec["dqf_nodata"]))),
                     units=spec["units"],
                     source_key=key_info.key,
                 )

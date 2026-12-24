@@ -1,7 +1,8 @@
 """Single-command resumable Island of Newfoundland archive backfill CLI (M7.6.2 / #911).
 
-Orchestrates all five M7 ingestors into the private append-only local archive
-(default ``~/.local/state/advancedWeather/nl-archive/``) with:
+Orchestrates every ``source_registry`` source that has a backfill into the
+private append-only local archive (default
+``~/.local/state/advancedWeather/nl-archive/``) with:
 - Resumable per-source and orchestrator checkpoints (zero destructive purge).
 - Hard budget caps: **$0.00 spend by default**. Billable Google WeatherNext 3
   Requester Pays transfers require BOTH ``--include-billable`` AND an explicit
@@ -31,22 +32,15 @@ from typing import Any
 
 from .nl_archive import NLArchive, resolve_archive_dir
 from .nl_context_ingest import (
-    ALL_CONTEXT_SOURCES,
     HORIZONS_SOURCE,
-    MRDEM_SOURCE,
     OVATION_SOURCE,
     sync_once as sync_context_once,
 )
 from .nl_gefs_ingest import (
     GEFS_DEFAULT_GRID,
-    GEFS_SOURCE_ID,
     sync_once as sync_gefs_once,
 )
 from .nl_hrdps_ingest import (
-    HRDPS_DYNAMICAL_START_UTC,
-    HRDPS_SOURCE_ID,
-    compute_coverage_gaps as compute_hrdps_coverage_gaps,
-    enumerate_synoptic_runs as enumerate_hrdps_runs,
     parse_lead_hours as parse_hrdps_lead_hours,
     sync_once as sync_hrdps_once,
 )
@@ -58,12 +52,9 @@ from .nl_truth_ingest import (
 )
 from .nl_wn3_ingest import (
     CHUNK_MODES as WN3_CHUNK_MODES,
-    DEFAULT_CLOUD_FIELDS as WN3_DEFAULT_CLOUD_FIELDS,
     DEFAULT_DAYS_BACK as WN3_DEFAULT_DAYS_BACK,
     DEFAULT_MAX_COST_USD as WN3_DEFAULT_MAX_COST_USD,
-    EXPERIMENTAL_DISCLAIMER as WN3_DISCLAIMER,
     GCSRangeTransport,
-    SOURCE_ID as WN3_SOURCE_ID,
     RangeTransport,
     WN3IngestError,
     plan_nl_wn3_reads,
@@ -81,11 +72,14 @@ from .provider_cache_policy import (
     PROBABILITY_CLAIM_STATUS,
     SILENT_FALLBACK_PERMITTED,
 )
+from .source_registry import DEFAULT_REGISTRY, SourceRegistry
 
 BACKFILL_SCHEMA_VERSION = "avalon-nl-backfill-year/v1"
 ORCHESTRATOR_SOURCE_ID = "backfill-nl-year"
-ALL_BACKFILL_SOURCES: tuple[str, ...] = ("context", "truth", "hrdps", "gefs", "wn3")
-FREE_BACKFILL_SOURCES: tuple[str, ...] = ("context", "truth", "hrdps", "gefs")
+ALL_BACKFILL_SOURCES: tuple[str, ...] = DEFAULT_REGISTRY.backfill_ids
+FREE_BACKFILL_SOURCES: tuple[str, ...] = tuple(
+    s for s in ALL_BACKFILL_SOURCES if not DEFAULT_REGISTRY.by_backfill_id(s).billable
+)
 
 DEFAULT_BACKFILL_DAYS = 365
 DEFAULT_WN3_DAYS = WN3_DEFAULT_DAYS_BACK
@@ -130,13 +124,13 @@ def _validate_max_workers(max_workers: int) -> int:
     return max_workers
 
 
-def _validate_source_workers(source_workers: int | None) -> int | None:
+def _validate_source_workers(source_workers: int | None, limit: int) -> int | None:
     if source_workers is None:
         return None
-    if type(source_workers) is not int or not (1 <= source_workers <= len(ALL_BACKFILL_SOURCES)):
+    if type(source_workers) is not int or not (1 <= source_workers <= limit):
         raise BackfillError(
             "invalid_source_workers",
-            f"'source_workers' must be an integer in [1, {len(ALL_BACKFILL_SOURCES)}]; got {source_workers!r}.",
+            f"'source_workers' must be an integer in [1, {limit}]; got {source_workers!r}.",
         )
     return source_workers
 
@@ -212,9 +206,9 @@ def _assert_privacy_safe(obj: Any, *, forbidden_paths: Sequence[str] = (), path:
             )
 
 
-def _parse_sources(raw: str | Sequence[str] | None) -> tuple[str, ...]:
+def _parse_sources(raw: str | Sequence[str] | None, valid: tuple[str, ...]) -> tuple[str, ...]:
     if raw is None:
-        return ALL_BACKFILL_SOURCES
+        return valid
     if isinstance(raw, str):
         tokens = [t.strip().lower() for t in raw.split(",") if t.strip()]
     else:
@@ -222,14 +216,14 @@ def _parse_sources(raw: str | Sequence[str] | None) -> tuple[str, ...]:
     if not tokens:
         raise BackfillError("invalid_sources", "At least one backfill source must be selected.")
     if "all" in tokens:
-        return ALL_BACKFILL_SOURCES
+        return valid
     out: list[str] = []
     seen: set[str] = set()
     for tok in tokens:
-        if tok not in ALL_BACKFILL_SOURCES:
+        if tok not in valid:
             raise BackfillError(
                 "unknown_source",
-                f"Unknown backfill source '{tok}'. Valid: {', '.join(ALL_BACKFILL_SOURCES)}, all.",
+                f"Unknown backfill source '{tok}'. Valid: {', '.join(valid)}, all.",
             )
         if tok not in seen:
             seen.add(tok)
@@ -305,10 +299,12 @@ def build_backfill_plan(
     goes_night_only: bool = False,
     parallel_sources: bool = True,
     source_workers: int | None = None,
+    registry: SourceRegistry | None = None,
 ) -> dict[str, Any]:
     """Compute a complete, privacy-safe, zero-network backfill plan & WN3 cost quote."""
     workers = _validate_max_workers(max_workers)
-    validated_source_workers = _validate_source_workers(source_workers)
+    registry = registry if registry is not None else DEFAULT_REGISTRY
+    validated_source_workers = _validate_source_workers(source_workers, len(registry.backfill_ids))
     if type(parallel_sources) is not bool:
         raise BackfillError("invalid_flag", "'parallel_sources' must be a boolean.")
     if type(goes_night_only) is not bool:
@@ -333,7 +329,7 @@ def build_backfill_plan(
     start_s = _format_utc(start_dt)
     context_end_s = _format_utc(eff_now + timedelta(days=horizons_days_future))
     max_cost_dec = _to_decimal(max_cost_usd, "max_cost_usd")
-    selected = _parse_sources(sources)
+    selected = _parse_sources(sources, registry.backfill_ids)
     validated_project = _validate_gcp_project(gcp_project)
     effective_source_workers = (
         max(1, min(len(selected), validated_source_workers if validated_source_workers is not None else len(selected)))
@@ -352,9 +348,6 @@ def build_backfill_plan(
         chunk_mode=wn3_chunk_mode,
         max_cost_usd=max_cost_dec,
     )
-    hrdps_gaps = [g.to_dict() for g in compute_hrdps_coverage_gaps(start_s, now_s)]
-    hrdps_runs = enumerate_hrdps_runs(start_s, now_s)
-
     if include_billable and validated_project is None:
         wn3_gate = "blocked_missing_gcp_project"
     elif include_billable and not wn3_plan["within_budget"]:
@@ -364,73 +357,52 @@ def build_backfill_plan(
     else:
         wn3_gate = "skipped_billable"
 
+    params: dict[str, Any] = {
+        "start_utc": start_s,
+        "end_utc": now_s,
+        "context_end_utc": context_end_s,
+        "context_sources": context_sources,
+        "truth_sources": truth_sources,
+        "station_ids": station_ids,
+        "goes_max_hours": goes_max_hours,
+        "goes_night_only": goes_night_only,
+        "max_workers": workers,
+        "hrdps_leads": parsed_hrdps_leads,
+        "hrdps_max_runs": hrdps_max_runs,
+        "caspar_dir": caspar_dir,
+        "gefs_grid": gefs_grid,
+        "gefs_fields": gefs_fields,
+        "gefs_cycle_hours": gefs_cycle_hours,
+        "gefs_leads": gefs_leads,
+        "gefs_max_runs": gefs_max_runs,
+        "gcp_project_configured": validated_project is not None,
+        "wn3_chunk_mode": wn3_chunk_mode,
+        "wn3_plan": wn3_plan,
+        "wn3_gate": wn3_gate,
+    }
     source_plans: dict[str, Any] = {}
-    if "context" in selected:
-        source_plans["context"] = {
-            "status": "planned",
-            "billable": False,
-            "estimated_cost_usd": "0.000000",
-            "sources": list(context_sources),
-            "window": {"start_utc": start_s, "end_utc": context_end_s},
-            "note": "Public $0 NASA/JPL Horizons & NOAA SWPC OVATION; MRDEM/VIIRS/MODIS require local/Earthdata config.",
-        }
-    if "truth" in selected:
-        source_plans["truth"] = {
-            "status": "planned",
-            "billable": False,
-            "estimated_cost_usd": "0.000000",
-            "sources": list(truth_sources),
-            "stations": list(station_ids),
-            "goes_max_hours": goes_max_hours,
-            "goes_night_only": goes_night_only,
-            "max_workers": workers,
-            "window": {"start_utc": start_s, "end_utc": now_s},
-            "note": "Public $0 NOAA GOES-19 ABI (requires netCDF4/h5py decoder) & ECCC Hourly Climate API.",
-        }
-    if "hrdps" in selected:
-        source_plans["hrdps"] = {
-            "status": "planned_with_known_gap" if hrdps_gaps else "planned",
-            "billable": False,
-            "estimated_cost_usd": "0.000000",
-            "source_id": HRDPS_SOURCE_ID,
-            "runs_in_window": len(hrdps_runs),
-            "max_runs": hrdps_max_runs,
-            "lead_hours": parsed_hrdps_leads,
-            "caspar_dir_configured": caspar_dir is not None,
-            "hrdps_dynamical_start_utc": HRDPS_DYNAMICAL_START_UTC,
-            "coverage_gaps": hrdps_gaps,
-            "window": {"start_utc": start_s, "end_utc": now_s},
-        }
-    if "gefs" in selected:
-        source_plans["gefs"] = {
-            "status": "planned",
-            "billable": False,
-            "estimated_cost_usd": "0.000000",
-            "source_id": GEFS_SOURCE_ID,
-            "grid": gefs_grid,
-            "fields": list(gefs_fields),
-            "cycle_hours": list(gefs_cycle_hours),
-            "lead_hours": list(gefs_leads),
-            "max_runs": gefs_max_runs,
-            "full_file_downloaded": False,
-            "window": {"start_utc": start_s, "end_utc": now_s},
-        }
-    if "wn3" in selected:
-        source_plans["wn3"] = {
-            "status": wn3_gate,
-            "billable": True,
-            "source_id": WN3_SOURCE_ID,
-            "gcp_project_configured": validated_project is not None,
-            "chunk_mode": wn3_chunk_mode,
-            "fields": list(wn3_plan["fields"]),
-            "run_count": wn3_plan["run_count"],
-            "estimated_total_requests": wn3_plan["estimated_total_requests"],
-            "estimated_total_gib": wn3_plan["estimated_total_gib"],
-            "estimated_total_usd": wn3_plan["estimated_total_usd"],
-            "max_cost_usd": wn3_plan["max_cost_usd"],
-            "within_budget": wn3_plan["within_budget"],
-            "disclaimer": WN3_DISCLAIMER,
-        }
+    # Registry order, independent of the order sources were requested in.
+    for definition in registry:
+        source = definition.backfill_id
+        if source is None or source not in selected:
+            continue
+        if definition.paid_gate_missing():
+            source_plans[source] = {
+                "status": "blocked_billable_not_approved" if include_billable else "skipped_billable",
+                "billable": True,
+            }
+            continue
+        try:
+            if definition.plan is not None:
+                source_plans[source] = definition.plan(params)
+            else:
+                source_plans[source] = {"status": "planned", "billable": definition.billable}
+        except ImportError as exc:
+            source_plans[source] = {
+                "status": "unavailable",
+                "billable": definition.billable,
+                "reason": f"missing_package:{exc.name or 'unknown'}",
+            }
 
     plan = {
         "schema_version": BACKFILL_SCHEMA_VERSION,
@@ -468,82 +440,6 @@ def build_backfill_plan(
     }
     _assert_privacy_safe(plan)
     return plan
-
-
-def _default_run_source(
-    source: str,
-    archive: NLArchive,
-    ctx: Mapping[str, Any],
-) -> Mapping[str, Any]:
-    now_s = str(ctx["now_utc"])
-    start_s = str(ctx["start_utc"])
-    end_s = str(ctx["end_utc"])
-    resume = bool(ctx["resume"])
-    workers = int(ctx["max_workers"])
-
-    if source == "context":
-        return sync_context_once(
-            archive,
-            now_utc=now_s,
-            start_utc=start_s,
-            end_utc=str(ctx["context_end_utc"]),
-            sources=ctx["context_sources"],
-            dry_run=False,
-            offline=False,
-        )
-    if source == "truth":
-        return sync_truth_once(
-            archive,
-            start_utc=start_s,
-            end_utc=end_s,
-            sources=ctx["truth_sources"],
-            station_ids=ctx["station_ids"],
-            now_utc=now_s,
-            max_hours=ctx["goes_max_hours"],
-            resume=resume,
-            max_workers=workers,
-            night_only=bool(ctx["goes_night_only"]),
-        )
-    if source == "hrdps":
-        return sync_hrdps_once(
-            archive,
-            start_utc=start_s,
-            end_utc=end_s,
-            lead_hours=ctx["hrdps_leads"],
-            now_utc=now_s,
-            max_runs=ctx["hrdps_max_runs"],
-            caspar_dir=ctx["caspar_dir"],
-            resume=resume,
-            max_workers=workers,
-        )
-    if source == "gefs":
-        return sync_gefs_once(
-            archive,
-            start_utc=start_s,
-            end_utc=end_s,
-            cycle_hours=ctx["gefs_cycle_hours"],
-            lead_hours=ctx["gefs_leads"],
-            fields=ctx["gefs_fields"],
-            grid=ctx["gefs_grid"],
-            max_runs=ctx["gefs_max_runs"],
-            now_utc=now_s,
-            resume=resume,
-            max_workers=workers,
-        )
-    if source == "wn3":
-        return sync_wn3_once(
-            archive,
-            transport=ctx["wn3_transport"],
-            now_utc=now_s,
-            days_back=int(ctx["wn3_days"]),
-            include_latest_full=True,
-            fields=ctx["wn3_fields_arg"],
-            chunk_mode=str(ctx["wn3_chunk_mode"]),
-            max_cost_usd=ctx["max_cost_dec"],
-            max_workers=workers,
-            resume=resume,
-        )
-    raise BackfillError("unknown_source", f"No runner registered for '{source}'.")
 
 
 def _extract_source_metrics(raw: Mapping[str, Any]) -> dict[str, Any]:
@@ -621,6 +517,7 @@ def run_backfill(
     parallel_sources: bool = True,
     source_workers: int | None = None,
     runners: Mapping[str, SourceRunner] | None = None,
+    registry: SourceRegistry | None = None,
 ) -> dict[str, Any]:
     """Execute a resumable Island of Newfoundland archive backfill pass.
 
@@ -630,6 +527,7 @@ def run_backfill(
     ``max_cost_usd`` budget headroom.
     """
     workers = _validate_max_workers(max_workers)
+    registry = registry if registry is not None else DEFAULT_REGISTRY
     plan = build_backfill_plan(
         now_utc=now_utc,
         days=days,
@@ -657,6 +555,7 @@ def run_backfill(
         goes_night_only=goes_night_only,
         parallel_sources=parallel_sources,
         source_workers=source_workers,
+        registry=registry,
     )
     if dry_run:
         return plan
@@ -696,6 +595,14 @@ def run_backfill(
         "resume": bool(resume),
         "max_workers": workers,
         "goes_night_only": bool(goes_night_only),
+        # Module globals are read here so callers can replace an ingestor.
+        "ingestors": {
+            "context": sync_context_once,
+            "truth": sync_truth_once,
+            "hrdps": sync_hrdps_once,
+            "gefs": sync_gefs_once,
+            "wn3": sync_wn3_once,
+        },
     }
 
     run_parallel = parallel_sources
@@ -724,10 +631,11 @@ def run_backfill(
         runnable: list[tuple[str, str, dict[str, Any], GCSRangeTransport | None]] = []
         for source in selected_sources:
             wkey = _window_key(source, plan)
-            if resume and wkey in completed_keys and source != "wn3":
+            definition = registry.by_backfill_id(source)
+            if resume and wkey in completed_keys and not definition.billable:
                 source_results[source] = {
                     "status": "skipped_resumed",
-                    "billable": (source == "wn3"),
+                    "billable": False,
                     "records_written": 0,
                     "bytes_used": 0,
                     "cost_usd_used": "0.000000",
@@ -737,21 +645,33 @@ def run_backfill(
 
             source_ctx = dict(ctx)
             managed_wn3_transport: GCSRangeTransport | None = None
-            if source == "wn3":
+            if definition.billable:
                 if not include_billable:
-                    source_results["wn3"] = {
+                    source_results[source] = {
                         "status": "skipped_billable",
                         "billable": True,
                         "records_written": 0,
                         "bytes_used": 0,
                         "cost_usd_used": "0.000000",
                         "reason": "include_billable_flag_not_set",
-                        "estimated_total_usd": plan["wn3_plan"]["estimated_total_usd"],
+                        **({} if definition.paid_gate_missing()
+                           else {"estimated_total_usd": plan["wn3_plan"]["estimated_total_usd"]}),
+                    }
+                    continue
+                if definition.paid_gate_missing():
+                    billable_blocked = True
+                    source_results[source] = {
+                        "status": "blocked_billable_not_approved",
+                        "billable": True,
+                        "records_written": 0,
+                        "bytes_used": 0,
+                        "cost_usd_used": "0.000000",
+                        "reason": "no_approved_paid_gate",
                     }
                     continue
                 if validated_project is None:
                     billable_blocked = True
-                    source_results["wn3"] = {
+                    source_results[source] = {
                         "status": "blocked_missing_gcp_project",
                         "billable": True,
                         "records_written": 0,
@@ -764,7 +684,7 @@ def run_backfill(
                 est_usd = _to_decimal(plan["wn3_plan"]["estimated_total_usd"], "estimated_total_usd")
                 if remaining_budget < est_usd:
                     billable_blocked = True
-                    source_results["wn3"] = {
+                    source_results[source] = {
                         "status": "blocked_budget_exceeded",
                         "billable": True,
                         "records_written": 0,
@@ -775,12 +695,12 @@ def run_backfill(
                         "remaining_budget_usd": f"{max(Decimal('0'), remaining_budget):.6f}",
                     }
                     continue
-                if wn3_transport is None and not (runners and "wn3" in runners):
+                if wn3_transport is None and not (runners and source in runners):
                     try:
                         managed_wn3_transport = GCSRangeTransport(gcp_project=validated_project)
                     except WN3IngestError as exc:
                         billable_blocked = True
-                        source_results["wn3"] = {
+                        source_results[source] = {
                             "status": "blocked_auth_unavailable" if exc.code == "gcs_auth_unavailable" else "blocked",
                             "billable": True,
                             "records_written": 0,
@@ -811,7 +731,9 @@ def run_backfill(
                 if runner is not None:
                     raw_res = runner(archive, source_ctx)
                 else:
-                    raw_res = _default_run_source(source, archive, source_ctx)
+                    backfill = registry.by_backfill_id(source).backfill
+                    assert backfill is not None
+                    raw_res = backfill(archive, source_ctx)
                 return source, wkey, raw_res, None
             except Exception as exc:  # noqa: BLE001 - isolate per-source failure
                 return source, wkey, None, exc
@@ -830,6 +752,7 @@ def run_backfill(
             exc: Exception | None,
         ) -> None:
             nonlocal total_records, total_bytes, total_cost, billable_blocked
+            billable = registry.by_backfill_id(source).billable
             if exc is None:
                 try:
                     metrics = _extract_source_metrics(raw_res)
@@ -839,7 +762,7 @@ def run_backfill(
 
                     entry: dict[str, Any] = {
                         "status": metrics["status"],
-                        "billable": (source == "wn3"),
+                        "billable": billable,
                         "records_written": metrics["records_written"],
                         "bytes_used": metrics["bytes_used"],
                         "cost_usd_used": f"{metrics['cost_usd_used']:.6f}",
@@ -865,7 +788,7 @@ def run_backfill(
             if exc is not None:
                 if isinstance(exc, WN3IngestError):
                     sanitized = _sanitize_text(exc.message, forbidden_paths=forbidden_paths)
-                    if source == "wn3" and exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized", "gcp_project_required"):
+                    if billable and exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized", "gcp_project_required"):
                         billable_blocked = True
                         source_results[source] = {
                             "status": (
@@ -883,7 +806,7 @@ def run_backfill(
                     else:
                         source_results[source] = {
                             "status": "error",
-                            "billable": (source == "wn3"),
+                            "billable": billable,
                             "records_written": 0,
                             "bytes_used": 0,
                             "cost_usd_used": "0.000000",
@@ -893,7 +816,7 @@ def run_backfill(
                     sanitized = _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths)
                     source_results[source] = {
                         "status": "error",
-                        "billable": (source == "wn3"),
+                        "billable": billable,
                         "records_written": 0,
                         "bytes_used": 0,
                         "cost_usd_used": "0.000000",
@@ -1042,7 +965,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--archive-dir", type=Path, default=None, help="Private local NLArchive directory.")
     parser.add_argument("--days", type=int, default=DEFAULT_BACKFILL_DAYS, help="Historical lookback days (default: 365).")
     parser.add_argument("--wn3-days", type=int, default=DEFAULT_WN3_DAYS, help="Past 18Z WN3 days (default: 14).")
-    parser.add_argument("--sources", default="all", help="Comma-separated subset: context,truth,hrdps,gefs,wn3,all.")
+    parser.add_argument("--sources", default="all", help=f"Comma-separated subset: {','.join(ALL_BACKFILL_SOURCES)},all.")
     parser.add_argument("--include-billable", action="store_true", help="Allow billable WN3 Requester Pays step.")
     parser.add_argument("--gcp-project", default=None, help="Explicit GCP billing project ID for Requester Pays WN3.")
     parser.add_argument("--max-cost-usd", default=str(DEFAULT_MAX_COST_USD), help="Hard USD budget ceiling (default: 10.00).")

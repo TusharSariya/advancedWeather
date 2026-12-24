@@ -1265,6 +1265,12 @@ class TestNLWN3Ingest(unittest.TestCase):
                     self.assertEqual(res["status"], "ok")
                     self.assertEqual(res["slices_written"], 3)
 
+        # Reports carry no archive path, catalog filename or private coordinate.
+        _assert_no_forbidden_keys(res)
+        serialized = json.dumps(res, default=str)
+        for forbidden in (str(self.archive_dir), ".sqlite", "catalogs/", "/Users/", "/home/", "47.5615", "52.7126"):
+            self.assertNotIn(forbidden, serialized)
+
         # CLI --execute without --gcp-project fails closed with exit code 2
         from contextlib import redirect_stderr
 
@@ -1635,6 +1641,36 @@ class TestNLWN3Ingest(unittest.TestCase):
         self.assertEqual(res["reason"], "max_requests_exceeded")
         self.assertLessEqual(res["budget"]["requests_used"], cap_reqs)
         self.assertLessEqual(actual_calls["n"], cap_reqs)
+
+    def test_existing_grid_keys_uses_public_api_only(self) -> None:
+        import inspect
+        from types import SimpleNamespace
+        from avalon import nl_wn3_ingest
+        from avalon.nl_wn3_ingest import _existing_grid_keys
+
+        self.assertNotIn("_read_conn", inspect.getsource(nl_wn3_ingest))
+
+        ts = "2026-12-23T18:00:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            with NLArchive(Path(tmp) / "wn3_pub") as arc:
+                arc.put_grid_slice(
+                    source=SOURCE_ID,
+                    field="total_cloud_cover",
+                    array=np.full((2, 2), 10.0, dtype=np.float32),
+                    run_utc=ts,
+                    release_utc=ts,
+                    received_utc=ts,
+                    valid_utc=ts,
+                    revision="v1",
+                    units="%",
+                )
+                # Exposes the public lookup and nothing else, so any private access fails.
+                public_only = SimpleNamespace(existing_grid_slices=arc.existing_grid_slices)
+                keys = _existing_grid_keys(
+                    public_only, SOURCE_ID, fields=("total_cloud_cover",), run_utc=ts
+                )
+                self.assertEqual(keys, {("total_cloud_cover", ts, ts)})
+        self.assertEqual(_existing_grid_keys(object(), SOURCE_ID), set())  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

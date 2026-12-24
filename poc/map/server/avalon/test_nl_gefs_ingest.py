@@ -579,6 +579,12 @@ class TestNLGEFSIngestOffline(unittest.TestCase):
         self.assertEqual(cli_out["member_count"], 31)
         self.assertFalse(cli_out["full_file_downloaded"])
 
+        # Reports carry no archive path, catalog filename or private coordinate.
+        for report in (first, second, third, cli_out):
+            serialized = json.dumps(report, default=str)
+            for forbidden in (str(self.archive_dir), ".sqlite", "catalogs/", "/Users/", "/home/", "47.5615", "52.7126"):
+                self.assertNotIn(forbidden, serialized)
+
     def test_v4_adapter_total_cloud_only_mode(self) -> None:
         clouds = {
             (m, "st-johns"): 90.0 if m < 31 else 0.0
@@ -938,6 +944,34 @@ class TestNLGEFSIngestOffline(unittest.TestCase):
                         max_workers=bad_w,  # type: ignore[arg-type]
                     )
                 self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_existing_grid_keys_uses_public_api_only(self) -> None:
+        import inspect
+        from types import SimpleNamespace
+        from avalon import nl_gefs_ingest
+        from avalon.nl_gefs_ingest import _existing_grid_keys
+
+        self.assertNotIn("_read_conn", inspect.getsource(nl_gefs_ingest))
+
+        with NLArchive(self.archive_dir / "gefs_pub") as arc:
+            arc.put_grid_slice(
+                source=GEFS_SOURCE_ID,
+                field="total_cloud_cover",
+                array=np.full((2, 2), 50.0, dtype=np.float32),
+                run_utc=RUN_18Z,
+                release_utc=RUN_18Z,
+                received_utc=RECEIVED_UTC,
+                valid_utc=T01_UTC,
+                revision="v1",
+                units="%",
+            )
+            # Exposes the public lookup and nothing else, so any private access fails.
+            public_only = SimpleNamespace(existing_grid_slices=arc.existing_grid_slices)
+            keys = _existing_grid_keys(
+                public_only, GEFS_SOURCE_ID, fields=("total_cloud_cover",), run_utc=RUN_18Z
+            )
+            self.assertEqual(keys, {("total_cloud_cover", RUN_18Z, T01_UTC)})
+        self.assertEqual(_existing_grid_keys(object(), GEFS_SOURCE_ID), set())  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

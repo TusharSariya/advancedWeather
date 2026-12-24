@@ -330,47 +330,24 @@ def _existing_goes_hours(
     start_s = _format_utc(start_floor)
     end_s = _format_utc(end_ceil)
 
-    rows: Sequence[Any] | None = None
     existing_fn = getattr(archive, "existing_grid_slices", None)
-    if callable(existing_fn):
-        try:
-            raw = existing_fn(
-                GOES19_SOURCE_ID,
-                fields=fields,
-                valid_start_utc=start_s,
-                valid_end_utc=end_s,
-            )
-            if isinstance(raw, (set, list, tuple)):
-                out: set[tuple[str, str]] = set()
-                for item in raw:
-                    if isinstance(item, tuple) and len(item) >= 2:
-                        f_name = str(item[0])
-                        v_val = str(item[-1])
-                        out.add((f_name, _format_utc(_floor_to_hour(_parse_utc(v_val, "valid_utc")))))
-                return out
-        except TypeError:
-            rows = None
-
-    placeholders = ",".join("?" for _ in fields)
-    sql = (
-        f"SELECT field, valid_utc FROM grid_slices "
-        f"WHERE source = ? AND field IN ({placeholders}) AND valid_utc >= ? AND valid_utc < ?"
+    if not callable(existing_fn):
+        return set()
+    raw = existing_fn(
+        GOES19_SOURCE_ID,
+        fields=fields,
+        start_valid_utc=start_s,
+        end_valid_utc=end_s,
     )
-    params = (GOES19_SOURCE_ID, *fields, start_s, end_s)
-    read_conn_ctx = getattr(archive, "_read_conn", None)
-    if callable(read_conn_ctx):
-        with read_conn_ctx() as db:
-            rows = db.execute(sql, params).fetchall()
-    else:
-        conn = getattr(archive, "_conn", None)
-        if conn is None:
-            return set()
-        rows = conn.execute(sql, params).fetchall()
-
-    out = set()
-    for row in rows:
-        field_name, valid_utc = str(row[0]), str(row[1])
-        out.add((field_name, _format_utc(_floor_to_hour(_parse_utc(valid_utc, "valid_utc")))))
+    if not isinstance(raw, (set, list, tuple)):
+        return set()
+    out: set[tuple[str, str]] = set()
+    for item in raw:
+        if isinstance(item, tuple) and len(item) >= 2:
+            f_name = str(item[0])
+            v_dt = _parse_utc(str(item[-1]), "valid_utc")
+            if start_floor <= v_dt < end_ceil:
+                out.add((f_name, _format_utc(_floor_to_hour(v_dt))))
     return out
 
 

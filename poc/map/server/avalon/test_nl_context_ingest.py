@@ -65,7 +65,8 @@ def _assert_privacy_safe(obj: object, forbidden_paths: list[str], path: str = ""
         for fp in forbidden_paths:
             if fp:
                 assert fp not in obj, f"Local path leaked at {path}: {fp}"
-        assert "catalog.sqlite" not in obj, f"DB filename leaked at {path}"
+        for token in (".sqlite", "catalogs/"):
+            assert token not in obj, f"DB filename leaked at {path}"
 
 
 def _make_horizons_doc(
@@ -654,6 +655,92 @@ class TestNLContextIngest(unittest.TestCase):
         self.assertFalse(nonexistent.exists())
         cli_out = json.loads(buf.getvalue())
         self.assertEqual(cli_out["mode"], "dry_run")
+        _assert_privacy_safe(cli_out, self.forbidden_paths)
+
+    def test_cli_dry_run_recognizes_per_source_archive_and_no_read_conn(self) -> None:
+        import inspect
+        from avalon import nl_context_ingest
+        from avalon.nl_context_ingest import _load_latest_grid_slices_for_source
+
+        self.assertNotIn("_read_conn", inspect.getsource(nl_context_ingest))
+        arc_dir = Path(self.tmp.name) / "per_source_ctx"
+        ts1 = "2026-05-01T00:00:00Z"
+        ts2 = "2026-05-02T00:00:00Z"
+        with NLArchive(arc_dir) as arc:
+            arc.put_grid_slice(
+                source=MRDEM_SOURCE,
+                field="tile_a",
+                array=np.full((3, 3), 100.0, dtype=np.float32),
+                run_utc=ts1,
+                release_utc=ts1,
+                received_utc=ts1,
+                valid_utc=ts1,
+                revision="v1",
+                units="m",
+                grid_meta={"lat_axis": [47.5, 47.6, 47.7], "lon_axis": [-52.8, -52.7, -52.6]},
+                extra_meta={"vertical_datum": "CGVD2013"},
+            )
+            arc.put_grid_slice(
+                source=MRDEM_SOURCE,
+                field="tile_a",
+                array=np.full((3, 3), 110.0, dtype=np.float32),
+                run_utc=ts2,
+                release_utc=ts2,
+                received_utc=ts2,
+                valid_utc=ts2,
+                revision="v1",
+                units="m",
+                grid_meta={"lat_axis": [47.5, 47.6, 47.7], "lon_axis": [-52.8, -52.7, -52.6]},
+                extra_meta={"vertical_datum": "CGVD2013"},
+            )
+            loaded = _load_latest_grid_slices_for_source(
+                arc, MRDEM_SOURCE, decision_cutoff_utc=ts1, now_utc=ts2
+            )
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0][0].run_utc, ts1)
+            self.assertIn("lat_axis", loaded[0][1])
+
+            # Newest run wins, then revision. A departure-only slice, or one released or
+            # received after the cutoff, never does. Fields come back sorted.
+            ts3 = "2026-05-03T00:00:00Z"
+            ts4 = "2026-05-04T00:00:00Z"
+            for field, value, run, received, valid, revision, role in (
+                ("tile_a", 120.0, ts2, ts2, ts1, "v2", "latest_valid"),
+                ("tile_a", 130.0, ts3, ts3, ts3, "v1", "departure_18z"),
+                ("tile_a", 140.0, ts3, ts4, ts3, "v2", "latest_valid"),
+                ("tile_0", 150.0, ts1, ts1, ts1, "v1", "both"),
+            ):
+                arc.put_grid_slice(
+                    source=MRDEM_SOURCE,
+                    field=field,
+                    array=np.full((3, 3), value, dtype=np.float32),
+                    run_utc=run,
+                    release_utc=run,
+                    received_utc=received,
+                    valid_utc=valid,
+                    revision=revision,
+                    snapshot_role=role,
+                    units="m",
+                )
+
+            def _values(**kwargs: str) -> list[tuple[str, float]]:
+                return [
+                    (rec.field, float(rec.array[0, 0]))
+                    for rec, _ in _load_latest_grid_slices_for_source(arc, MRDEM_SOURCE, now_utc=ts4, **kwargs)
+                ]
+
+            self.assertEqual(_values(decision_cutoff_utc=ts3), [("tile_0", 150.0), ("tile_a", 120.0)])
+            self.assertEqual(_values(), [("tile_0", 150.0), ("tile_a", 140.0)])
+            self.assertEqual(_values(field="tile_0"), [("tile_0", 150.0)])
+
+        # CLI --dry-run must recognize per-source catalogs/*.sqlite archive (not fall through to uninitialized branch).
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = cli_main(["--archive-dir", str(arc_dir), "--dry-run"])
+        self.assertEqual(rc, 0)
+        cli_out = json.loads(buf.getvalue())
+        self.assertEqual(cli_out["mode"], "dry_run")
+        self.assertNotIn("archive_initialized", cli_out)
         _assert_privacy_safe(cli_out, self.forbidden_paths)
 
 

@@ -62,7 +62,8 @@ def _assert_privacy_clean(obj: object, forbidden_paths: list[str], path: str = "
         for fp in forbidden_paths:
             if fp:
                 assert fp not in obj, f"Local filesystem path leaked at {path}: {fp}"
-        assert "catalog.sqlite" not in obj, f"Database filename leaked at {path}"
+        for token in (".sqlite", "catalogs/"):
+            assert token not in obj, f"Database filename leaked at {path}"
 
 
 def _make_synthetic_goes_axes(ny: int = 16, nx: int = 20) -> tuple[np.ndarray, np.ndarray]:
@@ -813,6 +814,58 @@ class TestNLTruthIngest(unittest.TestCase):
         self.assertTrue(plan["dry_run"])
         self.assertEqual(plan["goes_hour_count"], 3)
         _assert_privacy_clean(plan, self.forbidden_paths)
+
+    def test_existing_goes_hours_uses_public_existing_grid_slices_directly(self) -> None:
+        import inspect
+        from types import SimpleNamespace
+        from avalon import nl_truth_ingest
+        from avalon.nl_truth_ingest import _existing_goes_hours
+
+        self.assertNotIn("_read_conn", inspect.getsource(nl_truth_ingest))
+
+        seen_kwargs: list[dict] = []
+        with NLArchive(self.archive_dir / "goes_pub") as arc:
+            arr = np.full((2, 2), 1.0, dtype=np.float32)
+            for valid_s in ("2026-06-21T15:05:00Z", "2026-06-21T17:00:00Z"):
+                arc.put_grid_slice(
+                    source=GOES19_SOURCE_ID,
+                    field="acm",
+                    array=arr,
+                    run_utc=valid_s,
+                    release_utc=valid_s,
+                    received_utc=valid_s,
+                    valid_utc=valid_s,
+                    revision="v1",
+                    units="1",
+                )
+            real_fn = arc.existing_grid_slices
+
+            def _spy(source, **kwargs):
+                seen_kwargs.append({"source": source, **kwargs})
+                return real_fn(source, **kwargs)
+
+            # Exposes the public lookup and nothing else, so any private access fails.
+            found = _existing_goes_hours(
+                SimpleNamespace(existing_grid_slices=_spy),  # type: ignore[arg-type]
+                products=("ABI-L2-ACMF",),
+                start_utc="2026-06-21T15:00:00Z",
+                end_utc="2026-06-21T16:00:00Z",
+            )
+            self.assertEqual(found, {("acm", "2026-06-21T15:00:00Z")})
+            self.assertEqual(len(seen_kwargs), 1)
+            self.assertEqual(seen_kwargs[0]["start_valid_utc"], "2026-06-21T15:00:00Z")
+            self.assertEqual(seen_kwargs[0]["end_valid_utc"], "2026-06-21T17:00:00Z")
+
+        # Minimal test double without existing_grid_slices returns empty set cleanly.
+        self.assertEqual(
+            _existing_goes_hours(
+                object(),  # type: ignore[arg-type]
+                products=("ABI-L2-ACMF",),
+                start_utc="2026-06-21T15:00:00Z",
+                end_utc="2026-06-21T16:00:00Z",
+            ),
+            set(),
+        )
 
 
 if __name__ == "__main__":

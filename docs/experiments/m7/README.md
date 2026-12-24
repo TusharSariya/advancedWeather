@@ -255,3 +255,37 @@ These suites run 100% offline using **synthetic/fixture inputs** (and retained i
 6. **Public-site legal night access & near-field optics:** Backtest decisions assume open site access and weather-only sky bounds (`weather_only_open_sky_assumption = True`); physical public-site night access legality, continuous HRDEM 1 m horizons, and local tree/building obstructions remain unverified outside the retained M4 Avalon cutouts.
 7. **Earthdata token (`VNP46A2`, `MOD10C1`) & `STJ` redistribution terms:** NASA Earthdata layers require `EARTHDATA_TOKEN` (not set). NRCan `STJ` magnetometer records remain private/non-redistributed per [ADR 0003](../../decisions/0003-archive-retention.md).
 8. **No calibrated trip-success probability:** `probability_claim_status = "uncalibrated-withheld"` remains enforced across all outputs until sufficient real paired observing nights accrue.
+
+---
+
+## 6. GEFS 06 UTC year backfill ([#955](https://github.com/TusharSariya/advancedWeather/issues/955), December 24, 2026)
+
+Total cloud from the 06 UTC run at leads 18 and 24 h (valid 00:00 and 06:00 UTC the next day), all 31 members, `nl-gefs-pgrb2sp25`, runs from 2025-12-24 to 2026-12-24. Anonymous reads, `$0`. The GEFS module was run on its own, not through `backfill_nl_year`, so that fills running in parallel did not share the orchestrator's checkpoint database:
+
+```bash
+PYTHONPATH=poc/map/server:. uv run --offline --with fastapi --with httpx --with numpy \
+  --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  python -B -m avalon.nl_gefs_ingest --start-utc 2025-12-24T00:00:00Z \
+  --end-utc 2026-12-24T12:00:00Z --cycle-hours 6 --leads 18,24 \
+  --fields total_cloud_cover --workers 8 --max-bytes 20000000000
+```
+
+The recorded run called the same module entry point through a local wrapper that limited the exit-time SQLite WAL checkpoint to the GEFS database. As written, the command above checkpoints every per-source database when it exits.
+
+| Result | Value |
+|---|---|
+| Runs | 366 of 366, each with both leads (732 slices). No absent runs |
+| Members | 731 slices have 31. The 06 UTC run of 2026-07-13 at lead 18 h lacks `gep11`: the source returned HTTP 500 for its byte range. It is stored as missing |
+| Existing 18 UTC data | 365 runs, 1,095 rows. Digests of all columns (latest and superseded flags included) and of their blob files are the same before and after |
+| Latest flags on new rows | 730 are superseded by the newer 18 UTC run valid at the same time. The 2 rows of the 2026-12-24 run are latest |
+| Integrity | SQLite `integrity_check` ok. Archive verification of the GEFS database with blobs: 1,827 slices ok |
+| Source comparison | 12 randomly chosen runs (seed 955), one lead each, all 31 members: 226,548 cells decoded separately with `eccodes`, grid positions matched, largest difference 0.0 |
+| Download | 13,026,308,411 bytes, 22,692 index and 22,692 range requests |
+| Time and memory | 1,349 s, peak resident memory 598 MB |
+| Disk | GEFS blobs and database grew by about 11 MB |
+
+Limits:
+
+- **GEFS total cloud here is a 6-hour average, not a value at an instant.** The `0.25°` inventory labels lead 18 h as the `12-18 hour ave fcst` and lead 24 h as `18-24 hour ave fcst`. The existing 18 UTC rows are averages too. [ADR 0004](../../decisions/0004-research-reconstruction-backtest.md) describes forecast and observation as the same two instants, which does not hold for GEFS. Read GEFS scores with this in mind.
+- The ingestor does not list an HTTP error status in `errors`: this run reported `status: ok` despite the missing member. It also treats a stored slice with a missing member as complete, so re-running the command does not retry it.
+- The reconstruction backtest was not run here.

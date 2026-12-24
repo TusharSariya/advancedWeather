@@ -628,5 +628,96 @@ class TestNLHRDPSIngest(unittest.TestCase):
             _assert_no_forbidden_keys_or_paths(pts, [self.tmp.name])
 
 
+    def test_parallel_workers_match_serial_and_skip_archived_leads(self) -> None:
+        import threading
+
+        run_utc = "2026-12-20T18:00:00Z"
+        now_utc = "2026-12-20T20:00:00Z"
+        leads = (0, 3, 6, 9, 12)
+        payloads: dict[int, bytes] = {
+            lh: _build_synthetic_grib2(
+                field="total_cloud_cover",
+                run_utc=run_utc,
+                lead_hour=lh,
+                values=np.full((17, 21), float(10 + lh * 5), dtype=np.float32),
+            )
+            for lh in leads
+        }
+        lock = threading.Lock()
+        call_count = {"n": 0}
+
+        def fake_fetch(url: str) -> bytes:
+            with lock:
+                call_count["n"] += 1
+            for lh, blob in payloads.items():
+                if f"PT{lh:03d}H" in url:
+                    return blob
+            raise FileNotFoundError(url)
+
+        backend = MSCDatamartBackend(fetch_fn=fake_fetch)
+        with NLArchive(self.archive_dir / "hrdps-serial") as arc1, NLArchive(self.archive_dir / "hrdps-par") as arc4:
+            s1 = sync_once(
+                arc1,
+                run_utcs=[run_utc],
+                fields=("total_cloud_cover",),
+                lead_hours=leads,
+                backends=[backend],
+                now_utc=now_utc,
+                max_workers=1,
+            )
+            calls_serial = call_count["n"]
+            call_count["n"] = 0
+            s4 = sync_once(
+                arc4,
+                run_utcs=[run_utc],
+                fields=("total_cloud_cover",),
+                lead_hours=leads,
+                backends=[backend],
+                now_utc=now_utc,
+                max_workers=4,
+            )
+            self.assertEqual(s1["status"], "ok")
+            self.assertEqual(s4["status"], "ok")
+            self.assertEqual(s1["slices_written"], len(leads))
+            self.assertEqual(s4["slices_written"], len(leads))
+            self.assertEqual(call_count["n"], calls_serial)
+
+            for lh in leads:
+                valid_utc = (datetime.fromisoformat(run_utc.replace("Z", "+00:00")) + timedelta(hours=lh)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                r1 = arc1.get_latest_valid(HRDPS_SOURCE_ID, "total_cloud_cover", valid_utc, mode="any")
+                r4 = arc4.get_latest_valid(HRDPS_SOURCE_ID, "total_cloud_cover", valid_utc, mode="any")
+                assert r1 is not None and r4 is not None and r1.array is not None and r4.array is not None
+                np.testing.assert_array_equal(r1.array, r4.array)
+
+            # Clear checkpoint cursor: already-archived leads must skip with 0 HTTP calls!
+            arc4.update_sync_checkpoint(HRDPS_SOURCE_ID, cursor={"completed_runs": []}, status="partial")
+            call_count["n"] = 0
+            s_resume = sync_once(
+                arc4,
+                run_utcs=[run_utc],
+                fields=("total_cloud_cover",),
+                lead_hours=leads,
+                backends=[backend],
+                now_utc=now_utc,
+                max_workers=4,
+            )
+            self.assertEqual(s_resume["status"], "ok")
+            self.assertEqual(call_count["n"], 0)
+            self.assertEqual(s_resume["runs_skipped_resumed"], 1)
+
+            for bad_w in (0, -1, 33, True):
+                with self.assertRaises(HRDPSIngestError) as ctx:
+                    sync_once(
+                        arc4,
+                        run_utcs=[run_utc],
+                        fields=("total_cloud_cover",),
+                        lead_hours=(0,),
+                        backends=[backend],
+                        now_utc=now_utc,
+                        max_workers=bad_w,  # type: ignore[arg-type]
+                    )
+                self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+
 if __name__ == "__main__":
     unittest.main()

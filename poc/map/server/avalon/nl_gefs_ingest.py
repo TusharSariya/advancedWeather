@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -42,6 +43,7 @@ import json
 import math
 import re
 import sys
+import threading
 from typing import Any
 
 import numpy as np
@@ -127,6 +129,8 @@ GEFS_DEFAULT_LEAD_HOURS: tuple[int, ...] = tuple(range(0, 241, 3)) + tuple(range
 GEFS_DEFAULT_EXPIRY_HOURS = 6
 GEFS_DEFAULT_TIMEOUT_SECONDS = 30.0
 GEFS_DEFAULT_MAX_COMPLETED_CURSOR = 2048
+DEFAULT_MAX_WORKERS = 8
+MAX_WORKERS_LIMIT = 32
 
 SCORE_ROLE_TOTAL_CLOUD_ONLY = "gefs_total_cloud_only"
 SCORE_ROLE_CLEAR_SKY_ONLY = "clear_sky_only"
@@ -682,6 +686,243 @@ def _to_compatible_units_array(values: np.ndarray, raw_units: str, expected_unit
     return values, expected_units
 
 
+def _validate_max_workers(max_workers: int) -> int:
+    if type(max_workers) is not int or not (1 <= max_workers <= MAX_WORKERS_LIMIT):
+        raise GEFSIngestError(
+            "invalid_max_workers",
+            f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
+        )
+    return max_workers
+
+
+def _existing_grid_keys(
+    archive: NLArchive,
+    source: str,
+    *,
+    fields: Sequence[str] | None = None,
+    run_utc: str | None = None,
+) -> set[tuple[str, str, str]]:
+    """Return archived ``(field, run_utc, valid_utc)`` tuples via read-only lookup."""
+    existing_fn = getattr(archive, "existing_grid_slices", None)
+    if callable(existing_fn):
+        try:
+            raw = existing_fn(source, fields=tuple(fields) if fields else None, run_utc=run_utc)
+            if isinstance(raw, (set, list, tuple)):
+                return {
+                    (str(item[0]), str(item[1]), str(item[2]))
+                    for item in raw
+                    if isinstance(item, tuple) and len(item) >= 3
+                }
+        except TypeError:
+            pass
+
+    clauses = ["source = ?"]
+    params: list[Any] = [source]
+    if fields:
+        placeholders = ",".join("?" for _ in fields)
+        clauses.append(f"field IN ({placeholders})")
+        params.extend(fields)
+    if run_utc is not None:
+        clauses.append("run_utc = ?")
+        params.append(run_utc)
+    sql = f"SELECT field, run_utc, valid_utc FROM grid_slices WHERE {' AND '.join(clauses)}"
+
+    read_conn_ctx = getattr(archive, "_read_conn", None)
+    if callable(read_conn_ctx):
+        with read_conn_ctx() as db:
+            rows = db.execute(sql, tuple(params)).fetchall()
+    else:
+        conn = getattr(archive, "_conn", None)
+        if conn is None:
+            return set()
+        rows = conn.execute(sql, tuple(params)).fetchall()
+    return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
+
+
+def _fetch_decode_gefs_member(
+    *,
+    m_idx: int,
+    m_name: str,
+    run_dt: datetime,
+    rec_dt: datetime,
+    lead_hour: int,
+    grid: str,
+    base_url: str,
+    selected_fields: Sequence[str],
+    forecast_info_contains: str | None,
+    bbox: Mapping[str, float] | None,
+    fetch_fn: FetchFn,
+    decode: DecoderFn,
+    max_bytes: int | None,
+    byte_lock: threading.Lock,
+    byte_state: dict[str, Any],
+) -> dict[str, Any]:
+    """Pure-memory fetch + decode + NL crop for one GEFS member (worker-thread safe)."""
+    idx_requests = 0
+    range_requests = 0
+    bytes_fetched = 0
+    budget_hit = False
+    missing_reasons: dict[str, str] = {}
+    decoded_fields: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray, str]] = {}
+    release_candidates: list[datetime] = []
+    errors: list[dict[str, str]] = []
+
+    def _budget_exhausted() -> bool:
+        if max_bytes is None:
+            return False
+        with byte_lock:
+            return bool(byte_state["budget_hit"] or byte_state["bytes_fetched"] >= max_bytes)
+
+    def _add_bytes(n: int) -> None:
+        if max_bytes is None:
+            return
+        with byte_lock:
+            byte_state["bytes_fetched"] += n
+            if byte_state["bytes_fetched"] >= max_bytes:
+                byte_state["budget_hit"] = True
+
+    if _budget_exhausted():
+        budget_hit = True
+        for f in selected_fields:
+            missing_reasons[f] = "byte_budget_exceeded"
+        return {
+            "m_idx": m_idx,
+            "m_name": m_name,
+            "idx_requests": idx_requests,
+            "range_requests": range_requests,
+            "bytes_fetched": bytes_fetched,
+            "budget_hit": budget_hit,
+            "missing_reasons": missing_reasons,
+            "decoded_fields": decoded_fields,
+            "release_candidates": release_candidates,
+            "errors": errors,
+        }
+
+    grib_url, idx_url = build_gefs_urls(run_dt, lead_hour, m_name, grid=grid, base_url=base_url)
+    try:
+        idx_resp = fetch_fn(idx_url, {})
+        idx_requests += 1
+        chunk_len = len(idx_resp.content)
+        bytes_fetched += chunk_len
+        _add_bytes(chunk_len)
+    except Exception as exc:
+        for f in selected_fields:
+            missing_reasons[f] = f"idx_fetch_error:{type(exc).__name__}"
+        errors.append({"member": m_name, "stage": "idx_fetch", "code": type(exc).__name__})
+        return {
+            "m_idx": m_idx,
+            "m_name": m_name,
+            "idx_requests": idx_requests,
+            "range_requests": range_requests,
+            "bytes_fetched": bytes_fetched,
+            "budget_hit": budget_hit,
+            "missing_reasons": missing_reasons,
+            "decoded_fields": decoded_fields,
+            "release_candidates": release_candidates,
+            "errors": errors,
+        }
+
+    if idx_resp.status_code != 200:
+        for f in selected_fields:
+            missing_reasons[f] = f"idx_http_{idx_resp.status_code}"
+        return {
+            "m_idx": m_idx,
+            "m_name": m_name,
+            "idx_requests": idx_requests,
+            "range_requests": range_requests,
+            "bytes_fetched": bytes_fetched,
+            "budget_hit": budget_hit,
+            "missing_reasons": missing_reasons,
+            "decoded_fields": decoded_fields,
+            "release_candidates": release_candidates,
+            "errors": errors,
+        }
+
+    try:
+        idx_entries = parse_grib_idx(idx_resp.content.decode("utf-8", errors="replace"))
+        chosen = select_idx_entries(
+            idx_entries,
+            selected_fields,
+            forecast_info_contains=forecast_info_contains,
+        )
+    except GEFSIngestError as exc:
+        for f in selected_fields:
+            missing_reasons[f] = f"idx_parse_error:{exc.code}"
+        errors.append({"member": m_name, "stage": "idx_parse", "code": exc.code})
+        return {
+            "m_idx": m_idx,
+            "m_name": m_name,
+            "idx_requests": idx_requests,
+            "range_requests": range_requests,
+            "bytes_fetched": bytes_fetched,
+            "budget_hit": budget_hit,
+            "missing_reasons": missing_reasons,
+            "decoded_fields": decoded_fields,
+            "release_candidates": release_candidates,
+            "errors": errors,
+        }
+
+    last_mod = _parse_http_last_modified(idx_resp.headers)
+    if last_mod is not None and run_dt <= last_mod <= rec_dt:
+        release_candidates.append(last_mod)
+
+    for field_name in selected_fields:
+        entry = chosen.get(field_name)
+        if entry is None:
+            missing_reasons[field_name] = "idx_field_absent"
+            continue
+        if _budget_exhausted():
+            budget_hit = True
+            missing_reasons[field_name] = "byte_budget_exceeded"
+            continue
+        try:
+            msg_resp = fetch_fn(grib_url, {"Range": entry.range_header})
+            range_requests += 1
+            chunk_len = len(msg_resp.content)
+            bytes_fetched += chunk_len
+            _add_bytes(chunk_len)
+        except Exception as exc:
+            missing_reasons[field_name] = f"range_fetch_error:{type(exc).__name__}"
+            errors.append({"member": m_name, "field": field_name, "stage": "range_fetch", "code": type(exc).__name__})
+            continue
+
+        if msg_resp.status_code not in (200, 206):
+            missing_reasons[field_name] = f"range_http_{msg_resp.status_code}"
+            continue
+
+        msg_last_mod = _parse_http_last_modified(msg_resp.headers)
+        if msg_last_mod is not None and run_dt <= msg_last_mod <= rec_dt:
+            release_candidates.append(msg_last_mod)
+
+        try:
+            decoded = decode(msg_resp.content)
+            cropped, lat_crop, lon_crop = crop_to_nl_bbox(
+                decoded.values, decoded.lat_axis, decoded.lon_axis, bbox=bbox
+            )
+            spec = GEFS_FIELD_SPECS[field_name]
+            cropped_u, _ = _to_compatible_units_array(cropped, decoded.units, spec.units)
+        except GEFSIngestError as exc:
+            missing_reasons[field_name] = f"decode_error:{exc.code}"
+            errors.append({"member": m_name, "field": field_name, "stage": "decode", "code": exc.code})
+            continue
+
+        idx_desc = f"{entry.variable}:{entry.level}:{entry.forecast_info}"
+        decoded_fields[field_name] = (cropped_u, lat_crop, lon_crop, idx_desc)
+
+    return {
+        "m_idx": m_idx,
+        "m_name": m_name,
+        "idx_requests": idx_requests,
+        "range_requests": range_requests,
+        "bytes_fetched": bytes_fetched,
+        "budget_hit": budget_hit,
+        "missing_reasons": missing_reasons,
+        "decoded_fields": decoded_fields,
+        "release_candidates": release_candidates,
+        "errors": errors,
+    }
+
+
 def ingest_gefs_run_lead(
     archive: NLArchive,
     run_utc: str,
@@ -703,6 +944,9 @@ def ingest_gefs_run_lead(
     source_id: str = GEFS_SOURCE_ID,
     now_utc: str | None = None,
     received_utc: str | None = None,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    skip_existing: bool = False,
+    existing_keys: set[tuple[str, str, str]] | None = None,
 ) -> dict[str, Any]:
     """Ingest one ``(run_utc, lead_hour)`` 31-member GEFS v12 slice set into ``NLArchive``.
 
@@ -710,6 +954,7 @@ def ingest_gefs_run_lead(
     ``0 = gec00, 1..30 = gep01..gep30``. Missing member messages stay ``NaN`` and
     are never dropped, renormalized, or replaced with an ensemble mean.
     """
+    workers = _validate_max_workers(max_workers)
     if evidence_kind not in EVIDENCE_KINDS:
         raise GEFSIngestError("invalid_enum", f"Unsupported evidence_kind {evidence_kind!r}.")
     if grid not in GEFS_GRID_FILES:
@@ -731,6 +976,45 @@ def ingest_gefs_run_lead(
     role = _snapshot_role_for_run(run_dt, snapshot_role)
     tier = "historical_archive" if valid_dt < now_dt else "live"
 
+    run_s = _format_utc(run_dt)
+    valid_s = _format_utc(valid_dt)
+    if skip_existing:
+        known = existing_keys if existing_keys is not None else _existing_grid_keys(
+            archive, source_id, fields=selected_fields, run_utc=run_s
+        )
+        fields_to_fetch = tuple(f for f in selected_fields if (f, run_s, valid_s) not in known)
+        if not fields_to_fetch:
+            return {
+                "schema_version": GEFS_SCHEMA_VERSION,
+                "source": source_id,
+                "grid": grid,
+                "run_utc": run_s,
+                "run_local": to_st_johns_display(run_s),
+                "valid_utc": valid_s,
+                "valid_local": to_st_johns_display(valid_s),
+                "lead_hour": lead_hour,
+                "snapshot_role": role,
+                "tier": tier,
+                "slices_written": 0,
+                "slices_deduplicated": 0,
+                "slices_skipped_existing": len(selected_fields),
+                "fields_unavailable": [],
+                "fields": {
+                    f: {"stored": True, "skipped_existing": True}
+                    for f in selected_fields
+                },
+                "idx_requests": 0,
+                "range_requests": 0,
+                "bytes_fetched": 0,
+                "budget_hit": False,
+                "full_file_downloaded": False,
+                "errors": [],
+                "probability_claim_status": PROBABILITY_CLAIM_STATUS,
+                "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
+            }
+    else:
+        fields_to_fetch = selected_fields
+
     close_client: Callable[[], None] | None = None
     if fetch_fn is None:
         fetch_fn, close_client = _make_default_httpx_fetcher(GEFS_DEFAULT_TIMEOUT_SECONDS)
@@ -743,101 +1027,97 @@ def ingest_gefs_run_lead(
 
     stacked_by_field: dict[str, np.ndarray] = {}
     grid_axes_by_field: dict[str, tuple[np.ndarray, np.ndarray]] = {}
-    present_ids_by_field: dict[str, list[int]] = {f: [] for f in selected_fields}
-    missing_reasons_by_field: dict[str, dict[str, str]] = {f: {} for f in selected_fields}
+    present_ids_by_field: dict[str, list[int]] = {f: [] for f in fields_to_fetch}
+    missing_reasons_by_field: dict[str, dict[str, str]] = {f: {} for f in fields_to_fetch}
     idx_desc_by_field: dict[str, str] = {}
     release_candidates: list[datetime] = []
     errors: list[dict[str, str]] = []
 
     requested_member_set = set(members)
+    to_fetch_members: list[tuple[int, str]] = []
     for m_idx, m_name in enumerate(GEFS_MEMBERS):
         if m_name not in requested_member_set:
-            for f in selected_fields:
+            for f in fields_to_fetch:
                 missing_reasons_by_field[f][str(m_idx)] = "member_not_requested"
-            continue
+        else:
+            to_fetch_members.append((m_idx, m_name))
 
-        if budget_hit or (max_bytes is not None and bytes_fetched >= max_bytes):
-            budget_hit = True
-            for f in selected_fields:
-                missing_reasons_by_field[f][str(m_idx)] = "byte_budget_exceeded"
-            continue
+    byte_lock = threading.Lock()
+    byte_state: dict[str, Any] = {"bytes_fetched": 0, "budget_hit": False}
 
-        grib_url, idx_url = build_gefs_urls(run_dt, lead_hour, m_name, grid=grid, base_url=base_url)
-        try:
-            idx_resp = fetch_fn(idx_url, {})
-            idx_requests += 1
-            bytes_fetched += len(idx_resp.content)
-        except Exception as exc:
-            for f in selected_fields:
-                missing_reasons_by_field[f][str(m_idx)] = f"idx_fetch_error:{type(exc).__name__}"
-            errors.append({"member": m_name, "stage": "idx_fetch", "code": type(exc).__name__})
-            continue
-
-        if idx_resp.status_code != 200:
-            for f in selected_fields:
-                missing_reasons_by_field[f][str(m_idx)] = f"idx_http_{idx_resp.status_code}"
-            continue
-
-        try:
-            idx_entries = parse_grib_idx(idx_resp.content.decode("utf-8", errors="replace"))
-            chosen = select_idx_entries(
-                idx_entries,
-                selected_fields,
-                forecast_info_contains=forecast_info_contains,
-            )
-        except GEFSIngestError as exc:
-            for f in selected_fields:
-                missing_reasons_by_field[f][str(m_idx)] = f"idx_parse_error:{exc.code}"
-            errors.append({"member": m_name, "stage": "idx_parse", "code": exc.code})
-            continue
-
-        last_mod = _parse_http_last_modified(idx_resp.headers)
-        if last_mod is not None and run_dt <= last_mod <= rec_dt:
-            release_candidates.append(last_mod)
-
-        for field_name in selected_fields:
-            entry = chosen.get(field_name)
-            if entry is None:
-                missing_reasons_by_field[field_name][str(m_idx)] = "idx_field_absent"
-                continue
-            if max_bytes is not None and bytes_fetched >= max_bytes:
-                budget_hit = True
-                missing_reasons_by_field[field_name][str(m_idx)] = "byte_budget_exceeded"
-                continue
-            try:
-                msg_resp = fetch_fn(grib_url, {"Range": entry.range_header})
-                range_requests += 1
-                bytes_fetched += len(msg_resp.content)
-            except Exception as exc:
-                missing_reasons_by_field[field_name][str(m_idx)] = f"range_fetch_error:{type(exc).__name__}"
-                errors.append({"member": m_name, "field": field_name, "stage": "range_fetch", "code": type(exc).__name__})
-                continue
-
-            if msg_resp.status_code not in (200, 206):
-                missing_reasons_by_field[field_name][str(m_idx)] = f"range_http_{msg_resp.status_code}"
-                continue
-
-            msg_last_mod = _parse_http_last_modified(msg_resp.headers)
-            if msg_last_mod is not None and run_dt <= msg_last_mod <= rec_dt:
-                release_candidates.append(msg_last_mod)
-
-            try:
-                decoded = decode(msg_resp.content)
-                cropped, lat_crop, lon_crop = crop_to_nl_bbox(
-                    decoded.values, decoded.lat_axis, decoded.lon_axis, bbox=bbox
+    # Fetch + decode + crop strictly in memory; zero NLArchive calls from workers.
+    member_results: list[dict[str, Any]] = []
+    try:
+        if workers == 1 or len(to_fetch_members) <= 1:
+            for m_idx, m_name in to_fetch_members:
+                member_results.append(
+                    _fetch_decode_gefs_member(
+                        m_idx=m_idx,
+                        m_name=m_name,
+                        run_dt=run_dt,
+                        rec_dt=rec_dt,
+                        lead_hour=lead_hour,
+                        grid=grid,
+                        base_url=base_url,
+                        selected_fields=fields_to_fetch,
+                        forecast_info_contains=forecast_info_contains,
+                        bbox=bbox,
+                        fetch_fn=fetch_fn,
+                        decode=decode,
+                        max_bytes=max_bytes,
+                        byte_lock=byte_lock,
+                        byte_state=byte_state,
+                    )
                 )
-                spec = GEFS_FIELD_SPECS[field_name]
-                cropped_u, _ = _to_compatible_units_array(cropped, decoded.units, spec.units)
-            except GEFSIngestError as exc:
-                missing_reasons_by_field[field_name][str(m_idx)] = f"decode_error:{exc.code}"
-                errors.append({"member": m_name, "field": field_name, "stage": "decode", "code": exc.code})
-                continue
+        else:
+            with ThreadPoolExecutor(max_workers=min(workers, len(to_fetch_members))) as pool:
+                futures = [
+                    pool.submit(
+                        _fetch_decode_gefs_member,
+                        m_idx=m_idx,
+                        m_name=m_name,
+                        run_dt=run_dt,
+                        rec_dt=rec_dt,
+                        lead_hour=lead_hour,
+                        grid=grid,
+                        base_url=base_url,
+                        selected_fields=fields_to_fetch,
+                        forecast_info_contains=forecast_info_contains,
+                        bbox=bbox,
+                        fetch_fn=fetch_fn,
+                        decode=decode,
+                        max_bytes=max_bytes,
+                        byte_lock=byte_lock,
+                        byte_state=byte_state,
+                    )
+                    for m_idx, m_name in to_fetch_members
+                ]
+                for fut in futures:
+                    member_results.append(fut.result())
+    finally:
+        if close_client is not None:
+            close_client()
 
+    # Assemble stacked (31, H, W) arrays deterministically by ascending member index.
+    member_results.sort(key=lambda r: int(r["m_idx"]))
+    for m_res in member_results:
+        m_idx = int(m_res["m_idx"])
+        m_name = str(m_res["m_name"])
+        idx_requests += int(m_res["idx_requests"])
+        range_requests += int(m_res["range_requests"])
+        bytes_fetched += int(m_res["bytes_fetched"])
+        if m_res["budget_hit"]:
+            budget_hit = True
+        release_candidates.extend(m_res["release_candidates"])
+        errors.extend(m_res["errors"])
+        for field_name, reason in m_res["missing_reasons"].items():
+            missing_reasons_by_field[field_name][str(m_idx)] = reason
+        for field_name, (cropped_u, lat_crop, lon_crop, idx_desc) in m_res["decoded_fields"].items():
             if field_name not in stacked_by_field:
                 h, w = cropped_u.shape
                 stacked_by_field[field_name] = np.full((GEFS_MEMBER_COUNT, h, w), np.nan, dtype=np.float32)
                 grid_axes_by_field[field_name] = (lat_crop, lon_crop)
-                idx_desc_by_field[field_name] = f"{entry.variable}:{entry.level}:{entry.forecast_info}"
+                idx_desc_by_field[field_name] = idx_desc
             else:
                 ref_lat, ref_lon = grid_axes_by_field[field_name]
                 if cropped_u.shape != stacked_by_field[field_name].shape[1:] or not (
@@ -850,9 +1130,6 @@ def ingest_gefs_run_lead(
             stacked_by_field[field_name][m_idx, :, :] = cropped_u
             present_ids_by_field[field_name].append(m_idx)
 
-    if close_client is not None:
-        close_client()
-
     if release_candidates:
         release_dt = max(release_candidates)
         release_source = "http_last_modified"
@@ -860,19 +1137,22 @@ def ingest_gefs_run_lead(
         release_dt = rec_dt
         release_source = "received_utc_fallback"
 
-    run_s = _format_utc(run_dt)
     release_s = _format_utc(release_dt)
     rec_s = _format_utc(rec_dt)
-    valid_s = _format_utc(valid_dt)
     exp_s = _format_utc(exp_dt)
     grid_id = f"nl-gefs-{grid}"
 
     slices_written = 0
     slices_deduplicated = 0
+    slices_skipped_existing = len(selected_fields) - len(fields_to_fetch)
     fields_unavailable: list[str] = []
-    field_summaries: dict[str, Any] = {}
+    field_summaries: dict[str, Any] = {
+        f: {"stored": True, "skipped_existing": True}
+        for f in selected_fields
+        if f not in fields_to_fetch
+    }
 
-    for field_name in selected_fields:
+    for field_name in fields_to_fetch:
         if field_name not in stacked_by_field:
             fields_unavailable.append(field_name)
             field_summaries[field_name] = {
@@ -964,6 +1244,7 @@ def ingest_gefs_run_lead(
         "tier": tier,
         "slices_written": slices_written,
         "slices_deduplicated": slices_deduplicated,
+        "slices_skipped_existing": slices_skipped_existing,
         "fields_unavailable": fields_unavailable,
         "fields": field_summaries,
         "idx_requests": idx_requests,
@@ -1037,6 +1318,7 @@ def sync_once(
     now_utc: str | None = None,
     received_utc: str | None = None,
     resume: bool = True,
+    max_workers: int = DEFAULT_MAX_WORKERS,
 ) -> dict[str, Any]:
     """Resumable single-pass sync hook for Wave 3's ``SyncManager``.
 
@@ -1045,6 +1327,7 @@ def sync_once(
     ``max_bytes`` ceilings, persists incremental checkpoint progress, and never
     deletes existing archive records on partial failure.
     """
+    workers = _validate_max_workers(max_workers)
     selected_fields = _validate_fields(fields)
     selected_leads = _validate_lead_hours(lead_hours)
     now_dt = _parse_utc(now_utc, "now_utc") if now_utc is not None else datetime.now(timezone.utc)
@@ -1064,6 +1347,11 @@ def sync_once(
     cp = archive.get_sync_checkpoint(source_id) if resume else None
     completed_list: list[str] = list((cp.cursor or {}).get("completed_run_leads", ())) if cp else []
     completed_set = set(completed_list)
+    existing_keys = (
+        _existing_grid_keys(archive, source_id, fields=selected_fields)
+        if resume
+        else set()
+    )
 
     close_client: Callable[[], None] | None = None
     active_fetch = fetch_fn
@@ -1089,8 +1377,16 @@ def sync_once(
             run_s = _format_utc(run_dt)
             runs_processed += 1
             for lead_h in selected_leads:
+                valid_s = _format_utc(run_dt + timedelta(hours=lead_h))
                 key = f"{run_s}|f{lead_h:03d}|{grid}|{','.join(sorted(selected_fields))}"
-                if resume and key in completed_set:
+                all_present = resume and all((f, run_s, valid_s) in existing_keys for f in selected_fields)
+                if resume and (key in completed_set or all_present):
+                    if key not in completed_set:
+                        completed_set.add(key)
+                        completed_list.append(key)
+                        if len(completed_list) > GEFS_DEFAULT_MAX_COMPLETED_CURSOR:
+                            completed_list = completed_list[-GEFS_DEFAULT_MAX_COMPLETED_CURSOR:]
+                            completed_set = set(completed_list)
                     total_skipped += 1
                     continue
                 if max_bytes is not None and total_bytes >= max_bytes:
@@ -1116,7 +1412,13 @@ def sync_once(
                     source_id=source_id,
                     now_utc=now_s,
                     received_utc=received_utc or now_s,
+                    max_workers=workers,
+                    skip_existing=resume,
+                    existing_keys=existing_keys if resume else None,
                 )
+                for f_name, f_info in res["fields"].items():
+                    if f_info.get("stored"):
+                        existing_keys.add((f_name, run_s, valid_s))
                 total_written += res["slices_written"]
                 total_dedup += res["slices_deduplicated"]
                 total_bytes += res["bytes_fetched"]
@@ -2147,6 +2449,12 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--leads", default=None, help="Comma-separated lead hours (default: 0..384h GEFS cadence).")
     parser.add_argument("--max-runs", type=int, default=None, help="Optional cap on runs per invocation.")
     parser.add_argument("--max-bytes", type=int, default=None, help="Optional cap on bytes fetched.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Bounded worker threads for GEFS member fetches (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
+    )
     parser.add_argument("--revision", default="r1", help="Archive revision tag.")
     parser.add_argument("--dry-run", action="store_true", help="Print planned URLs and exit without fetching.")
     parser.add_argument("--no-resume", action="store_true", help="Ignore sync checkpoint cursor.")
@@ -2216,6 +2524,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_bytes=args.max_bytes,
             now_utc=_format_utc(now_dt),
             resume=not args.no_resume,
+            max_workers=_validate_max_workers(args.workers),
         )
     print(json.dumps(summary, indent=2))
     return 0 if summary["status"] == "ok" else 1

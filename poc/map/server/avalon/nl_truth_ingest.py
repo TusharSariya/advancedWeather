@@ -33,6 +33,7 @@ Enforces ADR 0001, ADR 0002, and ADR 0003:
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -230,6 +231,11 @@ _SKY_COVER_MAP: dict[str, tuple[str, int | None]] = {
 
 DEFAULT_HTTP_TIMEOUT_S = 30.0
 DEFAULT_MAX_PAGES = 25
+DEFAULT_MAX_WORKERS = 8
+MAX_WORKERS_LIMIT = 32
+NL_CENTER_LAT_DEG = 48.9
+NL_CENTER_LON_DEG = -56.0
+NIGHT_MAX_SOLAR_ALT_DEG = -6.0
 
 
 class TruthIngestError(RuntimeError):
@@ -297,6 +303,96 @@ GoesDecoder = Callable[[bytes, str, GoesKeyInfo], GoesScene]
 # ---------------------------------------------------------------------------
 # Generic helpers
 # ---------------------------------------------------------------------------
+
+
+def _validate_max_workers(max_workers: int) -> int:
+    if type(max_workers) is not int or not (1 <= max_workers <= MAX_WORKERS_LIMIT):
+        raise TruthIngestError(
+            "invalid_max_workers",
+            f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
+        )
+    return max_workers
+
+
+def _existing_goes_hours(
+    archive: NLArchive,
+    *,
+    products: Sequence[str],
+    start_utc: str,
+    end_utc: str,
+) -> set[tuple[str, str]]:
+    """Return archived ``(archive_field, floored_hour_utc)`` pairs using read-only lookup."""
+    fields = tuple(GOES_PRODUCT_SPEC[p]["archive_field"] for p in products if p in GOES_PRODUCT_SPEC)
+    if not fields:
+        return set()
+    start_floor = _floor_to_hour(_parse_utc(start_utc, "start_utc"))
+    end_ceil = _floor_to_hour(_parse_utc(end_utc, "end_utc")) + timedelta(hours=1)
+    start_s = _format_utc(start_floor)
+    end_s = _format_utc(end_ceil)
+
+    rows: Sequence[Any] | None = None
+    existing_fn = getattr(archive, "existing_grid_slices", None)
+    if callable(existing_fn):
+        try:
+            raw = existing_fn(
+                GOES19_SOURCE_ID,
+                fields=fields,
+                valid_start_utc=start_s,
+                valid_end_utc=end_s,
+            )
+            if isinstance(raw, (set, list, tuple)):
+                out: set[tuple[str, str]] = set()
+                for item in raw:
+                    if isinstance(item, tuple) and len(item) >= 2:
+                        f_name = str(item[0])
+                        v_val = str(item[-1])
+                        out.add((f_name, _format_utc(_floor_to_hour(_parse_utc(v_val, "valid_utc")))))
+                return out
+        except TypeError:
+            rows = None
+
+    placeholders = ",".join("?" for _ in fields)
+    sql = (
+        f"SELECT field, valid_utc FROM grid_slices "
+        f"WHERE source = ? AND field IN ({placeholders}) AND valid_utc >= ? AND valid_utc < ?"
+    )
+    params = (GOES19_SOURCE_ID, *fields, start_s, end_s)
+    read_conn_ctx = getattr(archive, "_read_conn", None)
+    if callable(read_conn_ctx):
+        with read_conn_ctx() as db:
+            rows = db.execute(sql, params).fetchall()
+    else:
+        conn = getattr(archive, "_conn", None)
+        if conn is None:
+            return set()
+        rows = conn.execute(sql, params).fetchall()
+
+    out = set()
+    for row in rows:
+        field_name, valid_utc = str(row[0]), str(row[1])
+        out.add((field_name, _format_utc(_floor_to_hour(_parse_utc(valid_utc, "valid_utc")))))
+    return out
+
+
+def compute_solar_altitude_deg(
+    lat_deg: float,
+    lon_deg: float,
+    utc_dt: datetime,
+) -> float:
+    """Compute solar altitude angle (degrees) using NOAA's fractional-year approximation."""
+    return 90.0 - float(compute_solar_zenith_angle_deg(lat_deg, lon_deg, utc_dt))
+
+
+def is_nl_nighttime_hour(
+    hour_utc: datetime | str,
+    *,
+    lat_deg: float = NL_CENTER_LAT_DEG,
+    lon_deg: float = NL_CENTER_LON_DEG,
+    max_sun_alt_deg: float = NIGHT_MAX_SOLAR_ALT_DEG,
+) -> bool:
+    """Return True when solar altitude at Island of Newfoundland center is ``<= max_sun_alt_deg``."""
+    dt = _parse_utc(hour_utc, "hour_utc") if isinstance(hour_utc, str) else hour_utc.astimezone(timezone.utc)
+    return compute_solar_altitude_deg(lat_deg, lon_deg, dt) <= float(max_sun_alt_deg)
 
 
 def _floor_to_hour(dt: datetime) -> datetime:
@@ -1153,15 +1249,13 @@ def crop_goes_scene(
     }
 
 
-def ingest_goes19_scene(
+def _write_goes19_cropped(
     archive: NLArchive,
-    scene: GoesScene,
+    cropped: Mapping[str, Any],
     *,
     received_utc: str,
-    bbox: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
-    """Crop, mask, and append a decoded GOES-19 ABI scene (data + DQF) into ``NLArchive``."""
-    cropped = crop_goes_scene(scene, bbox=bbox)
+    """Append an already-cropped GOES-19 ABI scene (data + DQF) into ``NLArchive``."""
     recv_dt = _parse_utc(received_utc, "received_utc")
     run_dt = _parse_utc(cropped["scan_start_utc"], "scan_start_utc")
     created_dt = _parse_utc(cropped["created_utc"], "created_utc")
@@ -1202,7 +1296,7 @@ def ingest_goes19_scene(
     dqf_meta = {
         "satellite": GOES19_SATELLITE_NAME,
         "platform_id": GOES19_PLATFORM_ID,
-        "product": scene.product,
+        "product": cropped["product"],
         "companion_field": cropped["archive_field"],
         "scan_start_utc": cropped["scan_start_utc"],
         "scan_end_utc": cropped["scan_end_utc"],
@@ -1234,7 +1328,7 @@ def ingest_goes19_scene(
     )
 
     return {
-        "product": scene.product,
+        "product": cropped["product"],
         "field": cropped["archive_field"],
         "dqf_field": cropped["dqf_field"],
         "valid_utc": _format_utc(run_dt),
@@ -1250,16 +1344,27 @@ def ingest_goes19_scene(
     }
 
 
-def _fetch_and_ingest_goes19_hour(
+def ingest_goes19_scene(
     archive: NLArchive,
+    scene: GoesScene,
+    *,
+    received_utc: str,
+    bbox: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    """Crop, mask, and append a decoded GOES-19 ABI scene (data + DQF) into ``NLArchive``."""
+    cropped = crop_goes_scene(scene, bbox=bbox)
+    return _write_goes19_cropped(archive, cropped, received_utc=received_utc)
+
+
+def _fetch_and_crop_goes19_hour(
     *,
     product: str,
     hour_dt: datetime,
-    received_utc: str,
     bbox: Mapping[str, float] | None,
     fetcher: Fetcher,
     decoder: GoesDecoder,
 ) -> dict[str, Any]:
+    """Pure-memory GOES-19 fetch + decode + NL crop (safe for worker threads)."""
     keys: list[str] = []
     token: str | None = None
     for _ in range(DEFAULT_MAX_PAGES):
@@ -1293,7 +1398,27 @@ def _fetch_and_ingest_goes19_hour(
             source_key=key_info.key,
             extra_attrs=scene.extra_attrs,
         )
-    return ingest_goes19_scene(archive, scene, received_utc=received_utc, bbox=bbox)
+    return crop_goes_scene(scene, bbox=bbox)
+
+
+def _fetch_and_ingest_goes19_hour(
+    archive: NLArchive,
+    *,
+    product: str,
+    hour_dt: datetime,
+    received_utc: str,
+    bbox: Mapping[str, float] | None,
+    fetcher: Fetcher,
+    decoder: GoesDecoder,
+) -> dict[str, Any]:
+    cropped = _fetch_and_crop_goes19_hour(
+        product=product,
+        hour_dt=hour_dt,
+        bbox=bbox,
+        fetcher=fetcher,
+        decoder=decoder,
+    )
+    return _write_goes19_cropped(archive, cropped, received_utc=received_utc)
 
 
 # ---------------------------------------------------------------------------
@@ -1931,49 +2056,129 @@ def _sync_goes19(
     decoder: GoesDecoder,
     max_hours: int | None,
     resume: bool,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    night_only: bool = False,
 ) -> dict[str, Any]:
+    workers = _validate_max_workers(max_workers)
     hours = _iter_hours(start_utc, end_utc, max_hours=max_hours)
     cp = archive.get_sync_checkpoint(GOES19_SOURCE_ID) if resume else None
     completed_set: set[str] = set((cp.cursor.get("completed_keys") if cp else None) or [])
+    existing_hours = (
+        _existing_goes_hours(archive, products=products, start_utc=start_utc, end_utc=end_utc)
+        if resume
+        else set()
+    )
 
     written = 0
     skipped = 0
+    skipped_daytime_hours = 0
     deduped = 0
     bytes_ingested = 0
     errors: list[dict[str, str]] = []
     last_valid: str | None = cp.last_valid_utc if cp else None
 
+    def _checkpoint(cp_status: str, written_delta: int, bytes_delta: int) -> None:
+        archive.update_sync_checkpoint(
+            GOES19_SOURCE_ID,
+            last_valid_utc=last_valid,
+            last_success_utc=received_utc if cp_status in ("ok", "partial") else None,
+            cursor={"completed_keys": sorted(completed_set)},
+            status=cp_status,
+            error_code=errors[0]["code"] if errors else None,
+            error_message=errors[0]["message"] if errors else None,
+            records_ingested_delta=written_delta,
+            bytes_ingested_delta=bytes_delta,
+            updated_utc=received_utc,
+        )
+
+    pending_tasks: list[tuple[str, datetime, str]] = []
     for product in products:
         if product not in GOES19_PRODUCTS:
             errors.append({"product": product, "code": "unsupported_product", "message": f"Unsupported product: {product}"})
             continue
+        archive_field = GOES_PRODUCT_SPEC[product]["archive_field"]
         for hour_dt in hours:
             hour_s = _format_utc(hour_dt)
             cursor_key = f"{product}|{hour_s}"
-            if resume and cursor_key in completed_set:
+            if resume and (cursor_key in completed_set or (archive_field, hour_s) in existing_hours):
                 skipped += 1
                 continue
+            if night_only and not is_nl_nighttime_hour(hour_dt):
+                skipped_daytime_hours += 1
+                continue
+            pending_tasks.append((product, hour_dt, hour_s))
+
+    batch_size = workers * 2
+    for batch_start in range(0, len(pending_tasks), batch_size):
+        batch = pending_tasks[batch_start:batch_start + batch_size]
+        # Workers ONLY perform HTTP fetch + decode + NL crop in memory.
+        batch_outcomes: list[tuple[str, str, dict[str, Any] | None, Exception | None]] = []
+        if workers == 1 or len(batch) <= 1:
+            for product, hour_dt, hour_s in batch:
+                try:
+                    cropped = _fetch_and_crop_goes19_hour(
+                        product=product,
+                        hour_dt=hour_dt,
+                        bbox=bbox,
+                        fetcher=fetcher,
+                        decoder=decoder,
+                    )
+                    batch_outcomes.append((product, hour_s, cropped, None))
+                except Exception as exc:
+                    batch_outcomes.append((product, hour_s, None, exc))
+        else:
+            with ThreadPoolExecutor(max_workers=min(workers, len(batch))) as pool:
+                futures = [
+                    (
+                        product,
+                        hour_s,
+                        pool.submit(
+                            _fetch_and_crop_goes19_hour,
+                            product=product,
+                            hour_dt=hour_dt,
+                            bbox=bbox,
+                            fetcher=fetcher,
+                            decoder=decoder,
+                        ),
+                    )
+                    for product, hour_dt, hour_s in batch
+                ]
+                for product, hour_s, fut in futures:
+                    try:
+                        batch_outcomes.append((product, hour_s, fut.result(), None))
+                    except Exception as exc:
+                        batch_outcomes.append((product, hour_s, None, exc))
+
+        # ALL NLArchive writes happen strictly on the main thread in deterministic order.
+        batch_written = 0
+        batch_bytes = 0
+        for product, hour_s, cropped, exc in batch_outcomes:
+            if exc is not None or cropped is None:
+                err_obj = exc if exc is not None else TruthIngestError("empty_scene", "No cropped scene returned.")
+                code = err_obj.code if isinstance(err_obj, TruthIngestError) else type(err_obj).__name__
+                errors.append({"product": product, "hour_utc": hour_s, "code": code, "message": _redact_error(err_obj)})
+                continue
             try:
-                res = _fetch_and_ingest_goes19_hour(
-                    archive,
-                    product=product,
-                    hour_dt=hour_dt,
-                    received_utc=received_utc,
-                    bbox=bbox,
-                    fetcher=fetcher,
-                    decoder=decoder,
-                )
-                completed_set.add(cursor_key)
-                if res["deduplicated"]:
-                    deduped += 1
-                else:
-                    written += 1
-                    bytes_ingested += int(res["blob_bytes"])
-                if last_valid is None or _parse_utc(res["valid_utc"], "v") > _parse_utc(last_valid, "lv"):
-                    last_valid = res["valid_utc"]
-            except Exception as exc:
-                code = exc.code if isinstance(exc, TruthIngestError) else type(exc).__name__
-                errors.append({"product": product, "hour_utc": hour_s, "code": code, "message": _redact_error(exc)})
+                res = _write_goes19_cropped(archive, cropped, received_utc=received_utc)
+            except Exception as write_exc:
+                code = write_exc.code if isinstance(write_exc, TruthIngestError) else type(write_exc).__name__
+                errors.append({"product": product, "hour_utc": hour_s, "code": code, "message": _redact_error(write_exc)})
+                continue
+            completed_set.add(f"{product}|{hour_s}")
+            existing_hours.add((GOES_PRODUCT_SPEC[product]["archive_field"], hour_s))
+            if res["deduplicated"]:
+                deduped += 1
+            else:
+                written += 1
+                batch_written += 1
+                b_delta = int(res["blob_bytes"])
+                bytes_ingested += b_delta
+                batch_bytes += b_delta
+            if last_valid is None or _parse_utc(res["valid_utc"], "v") > _parse_utc(last_valid, "lv"):
+                last_valid = res["valid_utc"]
+
+        cp_status = "partial" if errors else "ok"
+        _checkpoint(cp_status, batch_written, batch_bytes)
 
     if errors and (written > 0 or deduped > 0 or skipped > 0):
         status = "partial"
@@ -1982,24 +2187,14 @@ def _sync_goes19(
     else:
         status = "ok"
 
-    archive.update_sync_checkpoint(
-        GOES19_SOURCE_ID,
-        last_valid_utc=last_valid,
-        last_success_utc=received_utc if status in ("ok", "partial") else None,
-        cursor={"completed_keys": sorted(completed_set)},
-        status=status,
-        error_code=errors[0]["code"] if errors else None,
-        error_message=errors[0]["message"] if errors else None,
-        records_ingested_delta=written,
-        bytes_ingested_delta=bytes_ingested,
-        updated_utc=received_utc,
-    )
+    _checkpoint(status, 0, 0)
     return {
         "source": GOES19_SOURCE_ID,
         "status": status,
         "written": written,
         "deduplicated": deduped,
         "skipped_resumed": skipped,
+        "skipped_daytime_hours": skipped_daytime_hours,
         "bytes_ingested": bytes_ingested,
         "last_valid_utc": last_valid,
         "error_count": len(errors),
@@ -2237,12 +2432,15 @@ def sync_once(
     now_utc: str | None = None,
     max_hours: int | None = None,
     resume: bool = True,
+    max_workers: int = DEFAULT_MAX_WORKERS,
+    night_only: bool = False,
 ) -> dict[str, Any]:
     """Run one resumable, idempotent truth-ingestion pass into ``NLArchive``.
 
     Zero destructive purges; failed hours/stations record ``status="partial"`` or
     ``"error"`` in the checkpoint without deleting previously committed data.
     """
+    workers = _validate_max_workers(max_workers)
     recv_utc = _format_utc(
         _parse_utc(now_utc, "now_utc") if now_utc is not None else datetime.now(timezone.utc)
     )
@@ -2261,6 +2459,8 @@ def sync_once(
                 decoder=goes_decoder or decode_goes19_netcdf_bytes,
                 max_hours=max_hours,
                 resume=resume,
+                max_workers=workers,
+                night_only=night_only,
             )
         elif src == ECCC_SOURCE_ID:
             source_results[src] = _sync_eccc(
@@ -2304,6 +2504,9 @@ def sync_once(
         "received_utc": recv_utc,
         "display_timezone": DISPLAY_TIMEZONE,
         "resume": bool(resume),
+        "max_workers": workers,
+        "night_only": bool(night_only),
+        "skipped_daytime_hours": sum(int(r.get("skipped_daytime_hours", 0)) for r in source_results.values()),
         "sources": source_results,
         "total_written": sum(int(r["written"]) for r in source_results.values()),
         "total_deduplicated": sum(int(r["deduplicated"]) for r in source_results.values()),
@@ -2524,6 +2727,17 @@ def _build_cli_parser() -> argparse.ArgumentParser:
         help=f"Comma-separated NL station IDs ({','.join(NL_STATION_IDS)}).",
     )
     parser.add_argument("--max-hours", type=int, default=None, help="Maximum GOES-19 hours per run.")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_MAX_WORKERS,
+        help=f"Bounded worker threads for GOES-19 fetch/decode (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
+    )
+    parser.add_argument(
+        "--night-only",
+        action="store_true",
+        help="Skip GOES-19 daytime hours where solar altitude at NL center (48.9N, -56.0W) > -6.0 deg.",
+    )
     parser.add_argument("--no-resume", action="store_true", help="Ignore existing checkpoints.")
     parser.add_argument("--dry-run", action="store_true", help="Print plan without making network requests.")
     return parser
@@ -2535,15 +2749,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     sources = [s.strip() for s in args.sources.split(",") if s.strip()]
     goes_products = [p.strip() for p in args.goes_products.split(",") if p.strip()]
     station_ids = [s.strip() for s in args.stations.split(",") if s.strip()]
+    workers = _validate_max_workers(args.workers)
 
     if args.dry_run:
         hours = _iter_hours(args.start_utc, args.end_utc, max_hours=args.max_hours)
+        night_hours = [h for h in hours if not args.night_only or is_nl_nighttime_hour(h)]
         plan = {
             "schema_version": INGEST_SCHEMA_VERSION,
             "dry_run": True,
             "sources": sources,
             "goes_products": goes_products,
-            "goes_hour_count": len(hours),
+            "goes_hour_count": len(night_hours),
+            "skipped_daytime_hours": len(hours) - len(night_hours),
+            "night_only": bool(args.night_only),
+            "max_workers": workers,
             "stations": station_ids,
             "resume": not args.no_resume,
             "display_timezone": DISPLAY_TIMEZONE,
@@ -2564,6 +2783,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             station_ids=station_ids,
             max_hours=args.max_hours,
             resume=not args.no_resume,
+            max_workers=workers,
+            night_only=bool(args.night_only),
         )
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0 if summary["status"] != "error" else 1

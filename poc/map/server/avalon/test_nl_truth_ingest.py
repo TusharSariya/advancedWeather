@@ -603,6 +603,203 @@ class TestNLTruthIngest(unittest.TestCase):
             summary = arc.coverage_summary(now_utc="2026-06-21T17:10:00Z")
             _assert_privacy_clean(summary, self.forbidden_paths)
 
+    def test_parallel_workers_match_serial_and_skip_archived_hours(self) -> None:
+        import threading
+
+        x_axis, y_axis = _make_synthetic_goes_axes(ny=12, nx=14)
+        hours = [f"2026-06-21T{hh:02d}:00:00Z" for hh in range(0, 6)]
+        key_by_token: dict[str, str] = {}
+        val_by_key: dict[str, float] = {}
+        for idx, h in enumerate(hours):
+            hh = f"{idx:02d}"
+            key = f"ABI-L2-ACMF/2026/172/{hh}/OR_ABI-L2-ACMF-M6_G19_s2026172{hh}00200_e2026172{hh}09500_c2026172{hh}10200.nc"
+            key_by_token[f"2026%2F172%2F{hh}%2F"] = key
+            val_by_key[key] = float(idx % 4)
+
+        lock = threading.Lock()
+        call_count = {"n": 0}
+
+        def _fetcher(url: str) -> bytes:
+            with lock:
+                call_count["n"] += 1
+            if "list-type=2" in url:
+                for tok, key in key_by_token.items():
+                    if tok in url:
+                        return (
+                            f"<ListBucketResult><IsTruncated>false</IsTruncated>"
+                            f"<Contents><Key>{key}</Key></Contents></ListBucketResult>"
+                        ).encode("utf-8")
+                raise AssertionError(f"Unexpected list URL: {url}")
+            return b"nc-bytes"
+
+        def _decoder(raw: bytes, product: str, key_info: GoesKeyInfo) -> GoesScene:
+            v = val_by_key[key_info.key]
+            return GoesScene(
+                product=product,
+                data=np.full((12, 14), v, dtype=np.float32),
+                dqf=np.zeros((12, 14), dtype=np.uint8),
+                x=x_axis,
+                y=y_axis,
+                projection=GOES19_DEFAULT_PROJECTION,
+                scan_start_utc=key_info.scan_start_utc,
+                scan_end_utc=key_info.scan_end_utc,
+                created_utc=key_info.created_utc,
+            )
+
+        dir_serial = Path(self.tmp.name) / "goes-serial"
+        dir_par = Path(self.tmp.name) / "goes-par"
+        with NLArchive(dir_serial) as arc1, NLArchive(dir_par) as arc4:
+            s1 = sync_once(
+                arc1,
+                start_utc=hours[0],
+                end_utc=hours[-1],
+                sources=(GOES19_SOURCE_ID,),
+                goes_products=("ABI-L2-ACMF",),
+                goes_fetcher=_fetcher,
+                goes_decoder=_decoder,
+                now_utc="2026-06-21T10:00:00Z",
+                max_workers=1,
+            )
+            calls_serial = call_count["n"]
+            call_count["n"] = 0
+            s4 = sync_once(
+                arc4,
+                start_utc=hours[0],
+                end_utc=hours[-1],
+                sources=(GOES19_SOURCE_ID,),
+                goes_products=("ABI-L2-ACMF",),
+                goes_fetcher=_fetcher,
+                goes_decoder=_decoder,
+                now_utc="2026-06-21T10:00:00Z",
+                max_workers=4,
+            )
+            self.assertEqual(s1["status"], "ok")
+            self.assertEqual(s4["status"], "ok")
+            self.assertEqual(s1["total_written"], 6)
+            self.assertEqual(s4["total_written"], 6)
+            self.assertEqual(call_count["n"], calls_serial)
+            self.assertEqual(s4["max_workers"], 4)
+
+            for idx in range(len(hours)):
+                valid_utc = f"2026-06-21T{idx:02d}:00:20Z"
+                r1 = arc1.get_latest_valid(GOES19_SOURCE_ID, "acm", valid_utc)
+                r4 = arc4.get_latest_valid(GOES19_SOURCE_ID, "acm", valid_utc)
+                self.assertIsNotNone(r1)
+                self.assertIsNotNone(r4)
+                assert r1 is not None and r4 is not None and r1.array is not None and r4.array is not None
+                np.testing.assert_array_equal(r1.array, r4.array)
+
+            # Simulate lost checkpoint cursor: already-archived hours must still skip with 0 fetches!
+            arc4.update_sync_checkpoint(GOES19_SOURCE_ID, cursor={"completed_keys": []}, status="partial")
+            call_count["n"] = 0
+            s_resume = sync_once(
+                arc4,
+                start_utc=hours[0],
+                end_utc=hours[-1],
+                sources=(GOES19_SOURCE_ID,),
+                goes_products=("ABI-L2-ACMF",),
+                goes_fetcher=_fetcher,
+                goes_decoder=_decoder,
+                now_utc="2026-06-21T10:05:00Z",
+                max_workers=4,
+            )
+            self.assertEqual(s_resume["status"], "ok")
+            self.assertEqual(call_count["n"], 0)
+            self.assertEqual(s_resume["sources"][GOES19_SOURCE_ID]["skipped_resumed"], 6)
+
+            for bad_w in (0, -1, 33, True):
+                with self.assertRaises(TruthIngestError) as ctx:
+                    sync_once(
+                        arc4,
+                        start_utc=hours[0],
+                        end_utc=hours[0],
+                        sources=(GOES19_SOURCE_ID,),
+                        goes_products=("ABI-L2-ACMF",),
+                        goes_fetcher=_fetcher,
+                        goes_decoder=_decoder,
+                        now_utc="2026-06-21T10:05:00Z",
+                        max_workers=bad_w,  # type: ignore[arg-type]
+                    )
+                self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_night_only_skips_daytime_nl_hours_and_keeps_dark_hours(self) -> None:
+        from avalon.nl_truth_ingest import compute_solar_altitude_deg, is_nl_nighttime_hour
+
+        # 15:00Z = 11:30 NST (daytime), 03:00Z = 23:30 NST (dark) in both winter & summer.
+        self.assertGreater(compute_solar_altitude_deg(48.9, -56.0, datetime(2026, 6, 21, 15, 0, tzinfo=timezone.utc)), -6.0)
+        self.assertFalse(is_nl_nighttime_hour("2026-06-21T15:00:00Z"))
+        self.assertFalse(is_nl_nighttime_hour("2026-01-15T15:00:00Z"))
+        self.assertTrue(is_nl_nighttime_hour("2026-06-21T03:00:00Z"))
+        self.assertTrue(is_nl_nighttime_hour("2026-01-15T03:00:00Z"))
+
+        x_axis, y_axis = _make_synthetic_goes_axes(ny=12, nx=14)
+        fetched_urls: list[str] = []
+
+        def _fetcher(url: str) -> bytes:
+            fetched_urls.append(url)
+            if "list-type=2" in url:
+                import re
+                m = re.search(r"2026%2F015%2F(\d{2})%2F", url)
+                if not m:
+                    raise AssertionError(f"Unexpected list URL: {url}")
+                hh = m.group(1)
+                if not is_nl_nighttime_hour(f"2026-01-15T{hh}:00:00Z"):
+                    raise AssertionError(f"Daytime hour should not have been fetched: {url}")
+                key = f"ABI-L2-ACMF/2026/015/{hh}/OR_ABI-L2-ACMF-M6_G19_s2026015{hh}00200_e2026015{hh}09500_c2026015{hh}10200.nc"
+                return (
+                    f"<ListBucketResult><IsTruncated>false</IsTruncated>"
+                    f"<Contents><Key>{key}</Key></Contents></ListBucketResult>"
+                ).encode("utf-8")
+            return b"nc-bytes"
+
+        def _decoder(raw: bytes, product: str, key_info: GoesKeyInfo) -> GoesScene:
+            return GoesScene(
+                product=product,
+                data=np.zeros((12, 14), dtype=np.float32),
+                dqf=np.zeros((12, 14), dtype=np.uint8),
+                x=x_axis,
+                y=y_axis,
+                projection=GOES19_DEFAULT_PROJECTION,
+                scan_start_utc=key_info.scan_start_utc,
+                scan_end_utc=key_info.scan_end_utc,
+                created_utc=key_info.created_utc,
+            )
+
+        with NLArchive(self.archive_dir) as arc:
+            summary = sync_once(
+                arc,
+                start_utc="2026-01-15T03:00:00Z",
+                end_utc="2026-01-15T16:00:00Z",
+                sources=(GOES19_SOURCE_ID,),
+                goes_products=("ABI-L2-ACMF",),
+                goes_fetcher=_fetcher,
+                goes_decoder=_decoder,
+                now_utc="2026-01-16T00:00:00Z",
+                max_workers=4,
+                night_only=True,
+            )
+            self.assertEqual(summary["status"], "ok")
+            self.assertTrue(summary["night_only"])
+            self.assertGreater(summary["skipped_daytime_hours"], 0)
+            self.assertEqual(summary["sources"][GOES19_SOURCE_ID]["skipped_daytime_hours"], summary["skipped_daytime_hours"])
+            self.assertFalse(any("2026%2F015%2F15%2F" in u for u in fetched_urls))
+            self.assertTrue(any("2026%2F015%2F03%2F" in u for u in fetched_urls))
+
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = cli_main([
+                "--start-utc", "2026-01-15T03:00:00Z",
+                "--end-utc", "2026-01-15T16:00:00Z",
+                "--night-only",
+                "--workers", "4",
+                "--dry-run",
+            ])
+        self.assertEqual(rc, 0)
+        plan = json.loads(buf.getvalue())
+        self.assertTrue(plan["night_only"])
+        self.assertEqual(plan["max_workers"], 4)
+        self.assertGreater(plan["skipped_daytime_hours"], 0)
+
     def test_cli_dry_run_offline(self) -> None:
         buf = io.StringIO()
         with redirect_stdout(buf):

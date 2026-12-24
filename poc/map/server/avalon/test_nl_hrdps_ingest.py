@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -17,8 +18,10 @@ from avalon.nl_archive import (
     NL_ISLAND_BBOX,
 )
 from avalon.nl_hrdps_ingest import (
+    DynamicalCatalogLoader,
     DynamicalZarrBackend,
     HRDPS_DYNAMICAL_START_UTC,
+    HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT,
     HRDPS_GAP_REASON_PRE_DYNAMICAL,
     HRDPS_SOURCE_ID,
     HRDPSIngestError,
@@ -168,6 +171,60 @@ def _make_synthetic_zarr_run(
     if release_utc is not None:
         out["release_utc"] = release_utc
     return out
+
+
+class _FakeArray:
+    """The few DataArray operations the catalog loader uses, so xarray is not needed."""
+
+    def __init__(self, values: np.ndarray, dims: tuple[str, ...], units: str, reads: list[str], name: str) -> None:
+        self._values = values
+        self._dims = dims
+        self.attrs = {"units": units}
+        self._reads = reads
+        self._name = name
+
+    def isel(self, **indexers: object) -> "_FakeArray":
+        picked = self._values[tuple(indexers.get(d, slice(None)) for d in self._dims)]
+        dims = tuple(d for d in self._dims if not isinstance(indexers.get(d), int))
+        return _FakeArray(picked, dims, self.attrs["units"], self._reads, self._name)
+
+    @property
+    def values(self) -> np.ndarray:
+        self._reads.append(self._name)
+        return self._values
+
+
+class _FakeCatalogDataset:
+    """Synthetic north-up HRDPS dataset with the variable names and units dynamical.org publishes."""
+
+    def __init__(self, runs: list[str], *, empty_runs: tuple[str, ...] = ()) -> None:
+        self.reads: list[str] = []
+        lat, lon = np.meshgrid(np.linspace(53.0, 45.0, 17), np.linspace(-61.0, -51.0, 21), indexing="ij")
+        dims = ("init_time", "lead_time", "y", "x")
+        base = np.broadcast_to(lat.astype(np.float32), (len(runs), 4, 17, 21))
+        cloud = base.copy()
+        cloud[:, 0] = np.nan
+        temp, wind = base - 40.0, base / 10.0
+        for run in empty_runs:
+            for arr in (cloud, temp, wind):
+                arr[runs.index(run)] = np.nan
+        self._arrays = {
+            "latitude": _FakeArray(lat, ("y", "x"), "degree_north", self.reads, "latitude"),
+            "longitude": _FakeArray(lon, ("y", "x"), "degree_east", self.reads, "longitude"),
+            "init_time": _FakeArray(
+                np.array([r.rstrip("Z") for r in runs], dtype="datetime64[ns]"), ("init_time",), "", self.reads, "init_time"
+            ),
+            "lead_time": _FakeArray(
+                np.arange(4).astype("timedelta64[h]").astype("timedelta64[us]"), ("lead_time",), "", self.reads, "lead_time"
+            ),
+            "total_cloud_cover_atmosphere": _FakeArray(cloud, dims, "percent", self.reads, "cloud"),
+            "temperature_2m": _FakeArray(temp, dims, "degree_Celsius", self.reads, "temp"),
+            "wind_speed_10m": _FakeArray(wind, dims, "m s-1", self.reads, "wind"),
+        }
+        self.data_vars = ("total_cloud_cover_atmosphere", "temperature_2m", "wind_speed_10m")
+
+    def __getitem__(self, name: str) -> _FakeArray:
+        return self._arrays[name]
 
 
 class TestNLHRDPSIngest(unittest.TestCase):
@@ -719,6 +776,150 @@ class TestNLHRDPSIngest(unittest.TestCase):
                         max_workers=bad_w,  # type: ignore[arg-type]
                     )
                 self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_catalog_loader_units_orientation_and_single_open(self) -> None:
+        runs = ["2026-09-01T00:00:00Z", "2026-09-01T06:00:00Z"]
+        ds = _FakeCatalogDataset(runs)
+        opens: list[int] = []
+
+        def _open() -> _FakeCatalogDataset:
+            opens.append(1)
+            return ds
+
+        backend = DynamicalZarrBackend(dataset_loader=DynamicalCatalogLoader(open_dataset=_open))
+        with NLArchive(self.archive_dir) as arc:
+            summary = sync_once(
+                arc, run_utcs=runs, lead_hours=(0, 1, 2), backends=[backend], now_utc="2026-12-20T00:00:00Z"
+            )
+            self.assertEqual(summary["errors"], [])
+            # cloud, temperature and wind speed x 3 leads x 2 runs; u/v and humidity are not published.
+            self.assertEqual(summary["slices_written"], 18)
+            self.assertIn("relative_humidity_2m@PT001H", summary["missing_fields"])
+            self.assertIn("wind_u_10m@PT001H", summary["missing_fields"])
+            self.assertNotIn("wind_speed_10m@PT001H", summary["missing_fields"])
+            self.assertEqual(len(opens), 1)
+            # One read per variable per run, however many leads are stored.
+            self.assertEqual({n: ds.reads.count(n) for n in ("cloud", "temp", "wind")}, {"cloud": 2, "temp": 2, "wind": 2})
+
+            valid = "2026-09-01T01:00:00Z"
+            cloud = arc.get_latest_valid(HRDPS_SOURCE_ID, "total_cloud_cover", valid)
+            temp = arc.get_latest_valid(HRDPS_SOURCE_ID, "temperature_2m", valid)
+            lead0 = arc.get_latest_valid(HRDPS_SOURCE_ID, "total_cloud_cover", runs[0])
+            assert cloud is not None and temp is not None and lead0 is not None
+            assert cloud.array is not None and temp.array is not None and lead0.array is not None
+            # Rows run south to north, as in Datamart GRIB2. Values equal their latitude here.
+            self.assertAlmostEqual(float(cloud.array[0, 0]), 46.5, places=5)
+            self.assertAlmostEqual(float(cloud.array[-1, 0]), 51.5, places=5)
+            self.assertAlmostEqual(float(temp.array[0, 0]), 46.5 - 40.0 + 273.15, places=2)
+            self.assertEqual(temp.units, "K")
+            self.assertEqual(temp.extra_meta["source_units"], "degree_Celsius")
+            self.assertTrue(np.all(np.isnan(lead0.array)))
+
+            series = load_hrdps_point_series(
+                arc, 51.5, -56.0, valid, valid,
+                decision_cutoff_utc="2026-12-20T00:00:00Z", fields=("total_cloud_cover",),
+            )
+            self.assertAlmostEqual(series["fields"]["total_cloud_cover"]["series"][0]["value"], 51.5, places=5)
+
+    def test_missing_packages_reported_once_then_retry_fetches_blocked_runs(self) -> None:
+        dyn_runs = ["2026-11-01T00:00:00Z", "2026-11-01T06:00:00Z", "2026-11-01T12:00:00Z"]
+        datamart_run = "2026-12-19T00:00:00Z"
+        now_utc = "2026-12-20T00:00:00Z"
+        fields = ("total_cloud_cover", "temperature_2m")
+
+        def _fetch(url: str) -> bytes:
+            field = "total_cloud_cover" if "TCDC" in url else "temperature_2m"
+            values = np.full((17, 21), 40.0 if field == "total_cloud_cover" else 280.0)
+            return _build_synthetic_grib2(field=field, run_utc=datamart_run, lead_hour=1, values=values)
+
+        datamart = MSCDatamartBackend(fetch_fn=_fetch)
+        with NLArchive(self.archive_dir) as arc:
+            with mock.patch.dict(sys.modules, {"dynamical_catalog": None}):
+                with self.assertLogs("avalon.nl_hrdps_ingest", level="WARNING") as logs:
+                    first = sync_once(
+                        arc, run_utcs=[*dyn_runs, datamart_run], fields=fields, lead_hours=(1,),
+                        backends=[datamart, DynamicalZarrBackend()], now_utc=now_utc,
+                    )
+            self.assertEqual(len(logs.records), 1)
+            self.assertEqual(first["status"], "partial")
+            self.assertEqual(first["slices_written"], 2)
+            self.assertEqual(first["runs_blocked"], 3)
+            self.assertEqual(len(first["errors"]), 1)
+            error = first["errors"][0]
+            self.assertEqual(error["code"], "dynamical_deps_unavailable")
+            self.assertEqual((error["first_run_utc"], error["last_run_utc"]), (dyn_runs[0], dyn_runs[-1]))
+            self.assertIn("dynamical-catalog", error["message"])
+            checkpoint = arc.get_sync_checkpoint(HRDPS_SOURCE_ID)
+            assert checkpoint is not None
+            self.assertEqual(checkpoint.cursor["completed_runs"], [datamart_run])
+            self.assertEqual(checkpoint.error_code, "dynamical_deps_unavailable")
+
+            # A window served only by Datamart must not check or mention the packages.
+            with mock.patch.object(DynamicalCatalogLoader, "check_ready", side_effect=AssertionError):
+                only_datamart = sync_once(
+                    arc, run_utcs=[datamart_run], fields=fields, lead_hours=(1,),
+                    backends=[datamart, DynamicalZarrBackend()], now_utc=now_utc,
+                )
+            self.assertEqual(only_datamart["status"], "ok")
+
+            ds = _FakeCatalogDataset(dyn_runs)
+            retry = sync_once(
+                arc, run_utcs=[*dyn_runs, datamart_run], fields=fields, lead_hours=(1,),
+                backends=[
+                    datamart,
+                    DynamicalZarrBackend(dataset_loader=DynamicalCatalogLoader(open_dataset=lambda: ds)),
+                ],
+                now_utc=now_utc,
+            )
+            self.assertEqual(retry["status"], "ok")
+            self.assertEqual(retry["slices_written"], 6)
+            self.assertEqual(retry["runs_skipped_resumed"], 1)
+            checkpoint = arc.get_sync_checkpoint(HRDPS_SOURCE_ID)
+            assert checkpoint is not None
+            self.assertEqual(checkpoint.cursor["completed_runs"], [*dyn_runs, datamart_run])
+
+    def test_absent_or_empty_dynamical_run_is_a_gap_without_values(self) -> None:
+        present, empty, absent = "2026-09-01T00:00:00Z", "2026-09-01T06:00:00Z", "2026-09-01T12:00:00Z"
+        ds = _FakeCatalogDataset([present, empty], empty_runs=(empty,))
+        backend = DynamicalZarrBackend(dataset_loader=DynamicalCatalogLoader(open_dataset=lambda: ds))
+        with NLArchive(self.archive_dir) as arc:
+            summary = sync_once(
+                arc, run_utcs=[present, empty, absent], fields=("total_cloud_cover", "temperature_2m"),
+                lead_hours=(0, 1), backends=[backend], now_utc="2026-12-20T00:00:00Z",
+            )
+            self.assertEqual(summary["status"], "partial")
+            self.assertEqual(summary["errors"], [])
+            self.assertEqual(summary["slices_written"], 4)
+            self.assertEqual(
+                [(g["start_utc"], g["reason"]) for g in summary["coverage_gaps"]],
+                [(empty, HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT), (absent, HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT)],
+            )
+            self.assertEqual({key[1] for key in arc.existing_grid_slices(HRDPS_SOURCE_ID)}, {present})
+            checkpoint = arc.get_sync_checkpoint(HRDPS_SOURCE_ID)
+            assert checkpoint is not None
+            self.assertEqual(checkpoint.cursor["completed_runs"], [present])
+
+    def test_failed_variable_read_is_not_repeated_per_lead(self) -> None:
+        run = "2026-09-01T00:00:00Z"
+        ds = _FakeCatalogDataset([run])
+        attempts: list[int] = []
+
+        def _fail(**_: object) -> object:
+            attempts.append(1)
+            raise OSError("synthetic read failure")
+
+        ds["temperature_2m"].isel = _fail  # type: ignore[method-assign]
+        backend = DynamicalZarrBackend(dataset_loader=DynamicalCatalogLoader(open_dataset=lambda: ds))
+        with NLArchive(self.archive_dir) as arc:
+            summary = sync_once(
+                arc, run_utcs=[run], fields=("total_cloud_cover", "temperature_2m"), lead_hours=(1, 2, 3),
+                backends=[backend], now_utc="2026-12-20T00:00:00Z",
+            )
+            self.assertEqual(len(attempts), 1)
+            self.assertEqual(len(summary["errors"]), 3)
+            checkpoint = arc.get_sync_checkpoint(HRDPS_SOURCE_ID)
+            assert checkpoint is not None
+            self.assertEqual(checkpoint.cursor["completed_runs"], [])
 
     def test_existing_grid_keys_uses_public_api_only(self) -> None:
         import inspect

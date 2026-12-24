@@ -5,10 +5,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from avalon.backfill_nl_year import (
     ALL_BACKFILL_SOURCES,
@@ -132,18 +134,70 @@ class TestBackfillNLYear(unittest.TestCase):
             self.assertEqual(r3["sources"]["wn3"]["status"], "blocked_budget_exceeded")
             self.assertEqual(calls, [])
 
-            # 4. --include-billable with project + budget but no transport fails closed.
-            r4 = run_backfill(
-                archive_dir=arc_dir,
-                now_utc=FIXED_NOW,
-                sources=("wn3",),
-                include_billable=True,
-                gcp_project="my-valid-proj-123",
-                max_cost_usd="10.00",
-            )
+            # 4. --include-billable with project + budget but unavailable GCS auth fails closed cleanly.
+            with patch.dict(os.environ, {}, clear=False):
+                os.environ.pop("GOOGLE_OAUTH_ACCESS_TOKEN", None)
+                with patch("avalon.nl_wn3_ingest.subprocess.run", side_effect=FileNotFoundError("gcloud")):
+                    r4 = run_backfill(
+                        archive_dir=arc_dir,
+                        now_utc=FIXED_NOW,
+                        sources=("wn3",),
+                        include_billable=True,
+                        gcp_project="my-valid-proj-123",
+                        max_cost_usd="10.00",
+                    )
             self.assertEqual(r4["status"], "blocked")
             self.assertTrue(r4["billable_blocked"])
-            self.assertEqual(r4["sources"]["wn3"]["status"], "blocked_transport_required")
+            self.assertEqual(r4["sources"]["wn3"]["status"], "blocked_auth_unavailable")
+            self.assertEqual(r4["sources"]["wn3"]["reason"], "gcs_auth_unavailable")
+
+    def test_auto_wires_gcs_range_transport_when_billable_and_project_set(self) -> None:
+        plan = build_backfill_plan(
+            now_utc=FIXED_NOW,
+            sources=("wn3",),
+            include_billable=True,
+            gcp_project="my-valid-proj-123",
+            max_cost_usd="10.00",
+        )
+        self.assertEqual(plan["sources"]["wn3"]["status"], "authorized_ready")
+        self.assertEqual(plan["estimated_spend_this_run_usd"], plan["wn3_plan"]["estimated_total_usd"])
+
+        closed: list[bool] = []
+        created_projects: list[str] = []
+        passed_transports: list[object] = []
+
+        class _StubGCS:
+            def __init__(self, *, gcp_project: str) -> None:
+                created_projects.append(gcp_project)
+
+            def close(self) -> None:
+                closed.append(True)
+
+        def _fake_sync_wn3(archive: NLArchive, **kwargs: object) -> dict:
+            passed_transports.append(kwargs.get("transport"))
+            return {
+                "status": "ok",
+                "slices_written": 2,
+                "budget": {"bytes_used": 256, "cost_usd_used": "0.001000"},
+            }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            with patch("avalon.backfill_nl_year.GCSRangeTransport", _StubGCS):
+                with patch("avalon.backfill_nl_year.sync_wn3_once", side_effect=_fake_sync_wn3):
+                    res = run_backfill(
+                        archive_dir=arc_dir,
+                        now_utc=FIXED_NOW,
+                        sources=("wn3",),
+                        include_billable=True,
+                        gcp_project="my-valid-proj-123",
+                        max_cost_usd="10.00",
+                    )
+        self.assertEqual(res["status"], "ok")
+        self.assertEqual(created_projects, ["my-valid-proj-123"])
+        self.assertEqual(len(passed_transports), 1)
+        self.assertIsInstance(passed_transports[0], _StubGCS)
+        self.assertEqual(closed, [True])
 
     def test_resumability_and_per_source_failure_isolation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

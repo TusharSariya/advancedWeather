@@ -655,6 +655,56 @@ class TestSyncManager(unittest.TestCase):
             self.assertFalse(app_guarded.state.sync_manager.auto_sync_enabled)
             self.assertTrue(app_guarded.state.sync_manager.offline_mode)
 
+    def test_wn3_live_gcs_wiring_and_fail_closed_defaults(self) -> None:
+        # 1. Offline mode stays strictly offline even with ADVANCED_WEATHER_GCP_PROJECT set
+        with patch.dict(os.environ, {"ADVANCED_WEATHER_GCP_PROJECT": "env-proj-001"}):
+            mgr_off = SyncManager(self.archive_dir, auto_sync=False)
+            res_off = mgr_off.trigger_refresh(sources=["nl-wn3"], include_billable=True, background=False)
+            self.assertEqual(res_off["status"], "offline")
+            self.assertFalse(self.archive_dir.exists())
+
+        # 2. Online + include_billable=True without gcp_project fails closed with gcp_project_required
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ADVANCED_WEATHER_GCP_PROJECT", None)
+            mgr_noproj = SyncManager(self.archive_dir, auto_sync=False, offline_mode=False)
+            mgr_noproj.trigger_refresh(sources=["nl-wn3"], include_billable=True, background=False)
+            by_id = {s["source_id"]: s for s in mgr_noproj.status()["sources"]}
+            self.assertEqual(by_id["nl-wn3"]["state"], "skipped_billable")
+            self.assertIn("gcp_project", (by_id["nl-wn3"]["error"] or ""))
+
+        # 3. Online + include_billable=True + ADVANCED_WEATHER_GCP_PROJECT wires GCSRangeTransport
+        captured: list[tuple[str, bool, object]] = []
+        with patch.dict(os.environ, {"ADVANCED_WEATHER_GCP_PROJECT": "env-proj-001"}):
+            mgr_env = SyncManager(self.archive_dir, auto_sync=False, offline_mode=False)
+            with patch("poc.map.server.avalon.nl_wn3_ingest.GCSRangeTransport") as mock_tx_cls:
+                fake_tx = mock_tx_cls.return_value.__enter__.return_value
+
+                def _fake_sync(arc, **kwargs):
+                    captured.append((
+                        mock_tx_cls.call_args.kwargs["gcp_project"],
+                        bool(kwargs.get("dry_run")),
+                        kwargs.get("transport"),
+                    ))
+                    return {"status": "ok", "slices_written": 1, "budget": {"bytes_used": 100, "cost_usd_used": "0.000100"}}
+
+                with patch("poc.map.server.avalon.nl_wn3_ingest.sync_once", side_effect=_fake_sync):
+                    mgr_env.trigger_refresh(sources=["nl-wn3"], include_billable=True, force=True, background=False)
+                self.assertEqual(len(captured), 1)
+                self.assertEqual(captured[0][0], "env-proj-001")
+                self.assertFalse(captured[0][1])
+                self.assertIs(captured[0][2], fake_tx)
+
+        # 4. Explicit gcp_project overrides ADVANCED_WEATHER_GCP_PROJECT
+        with patch.dict(os.environ, {"ADVANCED_WEATHER_GCP_PROJECT": "env-proj-001"}):
+            mgr_exp = SyncManager(self.archive_dir, auto_sync=False, offline_mode=False, gcp_project="explicit-proj-02")
+            with patch("poc.map.server.avalon.nl_wn3_ingest.GCSRangeTransport") as mock_tx_cls:
+                with patch(
+                    "poc.map.server.avalon.nl_wn3_ingest.sync_once",
+                    return_value={"status": "ok", "slices_written": 0, "budget": {"bytes_used": 0, "cost_usd_used": "0.000000"}},
+                ):
+                    mgr_exp.trigger_refresh(sources=["nl-wn3"], include_billable=True, force=True, background=False)
+                mock_tx_cls.assert_called_once_with(gcp_project="explicit-proj-02")
+
 
 if __name__ == "__main__":
     unittest.main()

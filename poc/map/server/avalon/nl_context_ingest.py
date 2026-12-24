@@ -84,6 +84,7 @@ from .nl_archive import (
     _parse_utc,
     _parse_utc_str,
     _require_safe_id,
+    archive_exists,
     resolve_archive_dir,
 )
 from .observing_plan import DISPLAY_TIMEZONE, _format_utc, to_st_johns_display
@@ -898,62 +899,53 @@ def _load_latest_grid_slices_for_source(
     """Read and integrity-verify latest grid slices for ``source`` (read-only safe)."""
     cutoff_dt = _parse_iso_dt(decision_cutoff_utc, "decision_cutoff_utc") if decision_cutoff_utc else None
     now_dt = archive._current_utc_dt(now_utc)
-    with archive._read_conn() as db:
-        if field is not None:
-            raw_rows = db.execute(
-                """
-                SELECT
-                    slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
-                    expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
-                    is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
-                    stored_dtype, logical_dtype, scale, offset, nodata_value, units,
-                    provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
-                    blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
-                FROM grid_slices
-                WHERE source = ? AND field = ?
-                """,
-                (source, field),
-            ).fetchall()
-        else:
-            raw_rows = db.execute(
-                """
-                SELECT
-                    slice_id, source, field, run_utc, release_utc, received_utc, valid_utc,
-                    expires_utc, revision, snapshot_role, evidence_kind, tier, superseded,
-                    is_latest_for_valid, grid_id, shape_json, member_count, member_ids_json,
-                    stored_dtype, logical_dtype, scale, offset, nodata_value, units,
-                    provider_attribution, licence, grid_meta_json, extra_meta_json, codec,
-                    blob_relpath, blob_sha256, blob_bytes, raw_bytes, raw_sha256, record_sha256
-                FROM grid_slices
-                WHERE source = ?
-                """,
-                (source,),
-            ).fetchall()
-
-    # Keep newest eligible version per field (respecting ADR 0001 decision cutoff).
-    best_by_field: dict[str, tuple[Any, ...]] = {}
-    for row in raw_rows:
-        if row[9] not in ("latest_valid", "both"):
-            continue
-        if cutoff_dt is not None:
-            if _parse_iso_dt(row[5], "received_utc") > cutoff_dt:
-                continue
-            if _parse_iso_dt(row[4], "release_utc") > cutoff_dt:
-                continue
-        fld = row[2]
-        key = (_parse_iso_dt(row[3], "run_utc"), row[8], _parse_iso_dt(row[5], "received_utc"), int(row[0]))
-        prev = best_by_field.get(fld)
-        if prev is None or key > (
-            _parse_iso_dt(prev[3], "run_utc"),
-            prev[8],
-            _parse_iso_dt(prev[5], "received_utc"),
-            int(prev[0]),
-        ):
-            best_by_field[fld] = row
+    existing_keys = archive.existing_grid_slices(source, field=field)
+    if not existing_keys:
+        return []
+    target_fields = sorted({key[0] for key in existing_keys})
 
     out: list[tuple[Any, dict[str, Any]]] = []
-    for fld in sorted(best_by_field.keys()):
-        out.append(archive._row_to_grid_record(best_by_field[fld], now_dt=now_dt, include_array=True))
+    for fname in target_fields:
+        candidates = archive._query_grid_rows(  # noqa: SLF001 - same package reader (returns grid_meta)
+            source=source,
+            field=fname,
+            valid_start_dt=None,
+            valid_end_dt=None,
+            decision_cutoff_dt=cutoff_dt,
+            snapshot_role="latest_valid",
+            mode="any",
+            now_dt=now_dt,
+            include_array=False,
+            latest_per_valid=False,
+        )
+        if not candidates:
+            continue
+        winner_rec, _ = max(
+            candidates,
+            key=lambda item: (
+                _parse_iso_dt(item[0].run_utc, "run_utc"),
+                item[0].revision,
+                _parse_iso_dt(item[0].received_utc, "received_utc"),
+                int(item[0].slice_id),
+            ),
+        )
+        winner_valid_dt = _parse_iso_dt(winner_rec.valid_utc, "valid_utc")
+        loaded = archive._query_grid_rows(  # noqa: SLF001 - same package reader (returns grid_meta)
+            source=source,
+            field=fname,
+            valid_start_dt=winner_valid_dt,
+            valid_end_dt=winner_valid_dt,
+            decision_cutoff_dt=cutoff_dt,
+            snapshot_role="latest_valid",
+            mode="any",
+            now_dt=now_dt,
+            include_array=True,
+            latest_per_valid=False,
+        )
+        for rec, gmeta in loaded:
+            if rec.slice_id == winner_rec.slice_id:
+                out.append((rec, gmeta))
+                break
     return out
 
 
@@ -2423,7 +2415,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     archive_path = resolve_archive_dir(args.archive_dir)
     if args.dry_run:
         # Read-only open if archive exists; otherwise synthesize an in-memory plan summary.
-        if (archive_path / "catalog.sqlite").is_file():
+        if archive_exists(archive_path):
             with NLArchive(archive_path, read_only=True) as arc:
                 summary = sync_once(
                     arc,

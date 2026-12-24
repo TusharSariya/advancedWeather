@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 import json
@@ -100,6 +101,7 @@ DEFAULT_MAX_WORKERS = 8
 MAX_WORKERS_LIMIT = 32
 
 _SAFE_GCP_PROJECT_RE = re.compile(r"^[a-z][a-z0-9-]{4,28}[a-z0-9]$")
+_SQLITE_PATH_RE = re.compile(r"catalogs/[A-Za-z0-9._-]*|[A-Za-z0-9._-]*\.sqlite[A-Za-z0-9._-]*")
 _ABS_PATH_RE = re.compile(r"(?:/Users/|/home/|/tmp/|/var/folders/|/private/|/opt/|[A-Za-z]:\\)[^\s'\"]+")
 _RAW_COORD_PAIR_RE = re.compile(
     r"(?<![A-Za-z0-9_])[+-]?\d{1,3}\.\d{3,}\s*,\s*[+-]?\d{1,3}\.\d{3,}(?![A-Za-z0-9_])"
@@ -126,6 +128,17 @@ def _validate_max_workers(max_workers: int) -> int:
             f"'max_workers' must be an integer in [1, {MAX_WORKERS_LIMIT}]; got {max_workers!r}.",
         )
     return max_workers
+
+
+def _validate_source_workers(source_workers: int | None) -> int | None:
+    if source_workers is None:
+        return None
+    if type(source_workers) is not int or not (1 <= source_workers <= len(ALL_BACKFILL_SOURCES)):
+        raise BackfillError(
+            "invalid_source_workers",
+            f"'source_workers' must be an integer in [1, {len(ALL_BACKFILL_SOURCES)}]; got {source_workers!r}.",
+        )
+    return source_workers
 
 
 def _parse_utc(value: Any, label: str) -> datetime:
@@ -158,7 +171,7 @@ def _sanitize_text(raw: Any, *, forbidden_paths: Sequence[str] = ()) -> str:
     for fp in forbidden_paths:
         if fp:
             text = text.replace(fp, "<local-path>")
-    text = text.replace("catalog.sqlite", "<catalog>")
+    text = _SQLITE_PATH_RE.sub("<catalog>", text)
     text = _ABS_PATH_RE.sub("<local-path>", text)
     text = _RAW_COORD_PAIR_RE.sub("<redacted>", text)
     text = _TOKEN_RE.sub("<redacted>", text)
@@ -186,7 +199,7 @@ def _assert_privacy_safe(obj: Any, *, forbidden_paths: Sequence[str] = (), path:
                     "local_path_leaked",
                     f"Resolved local path leaked at '{path}'.",
                 )
-        for token in ("/Users/", "/home/", "catalog.sqlite", "m4-cache.sqlite", "m5-wn3.sqlite"):
+        for token in ("/Users/", "/home/", "catalog.sqlite", "m4-cache.sqlite", "m5-wn3.sqlite", ".sqlite", "catalogs/"):
             if token in obj:
                 raise BackfillError(
                     "local_path_leaked",
@@ -290,9 +303,14 @@ def build_backfill_plan(
     caspar_dir: str | Path | None = None,
     max_workers: int = DEFAULT_MAX_WORKERS,
     goes_night_only: bool = False,
+    parallel_sources: bool = True,
+    source_workers: int | None = None,
 ) -> dict[str, Any]:
     """Compute a complete, privacy-safe, zero-network backfill plan & WN3 cost quote."""
     workers = _validate_max_workers(max_workers)
+    validated_source_workers = _validate_source_workers(source_workers)
+    if type(parallel_sources) is not bool:
+        raise BackfillError("invalid_flag", "'parallel_sources' must be a boolean.")
     if type(goes_night_only) is not bool:
         raise BackfillError("invalid_flag", "'goes_night_only' must be a boolean.")
     if type(days) is not int or days < 0:
@@ -317,6 +335,11 @@ def build_backfill_plan(
     max_cost_dec = _to_decimal(max_cost_usd, "max_cost_usd")
     selected = _parse_sources(sources)
     validated_project = _validate_gcp_project(gcp_project)
+    effective_source_workers = (
+        max(1, min(len(selected), validated_source_workers if validated_source_workers is not None else len(selected)))
+        if parallel_sources
+        else 1
+    )
     wn3_fields_arg = _resolve_wn3_fields(wn3_fields)
     wn3_fields_label = wn3_fields_arg if isinstance(wn3_fields_arg, str) else ",".join(wn3_fields_arg)
     parsed_hrdps_leads = parse_hrdps_lead_hours(hrdps_lead_hours)
@@ -422,6 +445,8 @@ def build_backfill_plan(
         "wn3_chunk_mode": wn3_chunk_mode,
         "wn3_fields_label": wn3_fields_label,
         "max_workers": workers,
+        "parallel_sources": parallel_sources,
+        "source_workers": effective_source_workers,
         "goes_night_only": goes_night_only,
         "selected_sources": list(selected),
         "include_billable": include_billable,
@@ -593,6 +618,8 @@ def run_backfill(
     resume: bool = True,
     max_workers: int = DEFAULT_MAX_WORKERS,
     goes_night_only: bool = False,
+    parallel_sources: bool = True,
+    source_workers: int | None = None,
     runners: Mapping[str, SourceRunner] | None = None,
 ) -> dict[str, Any]:
     """Execute a resumable Island of Newfoundland archive backfill pass.
@@ -628,6 +655,8 @@ def run_backfill(
         caspar_dir=caspar_dir,
         max_workers=workers,
         goes_night_only=goes_night_only,
+        parallel_sources=parallel_sources,
+        source_workers=source_workers,
     )
     if dry_run:
         return plan
@@ -669,6 +698,9 @@ def run_backfill(
         "goes_night_only": bool(goes_night_only),
     }
 
+    run_parallel = parallel_sources
+    effective_source_workers = int(plan["source_workers"])
+    selected_sources: list[str] = list(plan["selected_sources"])
     source_results: dict[str, dict[str, Any]] = {}
     total_records = 0
     total_bytes = 0
@@ -681,7 +713,16 @@ def run_backfill(
         persisted_spent = _to_decimal((prev_cp.cursor or {}).get("total_cost_usd", "0"), "total_cost_usd") if prev_cp else Decimal("0")
         completed_keys = set(prev_completed)
 
-        for source in plan["selected_sources"]:
+        # A legacy archive keeps every source in one catalog, so concurrent sources
+        # would contend for a single SQLite write lock. Run those sequentially.
+        if archive.layout == "legacy":
+            run_parallel = False
+            effective_source_workers = 1
+
+        # Phase 1 (main thread): apply resumability and strict billable WN3 gating
+        # before dispatching any independent source workers.
+        runnable: list[tuple[str, str, dict[str, Any], GCSRangeTransport | None]] = []
+        for source in selected_sources:
             wkey = _window_key(source, plan)
             if resume and wkey in completed_keys and source != "wn3":
                 source_results[source] = {
@@ -694,6 +735,7 @@ def run_backfill(
                 }
                 continue
 
+            source_ctx = dict(ctx)
             managed_wn3_transport: GCSRangeTransport | None = None
             if source == "wn3":
                 if not include_billable:
@@ -748,86 +790,118 @@ def run_backfill(
                             "message": _sanitize_text(exc.message, forbidden_paths=forbidden_paths),
                         }
                         continue
-                    ctx["wn3_transport"] = managed_wn3_transport
+                    source_ctx["wn3_transport"] = managed_wn3_transport
                 else:
-                    ctx["wn3_transport"] = wn3_transport
-                ctx["max_cost_dec"] = remaining_budget
+                    source_ctx["wn3_transport"] = wn3_transport
+                source_ctx["max_cost_dec"] = remaining_budget
 
+            runnable.append((source, wkey, source_ctx, managed_wn3_transport))
+
+        def _execute_source(
+            source: str,
+            wkey: str,
+            source_ctx: dict[str, Any],
+            managed_wn3_transport: GCSRangeTransport | None,
+        ) -> tuple[str, str, Mapping[str, Any] | None, Exception | None]:
+            # The archive handle is shared: it opens one connection per operation and
+            # routes each source to its own catalog. A handle per worker would
+            # checkpoint every sibling catalog on close, which can lock them mid-write.
             try:
                 runner = runners.get(source) if runners else None
                 if runner is not None:
-                    raw_res = runner(archive, ctx)
+                    raw_res = runner(archive, source_ctx)
                 else:
-                    raw_res = _default_run_source(source, archive, ctx)
-                metrics = _extract_source_metrics(raw_res)
-                total_records += metrics["records_written"]
-                total_bytes += metrics["bytes_used"]
-                total_cost += metrics["cost_usd_used"]
+                    raw_res = _default_run_source(source, archive, source_ctx)
+                return source, wkey, raw_res, None
+            except Exception as exc:  # noqa: BLE001 - isolate per-source failure
+                return source, wkey, None, exc
+            finally:
+                if managed_wn3_transport is not None:
+                    managed_wn3_transport.close()
+                    source_ctx["wn3_transport"] = None
 
-                entry: dict[str, Any] = {
-                    "status": metrics["status"],
-                    "billable": (source == "wn3"),
-                    "records_written": metrics["records_written"],
-                    "bytes_used": metrics["bytes_used"],
-                    "cost_usd_used": f"{metrics['cost_usd_used']:.6f}",
-                }
-                if metrics["reason"]:
-                    entry["reason"] = _sanitize_text(metrics["reason"], forbidden_paths=forbidden_paths)
-                if metrics["message"]:
-                    entry["message"] = _sanitize_text(metrics["message"], forbidden_paths=forbidden_paths)
-                if metrics["coverage_gaps"]:
-                    entry["coverage_gap_count"] = len(metrics["coverage_gaps"])
-                if metrics["sources"] is not None:
-                    entry["subsources"] = {
-                        str(k): _sanitize_text(v.get("status", "unknown"))
-                        if isinstance(v, Mapping) else "unknown"
-                        for k, v in metrics["sources"].items()
+        def _ordered_source_map() -> dict[str, dict[str, Any]]:
+            return {s: source_results[s] for s in selected_sources if s in source_results}
+
+        def _record_outcome(
+            source: str,
+            wkey: str,
+            raw_res: Mapping[str, Any] | None,
+            exc: Exception | None,
+        ) -> None:
+            nonlocal total_records, total_bytes, total_cost, billable_blocked
+            if exc is None:
+                try:
+                    metrics = _extract_source_metrics(raw_res)
+                    total_records += metrics["records_written"]
+                    total_bytes += metrics["bytes_used"]
+                    total_cost += metrics["cost_usd_used"]
+
+                    entry: dict[str, Any] = {
+                        "status": metrics["status"],
+                        "billable": (source == "wn3"),
+                        "records_written": metrics["records_written"],
+                        "bytes_used": metrics["bytes_used"],
+                        "cost_usd_used": f"{metrics['cost_usd_used']:.6f}",
                     }
-                source_results[source] = entry
-                if metrics["status"] == "ok":
-                    completed_keys.add(wkey)
-            except WN3IngestError as exc:
-                sanitized = _sanitize_text(exc.message, forbidden_paths=forbidden_paths)
-                if source == "wn3" and exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized", "gcp_project_required"):
-                    billable_blocked = True
-                    source_results[source] = {
-                        "status": (
-                            "blocked_auth_unavailable"
-                            if exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized")
-                            else "blocked_missing_gcp_project"
-                        ),
-                        "billable": True,
-                        "records_written": 0,
-                        "bytes_used": 0,
-                        "cost_usd_used": "0.000000",
-                        "reason": _sanitize_text(exc.code, forbidden_paths=forbidden_paths),
-                        "message": sanitized,
-                    }
+                    if metrics["reason"]:
+                        entry["reason"] = _sanitize_text(metrics["reason"], forbidden_paths=forbidden_paths)
+                    if metrics["message"]:
+                        entry["message"] = _sanitize_text(metrics["message"], forbidden_paths=forbidden_paths)
+                    if metrics["coverage_gaps"]:
+                        entry["coverage_gap_count"] = len(metrics["coverage_gaps"])
+                    if metrics["sources"] is not None:
+                        entry["subsources"] = {
+                            str(k): _sanitize_text(v.get("status", "unknown"))
+                            if isinstance(v, Mapping) else "unknown"
+                            for k, v in metrics["sources"].items()
+                        }
+                    source_results[source] = entry
+                    if metrics["status"] == "ok":
+                        completed_keys.add(wkey)
+                except Exception as parse_exc:  # noqa: BLE001 - isolate malformed runner output
+                    exc = parse_exc
+
+            if exc is not None:
+                if isinstance(exc, WN3IngestError):
+                    sanitized = _sanitize_text(exc.message, forbidden_paths=forbidden_paths)
+                    if source == "wn3" and exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized", "gcp_project_required"):
+                        billable_blocked = True
+                        source_results[source] = {
+                            "status": (
+                                "blocked_auth_unavailable"
+                                if exc.code in ("gcs_auth_unavailable", "gcs_auth_unauthorized")
+                                else "blocked_missing_gcp_project"
+                            ),
+                            "billable": True,
+                            "records_written": 0,
+                            "bytes_used": 0,
+                            "cost_usd_used": "0.000000",
+                            "reason": _sanitize_text(exc.code, forbidden_paths=forbidden_paths),
+                            "message": sanitized,
+                        }
+                    else:
+                        source_results[source] = {
+                            "status": "error",
+                            "billable": (source == "wn3"),
+                            "records_written": 0,
+                            "bytes_used": 0,
+                            "cost_usd_used": "0.000000",
+                            "error": _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths),
+                        }
                 else:
+                    sanitized = _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths)
                     source_results[source] = {
                         "status": "error",
                         "billable": (source == "wn3"),
                         "records_written": 0,
                         "bytes_used": 0,
                         "cost_usd_used": "0.000000",
-                        "error": _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths),
+                        "error": sanitized,
                     }
-            except Exception as exc:  # noqa: BLE001 - isolate per-source failure
-                sanitized = _sanitize_text(f"{type(exc).__name__}: {exc}", forbidden_paths=forbidden_paths)
-                source_results[source] = {
-                    "status": "error",
-                    "billable": (source == "wn3"),
-                    "records_written": 0,
-                    "bytes_used": 0,
-                    "cost_usd_used": "0.000000",
-                    "error": sanitized,
-                }
-            finally:
-                if managed_wn3_transport is not None:
-                    managed_wn3_transport.close()
-                    ctx["wn3_transport"] = None
 
-            # Checkpoint after every source so interrupted runs resume cleanly.
+            # Checkpoint strictly on the main thread after every source completes.
+            ordered_now = _ordered_source_map()
             archive.update_sync_checkpoint(
                 ORCHESTRATOR_SOURCE_ID,
                 last_run_utc=now_s,
@@ -836,7 +910,7 @@ def run_backfill(
                     "last_window_start_utc": plan["start_utc"],
                     "last_window_end_utc": plan["end_utc"],
                     "total_cost_usd": f"{(persisted_spent + total_cost):.6f}",
-                    "last_sources": {k: v["status"] for k, v in source_results.items()},
+                    "last_sources": {k: v["status"] for k, v in ordered_now.items()},
                 },
                 status="backfilling",
                 records_ingested_delta=source_results[source]["records_written"],
@@ -844,6 +918,35 @@ def run_backfill(
                 updated_utc=now_s,
             )
 
+        # Phase 2: execute runnable sources in parallel across per-source DBs (or sequentially).
+        if run_parallel and len(runnable) > 1 and effective_source_workers > 1:
+            with ThreadPoolExecutor(max_workers=effective_source_workers) as executor:
+                futures = {executor.submit(_execute_source, *job): job for job in runnable}
+                unrecorded = set(futures)
+                try:
+                    for fut in as_completed(futures):
+                        _record_outcome(*fut.result())
+                        unrecorded.discard(fut)
+                except BaseException:
+                    # Interrupted: never start queued sources, but let running ones finish
+                    # and record them so WN3 spend still counts toward the cumulative cap.
+                    started = []
+                    for fut in unrecorded:
+                        if fut.cancel():
+                            transport = futures[fut][3]
+                            if transport is not None:
+                                transport.close()
+                        else:
+                            started.append(fut)
+                    for fut in as_completed(started):
+                        if fut.exception() is None:
+                            _record_outcome(*fut.result())
+                    raise
+        else:
+            for job in runnable:
+                _record_outcome(*_execute_source(*job))
+
+        source_results = _ordered_source_map()
         statuses = [v["status"] for v in source_results.values()]
         if billable_blocked and not any(s in ("ok", "partial", "skipped_resumed") for s in statuses):
             overall_status = "blocked"
@@ -883,6 +986,8 @@ def run_backfill(
         "days": days,
         "wn3_days": wn3_days,
         "max_workers": workers,
+        "parallel_sources": run_parallel,
+        "source_workers": effective_source_workers,
         "goes_night_only": bool(goes_night_only),
         "include_billable": include_billable,
         "gcp_project_configured": validated_project is not None,
@@ -961,6 +1066,17 @@ def _build_parser() -> argparse.ArgumentParser:
         help=f"Bounded worker threads forwarded to grid ingestors (1..{MAX_WORKERS_LIMIT}, default: {DEFAULT_MAX_WORKERS}).",
     )
     parser.add_argument(
+        "--sequential-sources",
+        action="store_true",
+        help="Run backfill sources one at a time. Legacy single-file archives always run this way.",
+    )
+    parser.add_argument(
+        "--source-workers",
+        type=int,
+        default=None,
+        help=f"Maximum concurrent source workers when parallel (1..{len(ALL_BACKFILL_SOURCES)}, default: auto).",
+    )
+    parser.add_argument(
         "--goes-night-only",
         action="store_true",
         help="Skip daytime GOES-19 hours (solar altitude > -6.0 deg at NL center).",
@@ -1000,6 +1116,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             resume=not args.no_resume,
             max_workers=args.workers,
             goes_night_only=bool(args.goes_night_only),
+            parallel_sources=not args.sequential_sources,
+            source_workers=args.source_workers,
         )
     except BackfillError as exc:
         err_payload = {"schema_version": BACKFILL_SCHEMA_VERSION, "status": "error", "code": exc.code, "message": exc.message}

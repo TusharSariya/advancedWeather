@@ -9,8 +9,11 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import unittest
 from unittest.mock import patch
+
+import numpy as np
 
 from avalon.backfill_nl_year import (
     ALL_BACKFILL_SOURCES,
@@ -277,7 +280,7 @@ class TestBackfillNLYear(unittest.TestCase):
             ])
         self.assertEqual(rc, 0)
         raw_out = buf.getvalue()
-        for bad in ("/Users/", "/home/", "catalog.sqlite", "m4-cache.sqlite"):
+        for bad in ("/Users/", "/home/", "catalog.sqlite", "m4-cache.sqlite", ".sqlite", "catalogs/"):
             self.assertNotIn(bad, raw_out)
         data = json.loads(raw_out)
         self.assertEqual(data["mode"], "dry_run")
@@ -403,6 +406,332 @@ class TestBackfillNLYear(unittest.TestCase):
             with self.assertRaises(BackfillError) as ctx:
                 build_backfill_plan(now_utc=FIXED_NOW, max_workers=bad_w)  # type: ignore[arg-type]
             self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_parallel_sources_barrier_and_per_source_db_integrity(self) -> None:
+        barrier = threading.Barrier(2, timeout=5.0)
+        arr = np.full((2, 2), 42.0, dtype=np.float32)
+
+        def _make_grid_runner(source_id: str, field_name: str):
+            def _run(archive: NLArchive, ctx: dict) -> dict:
+                barrier.wait()
+                archive.put_grid_slice(
+                    source=source_id,
+                    field=field_name,
+                    array=arr,
+                    run_utc=FIXED_NOW,
+                    release_utc=FIXED_NOW,
+                    received_utc=FIXED_NOW,
+                    valid_utc=FIXED_NOW,
+                    revision="v1",
+                    units="%",
+                )
+                return {"status": "ok", "slices_written": 1, "bytes_written": 16}
+
+            return _run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            res = run_backfill(
+                archive_dir=arc_dir,
+                now_utc=FIXED_NOW,
+                days=7,
+                sources=("hrdps", "gefs"),
+                parallel_sources=True,
+                source_workers=2,
+                runners={
+                    "hrdps": _make_grid_runner("eccc-hrdps", "total_cloud_cover"),
+                    "gefs": _make_grid_runner("noaa-gefs", "total_cloud_cover"),
+                },
+            )
+            self.assertEqual(res["status"], "ok")
+            self.assertTrue(res["parallel_sources"])
+            self.assertEqual(res["source_workers"], 2)
+            self.assertEqual(list(res["sources"].keys()), ["hrdps", "gefs"])
+            self.assertEqual(res["total_records_written"], 2)
+            self.assertTrue((arc_dir / "catalogs" / "eccc-hrdps.sqlite").is_file())
+            self.assertTrue((arc_dir / "catalogs" / "noaa-gefs.sqlite").is_file())
+            with NLArchive(arc_dir, read_only=True) as ro_arc:
+                integrity = ro_arc.verify_integrity()
+                self.assertTrue(integrity["ok"])
+
+    def test_parallel_sources_failure_isolation_and_sqlite_redaction(self) -> None:
+        barrier = threading.Barrier(2, timeout=5.0)
+
+        def _ok_runner(archive: NLArchive, ctx: dict) -> dict:
+            barrier.wait()
+            return {"status": "ok", "slices_written": 3, "bytes_written": 120}
+
+        def _fail_runner(archive: NLArchive, ctx: dict) -> dict:
+            barrier.wait()
+            raise RuntimeError(
+                "Read failed on catalogs/noaa-gefs.sqlite in catalogs/ and /Users/alice/archive/custom.sqlite at 47.5615,-52.7126"
+            )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            res = run_backfill(
+                archive_dir=arc_dir,
+                now_utc=FIXED_NOW,
+                days=7,
+                sources=("hrdps", "gefs"),
+                parallel_sources=True,
+                source_workers=2,
+                runners={"hrdps": _ok_runner, "gefs": _fail_runner},
+            )
+            self.assertEqual(res["status"], "partial")
+            self.assertEqual(list(res["sources"].keys()), ["hrdps", "gefs"])
+            self.assertEqual(res["sources"]["hrdps"]["status"], "ok")
+            self.assertEqual(res["sources"]["gefs"]["status"], "error")
+            serialized = json.dumps(res)
+            for forbidden in (".sqlite", "catalogs/", "/Users/", "47.5615"):
+                self.assertNotIn(forbidden, serialized)
+
+    def test_sequential_sources_and_invalid_source_workers_cli(self) -> None:
+        active = 0
+        max_active = 0
+        lock = threading.Lock()
+        order: list[str] = []
+
+        def _make_seq_runner(name: str):
+            def _run(archive: NLArchive, ctx: dict) -> dict:
+                nonlocal active, max_active
+                with lock:
+                    active += 1
+                    max_active = max(max_active, active)
+                    order.append(name)
+                try:
+                    return {"status": "ok", "slices_written": 1}
+                finally:
+                    with lock:
+                        active -= 1
+
+            return _run
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            runners = {s: _make_seq_runner(s) for s in ("context", "truth", "hrdps")}
+            res = run_backfill(
+                archive_dir=arc_dir,
+                now_utc=FIXED_NOW,
+                days=7,
+                sources=("context", "truth", "hrdps"),
+                parallel_sources=False,
+                runners=runners,
+            )
+            self.assertEqual(res["status"], "ok")
+            self.assertFalse(res["parallel_sources"])
+            self.assertEqual(res["source_workers"], 1)
+            self.assertEqual(max_active, 1)
+            self.assertEqual(order, ["context", "truth", "hrdps"])
+            self.assertEqual(list(res["sources"].keys()), ["context", "truth", "hrdps"])
+
+        # CLI --sequential-sources dry-run emits expected flags.
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = main([
+                "--dry-run",
+                "--json",
+                "--now-utc", FIXED_NOW,
+                "--sequential-sources",
+                "--sources", "context,truth,hrdps",
+            ])
+        self.assertEqual(rc, 0)
+        plan = json.loads(buf.getvalue())
+        self.assertFalse(plan["parallel_sources"])
+        self.assertEqual(plan["source_workers"], 1)
+
+        # Invalid source_workers rejected via API and CLI.
+        for bad_sw in (0, -1, len(ALL_BACKFILL_SOURCES) + 1, True):
+            with self.assertRaises(BackfillError) as ctx:
+                build_backfill_plan(now_utc=FIXED_NOW, source_workers=bad_sw)  # type: ignore[arg-type]
+            self.assertEqual(ctx.exception.code, "invalid_source_workers")
+
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf):
+            rc_bad = main([
+                "--dry-run",
+                "--json",
+                "--now-utc", FIXED_NOW,
+                "--source-workers", str(len(ALL_BACKFILL_SOURCES) + 1),
+            ])
+        self.assertEqual(rc_bad, 2)
+        self.assertEqual(json.loads(err_buf.getvalue())["code"], "invalid_source_workers")
+
+    def test_legacy_single_file_archive_runs_sources_sequentially(self) -> None:
+        lock = threading.Lock()
+        overlaps: list[str] = []
+
+        def _runner(archive: NLArchive, ctx: dict) -> dict:
+            if not lock.acquire(blocking=False):
+                overlaps.append("overlap")
+                return {"status": "ok"}
+            try:
+                self.assertIs(threading.current_thread(), threading.main_thread())
+                return {"status": "ok", "slices_written": 1}
+            finally:
+                lock.release()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            NLArchive(arc_dir, layout="legacy").close()
+            res = run_backfill(
+                archive_dir=arc_dir,
+                now_utc=FIXED_NOW,
+                days=7,
+                sources=("hrdps", "gefs"),
+                parallel_sources=True,
+                runners={"hrdps": _runner, "gefs": _runner},
+            )
+            self.assertFalse((arc_dir / "catalogs").exists())
+        self.assertEqual(res["status"], "ok")
+        self.assertEqual(overlaps, [])
+        self.assertFalse(res["parallel_sources"])
+        self.assertEqual(res["source_workers"], 1)
+
+    def test_parallel_order_and_checkpoints_stay_on_main_thread(self) -> None:
+        gefs_done = threading.Event()
+        writers: list[threading.Thread] = []
+        real_update = NLArchive.update_sync_checkpoint
+
+        def _spy_update(archive: NLArchive, source: str, **kwargs: object):
+            if source == ORCHESTRATOR_SOURCE_ID:
+                writers.append(threading.current_thread())
+                if "gefs" in kwargs["cursor"]["last_sources"]:  # type: ignore[index]
+                    gefs_done.set()
+            return real_update(archive, source, **kwargs)  # type: ignore[arg-type]
+
+        def _hrdps(archive: NLArchive, ctx: dict) -> dict:
+            # Finish strictly after gefs has been recorded.
+            self.assertTrue(gefs_done.wait(5.0))
+            return {"status": "ok"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with patch.object(NLArchive, "update_sync_checkpoint", _spy_update):
+                res = run_backfill(
+                    archive_dir=Path(tmp) / "nl-arc",
+                    now_utc=FIXED_NOW,
+                    days=7,
+                    sources=("hrdps", "gefs", "context"),
+                    runners={
+                        "hrdps": _hrdps,
+                        "gefs": lambda archive, ctx: {"status": "ok"},
+                        "context": lambda archive, ctx: None,  # type: ignore[dict-item,return-value]
+                    },
+                )
+        self.assertEqual(list(res["sources"]), ["hrdps", "gefs", "context"])
+        # A runner that returns nothing is an isolated error, not a crash.
+        self.assertEqual([v["status"] for v in res["sources"].values()], ["ok", "ok", "error"])
+        self.assertEqual(len(writers), 4)
+        self.assertEqual(set(writers), {threading.main_thread()})
+
+    def test_finished_source_never_waits_on_a_sibling_write_lock(self) -> None:
+        # NLArchive.close() checkpoints every catalog, so closing a handle per worker
+        # would block here for its 30 s busy timeout.
+        hrdps_recorded = threading.Event()
+        sibling_locked = threading.Event()
+        waited_ok: list[bool] = []
+        checkpoints_while_locked: list[str | None] = []
+        real_update = NLArchive.update_sync_checkpoint
+        real_checkpoint = NLArchive.checkpoint
+
+        def _spy_update(archive: NLArchive, source: str, **kwargs: object):
+            out = real_update(archive, source, **kwargs)  # type: ignore[arg-type]
+            if source == ORCHESTRATOR_SOURCE_ID and "hrdps" in kwargs["cursor"]["last_sources"]:  # type: ignore[index]
+                hrdps_recorded.set()
+            return out
+
+        def _spy_checkpoint(archive: NLArchive, source: str | None = None) -> None:
+            if sibling_locked.is_set():
+                checkpoints_while_locked.append(source)
+            real_checkpoint(archive, source)
+
+        def _gefs(archive: NLArchive, ctx: dict) -> dict:
+            with archive._transaction("noaa-gefs-v12"):
+                sibling_locked.set()
+                waited_ok.append(hrdps_recorded.wait(5.0))
+                sibling_locked.clear()
+            return {"status": "ok"}
+
+        def _hrdps(archive: NLArchive, ctx: dict) -> dict:
+            self.assertTrue(sibling_locked.wait(5.0))
+            archive.update_sync_checkpoint("eccc-hrdps", status="ok")
+            return {"status": "ok"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with (
+                patch.object(NLArchive, "update_sync_checkpoint", _spy_update),
+                patch.object(NLArchive, "checkpoint", _spy_checkpoint),
+            ):
+                res = run_backfill(
+                    archive_dir=Path(tmp) / "nl-arc",
+                    now_utc=FIXED_NOW,
+                    days=7,
+                    sources=("hrdps", "gefs"),
+                    runners={"hrdps": _hrdps, "gefs": _gefs},
+                )
+        self.assertEqual(res["status"], "ok")
+        self.assertEqual(waited_ok, [True])
+        self.assertEqual(checkpoints_while_locked, [])
+
+    def test_interrupted_parallel_run_records_wn3_spend_and_skips_queued(self) -> None:
+        wn3_started = threading.Event()
+        gefs_started = threading.Event()
+        interrupted = threading.Event()
+        raised: list[bool] = []
+        invoked: list[str] = []
+        real_update = NLArchive.update_sync_checkpoint
+
+        def _wn3(archive: NLArchive, ctx: dict) -> dict:
+            invoked.append("wn3")
+            wn3_started.set()
+            interrupted.wait(5.0)
+            return {"status": "ok", "budget": {"bytes_used": 10, "cost_usd_used": "4.000000"}}
+
+        def _context(archive: NLArchive, ctx: dict) -> dict:
+            invoked.append("context")
+            wn3_started.wait(5.0)
+            return {"status": "ok"}
+
+        def _gefs(archive: NLArchive, ctx: dict) -> dict:
+            invoked.append("gefs")
+            gefs_started.set()
+            interrupted.wait(5.0)
+            return {"status": "ok"}
+
+        def _hrdps(archive: NLArchive, ctx: dict) -> dict:
+            invoked.append("hrdps")
+            return {"status": "ok"}
+
+        def _interrupt_once(archive: NLArchive, source: str, **kwargs: object):
+            if source == ORCHESTRATOR_SOURCE_ID and not raised:
+                raised.append(True)
+                # Hold the interrupt until both workers are busy, so hrdps is still queued.
+                self.assertTrue(gefs_started.wait(5.0))
+                threading.Timer(0.3, interrupted.set).start()
+                raise KeyboardInterrupt
+            return real_update(archive, source, **kwargs)  # type: ignore[arg-type]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            arc_dir = Path(tmp) / "nl-arc"
+            kwargs = dict(
+                archive_dir=arc_dir,
+                now_utc=FIXED_NOW,
+                days=7,
+                sources=("wn3", "context", "gefs", "hrdps"),
+                include_billable=True,
+                gcp_project="my-valid-proj-123",
+                max_cost_usd="10.00",
+                source_workers=2,
+                runners={"wn3": _wn3, "context": _context, "gefs": _gefs, "hrdps": _hrdps},
+            )
+            with patch.object(NLArchive, "update_sync_checkpoint", _interrupt_once):
+                with self.assertRaises(KeyboardInterrupt):
+                    run_backfill(**kwargs)  # type: ignore[arg-type]
+            self.assertNotIn("hrdps", invoked)
+            with NLArchive(arc_dir, read_only=True) as arc:
+                cp = arc.get_sync_checkpoint(ORCHESTRATOR_SOURCE_ID)
+            assert cp is not None
+            self.assertEqual(cp.cursor["total_cost_usd"], "4.000000")
 
 
 if __name__ == "__main__":

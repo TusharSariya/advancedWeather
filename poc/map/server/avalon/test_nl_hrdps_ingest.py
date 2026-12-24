@@ -49,7 +49,8 @@ def _assert_no_forbidden_keys_or_paths(obj: object, forbidden_paths: list[str], 
         for fp in forbidden_paths:
             if fp:
                 assert fp not in obj, f"Local filesystem path leaked at {path}: {fp}"
-        assert "catalog.sqlite" not in obj, f"Database filename leaked at {path}"
+        for token in (".sqlite", "catalogs/"):
+            assert token not in obj, f"Database filename leaked at {path}"
 
 
 def _build_synthetic_grib2(
@@ -580,6 +581,7 @@ class TestNLHRDPSIngest(unittest.TestCase):
             report = json.loads(buf.getvalue())
             self.assertEqual(report["hrdps_dynamical_start_utc"], HRDPS_DYNAMICAL_START_UTC)
             self.assertEqual(report["coverage_gaps"][0]["reason"], HRDPS_GAP_REASON_PRE_DYNAMICAL)
+            self.assertIsNotNone(report["checkpoint"])
             _assert_no_forbidden_keys_or_paths(report, [self.tmp.name])
 
     def test_large_curvilinear_external_geometry_roundtrip(self) -> None:
@@ -717,6 +719,35 @@ class TestNLHRDPSIngest(unittest.TestCase):
                         max_workers=bad_w,  # type: ignore[arg-type]
                     )
                 self.assertEqual(ctx.exception.code, "invalid_max_workers")
+
+    def test_existing_grid_keys_uses_public_api_only(self) -> None:
+        import inspect
+        from types import SimpleNamespace
+        from avalon import nl_hrdps_ingest
+        from avalon.nl_hrdps_ingest import _existing_grid_keys
+
+        self.assertNotIn("_read_conn", inspect.getsource(nl_hrdps_ingest))
+
+        ts = "2026-08-01T18:00:00Z"
+        with NLArchive(self.archive_dir / "hrdps_pub") as arc:
+            arc.put_grid_slice(
+                source=HRDPS_SOURCE_ID,
+                field="total_cloud_cover",
+                array=np.full((2, 2), 25.0, dtype=np.float32),
+                run_utc=ts,
+                release_utc=ts,
+                received_utc=ts,
+                valid_utc=ts,
+                revision="v1",
+                units="%",
+            )
+            # Exposes the public lookup and nothing else, so any private access fails.
+            public_only = SimpleNamespace(existing_grid_slices=arc.existing_grid_slices)
+            keys = _existing_grid_keys(
+                public_only, HRDPS_SOURCE_ID, fields=("total_cloud_cover",), run_utc=ts
+            )
+            self.assertEqual(keys, {("total_cloud_cover", ts, ts)})
+        self.assertEqual(_existing_grid_keys(object(), HRDPS_SOURCE_ID), set())  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

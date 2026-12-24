@@ -1025,41 +1025,18 @@ def _existing_grid_keys(
     fields: Sequence[str] | None = None,
     run_utc: str | None = None,
 ) -> set[tuple[str, str, str]]:
-    """Return archived ``(field, run_utc, valid_utc)`` tuples via read-only lookup."""
+    """Return archived ``(field, run_utc, valid_utc)`` tuples via public metadata-only lookup."""
     existing_fn = getattr(archive, "existing_grid_slices", None)
-    if callable(existing_fn):
-        try:
-            raw = existing_fn(source, fields=tuple(fields) if fields else None, run_utc=run_utc)
-            if isinstance(raw, (set, list, tuple)):
-                return {
-                    (str(item[0]), str(item[1]), str(item[2]))
-                    for item in raw
-                    if isinstance(item, tuple) and len(item) >= 3
-                }
-        except TypeError:
-            pass
-
-    clauses = ["source = ?"]
-    params: list[Any] = [source]
-    if fields:
-        placeholders = ",".join("?" for _ in fields)
-        clauses.append(f"field IN ({placeholders})")
-        params.extend(fields)
-    if run_utc is not None:
-        clauses.append("run_utc = ?")
-        params.append(run_utc)
-    sql = f"SELECT field, run_utc, valid_utc FROM grid_slices WHERE {' AND '.join(clauses)}"
-
-    read_conn_ctx = getattr(archive, "_read_conn", None)
-    if callable(read_conn_ctx):
-        with read_conn_ctx() as db:
-            rows = db.execute(sql, tuple(params)).fetchall()
-    else:
-        conn = getattr(archive, "_conn", None)
-        if conn is None:
-            return set()
-        rows = conn.execute(sql, tuple(params)).fetchall()
-    return {(str(r[0]), str(r[1]), str(r[2])) for r in rows}
+    if not callable(existing_fn):
+        return set()
+    raw = existing_fn(source, fields=tuple(fields) if fields else None, run_utc=run_utc)
+    if not isinstance(raw, (set, list, tuple)):
+        return set()
+    return {
+        (str(item[0]), str(item[1]), str(item[2]))
+        for item in raw
+        if isinstance(item, tuple) and len(item) >= 3
+    }
 
 
 class BudgetEnforcer:

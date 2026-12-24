@@ -456,7 +456,12 @@ test("M7.5.2 NL archive, sync pill and date scrubber browser suite (320px & 1366
                     });
                     const page = await ctx.newPage();
                     page.setDefaultTimeout(12_000);
+                    const refreshResPromise = page.waitForResponse(
+                        r => r.url().endsWith("/avalon/sync/refresh") && r.request().method() === "POST",
+                    );
                     await page.goto(`${autoServer.origin}/avalon`, {waitUntil: "domcontentloaded"});
+                    const refreshRes = await refreshResPromise;
+                    assert.equal(refreshRes.ok(), true);
                     await page.waitForFunction(() =>
                         document.querySelector("#nl-sync-pill")?.getAttribute("data-state") === "up_to_date",
                     );

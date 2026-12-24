@@ -104,9 +104,13 @@ def _inspect(manager: SyncManager) -> dict:
 class TestDefaultRegistry(unittest.TestCase):
     def test_existing_ids_aliases_and_order(self) -> None:
         self.assertEqual(
-            DEFAULT_REGISTRY.ids, ("noaa-ovation", "nl-context", "nl-truth", "nl-hrdps", "nl-gefs", "nl-wn3")
+            DEFAULT_REGISTRY.ids,
+            ("noaa-ovation", "nl-context", "nl-truth", "nl-hrdps", "nl-gefs", "nl-ecmwf-ifs", "nl-ecmwf-aifs", "nl-wn3"),
         )
-        self.assertEqual(DEFAULT_REGISTRY.backfill_ids, ("context", "truth", "hrdps", "gefs", "wn3"))
+        self.assertEqual(
+            DEFAULT_REGISTRY.backfill_ids,
+            ("context", "truth", "hrdps", "gefs", "ecmwf-ifs", "ecmwf-aifs", "wn3"),
+        )
         self.assertEqual(DEFAULT_REGISTRY.resolve("eccc-stations"), "nl-truth")
         self.assertEqual(DEFAULT_REGISTRY.resolve("noaa-gefs"), "nl-gefs")
         # Backfill group names are not sync names, as before.
@@ -214,7 +218,10 @@ class TestBacktestSpec(unittest.TestCase):
     def test_default_models_and_order(self) -> None:
         self.assertEqual(
             [(d.id, d.backtest.model_id, d.backtest.max_lead_day) for d in DEFAULT_REGISTRY.backtest_sources()],
-            [("nl-gefs", "gefs_31_v4", None), ("nl-wn3", "wn3_64_v4", None), ("nl-hrdps", "hrdps_2p5km_det", 3)],
+            [
+                ("nl-gefs", "gefs_31_v4", None), ("nl-wn3", "wn3_64_v4", None), ("nl-hrdps", "hrdps_2p5km_det", 3),
+                ("nl-ecmwf-ifs", "ecmwf_ifs_51_v4", None), ("nl-ecmwf-aifs", "ecmwf_aifs_51_v4", None),
+            ],
         )
 
     def test_backtest_is_opt_in(self) -> None:
@@ -296,7 +303,7 @@ class TestSyntheticEnsemble(unittest.TestCase):
                 found = _inspect(_manager(arc_dir, registry))
                 self.assertEqual(
                     [e["id"] for e in found["forecast_readings"]],
-                    ["nl-hrdps", "nl-gefs", "nl-wn3", "nl-synthetic"],
+                    ["nl-hrdps", "nl-gefs", "nl-ecmwf-ifs", "nl-ecmwf-aifs", "nl-wn3", "nl-synthetic"],
                 )
                 entry = found["forecast_readings"][-1]
                 self.assertEqual((entry["status"], entry["reason"]), ("unavailable", reason))

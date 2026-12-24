@@ -1023,10 +1023,14 @@ class TestRegistryBacktest(unittest.TestCase):
         with NLArchive(self.archive_dir):
             pass
         res = self._run(DEFAULT_REGISTRY)
-        self.assertEqual(res["model_order"], [MODEL_GEFS, MODEL_WN3, MODEL_HRDPS])
-        self.assertEqual([res["models"][m]["member_count"] for m in res["model_order"]], [31, 64, None])
+        self.assertEqual(
+            res["model_order"], [MODEL_GEFS, MODEL_WN3, MODEL_HRDPS, "ecmwf_ifs_51_v4", "ecmwf_aifs_51_v4"]
+        )
+        self.assertEqual([res["models"][m]["member_count"] for m in res["model_order"]], [31, 64, None, 51, 51])
         self.assertEqual(res["skipped_sources"], [])
         self.assertEqual(self._night(res, MODEL_HRDPS)["reason"], "hrdps_slice_missing")
+        for source_id, model_id in (("ecmwf-ifs-ens", "ecmwf_ifs_51_v4"), ("ecmwf-aifs-ens", "ecmwf_aifs_51_v4")):
+            self.assertEqual(self._night(res, model_id)["reason"], f"{source_id}_archive_unavailable")
 
 
 if __name__ == "__main__":

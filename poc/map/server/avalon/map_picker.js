@@ -117,11 +117,30 @@
       fitted = false;
       repaint();
     }
+    function fitBounds(bounds) {
+      if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every(Number.isFinite)) return false;
+      const [west, south, east, north] = bounds;
+      if (!(west < east && south < north)) return false;
+      cancel();
+      const {width: w, height: h} = canvas.getBoundingClientRect();
+      const baseScale = Math.min(Math.max(1, w) / 1.66, Math.max(1, h) / .99);
+      const box = area || {left: 0, right: Math.max(1, w), top: 0, bottom: Math.max(1, h)};
+      const spanX = Math.max(0.05, east - west);
+      const spanY = Math.max(0.05, merc(north) - merc(south));
+      const usableW = Math.max(40, boxWidth(box) - 48);
+      const usableH = Math.max(40, boxHeight(box) - 48);
+      const targetZ = Math.min(usableW / spanX, usableH / spanY);
+      center = [(west + east) / 2, latitude((merc(south) + merc(north)) / 2)];
+      fitted = false;
+      scale = Math.min(2.6, Math.max(.05, targetZ / baseScale));
+      repaint();
+      return true;
+    }
     function zoom(delta) {
       cancel();
       const previous = fitted ? displayedScale : scale;
       fitted = false;
-      scale = Math.min(2.6, Math.max(.12, previous * 1.2 ** delta));
+      scale = Math.min(2.6, Math.max(.05, previous * 1.2 ** delta));
       repaint();
     }
     function layout(width, height) {
@@ -217,7 +236,7 @@
     // Consumers with asynchronous work can compare their captured revision against current().
     // Camera commands and failed validations leave the selection and revision intact.
     window.AvalonSelection = Object.freeze({
-      current:() => selection, selectPreset, selectMap, selectDevice, reset, center:centerSelection, fit,
+      current:() => selection, selectPreset, selectMap, selectDevice, reset, center:centerSelection, fit, fitBounds,
       project:coordinates => projection?.project(coordinates),
       unproject:pixel => projection?.unproject(pixel),
     });

@@ -72,7 +72,7 @@ article{padding:12px 9px}td small{font-size:11px}
 #weather-scenarios .scenario-hour{border-top:1px solid var(--line)}
 #weather-scenarios dd{margin:0 0 6px;overflow-wrap:anywhere}
 #weather-scenarios li{overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css"><link rel="stylesheet" href="/event_timeline_bridge.css"><link rel="stylesheet" href="/trip_decision_view.css"><link rel="stylesheet" href="/plan_persistence.css">
+</style><link rel="stylesheet" href="/profile_ui.css"><link rel="stylesheet" href="/plan_entry.css"><link rel="stylesheet" href="/site_alternatives.css"><link rel="stylesheet" href="/event_timeline_bridge.css"><link rel="stylesheet" href="/trip_decision_view.css"><link rel="stylesheet" href="/plan_persistence.css"><link rel="stylesheet" href="/nl_sync_island.css">
 <header><strong><span>✳</span>Advanced Weather</strong><nav></nav><a href="/walkthrough">Jupiter example</a><a href="/explorer?offline=1" target="_blank" rel="noopener">Explorer ↗</a><a id="sky-open" href="#sky-view" aria-haspopup="dialog">Sky positions</a><a id="point-evidence-open" href="#point-evidence" aria-haspopup="dialog">Point evidence</a><a id="member-open" href="/avalon?replay=members">Member replay</a></header>
 <p id="forecast-loading" role="status">Loading retained forecasts… <a href="/explorer?offline=1">Open Explorer</a></p><main><aside></aside><article></article><div id="geo"><canvas tabindex="-1" aria-label="Avalon map" aria-describedby="point-instructions"></canvas><div class="loc"><b>Avalon Peninsula</b><br><small>Retained Avalon sample</small></div><div class="zoom"><button aria-label="Zoom out" onclick="zoom(-1)">−</button><button aria-label="Fit both towns" onclick="zoom(0)">Fit</button><button aria-label="Zoom in" onclick="zoom(1)">+</button></div><div id="background" style="position:absolute;left:8px;top:62px;max-width:calc(100% - 16px);background:#10212de8;padding:6px;border-radius:8px"><label>Background <select aria-label="Background" onchange="base=this.value;paint()"><option value="map">Map</option><option value="satellite">Satellite</option></select></label> <label>Layer opacity <input aria-label="Layer opacity" type="range" min="0" max="100" value="45" style="width:80px" oninput="opacity=+this.value/100;this.nextElementSibling.textContent=this.value+'%';paint()"><output>45%</output></label><div id="credit" style="font-size:10px;max-width:420px"></div></div><div id="point-tools">
 <select id="point-preset" aria-label="Public town" title="Select a public town"><option value="" disabled>Public towns</option><option value="stjohns" selected>St. John’s</option><option value="whitbourne">Whitbourne</option></select>
@@ -405,7 +405,7 @@ g.closePath();g.fill();g.stroke()}
 g=baseContext;if(!window.AvalonEventBridge||window.AvalonEventBridge.isWeatherOverlayEnabled()){g.globalAlpha=opacity;g.drawImage(weather,0,0,w,h);g.globalAlpha=1}vectors(true)
 g.strokeStyle='#5d8da84a';g.fillStyle='#9fbecb';g.font='11px system-ui';g.lineWidth=1
 for(let a=-60;a<-49;a+=.25){g.beginPath();g.moveTo(X(a),0);g.lineTo(X(a),h);g.stroke();if(w>600&&a%0.5===0)g.fillText(Math.abs(a)+'°W',X(a)+4,13)}
-for(let a=45;a<50;a+=.25){g.beginPath();g.moveTo(0,Y(a));g.lineTo(w,Y(a));g.stroke();if(w>600)g.fillText(a+'°N',5,Y(a)-4)}
+for(let a=45;a<=52;a+=.25){g.beginPath();g.moveTo(0,Y(a));g.lineTo(w,Y(a));g.stroke();if(w>600)g.fillText(a+'°N',5,Y(a)-4)}
 const primary=active[shaded]&&ready(shaded)?shaded:enabled().find(k=>ready(k))
 const selection=AvalonSelection.current();
 window.AvalonEventBridge?.paintOverlay?.(g,{width:w,height:h,project,presets:picker.presets,selection});
@@ -1175,5 +1175,9 @@ if(memberReplay)mountMemberReplay();
     planStore: window.AvalonPlanStore,
     planBinding: window.AvalonPlanBinding,
     tripDecision: window.AvalonTripDecision,
+  });
+  const {mountNlSyncIsland} = await import('/nl_sync_island.mjs');
+  window.AvalonNlSync = mountNlSyncIsland({
+    selectionApi: window.AvalonSelection,
   });
 }</script>

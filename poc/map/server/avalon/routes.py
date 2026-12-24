@@ -1245,6 +1245,128 @@ def register(app):
         from .hrdps_refresh import hrdps_contract_summary
         return JSONResponse(hrdps_contract_summary(), headers=HEADERS)
 
+    def _get_sync_manager(request: Request):
+        manager = getattr(request.app.state, 'sync_manager', None)
+        if manager is None:
+            from .sync_manager import SyncManager
+            offline_env = os.environ.get('ADVANCED_WEATHER_OFFLINE') == '1'
+            auto_sync_env = os.environ.get('ADVANCED_WEATHER_AUTO_SYNC') == '1' and not offline_env
+            manager = SyncManager(
+                auto_sync=auto_sync_env,
+                offline_mode=(offline_env or not auto_sync_env),
+            )
+            request.app.state.sync_manager = manager
+        return manager
+
+    @app.get('/avalon/sync/status')
+    def avalon_sync_status(request: Request):
+        guard(request)
+        if request.query_params:
+            raise HTTPException(400, 'Unexpected sync status query parameters')
+        manager = _get_sync_manager(request)
+        return JSONResponse(manager.status(), headers=HEADERS)
+
+    @app.post('/avalon/sync/refresh')
+    async def avalon_sync_refresh(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid sync refresh request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate sync refresh key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 4096:
+                raise HTTPException(413, 'Sync refresh request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'Sync refresh body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        if type(payload) is not dict:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'invalid_type',
+                 'message': 'Request body must be a JSON object.'},
+                status_code=400, headers=HEADERS,
+            )
+        allowed = {'sources', 'force', 'include_billable'}
+        extra = sorted(set(payload.keys()) - allowed)
+        if extra:
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'unexpected_field',
+                 'message': f"Unexpected field(s): {', '.join(extra)}."},
+                status_code=400, headers=HEADERS,
+            )
+        from .sync_manager import SyncValidationError
+        manager = _get_sync_manager(request)
+        try:
+            result = await run_in_threadpool(
+                lambda: manager.trigger_refresh(
+                    sources=payload.get('sources'),
+                    force=payload.get('force', False),
+                    include_billable=payload.get('include_billable', False),
+                    background=True,
+                )
+            )
+            return JSONResponse(result, headers=HEADERS)
+        except SyncValidationError as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+
+    @app.post('/avalon/nl/inspect')
+    async def avalon_nl_inspect(request: Request):
+        private_replay(request)
+        if (request.headers.get('content-encoding')
+                or request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json'):
+            raise HTTPException(400, 'Invalid NL inspect request')
+
+        def unique_record(pairs):
+            result = dict(pairs)
+            if len(result) != len(pairs):
+                raise ValueError('Duplicate NL inspect key')
+            return result
+
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 4096:
+                raise HTTPException(413, 'NL inspect request too large')
+            body.extend(chunk)
+        try:
+            payload = json.loads(body, object_pairs_hook=unique_record)
+        except (ValueError, TypeError, RecursionError, OverflowError):
+            return JSONResponse(
+                {'status': 'invalid', 'code': 'malformed_json',
+                 'message': 'NL inspect body must be valid JSON with unique keys.'},
+                status_code=400, headers=HEADERS,
+            )
+        from .nl_archive import ArchiveIntegrityError, ArchiveValidationError
+        from .sync_manager import SyncValidationError
+        manager = _get_sync_manager(request)
+        try:
+            result = await run_in_threadpool(manager.inspect_island_point, payload)
+            return JSONResponse(result, headers=HEADERS)
+        except (SyncValidationError, ArchiveValidationError) as exc:
+            return JSONResponse(
+                {'status': 'invalid', 'code': exc.code, 'message': exc.message},
+                status_code=400, headers=HEADERS,
+            )
+        except ArchiveIntegrityError as exc:
+            return JSONResponse(
+                {'status': 'unavailable', 'code': exc.code, 'message': exc.message},
+                status_code=503, headers=HEADERS,
+            )
+
     @app.post('/avalon/weather/check-schedule')
     async def weather_check_schedule(request: Request):
         private_replay(request)

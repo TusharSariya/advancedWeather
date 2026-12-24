@@ -77,6 +77,17 @@ Cross-source flags, available once [#932](https://github.com/TusharSariya/advanc
 - `--source-workers N`: maximum number of sources backfilled at once (`1..5`).
 - `--sequential-sources`: backfill one source at a time, for example on a constrained host.
 
+### HRDPS runs from dynamical.org (`2026-07-09` until the Datamart window)
+Runs older than the ~30-day Datamart window need the `dynamical-catalog` package (Python 3.12+). Without it they are reported once and skipped. Add `--with dynamical-catalog` to the backfill command above, or run the ingestor alone:
+```bash
+PYTHONPATH=poc/map/server:. uv run --python 3.13 --with fastapi --with httpx --with numpy \
+  --with uvicorn --with numcodecs --with blosc2 --with eccodes --with google-crc32c \
+  --with dynamical-catalog==1.1.1 \
+  python -B -m avalon.nl_hrdps_ingest --archive-dir <TEMP_ARCHIVE_DIR> --backend dynamical \
+  --start-utc 2026-09-01T00:00:00Z --end-utc 2026-09-01T00:00:00Z --lead-hours 0-24
+```
+See the [one-run trial](hrdps-dynamical-trial.md) for pinned versions, value checks and the measured size of the full fill.
+
 ### Optional billable WeatherNext 3 (`-2w → +15d`) dry-run & gated flag
 ```bash
 # Quote exact shard/byte/USD plan ($0.00 spent):

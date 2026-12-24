@@ -13,10 +13,12 @@ Supports three pluggable backends writing cropped Island of Newfoundland
 
 2. **Historical ``dynamical.org`` / Source Cooperative Zarr (``2026-07-09+``):**
    Reads ``total_cloud_cover_atmosphere`` (preserving ``lead_time=0`` ``NaN``
-   honestly — never coercing to ``0%``!), ``temperature_2m``,
-   ``relative_humidity_2m``, and ``wind_u_10m``/``wind_v_10m`` (plus derived
-   ``wind_speed_10m``), cropped to ``NL_ISLAND_BBOX`` and quantized to
-   ``uint8`` / ``int16`` Blosc2 blobs.
+   honestly — never coercing to ``0%``!), ``temperature_2m`` (published in
+   Celsius, stored in kelvin) and ``wind_speed_10m``, cropped to
+   ``NL_ISLAND_BBOX`` and quantized to ``uint8`` / ``int16`` Blosc2 blobs. The
+   dataset has no relative humidity or u/v wind, so those fields are reported
+   as missing. Needs ``dynamical-catalog`` (Python 3.12+); see
+   ``docs/experiments/m7/hrdps-dynamical-trial.md``.
 
 3. **Optional local CaSPAr import (``2025-12 → 2026-07-08``):**
    Imports user-supplied local CaSPAr NetCDF or GRIB2 files when provided.
@@ -41,11 +43,12 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import math
 from pathlib import Path
 import re
 import sys
-from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
+from typing import Any, Callable, Iterable, Iterator, Mapping, Protocol, Sequence
 
 import numpy as np
 
@@ -69,6 +72,8 @@ from .provider_cache_policy import (
     SILENT_FALLBACK_PERMITTED,
 )
 
+_LOG = logging.getLogger(__name__)
+
 # ---------------------------------------------------------------------------
 # Constants & M7.1.2 audit facts
 # ---------------------------------------------------------------------------
@@ -89,6 +94,7 @@ HRDPS_TARGET_HISTORY_START_UTC = "2025-12-01T00:00:00Z"
 HRDPS_GAP_REASON_PRE_DYNAMICAL = "hrdps_archive_starts_2026_07_09"
 HRDPS_GAP_REASON_OUTSIDE_DATAMART = "msc_datamart_retention_expired"
 HRDPS_GAP_REASON_NO_LOCAL_CASPAR = "caspar_local_files_missing"
+HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT = "dynamical_run_absent"
 
 HRDPS_DATAMART_BASES: tuple[str, ...] = (
     "https://dd.weather.gc.ca",
@@ -298,7 +304,7 @@ HRDPS_FIELD_SPECS: dict[str, HRDPSFieldSpec] = {
         grib_discipline=0,
         grib_category=2,
         grib_number=1,
-        dynamical_var=None,
+        dynamical_var="wind_speed_10m",
         optional=False,
         description="10 m wind speed (m/s)",
     ),
@@ -1231,29 +1237,158 @@ class MSCDatamartBackend:
 # ---------------------------------------------------------------------------
 
 
-def _default_dynamical_dataset_loader(run_utc: str) -> Mapping[str, Any]:
-    """Lazy loader for ``dynamical.org`` ``eccc-hrdps-forecast`` Icechunk Zarr."""
-    try:
-        import xarray as xr  # type: ignore[import-untyped]
-    except ImportError as exc:
-        raise HRDPSIngestError(
-            "dynamical_deps_unavailable",
-            "xarray/icechunk/zarr are required for live dynamical.org Zarr reads.",
-        ) from exc
+class _LazyRunVariables(Mapping[str, Any]):
+    """Read each variable of one run at most once, covering all of its leads."""
 
-    # Prefer dynamical_catalog when available; otherwise raise clearly.
-    try:
-        import dynamical_catalog  # type: ignore[import-untyped]
+    def __init__(self, names: Iterable[str], read: Callable[[str], dict[str, Any]]) -> None:
+        self._names = frozenset(names)
+        self._read = read
+        self._entries: dict[str, dict[str, Any]] = {}
+        self._failures: dict[str, Exception] = {}
 
-        ds = dynamical_catalog.open(HRDPS_DYNAMICAL_CATALOG_ID)
-    except ImportError as exc:
-        raise HRDPSIngestError(
-            "dynamical_deps_unavailable",
-            f"Install dynamical_catalog or pass a custom dataset_loader for {HRDPS_DYNAMICAL_CATALOG_ID}.",
-        ) from exc
-    _ = xr
-    dt = parse_rfc3339_instant(run_utc, "run_utc").replace(tzinfo=None)
-    return ds.sel(init_time=np.datetime64(dt.isoformat()))
+    def __getitem__(self, name: str) -> dict[str, Any]:
+        if name not in self._names:
+            raise KeyError(name)
+        if name in self._failures:
+            raise self._failures[name]
+        if name not in self._entries:
+            try:
+                self._entries[name] = self._read(name)
+            except Exception as exc:
+                # Without this, every lead would repeat the same failed download.
+                self._failures[name] = exc
+                raise
+        return self._entries[name]
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._names
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._names)
+
+    def __len__(self) -> int:
+        return len(self._names)
+
+
+class DynamicalCatalogLoader:
+    """Read runs from the ``dynamical.org`` ``eccc-hrdps-forecast`` Icechunk repository.
+
+    The dataset is opened once per loader. One stored chunk holds every lead of
+    a run, so a variable is read once for all leads, over the bbox window only.
+    Rows are returned south to north to match MSC Datamart GRIB2. Both backends
+    share one grid geometry record, so their row order must agree.
+    """
+
+    def __init__(
+        self,
+        *,
+        open_dataset: Callable[[], Any] | None = None,
+        bbox: Mapping[str, float] = NL_ISLAND_BBOX,
+    ) -> None:
+        self._open_dataset = open_dataset
+        self._bbox = dict(bbox)
+        self._opened: dict[str, Any] | None = None
+
+    def check_ready(self) -> None:
+        """Raise ``dynamical_deps_unavailable`` if the packages cannot be imported (no network)."""
+        if self._open_dataset is not None:
+            return
+        try:
+            import dynamical_catalog  # type: ignore[import-untyped]  # noqa: F401
+            import xarray  # type: ignore[import-untyped]  # noqa: F401
+        except ImportError as exc:
+            raise HRDPSIngestError(
+                "dynamical_deps_unavailable",
+                f"Reading {HRDPS_DYNAMICAL_CATALOG_ID} from dynamical.org needs the dynamical-catalog "
+                f"package on Python 3.12+ ({exc}). Re-run with 'uv run --with dynamical-catalog ...'.",
+            ) from exc
+
+    def _open(self) -> dict[str, Any]:
+        if self._opened is not None:
+            return self._opened
+        self.check_ready()
+        if self._open_dataset is not None:
+            ds = self._open_dataset()
+        else:
+            import dynamical_catalog  # type: ignore[import-untyped]
+
+            # Resolves the repository location from STAC on every open.
+            ds = dynamical_catalog.open(HRDPS_DYNAMICAL_CATALOG_ID, chunks=None)
+
+        lat = np.asarray(ds["latitude"].values, dtype=np.float64)
+        lon = _normalize_lon_180(ds["longitude"].values)
+        if lat.ndim != 2 or lat.shape != lon.shape:
+            raise HRDPSIngestError(
+                "invalid_coordinates",
+                f"Expected matching 2D latitude/longitude; got {lat.shape} and {lon.shape}.",
+            )
+        inside = (
+            (lat >= float(self._bbox["lat_min"]))
+            & (lat <= float(self._bbox["lat_max"]))
+            & (lon >= float(self._bbox["lon_min"]))
+            & (lon <= float(self._bbox["lon_max"]))
+        )
+        rows, cols = np.nonzero(inside)
+        if rows.size == 0:
+            raise HRDPSIngestError("empty_crop", "No dataset grid points fall inside the bbox.")
+        r0, r1 = int(rows.min()), int(rows.max()) + 1
+        c0, c1 = int(cols.min()), int(cols.max()) + 1
+        north_up = bool(lat[0, c0] > lat[-1, c0])
+        step = -1 if north_up else 1
+        self._opened = {
+            "ds": ds,
+            "window": {"y": slice(r0, r1), "x": slice(c0, c1)},
+            "step": step,
+            "lat": lat[r0:r1, c0:c1][::step].copy(),
+            "lon": lon[r0:r1, c0:c1][::step].copy(),
+            "row_offset": lat.shape[0] - r1 if north_up else r0,
+            "col_offset": c0,
+            "init_times": np.asarray(ds["init_time"].values).astype("datetime64[s]"),
+            "lead_hours": [
+                int(v) for v in np.asarray(ds["lead_time"].values).astype("timedelta64[h]").astype(np.int64)
+            ],
+        }
+        return self._opened
+
+    def __call__(self, run_utc: str) -> Mapping[str, Any]:
+        opened = self._open()
+        ds = opened["ds"]
+        run_np = np.datetime64(parse_rfc3339_instant(run_utc, "run_utc").replace(tzinfo=None), "s")
+        matches = np.flatnonzero(opened["init_times"] == run_np)
+        if matches.size == 0:
+            raise HRDPSIngestError(
+                HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT,
+                f"Run is not in the {HRDPS_DYNAMICAL_CATALOG_ID} dataset.",
+            )
+        run_idx = int(matches[0])
+
+        def _read(name: str) -> dict[str, Any]:
+            da = ds[name]
+            values = np.asarray(da.isel(init_time=run_idx, **opened["window"]).values, dtype=np.float32)
+            return {"data": values[:, :: opened["step"], :], "units": str(da.attrs.get("units", ""))}
+
+        return {
+            "lead_hours": opened["lead_hours"],
+            "lat": opened["lat"],
+            "lon": opened["lon"],
+            "row_offset": opened["row_offset"],
+            "col_offset": opened["col_offset"],
+            "variables": _LazyRunVariables((str(v) for v in ds.data_vars), _read),
+        }
+
+
+def _dataset_has_variable(dataset: Mapping[str, Any], var_name: str) -> bool:
+    if hasattr(dataset, "data_vars"):
+        return var_name in dataset.data_vars
+    variables = dataset.get("variables")
+    return isinstance(variables, Mapping) and var_name in variables
+
+
+def _to_kelvin_if_celsius(data: np.ndarray, units: str, field_name: str) -> tuple[np.ndarray, str]:
+    """Convert Celsius temperatures to the archive's kelvin; leave other units unchanged."""
+    if field_name == "temperature_2m" and units.strip() in ("degree_Celsius", "degrees_Celsius", "degC", "celsius"):
+        return data + np.float32(273.15), "K"
+    return data, units
 
 
 def _extract_zarr_field_entry(
@@ -1309,10 +1444,16 @@ class DynamicalZarrBackend:
         grid_id: str = HRDPS_GRID_ID,
         revision: str = "r001",
     ) -> None:
-        self._dataset_loader = dataset_loader or _default_dynamical_dataset_loader
+        self._dataset_loader = dataset_loader or DynamicalCatalogLoader(bbox=bbox)
         self.bbox = dict(bbox)
         self.grid_id = grid_id
         self.revision = revision
+
+    def check_ready(self) -> None:
+        """Raise when the loader cannot work in this environment, before any run is fetched."""
+        check = getattr(self._dataset_loader, "check_ready", None)
+        if callable(check):
+            check()
 
     def supports_run(self, run_utc: str, *, now_utc: str) -> tuple[bool, CoverageGap | None]:
         run_dt = parse_rfc3339_instant(run_utc, "run_utc")
@@ -1362,6 +1503,17 @@ class DynamicalZarrBackend:
         try:
             dataset = self._dataset_loader(run_s)
         except Exception as exc:
+            if getattr(exc, "code", None) == HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT:
+                result.gaps.append(
+                    CoverageGap(
+                        start_utc=run_s,
+                        end_utc=run_s,
+                        reason=HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT,
+                        backend=self.backend_name,
+                        note=str(exc)[:240],
+                    )
+                )
+                return result
             result.errors.append(
                 {
                     "backend": self.backend_name,
@@ -1376,7 +1528,10 @@ class DynamicalZarrBackend:
             return result
 
         want_set = set(fields)
-        need_uv_for_speed = "wind_speed_10m" in want_set
+        # Every slice of a run has the same grid. Holding one copy saves hundreds of MB.
+        run_geom: dict[str, Any] = {}
+        # Use the provider's wind speed when published; otherwise derive it from u/v.
+        need_uv_for_speed = "wind_speed_10m" in want_set and not _dataset_has_variable(dataset, "wind_speed_10m")
 
         for lead_hour in lead_hours:
             lh = int(lead_hour)
@@ -1398,7 +1553,7 @@ class DynamicalZarrBackend:
 
             for field_name in ordered_fields:
                 spec = _resolve_field_spec(field_name)
-                if field_name == "wind_speed_10m":
+                if field_name == "wind_speed_10m" and need_uv_for_speed:
                     if u_crop is None or v_crop is None or uv_grid_meta is None:
                         result.missing_fields.append(f"wind_speed_10m@PT{lh:03d}H")
                         continue
@@ -1455,8 +1610,17 @@ class DynamicalZarrBackend:
                         result.missing_fields.append(f"{field_name}@PT{lh:03d}H")
                         continue
                     data_2d, lat, lon, raw_units, raw_rel = extracted
-                    units = _canonical_unit(raw_units, field_name)
+                    data_2d, converted_units = _to_kelvin_if_celsius(data_2d, raw_units, field_name)
+                    units = _canonical_unit(converted_units, field_name)
                     cropped, grid_meta, external_geom = crop_to_nl_bbox(data_2d, lat, lon, bbox=self.bbox)
+                    run_geom = run_geom or external_geom
+                    external_geom = run_geom
+                    if "row_offset" in dataset:
+                        # The loader already cropped; keep bounds relative to the full grid.
+                        bounds = grid_meta["crop_bounds"]
+                        for key, offset in (("r", "row_offset"), ("c", "col_offset")):
+                            bounds[f"{key}0"] += int(dataset[offset])
+                            bounds[f"{key}1"] += int(dataset[offset])
                     valid_count, nan_count = _validate_physical_range(cropped, spec)
                     rel_s, rel_source = _resolve_release_utc(
                         run_utc=run_s, received_utc=rec_s, release_utc=raw_rel
@@ -1482,6 +1646,7 @@ class DynamicalZarrBackend:
                     extra_meta = {
                         "backend": self.backend_name,
                         "source_variable": spec.dynamical_var,
+                        "source_units": raw_units,
                         "lead_hour": lh,
                         "retrospective_backfill": is_retrospective,
                         "release_utc_source": rel_source,
@@ -1533,6 +1698,19 @@ class DynamicalZarrBackend:
                             "optional": "true" if spec.optional else "false",
                         }
                     )
+        # A run can be indexed before it holds data. Cloud at lead 0 is always missing, so ignore it.
+        expected = [slc for slc in result.slices if (slc.field, slc.lead_hour) != ("total_cloud_cover", 0)]
+        if expected and not result.errors and all(slc.extra_meta["is_all_nan"] for slc in expected):
+            result.slices.clear()
+            result.gaps.append(
+                CoverageGap(
+                    start_utc=run_s,
+                    end_utc=run_s,
+                    reason=HRDPS_GAP_REASON_DYNAMICAL_RUN_ABSENT,
+                    backend=self.backend_name,
+                    note=f"Run is indexed in {HRDPS_DYNAMICAL_CATALOG_ID} but every requested value is missing.",
+                )
+            )
         return result
 
 
@@ -1965,7 +2143,53 @@ def sync_once(
         r for r in completed_runs if parse_rfc3339_instant(r, "run_utc") < HRDPS_DYNAMICAL_START_DT
     }
 
+    def _choose_backend(run_utc: str) -> tuple[HRDPSBackend | None, list[CoverageGap]]:
+        rejected: list[CoverageGap] = []
+        for backend in active_backends:
+            ok, gap = backend.supports_run(run_utc, now_utc=now_s)
+            if ok:
+                return backend, rejected
+            if gap is not None:
+                rejected.append(gap)
+        return None, rejected
+
+    # Report a backend that cannot run here once, before fetching, and skip only its runs.
+    blocked_runs: set[str] = set()
+    pending_by_backend: dict[int, tuple[HRDPSBackend, list[str]]] = {}
     for run_s in planned_runs:
+        if resume and run_s in completed_runs:
+            continue
+        candidate, _ = _choose_backend(run_s)
+        if candidate is not None:
+            pending_by_backend.setdefault(id(candidate), (candidate, []))[1].append(run_s)
+    for candidate, pending in pending_by_backend.values():
+        check_ready = getattr(candidate, "check_ready", None)
+        if not callable(check_ready):
+            continue
+        try:
+            check_ready()
+        except HRDPSIngestError as exc:
+            blocked_runs.update(pending)
+            message = f"{len(pending)} planned run(s) from {pending[0]} to {pending[-1]} not fetched. {exc.message}"
+            _LOG.warning("HRDPS backend %s unavailable: %s", candidate.backend_name, message)
+            all_errors.append(
+                {
+                    "backend": candidate.backend_name,
+                    "run_utc": "*",
+                    "first_run_utc": pending[0],
+                    "last_run_utc": pending[-1],
+                    "blocked_run_count": str(len(pending)),
+                    "field": "*",
+                    "lead_hour": "*",
+                    "code": exc.code,
+                    "message": message,
+                    "optional": "false",
+                }
+            )
+
+    for run_s in planned_runs:
+        if run_s in blocked_runs:
+            continue
         if max_runs is not None and runs_processed >= int(max_runs):
             break
         if resume and run_s in completed_runs:
@@ -1973,15 +2197,7 @@ def sync_once(
             continue
 
         run_dt = parse_rfc3339_instant(run_s, "run_utc")
-        chosen: HRDPSBackend | None = None
-        candidate_gaps: list[CoverageGap] = []
-        for backend in active_backends:
-            ok, gap = backend.supports_run(run_s, now_utc=now_s)
-            if ok:
-                chosen = backend
-                break
-            if gap is not None:
-                candidate_gaps.append(gap)
+        chosen, candidate_gaps = _choose_backend(run_s)
 
         if chosen is None:
             if candidate_gaps:
@@ -2167,6 +2383,7 @@ def sync_once(
         "bytes_written": bytes_written,
         "missing_fields": sorted(set(missing_fields)),
         "coverage_gaps": merged_gaps,
+        "runs_blocked": len(blocked_runs),
         "errors": all_errors[:50],
         "covered_pre_boundary_runs": len(covered_pre_boundary),
         "hrdps_dynamical_start_utc": HRDPS_DYNAMICAL_START_UTC,

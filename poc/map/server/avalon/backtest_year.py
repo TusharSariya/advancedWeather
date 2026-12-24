@@ -35,6 +35,14 @@ ADR compliance:
   backtest metrics conditional on site access and weather-only open-sky bounds.
 - **ADR 0003:** Zero network access, zero archive writes, zero raw private
   coordinate keys or local filesystem paths in JSON or Markdown outputs.
+
+``--reconstruction`` is a separate, opt-in **research reconstruction** (#947,
+ADR 0004) for backfilled forecasts, which the strict mode above excludes. It
+assumes each run was available at its initialisation time plus a documented
+per-source delay, scores total cloud at 00 and 06 UTC against GOES-19, and
+compares with persistence and trailing climatology. It is not a causal replay,
+shares no aggregation or output shape with the strict mode and does not run the
+V4 drive-or-stay decision.
 """
 
 from __future__ import annotations
@@ -53,6 +61,8 @@ import re
 import sys
 from typing import Any
 
+import numpy as np
+
 from .live_outlook import (
     DEFAULT_PACKUP_S,
     DEFAULT_PRICES,
@@ -61,7 +71,7 @@ from .live_outlook import (
     OSRM_WHITBOURNE_OUTBOUND_S,
     OSRM_WHITBOURNE_RETURN_S,
 )
-from .nl_archive import NLArchive, resolve_archive_dir
+from .nl_archive import _GRID_SELECT_COLS, NLArchive, _find_nearest_cell, resolve_archive_dir
 from .nl_context_ingest import NL_ANCHORS
 from .nl_truth_ingest import (
     load_goes_point_truth,
@@ -1916,6 +1926,669 @@ def _fmt_num(val: float | None, digits: int = 3) -> str:
     return "n/a" if val is None else f"{val:.{digits}f}"
 
 
+# ---------------------------------------------------------------------------
+# Research reconstruction (#947, ADR 0004): opt-in, never mixed with the above
+# ---------------------------------------------------------------------------
+
+RECONSTRUCTION_LABEL = "research reconstruction"
+RECONSTRUCTION_SCHEMA_VERSION = "avalon-nl-backtest-reconstruction/v1"
+# Hours of the UTC day after local night D, just either side of the 01..05 UTC window.
+RECONSTRUCTION_VALID_HOURS_UTC: tuple[int, ...] = (0, 6)
+RECONSTRUCTION_MAX_RUN_AGE = timedelta(hours=48)
+RECONSTRUCTION_CLIMATOLOGY_NIGHTS = 30
+RECONSTRUCTION_CLIMATOLOGY_MIN_SAMPLES = 10
+RECONSTRUCTION_BLOCK_NIGHTS = 7
+RECONSTRUCTION_RESAMPLES = 1000
+RECONSTRUCTION_SEED = 947
+NO_DELAY_REASON = "no_documented_availability_delay"
+# A GOES scan stands for an hour if it starts within this range of it.
+_TRUTH_SCAN_BEFORE = timedelta(minutes=10)
+_TRUTH_SCAN_AFTER = timedelta(minutes=15)
+_RELEASE_FALLBACKS = frozenset({
+    "received_utc_fallback", "run_utc_fallback_omitted_by_provider", "unknown_conservative_received",
+})
+_GOES_SOURCE_ID = "goes19-abi"
+_ROW_COLUMNS = tuple(c.strip() for c in _GRID_SELECT_COLS.split(",") if c.strip())
+
+
+def _utc(text: str) -> datetime:
+    return datetime.fromisoformat(str(text).replace("Z", "+00:00")).astimezone(timezone.utc)
+
+
+def _archive_rows(archive: NLArchive, source: str, field: str) -> list[tuple[Any, ...]]:
+    """Every stored row of one source and field, read once. Read-only."""
+    with archive._read_conn(source) as db:  # noqa: SLF001 - same package reader
+        return db.execute(
+            f"SELECT {_GRID_SELECT_COLS} FROM grid_slices WHERE source = ? AND field = ?",  # noqa: S608
+            (source, field),
+        ).fetchall()
+
+
+def _revision_key(row: Mapping[str, Any]) -> tuple[Any, ...]:
+    return (str(row["revision"]), _utc(row["release_utc"]), _utc(row["received_utc"]), int(row["slice_id"]))
+
+
+class _SiteCells:
+    """Load verified slices and keep only the values at the public anchors."""
+
+    def __init__(self, archive: NLArchive, sites: Sequence[str]) -> None:
+        self.archive = archive
+        self.sites = tuple(sites)
+        self._values: dict[tuple[str, int], dict[str, np.ndarray]] = {}
+        self._cells: dict[tuple[Any, ...], dict[str, tuple[int, int]]] = {}
+        self._geometry: dict[str, Mapping[str, Any]] = {}
+        self._units: dict[tuple[str, int], str] = {}
+
+    def _grid_meta(self, record: Any, meta: Mapping[str, Any]) -> Mapping[str, Any]:
+        geom_id = record.extra_meta.get("grid_geometry_entity_id")
+        if "lat_axis" in meta or "lat_grid" in meta or not isinstance(geom_id, str):
+            return meta
+        if geom_id not in self._geometry:
+            # Large HRDPS grids keep their geometry in a JSON record. It is fixed
+            # grid shape, not forecast content, so it has no availability test.
+            from .nl_hrdps_ingest import HRDPS_GEOMETRY_RECORD_TYPE
+
+            found = self.archive.get_latest_json(
+                record.source, HRDPS_GEOMETRY_RECORD_TYPE, geom_id, record.run_utc, mode="any"
+            )
+            if found is None:
+                matches = self.archive.query_json_as_of(
+                    record.source, HRDPS_GEOMETRY_RECORD_TYPE, geom_id,
+                    "1970-01-01T00:00:00Z", "2100-01-01T00:00:00Z",
+                    decision_cutoff_utc="9999-12-31T00:00:00Z", mode="any",
+                    include_data=True, latest_per_valid=False,
+                )
+                found = matches[-1] if matches else None
+            if found is None or not isinstance(found.data, dict):
+                raise BacktestError("missing_grid_geometry", f"Archived grid geometry '{geom_id}' is missing.")
+            self._geometry[geom_id] = found.data
+        return self._geometry[geom_id]
+
+    def values(self, row: Mapping[str, Any]) -> tuple[dict[str, np.ndarray], str]:
+        """``({site_id: scalar or member vector}, units)`` for one stored row."""
+        key = (str(row["source"]) + "/" + str(row["field"]), int(row["slice_id"]))
+        if key not in self._values:
+            record, meta = self.archive._row_to_grid_record(  # noqa: SLF001 - verifies digest and blob
+                tuple(row[c] for c in _ROW_COLUMNS),
+                now_dt=datetime(1970, 1, 1, tzinfo=timezone.utc),
+                include_array=True,
+            )
+            axis = meta.get("lat_axis") or ()
+            cell_key = (
+                record.source, record.grid_id, record.shape, record.extra_meta.get("grid_geometry_entity_id"),
+                str(meta.get("bbox")), tuple(axis[:2]),
+            )
+            if cell_key not in self._cells:
+                grid = dict(self._grid_meta(record, meta))
+                self._cells[cell_key] = {s: _find_nearest_cell(grid, *_anchor_coords(s)) for s in self.sites}
+            assert record.array is not None
+            self._values[key] = {
+                site: np.array(record.array[..., r, c], dtype=np.float64)
+                for site, (r, c) in self._cells[cell_key].items()
+            }
+            self._units[key] = record.units
+        return self._values[key], self._units[key]
+
+
+class _AssumedForecasts:
+    """One source's runs at the scored hours, under an assumed availability delay.
+
+    Stored receipt times are left untouched and ignored here: a row counts as
+    available ``delay`` after its run time, or at the provider's own release time
+    if that was recorded and is later. Archive snapshot roles are ignored too, so
+    an older pinned run cannot hide a newer eligible one.
+    """
+
+    def __init__(self, archive: NLArchive, definition: SourceDefinition, delay: timedelta) -> None:
+        self.delay = delay
+        self.steps: dict[datetime, dict[datetime, list[dict[str, Any]]]] = {}
+        self.first_available: dict[datetime, datetime] = {}
+        self.delayed_by_release = 0
+        for raw in _archive_rows(archive, definition.archive_sources[0], definition.primary_field):
+            row = dict(zip(_ROW_COLUMNS, raw, strict=True))
+            run, valid = _utc(row["run_utc"]), _utc(row["valid_utc"])
+            available = run + delay
+            extra = row["extra_meta_json"]
+            release_text = row["release_utc"]
+            if release_text not in (row["run_utc"], row["received_utc"]) and not any(
+                name in extra for name in _RELEASE_FALLBACKS
+            ):
+                release = _utc(release_text)
+                if release > available:
+                    available = release
+                    self.delayed_by_release += 1
+            row["assumed_available"] = available
+            self.first_available[run] = min(available, self.first_available.get(run, available))
+            by_valid = self.steps.setdefault(run, {})
+            if valid.hour in RECONSTRUCTION_VALID_HOURS_UTC and valid.minute == 0 and valid.second == 0:
+                by_valid.setdefault(valid, []).append(row)
+        self.runs = sorted(self.steps, reverse=True)
+
+    def select(
+        self, cutoff: datetime, valid_times: Sequence[datetime]
+    ) -> tuple[datetime | None, list[dict[str, Any]], str | None]:
+        """Newest run available by ``cutoff`` that has every scored hour."""
+        if not self.runs:
+            return None, [], "source_not_archived"
+        oldest = cutoff - RECONSTRUCTION_MAX_RUN_AGE
+        eligible_run_seen = late_run_seen = False
+        for run in self.runs:
+            if run < oldest or run > valid_times[0]:
+                continue
+            if self.first_available[run] > cutoff:
+                late_run_seen = True
+                continue
+            chosen = []
+            for valid in valid_times:
+                rows = [r for r in self.steps[run].get(valid, ()) if r["assumed_available"] <= cutoff]
+                if rows:
+                    chosen.append(max(rows, key=_revision_key))
+            if len(chosen) == len(valid_times):
+                return run, chosen, None
+            if all(self.steps[run].get(valid) for valid in valid_times):
+                late_run_seen = True  # holds the hours, published later than assumed
+            else:
+                eligible_run_seen = True
+        if eligible_run_seen:
+            return None, [], "missing_step"
+        return None, [], "run_not_available_by_cutoff" if late_run_seen else "no_archived_run"
+
+
+class _Outcomes:
+    """GOES-19 ACM clear/cloudy at the anchors: outcome labels and baseline history.
+
+    Labels are read with no receipt cutoff, as in the strict mode. ``label`` is
+    ``None`` for a missing scan, a non-zero DQF or an unknown code.
+    """
+
+    def __init__(self, archive: NLArchive, cells: _SiteCells) -> None:
+        self.cells = cells
+        self.rows: dict[str, dict[datetime, list[dict[str, Any]]]] = {}
+        for field in ("acm", "acm_dqf"):
+            by_hour: dict[datetime, list[dict[str, Any]]] = {}
+            for raw in _archive_rows(archive, _GOES_SOURCE_ID, field):
+                row = dict(zip(_ROW_COLUMNS, raw, strict=True))
+                if row["snapshot_role"] not in ("latest_valid", "both"):
+                    continue
+                valid = _utc(row["valid_utc"])
+                hour = (valid + _TRUTH_SCAN_BEFORE).replace(minute=0, second=0, microsecond=0)
+                if hour.hour in RECONSTRUCTION_VALID_HOURS_UTC and -_TRUTH_SCAN_BEFORE <= valid - hour <= _TRUTH_SCAN_AFTER:
+                    by_hour.setdefault(hour, []).append(row)
+            self.rows[field] = by_hour
+
+    def label(self, site: str, hour: datetime) -> int | None:
+        scans = self.rows["acm"].get(hour)
+        if not scans:
+            return None
+        scan = min(scans, key=lambda r: (abs(_utc(r["valid_utc"]) - hour), -int(r["slice_id"])))
+        flags = [r for r in self.rows["acm_dqf"].get(hour, ()) if r["valid_utc"] == scan["valid_utc"]]
+        if not flags:
+            return None
+        dqf = self.cells.values(max(flags, key=_revision_key))[0][site]
+        code = self.cells.values(scan)[0][site]
+        if not (np.isfinite(dqf) and np.isfinite(code)) or int(dqf) != 0 or int(round(float(code))) not in (0, 1, 2, 3):
+            return None
+        return 1 if int(round(float(code))) <= 1 else 0
+
+    def persistence(self, site: str, hour: datetime, lead_day: int) -> int | None:
+        """The same hour on the last night that had finished at the cutoff."""
+        return self.label(site, hour - lead_day * _DAY)
+
+    def climatology(self, site: str, hour: datetime, lead_day: int) -> float | None:
+        """Trailing clear frequency at the same hour over the nights before the cutoff."""
+        seen = [
+            y for k in range(lead_day, lead_day + RECONSTRUCTION_CLIMATOLOGY_NIGHTS)
+            if (y := self.label(site, hour - k * _DAY)) is not None
+        ]
+        if len(seen) < RECONSTRUCTION_CLIMATOLOGY_MIN_SAMPLES:
+            return None
+        return sum(seen) / len(seen)
+
+
+def _clear_probability(
+    definition: SourceDefinition, values: np.ndarray, units: str, clear_min: float
+) -> float | None:
+    """Fraction of members (0 or 1 if deterministic) with clear sky fraction >= ``clear_min``."""
+    if units == "%":
+        cloud = values / 100.0
+    elif units in ("1", "(0 - 1)"):
+        cloud = values
+    else:
+        raise BacktestError("incompatible_unit", f"Unsupported cloud units {units!r} for {definition.id}.")
+    if cloud.shape != (() if definition.member_count is None else (definition.member_count,)):
+        return None
+    if not np.all(np.isfinite(cloud)):
+        return None
+    return float(np.mean((1.0 - cloud) >= clear_min - 1e-6))
+
+
+def _block_intervals(
+    night_index: Sequence[int], night_count: int, columns: Mapping[str, Sequence[float]]
+) -> dict[str, np.ndarray] | None:
+    """Resampled means of each column, drawing whole blocks of consecutive nights."""
+    block = RECONSTRUCTION_BLOCK_NIGHTS
+    if len(set(night_index)) < 2 * block:
+        return None
+    rng = np.random.default_rng(RECONSTRUCTION_SEED)
+    blocks = math.ceil(night_count / block)
+    starts = rng.integers(0, night_count, size=(RECONSTRUCTION_RESAMPLES, blocks))
+    picks = ((starts[:, :, None] + np.arange(block)) % night_count).reshape(RECONSTRUCTION_RESAMPLES, -1)
+    picks = picks[:, :night_count]
+    idx = np.asarray(night_index)
+    counts = np.bincount(idx, minlength=night_count)[picks].sum(axis=1)
+    keep = counts > 0
+    return {
+        name: np.bincount(idx, weights=np.asarray(col, dtype=np.float64), minlength=night_count)[picks]
+        .sum(axis=1)[keep] / counts[keep]
+        for name, col in columns.items()
+    }
+
+
+def _interval(samples: np.ndarray | None) -> list[float] | None:
+    if samples is None or samples.size == 0:
+        return None
+    return [round(float(v), 6) for v in np.percentile(samples, (2.5, 97.5))]
+
+
+def _mean(values: Sequence[float]) -> float | None:
+    return round(sum(values) / len(values), 6) if values else None
+
+
+def _score_block(keys: Sequence[tuple[int, str, int]], data: Mapping[tuple[int, str, int], tuple[Any, ...]],
+                 night_count: int) -> dict[str, Any]:
+    """Brier scores of the model and both baselines on exactly the given samples."""
+    errors = {
+        name: [(data[k][col] - data[k][1]) ** 2 for k in keys]
+        for name, col in (("model", 0), ("persistence", 2), ("climatology", 3))
+    }
+    nights = [k[0] for k in keys]
+    boot = _block_intervals(nights, night_count, errors)
+    brier = {name: _mean(vals) for name, vals in errors.items()}
+    skill = None
+    if errors["climatology"] and sum(errors["climatology"]) > 0:
+        skill = round(1.0 - sum(errors["model"]) / sum(errors["climatology"]), 6)
+    skill_boot = diff_boot = None
+    if boot is not None:
+        ok = boot["climatology"] > 0
+        skill_boot = 1.0 - boot["model"][ok] / boot["climatology"][ok]
+        diff_boot = boot["model"] - boot["persistence"]
+    return {
+        "n_nights": len(set(nights)),
+        "n_samples": len(keys),
+        "observed_clear_frequency": _mean([float(data[k][1]) for k in keys]),
+        "brier_model": brier["model"],
+        "brier_model_ci95": _interval(boot["model"] if boot else None),
+        "brier_persistence": brier["persistence"],
+        "brier_climatology": brier["climatology"],
+        "skill_vs_climatology": skill,
+        "skill_vs_climatology_ci95": _interval(skill_boot),
+        "brier_model_minus_persistence": (
+            round(brier["model"] - brier["persistence"], 6) if keys else None
+        ),
+        "brier_model_minus_persistence_ci95": _interval(diff_boot),
+    }
+
+
+def _reconstruct(
+    archive: NLArchive,
+    sources: Sequence[SourceDefinition],
+    delays: Mapping[str, int],
+    outcomes: _Outcomes,
+    cells: _SiteCells,
+    dates: Sequence[date],
+    sites: Sequence[str],
+    lead_days: Sequence[int],
+    clear_min: float,
+) -> dict[str, dict[int, dict[str, Any]]]:
+    """``{model: {lead: {samples, reasons, runs, ...}}}`` for one set of delays.
+
+    A sample is ``(night index, site, hour) -> (p, y, persistence, climatology)``;
+    a missing part stays ``None``.
+    """
+    out: dict[str, dict[int, dict[str, Any]]] = {}
+    for definition in sources:
+        model = definition.backtest.model_id
+        forecasts = _AssumedForecasts(archive, definition, timedelta(hours=delays[model]))
+        out[model] = {}
+        for lead in lead_days:
+            if not definition.backtest.covers(lead):
+                continue
+            samples: dict[tuple[int, str, int], tuple[Any, ...]] = {}
+            reasons: Counter[str] = Counter()
+            runs: dict[int, datetime] = {}
+            ages: list[float] = []
+            missing_truth = 0
+            for index, night in enumerate(dates):
+                cutoff = _utc(_cutoff_utc_for_lead(night, lead))
+                following = night + _DAY
+                hours = [
+                    datetime(following.year, following.month, following.day, h, tzinfo=timezone.utc)
+                    for h in RECONSTRUCTION_VALID_HOURS_UTC
+                ]
+                run, rows, reason = forecasts.select(cutoff, hours)
+                if run is None:
+                    if _before_archive(definition, night):
+                        reason = definition.earliest_gap or reason
+                    reasons[str(reason)] += 1
+                    continue
+                night_samples: dict[tuple[int, str, int], tuple[Any, ...]] = {}
+                has_forecast = False
+                for hour, row in zip(hours, rows, strict=True):
+                    values, units = cells.values(row)
+                    for site in sites:
+                        p = _clear_probability(definition, values[site], units, clear_min)
+                        if p is None:
+                            continue
+                        has_forecast = True
+                        y = outcomes.label(site, hour)
+                        if y is None:
+                            missing_truth += 1
+                            continue
+                        night_samples[(index, site, hour.hour)] = (
+                            p, y, outcomes.persistence(site, hour, lead), outcomes.climatology(site, hour, lead),
+                        )
+                if not night_samples:
+                    reasons["truth_unavailable" if has_forecast else "cloud_values_missing"] += 1
+                    continue
+                samples.update(night_samples)
+                runs[index] = run
+                ages.append((cutoff - run).total_seconds() / 3600.0)
+            out[model][lead] = {
+                "samples": samples,
+                "reasons": reasons,
+                "runs": runs,
+                "mean_run_age_hours": _mean(ages),
+                "truth_missing_site_hours": missing_truth,
+                "rows_delayed_by_provider_release": forecasts.delayed_by_release,
+            }
+    return out
+
+
+def _matched(samples: Mapping[tuple[int, str, int], tuple[Any, ...]]) -> list[tuple[int, str, int]]:
+    """Samples that also have both baselines."""
+    return sorted(k for k, v in samples.items() if v[2] is not None and v[3] is not None)
+
+
+def run_reconstruction_with_archive(
+    archive: NLArchive,
+    *,
+    start_date: str | date,
+    end_date: str | date,
+    pairs: Sequence[str | CoastalInlandPair] = DEFAULT_PAIRS,
+    lead_days: Sequence[int] = DEFAULT_LEAD_DAYS,
+    clear_min_fraction: Fraction | int | float | str = DEFAULT_CLEAR_MIN_FRACTION,
+    forbidden_paths: Sequence[str] = (),
+    registry: SourceRegistry = DEFAULT_REGISTRY,
+) -> dict[str, Any]:
+    """Research reconstruction of cloud skill for backfilled runs (ADR 0004).
+
+    Not a causal backtest: availability is assumed, never observed. The archive is
+    only read, and no estimated time is written anywhere but in the returned dict.
+    """
+    start_d = _parse_iso_date(start_date, "start_date")
+    end_d = _parse_iso_date(end_date, "end_date")
+    if end_d < start_d:
+        raise BacktestError("invalid_window", "end_date must be >= start_date.")
+    norm_pairs = tuple(parse_pair_spec(p) for p in pairs)
+    if not norm_pairs:
+        raise BacktestError("invalid_pairs", "At least one coastal-vs-inland pair is required.")
+    leads = tuple(sorted({int(ld) for ld in lead_days}))
+    if not leads or any(ld < 1 for ld in leads):
+        raise BacktestError("invalid_lead_days", "lead_days must contain positive integers.")
+    clear_min = _to_fraction(clear_min_fraction, "clear_min_fraction")
+    if not Fraction(0) < clear_min <= Fraction(1):
+        raise BacktestError("invalid_thresholds", "Must satisfy 0 < clear_min_fraction <= 1.")
+
+    dates = [start_d + timedelta(days=i) for i in range((end_d - start_d).days + 1)]
+    sites = sorted({s for p in norm_pairs for s in (p.home_site_id, p.inland_site_id)})
+    backtestable = registry.backtest_sources()
+    sources = tuple(d for d in backtestable if d.backtest.availability is not None)
+    skipped = [
+        {"source_id": d.id, "label": d.label, "reason": NO_BACKTEST_REASON}
+        for d in registry if d.kind in FORECAST_KINDS and d.backtest is None
+    ] + [
+        {"source_id": d.id, "label": d.label, "reason": NO_DELAY_REASON}
+        for d in backtestable if d.backtest.availability is None
+    ]
+
+    cells = _SiteCells(archive, sites)
+    outcomes = _Outcomes(archive, cells)
+    args = (outcomes, cells, dates, sites, leads, float(clear_min))
+    main_delays = {d.backtest.model_id: d.backtest.availability.delay_hours for d in sources}
+    later_delays = {d.backtest.model_id: d.backtest.availability.later_delay_hours for d in sources}
+    primary = _reconstruct(archive, sources, main_delays, *args)
+    later = _reconstruct(archive, sources, later_delays, *args)
+
+    models: dict[str, Any] = {}
+    sensitivity: dict[str, Any] = {}
+    for definition in sources:
+        model = definition.backtest.model_id
+        by_lead: dict[str, Any] = {}
+        later_by_lead: dict[str, Any] = {}
+        for lead, got in primary[model].items():
+            samples = got["samples"]
+            scored = len({k[0] for k in samples})
+            entry = {
+                "lead_day": lead,
+                "nights_total": len(dates),
+                "nights_scored": scored,
+                "nights_missing": len(dates) - scored,
+                "missing_night_reasons": dict(sorted(got["reasons"].items())),
+                "n_samples_with_truth": len(samples),
+                "truth_missing_site_hours": got["truth_missing_site_hours"],
+                "brier_model_all_samples": _mean([(v[0] - v[1]) ** 2 for v in samples.values()]),
+                "against_baselines": _score_block(_matched(samples), samples, len(dates)),
+                "mean_run_age_hours_at_cutoff": got["mean_run_age_hours"],
+                "rows_delayed_by_provider_release": got["rows_delayed_by_provider_release"],
+            }
+            entry["by_season"] = {}
+            for season in SEASONS:
+                keys = [k for k in samples if season_for_date(dates[k[0]]) == season]
+                entry["by_season"][season] = {
+                    "n_samples": len(keys),
+                    "brier_model": _mean([(samples[k][0] - samples[k][1]) ** 2 for k in keys]),
+                }
+            by_lead[f"day_{lead}"] = entry
+
+            alt = later[model][lead]
+            later_by_lead[f"day_{lead}"] = {
+                "nights_scored": len({k[0] for k in alt["samples"]}),
+                "nights_with_a_different_run": sum(
+                    1 for i in set(got["runs"]) | set(alt["runs"]) if got["runs"].get(i) != alt["runs"].get(i)
+                ),
+                "against_baselines": _score_block(_matched(alt["samples"]), alt["samples"], len(dates)),
+            }
+        delay = definition.backtest.availability
+        models[model] = {
+            "model": model,
+            "result_kind": RECONSTRUCTION_LABEL,
+            "label": definition.backtest.label,
+            "source_id": definition.archive_sources[0],
+            "member_count": definition.member_count,
+            "attribution": definition.attribution,
+            "licence": definition.licence,
+            "assumed_delay_hours": delay.delay_hours,
+            "by_lead": by_lead,
+        }
+        sensitivity[model] = {"assumed_delay_hours": delay.later_delay_hours, "by_lead": later_by_lead}
+
+    shared: dict[str, Any] = {}
+    for lead in leads:
+        covering = [m for m in models if lead in primary[m]]
+        compared = [m for m in covering if _matched(primary[m][lead]["samples"])]
+        common = set.intersection(*(set(_matched(primary[m][lead]["samples"])) for m in compared)) if compared else set()
+        keys = sorted(common)
+        shared[f"day_{lead}"] = {
+            "compared_models": compared,
+            "excluded_models_with_no_scored_night": [m for m in covering if m not in compared],
+            "n_nights": len({k[0] for k in keys}),
+            "n_samples": len(keys),
+            "models": {m: _score_block(keys, primary[m][lead]["samples"], len(dates)) for m in compared},
+        }
+
+    out: dict[str, Any] = {
+        "schema_version": RECONSTRUCTION_SCHEMA_VERSION,
+        "result_kind": RECONSTRUCTION_LABEL,
+        "warning": (
+            "Research reconstruction: run availability is ASSUMED from documented delays, not observed. "
+            "Not a strictly causal replay, not comparable with strict results and not a trip-success probability."
+        ),
+        "start_date": start_d.isoformat(),
+        "end_date": end_d.isoformat(),
+        "night_count": len(dates),
+        "display_timezone": DISPLAY_TIMEZONE,
+        "cutoff_rule": "18:00 UTC on day D-(lead-1); a run counts only if initialisation + assumed delay <= cutoff",
+        "scored_valid_hours_utc": list(RECONSTRUCTION_VALID_HOURS_UTC),
+        "night_window_note": (
+            "Scored at 00 and 06 UTC of the following day (20:30 and 02:30 NST; 21:30 and 03:30 NDT), one hour "
+            "either side of the strict 01..05 UTC window. Forecast and truth use the same two hours. "
+            "No value is interpolated."
+        ),
+        "scored_quantity": (
+            "Fraction of members (0 or 1 if deterministic) with total-cloud clear fraction >= threshold at a site "
+            "and hour, against GOES-19 ACM clear or probably clear (DQF 0) there and then. Brier score."
+        ),
+        "clear_min_fraction": float(clear_min),
+        "sites": sites,
+        "run_selection": (
+            f"Newest eligible run with both hours, at most {int(RECONSTRUCTION_MAX_RUN_AGE.total_seconds() // 3600)} h "
+            "old at the cutoff; archive snapshot roles ignored"
+        ),
+        "baselines": {
+            "persistence": "Observed clear/cloudy at the same site and hour on the last night finished at the cutoff.",
+            "climatology": (
+                f"Trailing: observed clear frequency at the same site and hour over the "
+                f"{RECONSTRUCTION_CLIMATOLOGY_NIGHTS} nights before the cutoff, at least "
+                f"{RECONSTRUCTION_CLIMATOLOGY_MIN_SAMPLES} observed. Not leave-one-out."
+            ),
+            "truth_availability_assumption": (
+                "GOES-19 labels are read with no receipt cutoff. Baselines use only scans at least 12 h older "
+                "than the cutoff, assumed to have been obtainable by then."
+            ),
+        },
+        "uncertainty": {
+            "method": "moving-block bootstrap over nights, circular, 95 % percentile interval",
+            "block_nights": RECONSTRUCTION_BLOCK_NIGHTS,
+            "resamples": RECONSTRUCTION_RESAMPLES,
+            "seed": RECONSTRUCTION_SEED,
+            "minimum_scored_nights": 2 * RECONSTRUCTION_BLOCK_NIGHTS,
+            "note": "No model is ranked. Overlapping or separate intervals are not a test of one model against another.",
+        },
+        "assumed_delays": [
+            {
+                "model": d.backtest.model_id,
+                "source_id": d.archive_sources[0],
+                "delay_hours": d.backtest.availability.delay_hours,
+                "later_delay_hours": d.backtest.availability.later_delay_hours,
+                "basis": d.backtest.availability.basis,
+                "references": list(d.backtest.availability.references),
+                "checked": d.backtest.availability.checked,
+            }
+            for d in sources
+        ],
+        "models": models,
+        "model_order": list(models),
+        "shared_nights": shared,
+        "later_delay_sensitivity": sensitivity,
+        "skipped_sources": skipped,
+        "v4_decision_evaluated": False,
+        "probability_claim_status": PROBABILITY_CLAIM_STATUS,
+        "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
+    }
+    _assert_privacy_safe(out, forbidden_paths=forbidden_paths)
+    return out
+
+
+def format_reconstruction_markdown(result: Mapping[str, Any], *, forbidden_paths: Sequence[str] = ()) -> str:
+    """Markdown for a reconstruction result only; every table says what it is."""
+    if result.get("result_kind") != RECONSTRUCTION_LABEL:
+        raise BacktestError("mixed_modes", "Only a research reconstruction result can be rendered here.")
+    tag = "(research reconstruction)"
+
+    def ci(value: float | None, interval: Sequence[float] | None) -> str:
+        text = _fmt_num(value)
+        return text if interval is None else f"{text} [{interval[0]:.3f} to {interval[1]:.3f}]"
+
+    def row(cells: Sequence[Any]) -> str:
+        return "| " + " | ".join(str(c) for c in cells) + " |"
+
+    def table(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> list[str]:
+        return [row(headers), "|" + "---|" * len(headers), *(row(r) for r in rows), ""]
+
+    def scores(block: Mapping[str, Any]) -> list[Any]:
+        return [
+            block["n_nights"], block["n_samples"], ci(block["brier_model"], block["brier_model_ci95"]),
+            _fmt_num(block["brier_persistence"]), _fmt_num(block["brier_climatology"]),
+            ci(block["skill_vs_climatology"], block["skill_vs_climatology_ci95"]),
+            ci(block["brier_model_minus_persistence"], block["brier_model_minus_persistence_ci95"]),
+        ]
+
+    score_headers = ("Nights", "Samples", "Brier [95%]", "Persistence", "Climatology",
+                     "Skill vs climatology [95%]", "Model minus persistence [95%]")
+    lines = [
+        "# Research reconstruction - NOT a strictly causal backtest",
+        "",
+        f"> {result['warning']}",
+        "",
+        f"- **Window:** `{result['start_date']}` to `{result['end_date']}` ({result['night_count']} local nights)",
+        f"- **Cutoff:** {result['cutoff_rule']}",
+        f"- **Scored hours:** {result['night_window_note']}",
+        f"- **Scored quantity:** {result['scored_quantity']} Threshold {result['clear_min_fraction']:.2f}.",
+        f"- **Sites:** {', '.join(result['sites'])}",
+        f"- **Persistence:** {result['baselines']['persistence']}",
+        f"- **Climatology:** {result['baselines']['climatology']}",
+        f"- **Truth:** {result['baselines']['truth_availability_assumption']}",
+        f"- **Uncertainty:** {result['uncertainty']['method']}, {result['uncertainty']['block_nights']}-night blocks, "
+        f"seed {result['uncertainty']['seed']}. {result['uncertainty']['note']}",
+        "- **Not evaluated:** the V4 drive-or-stay decision and its payoff table.",
+        "",
+        f"## Assumed delays {tag}",
+        "",
+        *table(("Model", "Delay h", "Later h", "Checked", "Basis"), [
+            (f"`{d['model']}`", d["delay_hours"], d["later_delay_hours"], d["checked"], d["basis"])
+            for d in result["assumed_delays"]
+        ]),
+    ]
+    lines += [f"- `{d['model']}` references: {' '.join(d['references'])}" for d in result["assumed_delays"]]
+    models = result["model_order"]
+    lines += ["", f"## Coverage and missing nights {tag}", ""]
+    lines += table(("Model", "Lead day", "Scored / total nights", "Mean run age h", "Why nights are missing"), [
+        (f"`{m}`", e["lead_day"], f"{e['nights_scored']}/{e['nights_total']}",
+         _fmt_num(e["mean_run_age_hours_at_cutoff"], 1),
+         ", ".join(f"{k}: {v}" for k, v in e["missing_night_reasons"].items()) or "none")
+        for m in models for e in result["models"][m]["by_lead"].values()
+    ])
+    lines += [f"## Each model on its own nights, against baselines on the same samples {tag}", ""]
+    lines += table(("Model", "Lead day", *score_headers), [
+        (f"`{m}`", e["lead_day"], *scores(e["against_baselines"]))
+        for m in models for e in result["models"][m]["by_lead"].values()
+    ])
+    lines += [f"## Nights shared by all compared models {tag}", ""]
+    for key, block in result["shared_nights"].items():
+        excluded = ", ".join(f"`{m}`" for m in block["excluded_models_with_no_scored_night"]) or "none"
+        lines += [f"### {key} {tag}: {block['n_nights']} shared nights; excluded with no scored night: {excluded}", ""]
+        if block["compared_models"]:
+            lines += table(("Model", *score_headers), [
+                (f"`{m}`", *scores(block["models"][m])) for m in block["compared_models"]
+            ])
+    lines += [f"## Later-delay sensitivity {tag}", ""]
+    lines += table(("Model", "Lead", "Delay h", "Runs changed (nights)", *score_headers), [
+        (f"`{m}`", lead, result["later_delay_sensitivity"][m]["assumed_delay_hours"],
+         e["nights_with_a_different_run"], *scores(e["against_baselines"]))
+        for m in models for lead, e in result["later_delay_sensitivity"][m]["by_lead"].items()
+    ])
+    lines += [f"## Models, attribution and licences {tag}", ""]
+    lines += [
+        f"- `{m}` {result['models'][m]['label']}: {result['models'][m]['attribution']} Licence: "
+        f"{result['models'][m]['licence']}" for m in models
+    ]
+    lines += [f"- Skipped `{s['source_id']}` ({s['label']}): `{s['reason']}`" for s in result["skipped_sources"]]
+
+    text = "\n".join(lines).rstrip() + "\n"
+    _assert_text_privacy_safe(text, forbidden_paths=forbidden_paths)
+    return text
+
+
 def format_backtest_markdown(
     result: Mapping[str, Any],
     *,
@@ -1923,6 +2596,8 @@ def format_backtest_markdown(
     forbidden_paths: Sequence[str] = (),
 ) -> str:
     """Render a privacy-safe Markdown summary table suitable for `#911`."""
+    if result.get("result_kind") == RECONSTRUCTION_LABEL:
+        raise BacktestError("mixed_modes", "A research reconstruction cannot be rendered as a strict report.")
     model_ids = list(result.get("model_order") or result["models"])
     lines: list[str] = [
         "# Island of Newfoundland Causal V4 Backtest Summary",
@@ -2054,6 +2729,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--include-nights", action="store_true", help="Include per-night rows in JSON output.")
     parser.add_argument("--sensitivity", action="store_true", help="Run #886/#894/switch_hurdle sensitivity sweep.")
     parser.add_argument("--json", action="store_true", help="Emit JSON output instead of Markdown.")
+    parser.add_argument(
+        "--reconstruction",
+        action="store_true",
+        help="Run the opt-in research reconstruction (ADR 0004) instead of the strict causal backtest.",
+    )
     return parser
 
 
@@ -2064,6 +2744,34 @@ def main(argv: Sequence[str] | None = None) -> int:
     lead_days = [int(tok.strip()) for tok in args.lead_days.split(",") if tok.strip()]
     resolved = resolve_archive_dir(args.archive_dir)
     forbidden = (str(resolved), str(Path.home()))
+
+    if args.reconstruction:
+        strict_only = (
+            "sensitivity", "include_nights", "mode", "night_start_hour_utc", "night_end_hour_utc",
+            "cloud_reconciliation", "max_union_residual", "overcast_max_fraction", "switch_hurdle",
+        )
+        used = [n for n in strict_only if getattr(args, n) != parser.get_default(n)]
+        if used:
+            parser.error(
+                "research reconstruction does not accept strict-only options: "
+                + ", ".join("--" + n.replace("_", "-") for n in used)
+            )
+        print("research reconstruction: run availability is assumed, not observed (ADR 0004).", file=sys.stderr)
+        with NLArchive(resolved, read_only=True) as archive:
+            result = run_reconstruction_with_archive(
+                archive,
+                start_date=args.start_date,
+                end_date=args.end_date,
+                pairs=pairs,
+                lead_days=lead_days,
+                clear_min_fraction=args.clear_min_fraction,
+                forbidden_paths=forbidden,
+            )
+        if args.json:
+            print(json.dumps(result, indent=2, sort_keys=True))
+        else:
+            print(format_reconstruction_markdown(result, forbidden_paths=forbidden), end="")
+        return 0
 
     with NLArchive(resolved, read_only=True) as archive:
         result = run_backtest_with_archive(

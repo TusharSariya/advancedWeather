@@ -104,11 +104,13 @@ const stJohnsDatePartsFmt = new Intl.DateTimeFormat("en-CA", {
     day: "2-digit",
 });
 
+const SQLITE_PATH_RE = /(?:catalogs[/\\])?[A-Za-z0-9._-]+\.sqlite(?:-(?:wal|shm|journal)|\.legacy-bak)?/gi;
+
 export function redactSensitiveText(value) {
     if (value == null) return "";
     return String(value)
         .replace(ABS_PATH_RE, "<path>")
-        .replace(/catalog\.sqlite/gi, "<catalog>")
+        .replace(SQLITE_PATH_RE, "<catalog>")
         .replace(RAW_COORD_RE, "<redacted>")
         .replace(/\b(?:lat|lon|latitude|longitude)\s*[=:]\s*-?\d+(?:\.\d+)?/gi, "<redacted>")
         .trim();

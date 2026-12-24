@@ -10,15 +10,16 @@ For every local night ``D`` in ``[start_date, end_date]``:
 - Prefers pinned ``departure_18z`` snapshots (falling back to causal
   ``latest_valid`` rows strictly satisfying ``release_utc <= cutoff`` and
   ``received_utc <= cutoff`` when no ``departure_18z`` snapshot exists).
-- Evaluates three forecast systems over configured coastal-vs-inland pairs:
-  1. **NOAA GEFS v12 (31-member V4):** ``build_v4_scenarios_from_gefs_archive``
-     -> ``resolve_event_success_payload`` -> ``resolve_live_decision_payload``.
-  2. **Google WeatherNext 3 (64-member V4):** ``build_v4_scenarios_from_nl_wn3``
-     -> ``resolve_event_success_payload`` -> ``resolve_live_decision_payload``
-     (evaluated on nights with WN3 coverage; others marked ``forecast_unavailable``).
-  3. **ECCC HRDPS 2.5 km deterministic:** ``load_hrdps_point_series`` (marking
-     pre-``2026-07-09`` gaps honestly as ``forecast_unavailable`` with
-     ``hrdps_archive_starts_2026_07_09``).
+- Evaluates every source in the registry that carries a ``BacktestSpec``
+  (``source_registry``) over configured coastal-vs-inland pairs, within that
+  spec's lead-day limits:
+  * ensembles: the spec's scenario builder -> ``resolve_event_success_payload``
+    -> ``resolve_live_decision_payload``. By default GEFS v12 (31 members) and
+    WeatherNext 3 (64 members).
+  * deterministic: the spec's point series. By default HRDPS 2.5 km, with
+    pre-``2026-07-09`` gaps reported as ``hrdps_archive_starts_2026_07_09``.
+  A night without usable records is ``forecast_unavailable`` with a reason.
+  Forecast sources without a ``BacktestSpec`` are listed in ``skipped_sources``.
 - Scores each night strictly against independent post-hoc ground truth:
   - GOES-19 ``ABI-L2-ACMF`` clear-sky mask via ``load_goes_point_truth``
   - Nearest ECCC/GHCNh station cross-check via ``load_station_truth``
@@ -62,24 +63,9 @@ from .live_outlook import (
 )
 from .nl_archive import NLArchive, resolve_archive_dir
 from .nl_context_ingest import NL_ANCHORS
-from .nl_gefs_ingest import (
-    GEFS_SOURCE_ID,
-    build_v4_scenarios_from_gefs_archive,
-)
-from .nl_hrdps_ingest import (
-    HRDPS_DYNAMICAL_START_UTC,
-    HRDPS_GAP_REASON_PRE_DYNAMICAL,
-    HRDPS_SOURCE_ID,
-    load_hrdps_point_series,
-)
 from .nl_truth_ingest import (
     load_goes_point_truth,
     load_station_truth,
-)
-from .nl_wn3_ingest import (
-    SOURCE_ID as WN3_SOURCE_ID,
-    NLSitePoint,
-    build_v4_scenarios_from_nl_wn3,
 )
 from .observing_plan import (
     DISPLAY_TIMEZONE,
@@ -94,6 +80,7 @@ from .provider_cache_policy import (
     SILENT_FALLBACK_PERMITTED,
 )
 from .site_viewing_direction import evaluate_sites_viewing_direction
+from .source_registry import DEFAULT_REGISTRY, FORECAST_KINDS, SourceDefinition, SourceRegistry
 from .v4_event_success import (
     DEFAULT_CLEAR_MIN_FRACTION,
     DEFAULT_OVERCAST_MAX_FRACTION,
@@ -106,16 +93,16 @@ from .v4_live_scenarios import DEFAULT_CLOUD_RECONCILIATION, DEFAULT_MAX_UNION_R
 
 
 BACKTEST_SCHEMA_VERSION = "avalon-nl-backtest-year/v1"
-MODEL_GEFS = "gefs_31_v4"
-MODEL_WN3 = "wn3_64_v4"
-MODEL_HRDPS = "hrdps_2p5km_det"
-ALL_MODELS: tuple[str, ...] = (MODEL_GEFS, MODEL_WN3, MODEL_HRDPS)
+MODEL_GEFS = DEFAULT_REGISTRY.get("nl-gefs").backtest.model_id
+MODEL_WN3 = DEFAULT_REGISTRY.get("nl-wn3").backtest.model_id
+MODEL_HRDPS = DEFAULT_REGISTRY.get("nl-hrdps").backtest.model_id
+ALL_MODELS: tuple[str, ...] = tuple(d.backtest.model_id for d in DEFAULT_REGISTRY.backtest_sources())
+NO_BACKTEST_REASON = "no_backtest_function"
 
 DEFAULT_NIGHT_START_HOUR_UTC = 1
 DEFAULT_NIGHT_END_HOUR_UTC = 5
 DEFAULT_LEAD_DAYS: tuple[int, ...] = (1, 3, 7, 14)
 DEFAULT_MODE = "visual"
-HRDPS_DYNAMICAL_START_DATE = HRDPS_DYNAMICAL_START_UTC[:10]
 
 SEASONS: tuple[str, ...] = ("winter_djf", "spring_mam", "summer_jja", "fall_son")
 SEASON_LABELS: dict[str, str] = {
@@ -603,7 +590,7 @@ def _load_station_site_truth(
 
 
 # ---------------------------------------------------------------------------
-# Causal forecast runners (GEFS 31 V4, WN3 64 V4, HRDPS 2.5 km deterministic)
+# Causal forecast runners (registry-supplied ensemble and deterministic sources)
 # ---------------------------------------------------------------------------
 
 def _select_causal_role(
@@ -760,7 +747,7 @@ def _build_weather_only_viewing_direction(
     cutoff_utc: str,
     expires_utc: str,
 ) -> dict[str, Any]:
-    """Construct an explicit weather-only open-sky viewing envelope for WN3 backtesting.
+    """Construct an explicit weather-only open-sky viewing envelope for backtest builders that ask for one.
 
     Clearly tagged ``evidence_kind="simulation"`` so unverified terrain horizons
     are never misrepresented as provider observations (ADR 0002).
@@ -916,10 +903,30 @@ def _extract_site_forecast_metrics(
     }
 
 
+def _unavailable(definition: SourceDefinition, reason: str) -> dict[str, Any]:
+    return {
+        "model": definition.backtest.model_id,
+        "source": definition.archive_sources[0],
+        "status": "forecast_unavailable",
+        "reason": reason,
+        "snapshot_role_used": None,
+        "action": None,
+        "decision_status": "unavailable",
+        "run_utc": None,
+        "sites": {},
+    }
+
+
+def _before_archive(definition: SourceDefinition, night_date: date) -> bool:
+    return (
+        definition.earliest_gap is not None
+        and night_date.isoformat() < str(definition.earliest_utc)[:10]
+    )
+
+
 def _evaluate_v4_ensemble_night(
     *,
-    model_id: str,
-    source_id: str,
+    definition: SourceDefinition,
     archive: NLArchive,
     pair: CoastalInlandPair,
     night_date: date,
@@ -935,21 +942,18 @@ def _evaluate_v4_ensemble_night(
     overcast_max_fraction: Fraction,
     switch_hurdle: Fraction,
 ) -> dict[str, Any]:
+    spec = definition.backtest
+    model_id = spec.model_id
+    source_id = definition.archive_sources[0]
     role_filter, role_used, rows = _select_causal_role(
-        archive, source_id, "total_cloud_cover", valid_start_utc, valid_end_utc, cutoff_utc
+        archive, source_id, definition.primary_field, valid_start_utc, valid_end_utc, cutoff_utc
     )
     if not rows:
-        return {
-            "model": model_id,
-            "source": source_id,
-            "status": "forecast_unavailable",
-            "reason": f"{source_id}_archive_unavailable",
-            "snapshot_role_used": None,
-            "action": None,
-            "decision_status": "unavailable",
-            "run_utc": None,
-            "sites": {},
-        }
+        return _unavailable(
+            definition,
+            definition.earliest_gap if _before_archive(definition, night_date)
+            else f"{source_id}_archive_unavailable",
+        )
 
     ev_kind = _infer_evidence_kind(rows)
     latest_receipt = max(r.received_utc for r in rows)
@@ -980,32 +984,13 @@ def _evaluate_v4_ensemble_night(
     inland_lat, inland_lon = _anchor_coords(pair.inland_site_id)
     event_id = live_req["plan"]["plan_id"] + f"-{source_id}"
 
-    if model_id == MODEL_GEFS:
-        sites = (
-            {"site_id": pair.home_site_id, "lat": home_lat, "lon": home_lon},
-            {"site_id": pair.inland_site_id, "lat": inland_lat, "lon": inland_lon},
-        )
-        scenarios = build_v4_scenarios_from_gefs_archive(
-            archive,
-            live_request=live_req,
-            sites=sites,
-            valid_start_utc=eff_start_utc,
-            valid_end_utc=eff_end_utc,
-            decision_cutoff_utc=cutoff_utc,
-            viewing_direction=None,
-            source_id=source_id,
-            snapshot_role=role_filter,
-            mode="historical_replay",
-            cloud_reconciliation=cloud_reconciliation,
-            max_union_residual=max_union_residual,
-            now_utc=cutoff_utc,
-        )
-    else:
-        sites_wn3 = (
-            NLSitePoint(pair.home_site_id, home_lat, home_lon),
-            NLSitePoint(pair.inland_site_id, inland_lat, inland_lon),
-        )
-        vd = _build_weather_only_viewing_direction(
+    sites = (
+        {"site_id": pair.home_site_id, "lat": home_lat, "lon": home_lon},
+        {"site_id": pair.inland_site_id, "lat": inland_lat, "lon": inland_lon},
+    )
+    viewing_direction = None
+    if spec.open_sky_direction:
+        viewing_direction = _build_weather_only_viewing_direction(
             pair=pair,
             event_id=event_id,
             valid_start_utc=eff_start_utc,
@@ -1013,20 +998,27 @@ def _evaluate_v4_ensemble_night(
             cutoff_utc=cutoff_utc,
             expires_utc=expires_utc,
         )
-        scenarios = build_v4_scenarios_from_nl_wn3(
+    try:
+        scenarios = spec.scenarios(
             archive,
-            live_req,
-            sites_wn3,
-            eff_start_utc,
-            eff_end_utc,
-            cutoff_utc,
-            viewing_direction=vd,
+            live_request=live_req,
+            sites=sites,
+            valid_start_utc=eff_start_utc,
+            valid_end_utc=eff_end_utc,
+            decision_cutoff_utc=cutoff_utc,
+            viewing_direction=viewing_direction,
+            source_id=source_id,
             snapshot_role=role_filter,
             mode="historical_replay",
             cloud_reconciliation=cloud_reconciliation,
             max_union_residual=max_union_residual,
             now_utc=cutoff_utc,
         )
+    except ImportError as exc:
+        return _unavailable(definition, f"missing_package:{exc.name}")
+    members = scenarios.get("members") or ()
+    if members and len(members) != definition.member_count:
+        return _unavailable(definition, "member_count_mismatch")
 
     event_vis = {
         "event_class": "deep_sky",
@@ -1115,8 +1107,9 @@ def _evaluate_v4_ensemble_night(
     }
 
 
-def _evaluate_hrdps_night(
+def _evaluate_deterministic_night(
     *,
+    definition: SourceDefinition,
     archive: NLArchive,
     pair: CoastalInlandPair,
     night_date: date,
@@ -1127,26 +1120,18 @@ def _evaluate_hrdps_night(
     overcast_max_fraction: Fraction,
     switch_hurdle: Fraction,
 ) -> dict[str, Any]:
+    model_id = definition.backtest.model_id
+    source_id = definition.archive_sources[0]
+    reason_key = definition.backfill_id or definition.id
     role_filter, role_used, rows = _select_causal_role(
-        archive, HRDPS_SOURCE_ID, "total_cloud_cover", valid_start_utc, valid_end_utc, cutoff_utc
+        archive, source_id, definition.primary_field, valid_start_utc, valid_end_utc, cutoff_utc
     )
     if not rows:
-        reason = (
-            HRDPS_GAP_REASON_PRE_DYNAMICAL
-            if night_date.isoformat() < HRDPS_DYNAMICAL_START_DATE
-            else "hrdps_slice_missing"
+        return _unavailable(
+            definition,
+            definition.earliest_gap if _before_archive(definition, night_date)
+            else f"{reason_key}_slice_missing",
         )
-        return {
-            "model": MODEL_HRDPS,
-            "source": HRDPS_SOURCE_ID,
-            "status": "forecast_unavailable",
-            "reason": reason,
-            "snapshot_role_used": None,
-            "action": None,
-            "decision_status": "unavailable",
-            "run_utc": None,
-            "sites": {},
-        }
 
     site_metrics: dict[str, dict[str, Any]] = {}
     run_utcs: set[str] = set()
@@ -1154,19 +1139,20 @@ def _evaluate_hrdps_night(
 
     for sid in (pair.home_site_id, pair.inland_site_id):
         lat, lon = _anchor_coords(sid)
-        ps = load_hrdps_point_series(
-            archive,
-            lat,
-            lon,
-            valid_start_utc,
-            valid_end_utc,
-            decision_cutoff_utc=cutoff_utc,
-            snapshot_role=role_filter,
-            fields=("total_cloud_cover",),
-            mode="historical_replay",
-            now_utc=cutoff_utc,
-        )
-        pts = (ps.get("fields") or {}).get("total_cloud_cover", {}).get("series") or []
+        try:
+            pts = definition.backtest.points(
+                archive,
+                lat=lat,
+                lon=lon,
+                valid_start_utc=valid_start_utc,
+                valid_end_utc=valid_end_utc,
+                decision_cutoff_utc=cutoff_utc,
+                snapshot_role=role_filter,
+                mode="historical_replay",
+                now_utc=cutoff_utc,
+            )
+        except ImportError as exc:
+            return _unavailable(definition, f"missing_package:{exc.name}")
         finite_clear: list[float] = []
         for pt in pts:
             val = pt.get("value")
@@ -1209,13 +1195,12 @@ def _evaluate_hrdps_night(
     inm = site_metrics[pair.inland_site_id]
     if hm["valid_count"] == 0 or inm["valid_count"] == 0:
         reason = (
-            HRDPS_GAP_REASON_PRE_DYNAMICAL
-            if night_date.isoformat() < HRDPS_DYNAMICAL_START_DATE
-            else "hrdps_cloud_all_missing"
+            definition.earliest_gap if _before_archive(definition, night_date)
+            else f"{reason_key}_cloud_all_missing"
         )
         return {
-            "model": MODEL_HRDPS,
-            "source": HRDPS_SOURCE_ID,
+            "model": model_id,
+            "source": source_id,
             "status": "forecast_unavailable",
             "reason": reason,
             "snapshot_role_used": role_used,
@@ -1247,8 +1232,8 @@ def _evaluate_hrdps_night(
             winner_site = pair.home_site_id
 
     return {
-        "model": MODEL_HRDPS,
-        "source": HRDPS_SOURCE_ID,
+        "model": model_id,
+        "source": source_id,
         "status": "ok",
         "reason": None,
         "snapshot_role_used": role_used,
@@ -1403,7 +1388,7 @@ def _summarize_payoff(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
 def _summarize_model_records(
     records: Sequence[Mapping[str, Any]],
     *,
-    model_id: str,
+    definition: SourceDefinition,
     pairs: Sequence[CoastalInlandPair],
     lead_days: Sequence[int],
 ) -> dict[str, Any]:
@@ -1473,7 +1458,7 @@ def _summarize_model_records(
     }
 
     continuous_metrics: dict[str, Any] | None = None
-    if model_id == MODEL_HRDPS:
+    if definition.kind == "deterministic":
         diffs: list[float] = []
         abs_diffs: list[float] = []
         for r in d1_rows:
@@ -1493,7 +1478,20 @@ def _summarize_model_records(
         }
 
     return {
-        "model": model_id,
+        "model": definition.backtest.model_id,
+        "label": definition.backtest.label,
+        "source_id": definition.archive_sources[0],
+        "kind": definition.kind,
+        "member_count": definition.member_count,
+        "min_lead_day": definition.backtest.min_lead_day,
+        "max_lead_day": definition.backtest.max_lead_day,
+        "sample_counts": {
+            "forecast_records": len(records),
+            "forecast_available_records": sum(1 for r in records if r["forecast_status"] == "ok"),
+            "day1_pair_nights": len(d1_rows),
+            "day1_forecast_available": sum(1 for r in d1_rows if r["forecast_status"] == "ok"),
+            "day1_scored_samples": overall_skill["n_samples"],
+        },
         "overall": overall_skill,
         "by_season": by_season,
         "by_lead_bucket": by_lead_bucket,
@@ -1525,6 +1523,7 @@ def run_backtest_with_archive(
     switch_hurdle: Fraction | int | float | str = DEFAULT_SWITCH_HURDLE,
     include_nights: bool = False,
     forbidden_paths: Sequence[str] = (),
+    registry: SourceRegistry = DEFAULT_REGISTRY,
 ) -> dict[str, Any]:
     """Execute a strict causal read-only backtest over an opened ``NLArchive``."""
     start_d = _parse_iso_date(start_date, "start_date")
@@ -1559,7 +1558,8 @@ def run_backtest_with_archive(
         dates.append(cur)
         cur += _DAY
 
-    model_records: dict[str, list[dict[str, Any]]] = {m: [] for m in ALL_MODELS}
+    sources = registry.backtest_sources()
+    model_records: dict[str, list[dict[str, Any]]] = {d.backtest.model_id: [] for d in sources}
     night_details: list[dict[str, Any]] = []
     truth_unavailable_site_nights = 0
     total_site_nights = 0
@@ -1619,51 +1619,12 @@ def run_backtest_with_archive(
             for ld in norm_leads:
                 cutoff_utc = _cutoff_utc_for_lead(d, ld)
 
-                # 1. GEFS 31-member V4
-                gefs_res = _evaluate_v4_ensemble_night(
-                    model_id=MODEL_GEFS,
-                    source_id=GEFS_SOURCE_ID,
-                    archive=archive,
-                    pair=pair,
-                    night_date=d,
-                    lead_day=ld,
-                    valid_start_utc=v_start_utc,
-                    valid_end_utc=v_end_utc,
-                    session_end_utc=sess_end_utc,
-                    cutoff_utc=cutoff_utc,
-                    mode=mode,
-                    cloud_reconciliation=cloud_reconciliation,
-                    max_union_residual=max_res_f,
-                    clear_min_fraction=clear_min_f,
-                    overcast_max_fraction=overcast_max_f,
-                    switch_hurdle=hurdle_f,
-                )
-
-                # 2. WeatherNext 3 64-member V4
-                wn3_res = _evaluate_v4_ensemble_night(
-                    model_id=MODEL_WN3,
-                    source_id=WN3_SOURCE_ID,
-                    archive=archive,
-                    pair=pair,
-                    night_date=d,
-                    lead_day=ld,
-                    valid_start_utc=v_start_utc,
-                    valid_end_utc=v_end_utc,
-                    session_end_utc=sess_end_utc,
-                    cutoff_utc=cutoff_utc,
-                    mode=mode,
-                    cloud_reconciliation=cloud_reconciliation,
-                    max_union_residual=max_res_f,
-                    clear_min_fraction=clear_min_f,
-                    overcast_max_fraction=overcast_max_f,
-                    switch_hurdle=hurdle_f,
-                )
-
-                evals_for_lead = [gefs_res, wn3_res]
-
-                # 3. HRDPS 2.5 km deterministic (evaluated at Day 1..3 short-range)
-                if ld <= 3:
-                    hrdps_res = _evaluate_hrdps_night(
+                evals_for_lead: list[dict[str, Any]] = []
+                for definition in sources:
+                    if not definition.backtest.covers(ld):
+                        continue
+                    common: dict[str, Any] = dict(
+                        definition=definition,
                         archive=archive,
                         pair=pair,
                         night_date=d,
@@ -1674,7 +1635,17 @@ def run_backtest_with_archive(
                         overcast_max_fraction=overcast_max_f,
                         switch_hurdle=hurdle_f,
                     )
-                    evals_for_lead.append(hrdps_res)
+                    if definition.kind == "ensemble":
+                        evals_for_lead.append(_evaluate_v4_ensemble_night(
+                            **common,
+                            lead_day=ld,
+                            session_end_utc=sess_end_utc,
+                            mode=mode,
+                            cloud_reconciliation=cloud_reconciliation,
+                            max_union_residual=max_res_f,
+                        ))
+                    else:
+                        evals_for_lead.append(_evaluate_deterministic_night(**common))
 
                 for ev in evals_for_lead:
                     m_id = ev["model"]
@@ -1724,13 +1695,13 @@ def run_backtest_with_archive(
             night_details.append(night_entry)
 
     models_summary = {
-        m_id: _summarize_model_records(
-            model_records[m_id],
-            model_id=m_id,
+        definition.backtest.model_id: _summarize_model_records(
+            model_records[definition.backtest.model_id],
+            definition=definition,
             pairs=norm_pairs,
             lead_days=norm_leads,
         )
-        for m_id in ALL_MODELS
+        for definition in sources
     }
 
     summary: dict[str, Any] = {
@@ -1764,6 +1735,12 @@ def run_backtest_with_archive(
             "missing_truth_coerced": False,
         },
         "models": models_summary,
+        "model_order": list(models_summary),
+        "skipped_sources": [
+            {"source_id": d.id, "label": d.label, "reason": NO_BACKTEST_REASON}
+            for d in registry
+            if d.kind in FORECAST_KINDS and d.backtest is None
+        ],
         "causal_cutoff_rule": "D T18:00:00Z (14:30 NST / 15:30 NDT); departure_18z preferred; received_utc & release_utc <= cutoff",
         "conditional_on_site_access": True,
         "weather_only_open_sky_assumption": True,
@@ -1794,6 +1771,7 @@ def run_backtest(
     overcast_max_fraction: Fraction | int | float | str = DEFAULT_OVERCAST_MAX_FRACTION,
     switch_hurdle: Fraction | int | float | str = DEFAULT_SWITCH_HURDLE,
     include_nights: bool = False,
+    registry: SourceRegistry = DEFAULT_REGISTRY,
 ) -> dict[str, Any]:
     """Open ``NLArchive`` strictly read-only and run the causal backtest."""
     resolved = resolve_archive_dir(archive_dir)
@@ -1815,6 +1793,7 @@ def run_backtest(
             switch_hurdle=switch_hurdle,
             include_nights=include_nights,
             forbidden_paths=forbidden,
+            registry=registry,
         )
 
 
@@ -1833,6 +1812,7 @@ def run_threshold_sensitivity(
     weather_threshold_pairs: Sequence[tuple[str, str]] = SWEEP_WEATHER_THRESHOLDS,
     switch_hurdle_values: Sequence[str] = SWEEP_SWITCH_HURDLE,
     forbidden_paths: Sequence[str] = (),
+    registry: SourceRegistry = DEFAULT_REGISTRY,
 ) -> dict[str, Any]:
     """Sweep ``#886`` residual, ``#894`` cloud thresholds, and ``switch_hurdle``.
 
@@ -1879,10 +1859,11 @@ def run_threshold_sensitivity(
                 switch_hurdle=sh,
                 include_nights=False,
                 forbidden_paths=forbidden_paths,
+                registry=registry,
             )
         bt = cache[key]
         compact_models: dict[str, Any] = {}
-        for m_id in ALL_MODELS:
+        for m_id in bt["model_order"]:
             m_data = bt["models"][m_id]
             pm = m_data["payoff_matrix"]
             ov = m_data["overall"]
@@ -1942,6 +1923,7 @@ def format_backtest_markdown(
     forbidden_paths: Sequence[str] = (),
 ) -> str:
     """Render a privacy-safe Markdown summary table suitable for `#911`."""
+    model_ids = list(result.get("model_order") or result["models"])
     lines: list[str] = [
         "# Island of Newfoundland Causal V4 Backtest Summary",
         "",
@@ -1959,7 +1941,7 @@ def format_backtest_markdown(
         "| Model | Samples | Brier | BSS | True Drive Win | Unnec. Drive | False Drive | Good Stay | Missed Inland | Abstain | Truth Unavail | Fcst Unavail |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    for m_id in ALL_MODELS:
+    for m_id in model_ids:
         m = result["models"][m_id]
         ov = m["overall"]
         pm = m["payoff_matrix"]
@@ -1973,7 +1955,7 @@ def format_backtest_markdown(
     lines.extend(["", "## Seasonal Brier Breakdown", ""])
     lines.append("| Model | Winter (DJF) | Spring (MAM) | Summer (JJA) | Fall (SON) |")
     lines.append("|---|---:|---:|---:|---:|")
-    for m_id in ALL_MODELS:
+    for m_id in model_ids:
         bs = result["models"][m_id]["by_season"]
         cells = [
             f"{_fmt_num(bs[sk]['brier_score'])} (n={bs[sk]['n_samples']})"
@@ -1983,12 +1965,12 @@ def format_backtest_markdown(
 
     lines.extend(["", "## Lead-Time Brier Breakdown", ""])
     lead_keys = sorted(
-        {k for m_id in ALL_MODELS for k in result["models"][m_id]["by_lead_bucket"].keys()},
+        {k for m_id in model_ids for k in result["models"][m_id]["by_lead_bucket"].keys()},
         key=lambda s: int(s.split("_")[1]),
     )
     lines.append("| Model | " + " | ".join(lead_keys) + " |")
     lines.append("|---|" + "|".join(["---:"] * len(lead_keys)) + "|")
-    for m_id in ALL_MODELS:
+    for m_id in model_ids:
         lb = result["models"][m_id]["by_lead_bucket"]
         row_cells = []
         for lk in lead_keys:
@@ -2013,7 +1995,7 @@ def format_backtest_markdown(
             for row in axis_rows:
                 co = f"{row['clear_min_fraction']:.2f}/{row['overcast_max_fraction']:.2f}"
                 tag = " *" if row["is_baseline"] else ""
-                for m_id in ALL_MODELS:
+                for m_id in model_ids:
                     mm = row["models"][m_id]
                     lines.append(
                         f"| {row['max_union_residual']:.2f}{tag} | {co} | {row['switch_hurdle']:.2f} "
@@ -2021,6 +2003,22 @@ def format_backtest_markdown(
                         f"| {mm['false_drive']} | {mm['abstain_count']} | {mm['missed_inland_clear']} |"
                     )
             lines.append("")
+
+    while lines[-1] == "":
+        lines.pop()
+    lines.extend(["", "## Models and Sample Counts", ""])
+    lines.append("| Model | Name | Members | Lead Days | Day-1 Pair-Nights With Forecast | Day-1 Scored Samples |")
+    lines.append("|---|---|---:|---|---:|---:|")
+    for m_id in model_ids:
+        m = result["models"][m_id]
+        counts = m["sample_counts"]
+        upper = "any" if m["max_lead_day"] is None else m["max_lead_day"]
+        lines.append(
+            f"| `{m_id}` | {m['label']} | {m['member_count'] or 'deterministic'} | {m['min_lead_day']}..{upper} "
+            f"| {counts['day1_forecast_available']}/{counts['day1_pair_nights']} | {counts['day1_scored_samples']} |"
+        )
+    for skipped in result.get("skipped_sources") or ():
+        lines.append(f"- Skipped `{skipped['source_id']}` ({skipped['label']}): `{skipped['reason']}`")
 
     text = "\n".join(lines).rstrip() + "\n"
     _assert_text_privacy_safe(text, forbidden_paths=forbidden_paths)

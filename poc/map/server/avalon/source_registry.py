@@ -1,7 +1,9 @@
 """One registry of the Island of Newfoundland archive sources (#941).
 
 Backfill (``backfill_nl_year``), app refresh and point lookup (``sync_manager``)
-iterate over ``DEFAULT_REGISTRY``; tests pass their own ``SourceRegistry``.
+and the backtest (``backtest_year``) iterate over ``DEFAULT_REGISTRY``; tests
+pass their own ``SourceRegistry``. A forecast source is backtested only if its
+definition carries a ``BacktestSpec``.
 
 Adding a free ensemble takes one ``ensemble_source(...)`` entry and one ingestor
 module in this package exposing ``sync_once(archive, *, start_utc, end_utc,
@@ -109,6 +111,63 @@ class PointReading:
 
 
 @dataclass(frozen=True)
+class BacktestSpec:
+    """How ``backtest_year`` evaluates one forecast source. Set exactly one function.
+
+    Both functions must use only rows released and received by
+    ``decision_cutoff_utc`` (ADR 0001), passing ``snapshot_role`` and ``mode`` on
+    to the archive.
+
+    ``scenarios`` (ensemble) has the keyword contract of
+    ``nl_gefs_ingest.build_v4_scenarios_from_gefs_archive``: ``archive`` first,
+    then ``live_request``, ``sites`` (``site_id``/``lat``/``lon`` mappings),
+    ``valid_start_utc``, ``valid_end_utc``, ``decision_cutoff_utc``,
+    ``viewing_direction``, ``source_id``, ``snapshot_role``, ``mode``,
+    ``cloud_reconciliation``, ``max_union_residual`` and ``now_utc``.
+
+    ``points`` (deterministic) takes ``archive`` first, then ``lat``, ``lon``,
+    ``valid_start_utc``, ``valid_end_utc``, ``decision_cutoff_utc``,
+    ``snapshot_role``, ``mode`` and ``now_utc``. It returns one mapping per valid
+    hour with ``value`` (total cloud cover in percent, ``None`` if missing) and
+    ``run_utc``.
+
+    ``open_sky_direction`` asks the backtest to pass its simulated open-sky
+    ``viewing_direction`` instead of ``None``. ``report_order`` sorts reports;
+    ties keep registry order.
+    """
+
+    model_id: str
+    label: str
+    scenarios: Callable[..., Mapping[str, Any]] | None = None
+    points: Callable[..., list[Mapping[str, Any]]] | None = None
+    min_lead_day: int = 1
+    max_lead_day: int | None = None
+    open_sky_direction: bool = False
+    report_order: int = 100
+
+    def __post_init__(self) -> None:
+        def bad(problem: str) -> RegistryError:
+            return RegistryError(f"Backtest model '{self.model_id}': {problem}")
+
+        for name in ("model_id", "label"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise bad(f"'{name}' must be a non-empty string.")
+        functions = [f for f in (self.scenarios, self.points) if f is not None]
+        if len(functions) != 1 or not callable(functions[0]):
+            raise bad("set exactly one callable, 'scenarios' or 'points'.")
+        if type(self.min_lead_day) is not int or self.min_lead_day < 1:
+            raise bad("'min_lead_day' must be a positive integer.")
+        if self.max_lead_day is not None and (
+            type(self.max_lead_day) is not int or self.max_lead_day < self.min_lead_day
+        ):
+            raise bad("'max_lead_day' must be an integer of at least 'min_lead_day'.")
+
+    def covers(self, lead_day: int) -> bool:
+        return lead_day >= self.min_lead_day and (self.max_lead_day is None or lead_day <= self.max_lead_day)
+
+
+@dataclass(frozen=True)
 class SourceDefinition:
     """Immutable description of one source group."""
 
@@ -132,6 +191,7 @@ class SourceDefinition:
     backfill: Callable[[NLArchive, Mapping[str, Any]], Mapping[str, Any]] | None = None
     plan: Callable[[Mapping[str, Any]], dict[str, Any]] | None = None
     point_readings: tuple[PointReading, ...] = ()
+    backtest: BacktestSpec | None = None
 
     def __post_init__(self) -> None:
         def bad(problem: str) -> RegistryError:
@@ -168,6 +228,12 @@ class SourceDefinition:
                 raise bad("a forecast source has one archive source and at most one point reading.")
         elif any(reading.read is None for reading in self.point_readings):
             raise bad("a custom point reading needs a 'read' function.")
+        if self.backtest is not None:
+            if self.kind not in FORECAST_KINDS:
+                raise bad("only a forecast source can be backtested.")
+            needed = "scenarios" if self.kind == "ensemble" else "points"
+            if getattr(self.backtest, needed) is None:
+                raise bad(f"the backtest of a {self.kind} source needs '{needed}'.")
         if self.earliest_utc is not None:
             try:
                 parse_rfc3339_instant(self.earliest_utc, "earliest_utc")
@@ -203,6 +269,7 @@ class SourceRegistry:
         backfill_ids: set[str] = set()
         archive_ids: set[str] = set()
         reading_keys: set[str] = set()
+        model_ids: set[str] = set()
 
         def claim(seen: set[str], value: str, what: str) -> None:
             if value in seen:
@@ -227,6 +294,8 @@ class SourceRegistry:
                 claim(archive_ids, archive_source, "archive source")
             for reading in definition.readings():
                 claim(reading_keys, reading.key, "reading key")
+            if definition.backtest is not None:
+                claim(model_ids, definition.backtest.model_id, "backtest model id")
         object.__setattr__(self, "_names", names)
 
     def __iter__(self) -> Iterator[SourceDefinition]:
@@ -239,6 +308,13 @@ class SourceRegistry:
     @property
     def backfill_ids(self) -> tuple[str, ...]:
         return tuple(d.backfill_id for d in self.definitions if d.backfill_id is not None)
+
+    def backtest_sources(self) -> tuple[SourceDefinition, ...]:
+        """Definitions with a backtest, in report order."""
+        return tuple(sorted(
+            (d for d in self.definitions if d.backtest is not None),
+            key=lambda d: d.backtest.report_order,
+        ))
 
     def get(self, source_id: str) -> SourceDefinition:
         definition = self._names.get(source_id)
@@ -626,6 +702,14 @@ def _plan_hrdps(p: Mapping[str, Any]) -> dict[str, Any]:
     return plan
 
 
+def _backtest_hrdps(archive: NLArchive, *, lat: float, lon: float, valid_start_utc: str,
+                    valid_end_utc: str, **kwargs: Any) -> list[Mapping[str, Any]]:
+    series = _provider("nl_hrdps_ingest").load_hrdps_point_series(
+        archive, lat, lon, valid_start_utc, valid_end_utc, fields=("total_cloud_cover",), **kwargs
+    )
+    return (series.get("fields") or {}).get("total_cloud_cover", {}).get("series") or []
+
+
 # -- GEFS ------------------------------------------------------------------------
 
 def _refresh_gefs(archive: NLArchive, ctx: RefreshContext) -> Mapping[str, Any]:
@@ -661,6 +745,10 @@ def _plan_gefs(p: Mapping[str, Any]) -> dict[str, Any]:
         full_file_downloaded=False,
         window=_window(p["start_utc"], p["end_utc"]),
     )
+
+
+def _backtest_gefs(archive: NLArchive, **kwargs: Any) -> Mapping[str, Any]:
+    return _provider("nl_gefs_ingest").build_v4_scenarios_from_gefs_archive(archive, **kwargs)
 
 
 # -- WeatherNext 3 (billable) ----------------------------------------------------
@@ -759,6 +847,25 @@ def _read_wn3(arc: NLArchive, q: PointQuery) -> dict[str, Any]:
     return reading
 
 
+def _backtest_wn3(
+    archive: NLArchive,
+    *,
+    live_request: Mapping[str, Any],
+    sites: tuple[Mapping[str, Any], ...],
+    valid_start_utc: str,
+    valid_end_utc: str,
+    decision_cutoff_utc: str,
+    source_id: str,
+    **kwargs: Any,
+) -> Mapping[str, Any]:
+    """Adapt the WN3 builder, which reads its own source, to the registry contract."""
+    wn3 = _provider("nl_wn3_ingest")
+    points = tuple(wn3.NLSitePoint(s["site_id"], s["lat"], s["lon"]) for s in sites)
+    return wn3.build_v4_scenarios_from_nl_wn3(
+        archive, live_request, points, valid_start_utc, valid_end_utc, decision_cutoff_utc, **kwargs
+    )
+
+
 # -- generic registration ------------------------------------------------------
 
 def ensemble_source(
@@ -778,12 +885,34 @@ def ensemble_source(
     aliases: tuple[str, ...] | None = None,
     earliest_utc: str | None = None,
     billable: bool = False,
+    backtest_scenarios: str | Callable[..., Mapping[str, Any]] | None = None,
+    backtest_model_id: str | None = None,
+    backtest_label: str | None = None,
+    backtest_max_lead_day: int | None = None,
 ) -> SourceDefinition:
     """Definition for an ensemble whose ingestor follows the GEFS ``sync_once``.
 
     The ingestor's own defaults choose cycles, leads and fields. ``module`` names
     a module in this package and is imported only when the source runs.
+
+    ``backtest_scenarios`` opts the source into the backtest. It is the name of a
+    scenario builder in ``module`` (imported only when used) or a callable; see
+    ``BacktestSpec``. The model id defaults to ``<backfill_id>_<members>_v4``.
     """
+    backtest_spec: BacktestSpec | None = None
+    if backtest_scenarios is not None:
+        builder = backtest_scenarios
+        if isinstance(builder, str):
+            def builder(archive: NLArchive, **kwargs: Any) -> Mapping[str, Any]:
+                return getattr(_provider(module), backtest_scenarios)(archive, **kwargs)
+        backtest_spec = BacktestSpec(
+            model_id=backtest_model_id or f"{backfill_id}_{member_count}_v4",
+            label=backtest_label or label,
+            scenarios=builder,
+            max_lead_day=backtest_max_lead_day,
+        )
+    elif (backtest_model_id, backtest_label, backtest_max_lead_day) != (None, None, None):
+        raise RegistryError(f"Source '{id}': backtest options need 'backtest_scenarios'.")
 
     def backfill(archive: NLArchive, ctx: Mapping[str, Any]) -> Mapping[str, Any]:
         return _ingestor(ctx, backfill_id, module)(
@@ -822,6 +951,7 @@ def ensemble_source(
         backfill=backfill,
         refresh=refresh,
         plan=plan,
+        backtest=backtest_spec,
     )
 
 
@@ -909,6 +1039,13 @@ DEFAULT_REGISTRY = SourceRegistry((
         backfill=_backfill_hrdps,
         refresh=_refresh_hrdps,
         plan=_plan_hrdps,
+        backtest=BacktestSpec(
+            model_id="hrdps_2p5km_det",
+            label="ECCC HRDPS 2.5 km deterministic",
+            points=_backtest_hrdps,
+            max_lead_day=3,
+            report_order=30,
+        ),
     ),
     SourceDefinition(
         id="nl-gefs",
@@ -927,6 +1064,12 @@ DEFAULT_REGISTRY = SourceRegistry((
         backfill=_backfill_gefs,
         refresh=_refresh_gefs,
         plan=_plan_gefs,
+        backtest=BacktestSpec(
+            model_id="gefs_31_v4",
+            label="NOAA GEFS v12 31-member V4",
+            scenarios=_backtest_gefs,
+            report_order=10,
+        ),
     ),
     SourceDefinition(
         id="nl-wn3",
@@ -952,6 +1095,13 @@ DEFAULT_REGISTRY = SourceRegistry((
         point_readings=(
             PointReading("weathernext_3", "wn3_missing", _WN3, _read_wn3,
                          lambda q: {"disclaimer": _WN3_DISCLAIMER}),
+        ),
+        backtest=BacktestSpec(
+            model_id="wn3_64_v4",
+            label="Google WeatherNext 3 64-member V4",
+            scenarios=_backtest_wn3,
+            open_sky_direction=True,
+            report_order=20,
         ),
     ),
 ))

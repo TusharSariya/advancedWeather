@@ -1,7 +1,7 @@
 """Non-blocking app-open SyncManager & Island of Newfoundland inspect helpers (M7.5.1 / #908).
 
-Coordinates debounced, resumable, append-only refreshes across the M7 provider
-suite backed by ``NLArchive``:
+Coordinates debounced, resumable, append-only refreshes across the sources in
+``source_registry`` backed by ``NLArchive``. The built-in ones are:
 - ``noaa-ovation`` (15 min)
 - ``nl-context`` (Horizons / MRDEM 30 m / STJ / VIIRS / MODIS, 24 h)
 - ``nl-truth`` (GOES-19 ABI & ECCC/GHCNh stations, 30 min)
@@ -54,37 +54,12 @@ from .nl_archive import (
     resolve_archive_dir,
 )
 from .nl_context_ingest import (
-    HORIZONS_SOURCE,
-    HRDEM_SOURCE,
-    MODIS_SNOW_SOURCE,
-    MRDEM_SOURCE,
     NL_ANCHORS,
-    OVATION_SOURCE,
-    STJ_SOURCE,
-    VIIRS_SOURCE,
     ContextIngestError,
     compute_island_horizon,
-    load_anchor_ephemeris,
     nearest_nl_anchor,
 )
-from .nl_gefs_ingest import GEFS_SOURCE_ID
-from .nl_hrdps_ingest import (
-    HRDPS_DYNAMICAL_START_DT,
-    HRDPS_GAP_REASON_PRE_DYNAMICAL,
-    HRDPS_SOURCE_ID,
-)
-from .nl_truth_ingest import (
-    ECCC_SOURCE_ID,
-    GHCNH_SOURCE_ID,
-    GOES19_SOURCE_ID,
-    STATION_RECORD_TYPE,
-)
-from .nl_wn3_ingest import (
-    DEFAULT_MAX_COST_USD,
-    EXPERIMENTAL_DISCLAIMER,
-    SOURCE_ID as WN3_SOURCE_ID,
-    classify_adr0003_tier,
-)
+from .nl_wn3_ingest import DEFAULT_MAX_COST_USD, SOURCE_ID as WN3_SOURCE_ID
 from .observing_plan import (
     DISPLAY_TIMEZONE,
     PlanValidationError,
@@ -96,6 +71,16 @@ from .provider_cache_policy import (
     FORBIDDEN_COORDINATE_KEYS,
     PROBABILITY_CLAIM_STATUS,
     SILENT_FALLBACK_PERMITTED,
+)
+from .source_registry import (
+    DEFAULT_REGISTRY,
+    FORECAST_KINDS,
+    PointQuery,
+    PointReading,
+    RefreshContext,
+    SourceDefinition,
+    SourceRegistry,
+    read_forecast,
 )
 
 SYNC_STATUS_SCHEMA_VERSION = "avalon-sync-status/v1"
@@ -126,8 +111,6 @@ _PUBLIC_STATION_COORDS: dict[str, tuple[float, float]] = {
     "CYAY": (51.3919, -56.0831),
 }
 
-_HORIZONS_INSPECT_TARGETS: tuple[str, ...] = ("sun", "moon", "jupiter", "saturn", "mars", "venus")
-
 
 class SyncValidationError(ValueError):
     """Structured error raised for invalid sync/inspect inputs."""
@@ -137,83 +120,6 @@ class SyncValidationError(ValueError):
         self.code = code
         self.message = message
 
-
-@dataclass(frozen=True)
-class SyncSourceSpec:
-    """Registered provider source group managed by ``SyncManager``."""
-
-    source_id: str
-    archive_sources: tuple[str, ...]
-    cadence_seconds: int
-    billable: bool = False
-    aliases: tuple[str, ...] = ()
-    description: str = ""
-
-
-DEFAULT_SOURCE_SPECS: tuple[SyncSourceSpec, ...] = (
-    SyncSourceSpec(
-        source_id="noaa-ovation",
-        archive_sources=(OVATION_SOURCE,),
-        cadence_seconds=15 * 60,
-        billable=False,
-        aliases=(OVATION_SOURCE,),
-        description="NOAA SWPC OVATION aurora oval (15 min cadence)",
-    ),
-    SyncSourceSpec(
-        source_id="nl-context",
-        archive_sources=(
-            HORIZONS_SOURCE,
-            MRDEM_SOURCE,
-            STJ_SOURCE,
-            VIIRS_SOURCE,
-            MODIS_SNOW_SOURCE,
-        ),
-        cadence_seconds=24 * 60 * 60,
-        billable=False,
-        aliases=(HORIZONS_SOURCE, MRDEM_SOURCE, STJ_SOURCE, VIIRS_SOURCE, MODIS_SNOW_SOURCE),
-        description="NL context layers: Horizons, MRDEM 30m, STJ, VIIRS, MODIS (24 h cadence)",
-    ),
-    SyncSourceSpec(
-        source_id="nl-truth",
-        archive_sources=(GOES19_SOURCE_ID, ECCC_SOURCE_ID, GHCNH_SOURCE_ID),
-        cadence_seconds=30 * 60,
-        billable=False,
-        aliases=(GOES19_SOURCE_ID, ECCC_SOURCE_ID, "eccc-stations", GHCNH_SOURCE_ID),
-        description="GOES-19 ABI cloud truth and ECCC/GHCNh station obs (30 min cadence)",
-    ),
-    SyncSourceSpec(
-        source_id="nl-hrdps",
-        archive_sources=(HRDPS_SOURCE_ID,),
-        cadence_seconds=6 * 60 * 60,
-        billable=False,
-        aliases=(HRDPS_SOURCE_ID,),
-        description="ECCC HRDPS 2.5 km deterministic forecast (6 h cadence)",
-    ),
-    SyncSourceSpec(
-        source_id="nl-gefs",
-        archive_sources=(GEFS_SOURCE_ID,),
-        cadence_seconds=6 * 60 * 60,
-        billable=False,
-        aliases=(GEFS_SOURCE_ID, "noaa-gefs"),
-        description="NOAA GEFS v12 31-member ensemble (6 h cadence)",
-    ),
-    SyncSourceSpec(
-        source_id="nl-wn3",
-        archive_sources=(WN3_SOURCE_ID,),
-        cadence_seconds=24 * 60 * 60,
-        billable=True,
-        aliases=(WN3_SOURCE_ID,),
-        description="Google WeatherNext 3 64-member daily 18Z (24 h cadence, billable Requester Pays)",
-    ),
-)
-
-_SOURCE_ORDER: tuple[str, ...] = tuple(spec.source_id for spec in DEFAULT_SOURCE_SPECS)
-_SPEC_BY_ID: dict[str, SyncSourceSpec] = {spec.source_id: spec for spec in DEFAULT_SOURCE_SPECS}
-_ALIAS_TO_ID: dict[str, str] = {}
-for _spec in DEFAULT_SOURCE_SPECS:
-    _ALIAS_TO_ID[_spec.source_id] = _spec.source_id
-    for _alias in _spec.aliases:
-        _ALIAS_TO_ID[_alias] = _spec.source_id
 
 SyncAdapterFn = Callable[[NLArchive, str, bool, Decimal], Mapping[str, Any]]
 
@@ -321,20 +227,20 @@ def _parse_optional_utc(value: Any, label: str) -> datetime | None:
         raise SyncValidationError("invalid_timestamp", f"{label}: {exc.message}") from exc
 
 
-def _resolve_requested_sources(sources: Sequence[str] | None) -> list[str]:
+def _resolve_requested_sources(sources: Sequence[str] | None, registry: SourceRegistry) -> list[str]:
     if sources is None:
-        return list(_SOURCE_ORDER)
+        return list(registry.ids)
     if isinstance(sources, (str, bytes)) or not isinstance(sources, Sequence):
         raise SyncValidationError("invalid_sources", "'sources' must be a list of registered source IDs.")
     resolved: list[str] = []
     seen: set[str] = set()
     for raw in sources:
-        if type(raw) is not str or raw not in _ALIAS_TO_ID:
+        canonical = registry.resolve(raw) if type(raw) is str else None
+        if canonical is None:
             raise SyncValidationError(
                 "unknown_source",
-                f"Unknown sync source '{raw}'. Valid: {', '.join(_SOURCE_ORDER)}.",
+                f"Unknown sync source '{raw}'. Valid: {', '.join(registry.ids)}.",
             )
-        canonical = _ALIAS_TO_ID[raw]
         if canonical not in seen:
             seen.add(canonical)
             resolved.append(canonical)
@@ -389,40 +295,19 @@ def _extract_adapter_metrics(raw: Mapping[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def _summarize_ensemble_values(values: list[float | None]) -> dict[str, Any]:
-    finite = sorted(float(v) for v in values if v is not None and math.isfinite(float(v)))
-    missing = len(values) - len(finite)
-    if not finite:
-        return {
-            "min": None,
-            "p10": None,
-            "median": None,
-            "p90": None,
-            "max": None,
-            "mean": None,
-            "available_count": 0,
-            "missing_count": missing,
-        }
-
-    def _pct(p: float) -> float:
-        idx = (len(finite) - 1) * p
-        lo = int(math.floor(idx))
-        hi = int(math.ceil(idx))
-        if lo == hi:
-            return round(finite[lo], 4)
-        frac = idx - lo
-        return round(finite[lo] * (1.0 - frac) + finite[hi] * frac, 4)
-
-    return {
-        "min": round(finite[0], 4),
-        "p10": _pct(0.10),
-        "median": _pct(0.50),
-        "p90": _pct(0.90),
-        "max": round(finite[-1], 4),
-        "mean": round(sum(finite) / len(finite), 4),
-        "available_count": len(finite),
-        "missing_count": missing,
-    }
+def _isolated_reading(
+    definition: SourceDefinition, reading: PointReading, arc: NLArchive, query: PointQuery
+) -> dict[str, Any]:
+    """Read one source; its failure never affects the others."""
+    try:
+        if reading.read is not None:
+            return reading.read(arc, query)
+        return read_forecast(definition, reading.key, arc, query)
+    except ImportError as exc:
+        reason = f"missing_package:{exc.name or 'unknown'}"
+    except Exception:  # noqa: BLE001 - isolate per-source lookup failure
+        reason = f"{reading.key}_lookup_failed"
+    return {"status": "unavailable", "source_id": reading.source_id, "reason": reason, **reading.extra(query)}
 
 
 class _SyncWriteArchive(NLArchive):
@@ -455,7 +340,9 @@ class SyncManager:
         wn3_transport: Any | None = None,
         gcp_project: str | None = None,
         now_fn: Callable[[], datetime] | None = None,
+        registry: SourceRegistry | None = None,
     ) -> None:
+        self.registry = registry if registry is not None else DEFAULT_REGISTRY
         self.archive_dir = resolve_archive_dir(archive_dir)
         env_offline = os.environ.get("ADVANCED_WEATHER_OFFLINE") == "1"
         self.auto_sync_enabled = bool(auto_sync) and not env_offline
@@ -474,10 +361,10 @@ class SyncManager:
             else None
         )
 
-        self._cadences: dict[str, int] = {spec.source_id: spec.cadence_seconds for spec in DEFAULT_SOURCE_SPECS}
+        self._cadences: dict[str, int] = {d.id: d.cadence_seconds for d in self.registry}
         if cadences:
             for key, val in cadences.items():
-                canonical = _ALIAS_TO_ID.get(key)
+                canonical = self.registry.resolve(key)
                 if canonical is None:
                     raise SyncValidationError("unknown_source", f"Unknown cadence source '{key}'.")
                 if type(val) is not int or val < 0:
@@ -487,15 +374,15 @@ class SyncManager:
         self._custom_adapters: dict[str, SyncAdapterFn] = {}
         if adapters:
             for key, fn in adapters.items():
-                canonical = _ALIAS_TO_ID.get(key)
+                canonical = self.registry.resolve(key)
                 if canonical is None:
                     raise SyncValidationError("unknown_source", f"Unknown adapter source '{key}'.")
                 self._custom_adapters[canonical] = fn
 
         self._lock = threading.Lock()
         self._states: dict[str, _SourceRuntimeState] = {
-            spec.source_id: _SourceRuntimeState(state="offline" if self.offline_mode else "idle")
-            for spec in DEFAULT_SOURCE_SPECS
+            source_id: _SourceRuntimeState(state="offline" if self.offline_mode else "idle")
+            for source_id in self.registry.ids
         }
         self._pending: dict[str, _PendingRequest] = {}
         self._worker: threading.Thread | None = None
@@ -542,110 +429,21 @@ class SyncManager:
         include_billable: bool,
         remaining_budget_usd: Decimal,
     ) -> Mapping[str, Any]:
-        now_dt = parse_rfc3339_instant(now_s, "now_utc")
-        if source_id == "noaa-ovation":
-            from . import nl_context_ingest
-
-            return nl_context_ingest.sync_once(
-                archive,
-                sources=(OVATION_SOURCE,),
-                offline=False,
+        return self.registry.get(source_id).refresh(
+            archive,
+            RefreshContext(
                 now_utc=now_s,
-            )
-        if source_id == "nl-context":
-            from . import nl_context_ingest
-
-            return nl_context_ingest.sync_once(
-                archive,
-                sources=(
-                    HORIZONS_SOURCE,
-                    MRDEM_SOURCE,
-                    STJ_SOURCE,
-                    VIIRS_SOURCE,
-                    MODIS_SNOW_SOURCE,
-                ),
-                offline=False,
-                now_utc=now_s,
-            )
-        if source_id == "nl-truth":
-            from . import nl_truth_ingest
-
-            start_s = _format_utc(now_dt - timedelta(hours=6))
-            return nl_truth_ingest.sync_once(
-                archive,
-                start_utc=start_s,
-                end_utc=now_s,
-                # Station obs first: slow GOES-19 granules must not delay them.
-                sources=(ECCC_SOURCE_ID, GOES19_SOURCE_ID),
-                now_utc=now_s,
-            )
-        if source_id == "nl-hrdps":
-            from . import nl_hrdps_ingest
-
-            start_s = _format_utc(now_dt - timedelta(hours=24))
-            return nl_hrdps_ingest.sync_once(
-                archive,
-                start_utc=start_s,
-                end_utc=now_s,
-                now_utc=now_s,
-            )
-        if source_id == "nl-gefs":
-            from . import nl_gefs_ingest
-
-            start_s = _format_utc(now_dt - timedelta(hours=24))
-            return nl_gefs_ingest.sync_once(
-                archive,
-                start_utc=start_s,
-                end_utc=now_s,
-                now_utc=now_s,
-            )
-        if source_id == "nl-wn3":
-            if not include_billable:
-                return {"status": "skipped_billable", "slices_written": 0, "bytes_used": 0}
-            if remaining_budget_usd <= Decimal("0"):
-                return {"status": "skipped_budget", "slices_written": 0, "bytes_used": 0}
-            if self.offline_mode:
-                return {"status": "offline", "slices_written": 0, "bytes_used": 0}
-            from . import nl_wn3_ingest
-
-            if self._wn3_transport is not None:
-                return nl_wn3_ingest.sync_once(
-                    archive,
-                    transport=self._wn3_transport,
-                    now_utc=now_s,
-                    max_cost_usd=remaining_budget_usd,
-                    dry_run=False,
-                )
-            if not self._gcp_project:
-                return {
-                    "status": "blocked",
-                    "reason": "gcp_project_required",
-                    "message": "Set gcp_project or ADVANCED_WEATHER_GCP_PROJECT for live WeatherNext 3 sync.",
-                    "slices_written": 0,
-                    "bytes_used": 0,
-                }
-            try:
-                project = nl_wn3_ingest.validate_gcp_project(self._gcp_project)
-                with nl_wn3_ingest.GCSRangeTransport(gcp_project=project) as transport:
-                    return nl_wn3_ingest.sync_once(
-                        archive,
-                        transport=transport,
-                        now_utc=now_s,
-                        max_cost_usd=remaining_budget_usd,
-                        dry_run=False,
-                    )
-            except nl_wn3_ingest.WN3IngestError as exc:
-                return {
-                    "status": "blocked",
-                    "reason": exc.code,
-                    "message": _sanitize_error_text(exc.message, self.archive_dir),
-                    "slices_written": 0,
-                    "bytes_used": 0,
-                }
-        raise SyncValidationError("unknown_source", f"No adapter registered for '{source_id}'.")
+                include_billable=include_billable,
+                remaining_budget_usd=remaining_budget_usd,
+                offline_mode=self.offline_mode,
+                wn3_transport=self._wn3_transport,
+                gcp_project=self._gcp_project,
+                sanitize=lambda raw: _sanitize_error_text(raw, self.archive_dir),
+            ),
+        )
 
     def _run_source_once(self, source_id: str, req: _PendingRequest) -> None:
-        spec = _SPEC_BY_ID[source_id]
+        spec = self.registry.get(source_id)
         now_dt = self._now_dt()
         now_s = _format_utc(now_dt)
         cadence_s = self._cadences[source_id]
@@ -667,6 +465,10 @@ class SyncManager:
                 if not req.include_billable:
                     rt.state = "skipped_billable"
                     rt.error = None
+                    return
+                if spec.paid_gate_missing():
+                    rt.state = "skipped_billable"
+                    rt.error = "billable_source_not_approved"
                     return
                 remaining = self._wn3_budget_cap - self._wn3_spent_usd
                 if remaining <= Decimal("0"):
@@ -800,13 +602,13 @@ class SyncManager:
                 free_batch: list[tuple[str, _PendingRequest]] = []
                 billable_item: tuple[str, _PendingRequest] | None = None
                 with self._lock:
-                    for sid in _SOURCE_ORDER:
+                    for sid in self.registry.ids:
                         if sid not in self._pending:
                             continue
-                        if not _SPEC_BY_ID[sid].billable:
+                        if not self.registry.get(sid).billable:
                             free_batch.append((sid, self._pending.pop(sid)))
                     if not free_batch:
-                        for sid in _SOURCE_ORDER:
+                        for sid in self.registry.ids:
                             if sid in self._pending:
                                 billable_item = (sid, self._pending.pop(sid))
                                 break
@@ -853,7 +655,7 @@ class SyncManager:
             raise SyncValidationError("invalid_flag", "'force' must be a boolean.")
         if type(include_billable) is not bool:
             raise SyncValidationError("invalid_flag", "'include_billable' must be a boolean.")
-        target_ids = _resolve_requested_sources(sources)
+        target_ids = _resolve_requested_sources(sources, self.registry)
 
         if self.offline_mode:
             payload = {
@@ -977,8 +779,8 @@ class SyncManager:
             any_error = False
             any_success = False
 
-            for spec in DEFAULT_SOURCE_SPECS:
-                rt = self._states[spec.source_id]
+            for spec in self.registry:
+                rt = self._states[spec.id]
                 agg_min_valid: str | None = rt.valid_min_utc
                 agg_max_valid: str | None = rt.valid_max_utc
                 agg_latest_run: str | None = rt.latest_run_utc
@@ -1005,9 +807,15 @@ class SyncManager:
                     any_success = True
 
                 sources_out.append({
-                    "source_id": spec.source_id,
+                    "source_id": spec.id,
+                    "label": spec.label,
+                    "kind": spec.kind,
+                    "member_count": spec.member_count,
+                    "cadence_label": spec.cadence_label,
+                    "attribution": spec.attribution,
+                    "licence": spec.licence,
                     "archive_sources": list(spec.archive_sources),
-                    "cadence_seconds": self._cadences[spec.source_id],
+                    "cadence_seconds": self._cadences[spec.id],
                     "state": eff_state,
                     "last_checked_utc": rt.last_checked_utc,
                     "last_checked_local": to_st_johns_display(rt.last_checked_utc) if rt.last_checked_utc else None,
@@ -1169,145 +977,75 @@ class SyncManager:
         coverage_gaps: list[str] = []
         if not within_bbox:
             coverage_gaps.append("outside_nl_island_bbox")
-        if valid_dt < HRDPS_DYNAMICAL_START_DT:
-            coverage_gaps.append(HRDPS_GAP_REASON_PRE_DYNAMICAL)
+        for definition in self.registry:
+            if definition.before_archive(valid_dt):
+                coverage_gaps.append(definition.earliest_gap or f"{definition.id}_before_archive_start")
+        query = PointQuery(
+            lat=lat_f,
+            lon=lon_f,
+            start_utc=_format_utc(valid_dt - timedelta(minutes=30)),
+            end_utc=_format_utc(valid_dt + timedelta(minutes=30)),
+            cutoff_utc=cutoff_s,
+            now_utc=now_s,
+            valid_utc=valid_s,
+            valid_dt=valid_dt,
+            anchor_id=anchor_ref["anchor_id"],
+            station_id=nearest_stn_id,
+        )
+        # Forecasts first, keeping the established ``readings`` key order.
+        point_sources = [
+            (definition, reading)
+            for definition in sorted(self.registry, key=lambda d: d.kind not in FORECAST_KINDS)
+            for reading in definition.readings()
+        ]
 
-        if not self._db_exists():
-            coverage_gaps.extend([
-                "archive_not_initialized",
-                "hrdps_missing",
-                "gefs_missing",
-                "wn3_missing",
-                "goes19_missing",
-                "station_obs_missing",
-                "horizons_missing",
-                "mrdem_missing",
-            ])
-            result = {
-                "schema_version": INSPECT_SCHEMA_VERSION,
-                "archive_schema_version": ARCHIVE_SCHEMA_VERSION,
-                "archive_available": False,
-                "tier": tier,
-                "display_timezone": DISPLAY_TIMEZONE,
-                "valid_utc": valid_s,
-                "valid_local": to_st_johns_display(valid_s),
-                "date_local": date_local_str,
-                "decision_cutoff_utc": cutoff_s,
-                "decision_cutoff_local": to_st_johns_display(cutoff_s),
-                "anchor": anchor_ref,
-                "nearest_station": {"station_id": nearest_stn_id, "distance_km": nearest_stn_km},
-                "readings": {
-                    "hrdps": {"status": "unavailable", "source_id": HRDPS_SOURCE_ID, "reason": "archive_not_initialized"},
-                    "gefs": {"status": "unavailable", "source_id": GEFS_SOURCE_ID, "reason": "archive_not_initialized"},
-                    "weathernext_3": {
-                        "status": "unavailable",
-                        "source_id": WN3_SOURCE_ID,
-                        "reason": "archive_not_initialized",
-                        "disclaimer": EXPERIMENTAL_DISCLAIMER,
-                    },
-                    "goes19_truth": {"status": "unavailable", "source_id": GOES19_SOURCE_ID, "reason": "archive_not_initialized"},
-                    "station_obs": {
-                        "status": "unavailable",
-                        "source_id": ECCC_SOURCE_ID,
-                        "station_id": nearest_stn_id,
-                        "reason": "archive_not_initialized",
-                    },
-                    "horizons": {
-                        "status": "unavailable",
-                        "source_id": HORIZONS_SOURCE,
-                        "anchor_id": anchor_ref["anchor_id"],
-                        "reason": "archive_not_initialized",
-                    },
-                },
-                "horizon_profile": {
+        archive_available = self._db_exists()
+        readings: dict[str, dict[str, Any]] = {}
+        if not archive_available:
+            coverage_gaps.extend(["archive_not_initialized", "mrdem_missing"])
+            for _, reading in point_sources:
+                coverage_gaps.append(reading.gap)
+                readings[reading.key] = {
                     "status": "unavailable",
-                    "resolution": "unavailable",
-                    "terrain_tier": "unavailable",
-                    "hrdem_upgraded": False,
-                    "overture_attached": False,
-                    "access_status": "unknown",
-                    "near_field_uncertainty_note": "Local NL archive has not been initialized yet.",
-                    "gaps": ["archive_not_initialized"],
-                },
-                "coverage_gaps": sorted(set(coverage_gaps)),
-                "probability_claim_status": PROBABILITY_CLAIM_STATUS,
-                "silent_fallback_permitted": SILENT_FALLBACK_PERMITTED,
+                    "source_id": reading.source_id,
+                    "reason": "archive_not_initialized",
+                    **reading.extra(query),
+                }
+            horizon_profile: dict[str, Any] = {
+                "status": "unavailable",
+                "resolution": "unavailable",
+                "terrain_tier": "unavailable",
+                "hrdem_upgraded": False,
+                "overture_attached": False,
+                "access_status": "unknown",
+                "near_field_uncertainty_note": "Local NL archive has not been initialized yet.",
+                "gaps": ["archive_not_initialized"],
             }
-            _assert_privacy_safe(result, self._forbidden_paths())
-            return result
+        else:
+            with NLArchive(self.archive_dir, read_only=True) as arc:
+                for definition, reading in point_sources:
+                    readings[reading.key] = _isolated_reading(definition, reading, arc, query)
+                    if readings[reading.key]["status"] != "available":
+                        coverage_gaps.append(reading.gap)
+                horizon_profile = self._inspect_horizon_profile(arc, lat_f, lon_f, cutoff_s, now_s)
+                if horizon_profile["status"] != "available":
+                    coverage_gaps.append("mrdem_missing")
 
-        window_start_s = _format_utc(valid_dt - timedelta(minutes=30))
-        window_end_s = _format_utc(valid_dt + timedelta(minutes=30))
-
-        with NLArchive(self.archive_dir, read_only=True) as arc:
-            hrdps_reading = self._inspect_hrdps(arc, lat_f, lon_f, window_start_s, window_end_s, cutoff_s, now_s, valid_dt)
-            if hrdps_reading["status"] != "available":
-                coverage_gaps.append("hrdps_missing")
-
-            gefs_reading = self._inspect_ensemble(
-                arc,
-                GEFS_SOURCE_ID,
-                "total_cloud_cover",
-                lat_f,
-                lon_f,
-                window_start_s,
-                window_end_s,
-                cutoff_s,
-                now_s,
-                expected_members=31,
-            )
-            if gefs_reading["status"] != "available":
-                coverage_gaps.append("gefs_missing")
-
-            wn3_reading = self._inspect_ensemble(
-                arc,
-                WN3_SOURCE_ID,
-                "total_cloud_cover",
-                lat_f,
-                lon_f,
-                window_start_s,
-                window_end_s,
-                cutoff_s,
-                now_s,
-                expected_members=64,
-            )
-            wn3_reading["disclaimer"] = EXPERIMENTAL_DISCLAIMER
-            wn3_tier, wn3_licence, wn3_expires, wn3_rt = classify_adr0003_tier(
-                valid_utc=valid_s,
-                now_utc=now_s,
-                received_utc=wn3_reading.get("received_utc") or now_s,
-            )
-            wn3_reading["adr0003_licence_tier"] = {
-                "tier": wn3_tier,
-                "licence": wn3_licence,
-                "expires_utc": wn3_expires,
-                "real_time_terms_apply": wn3_rt,
-            }
-            if wn3_reading["status"] != "available":
-                coverage_gaps.append("wn3_missing")
-
-            goes_reading = self._inspect_goes(arc, lat_f, lon_f, window_start_s, window_end_s, cutoff_s, now_s)
-            if goes_reading["status"] != "available":
-                coverage_gaps.append("goes19_missing")
-
-            station_reading = self._inspect_station(arc, nearest_stn_id, window_start_s, window_end_s, cutoff_s, now_s)
-            if station_reading["status"] != "available":
-                coverage_gaps.append("station_obs_missing")
-
-            horizons_reading = self._inspect_horizons(
-                arc, anchor_ref["anchor_id"], window_start_s, window_end_s, cutoff_s, now_s
-            )
-            if horizons_reading["status"] != "available":
-                coverage_gaps.append("horizons_missing")
-
-            horizon_profile = self._inspect_horizon_profile(arc, lat_f, lon_f, cutoff_s, now_s)
-            if horizon_profile["status"] != "available":
-                coverage_gaps.append("mrdem_missing")
+        forecast_readings: list[dict[str, Any]] = []
+        for definition in self.registry:
+            if definition.kind not in FORECAST_KINDS:
+                continue
+            value = readings[definition.readings()[0].key]
+            entry = {"id": definition.id, "label": definition.label, "kind": definition.kind, "status": value["status"]}
+            if value["status"] != "available":
+                entry["reason"] = value["reason"]
+            entry["reading"] = value
+            forecast_readings.append(entry)
 
         result = {
             "schema_version": INSPECT_SCHEMA_VERSION,
             "archive_schema_version": ARCHIVE_SCHEMA_VERSION,
-            "archive_available": True,
+            "archive_available": archive_available,
             "tier": tier,
             "display_timezone": DISPLAY_TIMEZONE,
             "valid_utc": valid_s,
@@ -1317,14 +1055,8 @@ class SyncManager:
             "decision_cutoff_local": to_st_johns_display(cutoff_s),
             "anchor": anchor_ref,
             "nearest_station": {"station_id": nearest_stn_id, "distance_km": nearest_stn_km},
-            "readings": {
-                "hrdps": hrdps_reading,
-                "gefs": gefs_reading,
-                "weathernext_3": wn3_reading,
-                "goes19_truth": goes_reading,
-                "station_obs": station_reading,
-                "horizons": horizons_reading,
-            },
+            "readings": readings,
+            "forecast_readings": forecast_readings,
             "horizon_profile": horizon_profile,
             "coverage_gaps": sorted(set(coverage_gaps)),
             "probability_claim_status": PROBABILITY_CLAIM_STATUS,
@@ -1332,278 +1064,6 @@ class SyncManager:
         }
         _assert_privacy_safe(result, self._forbidden_paths())
         return result
-
-    def _inspect_hrdps(
-        self,
-        arc: NLArchive,
-        lat: float,
-        lon: float,
-        start_s: str,
-        end_s: str,
-        cutoff_s: str,
-        now_s: str,
-        valid_dt: datetime,
-    ) -> dict[str, Any]:
-        try:
-            ps = arc.extract_point_series(
-                HRDPS_SOURCE_ID,
-                "total_cloud_cover",
-                lat,
-                lon,
-                start_s,
-                end_s,
-                decision_cutoff_utc=cutoff_s,
-                mode="any",
-                now_utc=now_s,
-            )
-            if not ps["series"]:
-                reason = HRDPS_GAP_REASON_PRE_DYNAMICAL if valid_dt < HRDPS_DYNAMICAL_START_DT else "no_archived_slice"
-                return {"status": "unavailable", "source_id": HRDPS_SOURCE_ID, "reason": reason}
-            pt = ps["series"][-1]
-            return {
-                "status": "available",
-                "source_id": HRDPS_SOURCE_ID,
-                "field": "total_cloud_cover",
-                "value": pt["values"],
-                "units": pt["units"],
-                "valid_utc": pt["valid_utc"],
-                "valid_local": pt["valid_local"],
-                "run_utc": pt["run_utc"],
-                "release_utc": pt["release_utc"],
-                "received_utc": pt["received_utc"],
-                "effective_tier": pt["effective_tier"],
-                "freshness_status": pt["freshness_status"],
-                "provider_attribution": pt["provider_attribution"],
-                "licence": pt["licence"],
-                "cell_index": pt["cell_index"],
-            }
-        except (ArchiveValidationError, ArchiveIntegrityError):
-            return {"status": "unavailable", "source_id": HRDPS_SOURCE_ID, "reason": "hrdps_lookup_unavailable"}
-
-    def _inspect_ensemble(
-        self,
-        arc: NLArchive,
-        source_id: str,
-        field: str,
-        lat: float,
-        lon: float,
-        start_s: str,
-        end_s: str,
-        cutoff_s: str,
-        now_s: str,
-        *,
-        expected_members: int,
-    ) -> dict[str, Any]:
-        try:
-            ps = arc.extract_point_series(
-                source_id,
-                field,
-                lat,
-                lon,
-                start_s,
-                end_s,
-                decision_cutoff_utc=cutoff_s,
-                mode="any",
-                now_utc=now_s,
-            )
-            if not ps["series"]:
-                return {"status": "unavailable", "source_id": source_id, "reason": "no_archived_slice"}
-            pt = ps["series"][-1]
-            raw_vals = pt["values"]
-            if isinstance(raw_vals, list):
-                summary = _summarize_ensemble_values(raw_vals)
-                m_count = pt["member_count"]
-            else:
-                summary = _summarize_ensemble_values([raw_vals])
-                m_count = 1
-            return {
-                "status": "available",
-                "source_id": source_id,
-                "field": field,
-                "member_count": m_count,
-                "expected_member_count": expected_members,
-                "summary": summary,
-                "units": pt["units"],
-                "valid_utc": pt["valid_utc"],
-                "valid_local": pt["valid_local"],
-                "run_utc": pt["run_utc"],
-                "release_utc": pt["release_utc"],
-                "received_utc": pt["received_utc"],
-                "effective_tier": pt["effective_tier"],
-                "freshness_status": pt["freshness_status"],
-                "provider_attribution": pt["provider_attribution"],
-                "licence": pt["licence"],
-                "cell_index": pt["cell_index"],
-            }
-        except (ArchiveValidationError, ArchiveIntegrityError):
-            return {"status": "unavailable", "source_id": source_id, "reason": "ensemble_lookup_unavailable"}
-
-    def _inspect_goes(
-        self,
-        arc: NLArchive,
-        lat: float,
-        lon: float,
-        start_s: str,
-        end_s: str,
-        cutoff_s: str,
-        now_s: str,
-    ) -> dict[str, Any]:
-        acm_pt: dict[str, Any] | None = None
-        cod_pt: dict[str, Any] | None = None
-        try:
-            ps_acm = arc.extract_point_series(
-                GOES19_SOURCE_ID,
-                "acm",
-                lat,
-                lon,
-                start_s,
-                end_s,
-                decision_cutoff_utc=cutoff_s,
-                mode="any",
-                now_utc=now_s,
-            )
-            if ps_acm["series"]:
-                acm_pt = ps_acm["series"][-1]
-        except (ArchiveValidationError, ArchiveIntegrityError):
-            pass
-        try:
-            ps_cod = arc.extract_point_series(
-                GOES19_SOURCE_ID,
-                "cod",
-                lat,
-                lon,
-                start_s,
-                end_s,
-                decision_cutoff_utc=cutoff_s,
-                mode="any",
-                now_utc=now_s,
-            )
-            if ps_cod["series"]:
-                cod_pt = ps_cod["series"][-1]
-        except (ArchiveValidationError, ArchiveIntegrityError):
-            pass
-
-        if acm_pt is None and cod_pt is None:
-            return {"status": "unavailable", "source_id": GOES19_SOURCE_ID, "reason": "no_archived_scene"}
-        ref = acm_pt or cod_pt
-        assert ref is not None
-        acm_labels = {0: "clear", 1: "probably_clear", 2: "probably_cloudy", 3: "cloudy"}
-        acm_code: int | None = None
-        acm_cat: str | None = None
-        if acm_pt is not None and isinstance(acm_pt["values"], (int, float)) and math.isfinite(acm_pt["values"]):
-            acm_code = int(round(acm_pt["values"]))
-            acm_cat = acm_labels.get(acm_code)
-        return {
-            "status": "available",
-            "source_id": GOES19_SOURCE_ID,
-            "acm_code": acm_code,
-            "acm_category": acm_cat,
-            "cod_value": cod_pt["values"] if cod_pt is not None else None,
-            "valid_utc": ref["valid_utc"],
-            "valid_local": ref["valid_local"],
-            "effective_tier": ref["effective_tier"],
-            "freshness_status": ref["freshness_status"],
-            "provider_attribution": ref["provider_attribution"],
-            "licence": ref["licence"],
-            "cell_index": ref["cell_index"],
-        }
-
-    def _inspect_station(
-        self,
-        arc: NLArchive,
-        station_id: str,
-        start_s: str,
-        end_s: str,
-        cutoff_s: str,
-        now_s: str,
-    ) -> dict[str, Any]:
-        for src in (ECCC_SOURCE_ID, GHCNH_SOURCE_ID):
-            try:
-                recs = arc.query_json_as_of(
-                    src,
-                    STATION_RECORD_TYPE,
-                    station_id,
-                    start_s,
-                    end_s,
-                    decision_cutoff_utc=cutoff_s,
-                    mode="any",
-                    now_utc=now_s,
-                    include_data=True,
-                    latest_per_valid=True,
-                )
-            except (ArchiveValidationError, ArchiveIntegrityError):
-                continue
-            if not recs:
-                continue
-            rec = recs[-1]
-            data = rec.data if isinstance(rec.data, Mapping) else {}
-            return {
-                "status": "available",
-                "source_id": src,
-                "station_id": station_id,
-                "valid_utc": rec.valid_utc,
-                "valid_local": to_st_johns_display(rec.valid_utc),
-                "temperature_c": data.get("temperature_c"),
-                "dew_point_c": data.get("dew_point_c"),
-                "relative_humidity_pct": data.get("relative_humidity_pct"),
-                "wind_speed_kmh": data.get("wind_speed_kmh"),
-                "wind_direction_deg": data.get("wind_direction_deg"),
-                "visibility_km": data.get("visibility_km"),
-                "ceiling_m": data.get("ceiling_m"),
-                "cloud_category": data.get("cloud_category"),
-                "cloud_oktas": data.get("cloud_oktas"),
-                "weather_text": data.get("weather_text"),
-                "effective_tier": rec.effective_tier,
-                "freshness_status": rec.freshness_status,
-                "provider_attribution": rec.provider_attribution,
-                "licence": rec.licence,
-            }
-        return {
-            "status": "unavailable",
-            "source_id": ECCC_SOURCE_ID,
-            "station_id": station_id,
-            "reason": "no_archived_station_obs",
-        }
-
-    def _inspect_horizons(
-        self,
-        arc: NLArchive,
-        anchor_id: str,
-        start_s: str,
-        end_s: str,
-        cutoff_s: str,
-        now_s: str,
-    ) -> dict[str, Any]:
-        targets_out: dict[str, Any] = {}
-        for tgt in _HORIZONS_INSPECT_TARGETS:
-            try:
-                ephem = load_anchor_ephemeris(
-                    arc,
-                    anchor_id,
-                    tgt,
-                    start_s,
-                    end_s,
-                    decision_cutoff_utc=cutoff_s,
-                    now_utc=now_s,
-                )
-            except (ContextIngestError, ArchiveValidationError, ArchiveIntegrityError):
-                continue
-            if ephem["status"] == "available" and ephem["rows"]:
-                targets_out[tgt] = ephem["rows"][-1]
-        if not targets_out:
-            return {
-                "status": "unavailable",
-                "source_id": HORIZONS_SOURCE,
-                "anchor_id": anchor_id,
-                "reason": "no_archived_ephemeris",
-            }
-        return {
-            "status": "available",
-            "source_id": HORIZONS_SOURCE,
-            "anchor_id": anchor_id,
-            "target_count": len(targets_out),
-            "targets": targets_out,
-        }
 
     def _inspect_horizon_profile(
         self,

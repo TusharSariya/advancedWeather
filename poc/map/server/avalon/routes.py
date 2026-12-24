@@ -877,6 +877,7 @@ def register(app):
     @app.get('/event_timeline_bridge.css')
     @app.get('/trip_decision_view.css')
     @app.get('/plan_persistence.css')
+    @app.get('/nl_sync_island.css')
     def asset(request:Request):
         guard(request)
         return FileResponse(ROOT/request.url.path[1:],headers=HEADERS)
@@ -924,6 +925,7 @@ def register(app):
     @app.get('/event_timeline_bridge.mjs')
     @app.get('/trip_decision_view.mjs')
     @app.get('/plan_persistence.mjs')
+    @app.get('/nl_sync_island.mjs')
     @app.get('/trip_view.mjs')
     @app.get('/trip_options.mjs')
     @app.get('/trip_limits.mjs')

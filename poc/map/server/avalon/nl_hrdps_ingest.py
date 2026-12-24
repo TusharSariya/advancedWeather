@@ -891,7 +891,31 @@ def decode_hrdps_grib2(
         val_time = int(ec.codes_get(h, "validityTime"))
         msg_run_utc = _format_grib_date_time(data_date, data_time)
         msg_valid_utc = _format_grib_date_time(val_date, val_time)
-        lead_hour = int(ec.codes_get(h, "endStep"))
+        raw_end_step = ec.codes_get(h, "endStep")
+        if isinstance(raw_end_step, str):
+            step_str = raw_end_step.strip()
+            if step_str.endswith("m"):
+                mins = int(step_str[:-1])
+                if mins % 60 != 0:
+                    raise HRDPSIngestError(
+                        "lead_mismatch",
+                        f"GRIB2 endStep='{step_str}' is not a whole hour.",
+                    )
+                lead_hour = mins // 60
+            elif step_str.endswith("s"):
+                secs = int(step_str[:-1])
+                if secs % 3600 != 0:
+                    raise HRDPSIngestError(
+                        "lead_mismatch",
+                        f"GRIB2 endStep='{step_str}' is not a whole hour.",
+                    )
+                lead_hour = secs // 3600
+            elif step_str.endswith("h"):
+                lead_hour = int(step_str[:-1])
+            else:
+                lead_hour = int(step_str)
+        else:
+            lead_hour = int(raw_end_step)
 
         if run_utc is not None:
             exp_run = _normalize_utc(run_utc, "run_utc")

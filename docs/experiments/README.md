@@ -23,7 +23,7 @@ Use whole later nights and storms for evaluation. Hold out locations where possi
 
 For Milestone 6 (plan future astronomical events and make live V4 trip decisions in Avalon), see the [M6.7 walkthrough and release evidence](m6/7/3/README.md) and the [M6.7 epic release index](m6/7/README.md).
 
-For Milestone 7 (Island of Newfoundland 1-year archive, retention governance and WN3 chunk-cost audit), see the [M7.1.2 retention and source audit](m7/audit/README.md) and [ADR 0003](../decisions/0003-archive-retention.md).
+For Milestone 7 (Island of Newfoundland 1-year archive, retention governance, live sync, backtest and report), see the [M7 report and live `$0` verification](m7/README.md), the [M7.1.2 retention and source audit](m7/audit/README.md) and [ADR 0003](../decisions/0003-archive-retention.md).
 
 ## Recording a result
 
